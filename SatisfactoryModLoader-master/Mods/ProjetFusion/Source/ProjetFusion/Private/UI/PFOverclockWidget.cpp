@@ -161,7 +161,9 @@ void UPFOverclockWidget::HandleSliderCaptureEnd()
 void UPFOverclockWidget::UpdateVisibility()
 {
 	if (!Content) { return; }
-	const ESlateVisibility Wanted = IsPanelActive() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+	// « Self Hit Test Invisible » : Content lui-même laisse passer les clics (les cases de shards du jeu
+	// restent utilisables entre ses morceaux), ses enfants visibles les reçoivent normalement.
+	const ESlateVisibility Wanted = IsPanelActive() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed;
 	if (Content->GetVisibility() != Wanted) { Content->SetVisibility(Wanted); }
 }
 

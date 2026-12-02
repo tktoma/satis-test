@@ -77,7 +77,7 @@ Le C++ fait toute la logique (`UPFOverclockWidget`). Il te reste deux assets dan
 
    | Nom | Type | Rôle |
    |---|---|---|
-   | `Content` | n'importe lequel (ex. Border) — **obligatoire** | tout l'affichage, caché quand l'amélioration n'est pas débloquée |
+   | `Content` | Canvas Panel — **obligatoire** | tout l'affichage, caché quand l'amélioration n'est pas débloquée |
    | `PercentInput` | Editable Text | saisie du pourcentage (Entrée pour valider) |
    | `Slider` | Slider | curseur 0 → 400 % |
    | `FillBar` | Progress Bar | remplie jusqu'à la vitesse réglée |
