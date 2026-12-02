@@ -8,6 +8,17 @@
 #include "PFContentBase.generated.h"
 
 class UFGCategory;
+
+/**
+ * Garde un objet en mémoire pour toute la partie.
+ * Indispensable pour tout objet créé ou chargé à l'exécution et rangé dans un CDO natif :
+ * ces CDO ne sont pas parcourus par le ramasse-miettes, l'objet serait donc libéré
+ * alors qu'il est encore utilisé (plantage EXCEPTION_ACCESS_VIOLATION dans l'interface).
+ */
+inline void PFKeepAlive(UObject* Object)
+{
+	if (Object && !Object->IsRooted()) { Object->AddToRoot(); }
+}
 class UFGSchematicCategory;
 class UTexture2D;
 
@@ -60,6 +71,6 @@ public:
 	FString SubCategoryPath;
 
 	void PFSetup(const FString& InAssetName, const FText& Name, const FText& Desc, const FString& InSubCategoryPath);
-	void PFSetBuildable(TSubclassOf<AFGBuildable> Buildable) { mBuildableClass = Buildable; }
+	void PFSetBuildable(TSubclassOf<AFGBuildable> Buildable) { PFKeepAlive(Buildable); mBuildableClass = Buildable; }
 	void PFSetCategories(TSubclassOf<UFGCategory> Category, TSubclassOf<UFGCategory> SubCategory);
 };

@@ -63,6 +63,7 @@ void UPFSchematicBase::PFSet(const FText& Name, const FText& Desc, int32 TechTie
 	if (ValidRecipes.Num() > 0)
 	{
 		UPFUnlockRecipe* Unlock = NewObject<UPFUnlockRecipe>(this);
+		PFKeepAlive(Unlock);
 		Unlock->PFSetRecipes(ValidRecipes);
 		mUnlocks.Add(Unlock);
 	}
@@ -70,6 +71,8 @@ void UPFSchematicBase::PFSet(const FText& Name, const FText& Desc, int32 TechTie
 
 void UPFSchematicBase::PFSetLook(TSubclassOf<UFGSchematicCategory> Category, const UFGSchematic* IconSource, UTexture2D* CustomIcon)
 {
+	PFKeepAlive(Category);
+	PFKeepAlive(CustomIcon);
 	if (Category) { mSchematicCategory = Category; }
 
 	if (CustomIcon)
@@ -106,6 +109,8 @@ void UPFBuildingDescBase::PFSetup(const FString& InAssetName, const FText& Name,
 
 void UPFBuildingDescBase::PFSetCategories(TSubclassOf<UFGCategory> Category, TSubclassOf<UFGCategory> SubCategory)
 {
+	PFKeepAlive(Category);
+	PFKeepAlive(SubCategory);
 	if (Category) { mCategory = Category; }
 	mSubCategories.Reset();
 	if (SubCategory) { mSubCategories.Add(SubCategory); }

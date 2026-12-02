@@ -51,6 +51,7 @@ namespace
 		{
 			UE_LOG(LogProjetFusion, Error, TEXT("Objet du jeu introuvable : %s"), *Path);
 		}
+		PFKeepAlive(Class);
 		return Class;
 	}
 
@@ -68,7 +69,9 @@ namespace
 	UTexture2D* LoadIcon(const FString& Name)
 	{
 		const FString Path = FString::Printf(TEXT("/ProjetFusion/Icons/T_%s.T_%s"), *Name, *Name);
-		return LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		PFKeepAlive(Texture);
+		return Texture;
 	}
 
 	template<typename T> T* CDO() { return GetMutableDefault<T>(); }
@@ -376,6 +379,8 @@ void FPFContent::Apply()
 	{
 		UClass* SchematicCategory = TSoftClassPtr<UObject>(FSoftObjectPath(TEXT("/Game/FactoryGame/Schematics/SchematicCategories/SC_Production.SC_Production_C"))).LoadSynchronous();
 		UClass* IconSourceClass = TSoftClassPtr<UObject>(FSoftObjectPath(TEXT("/Game/FactoryGame/Schematics/Progression/Schematic_5-1.Schematic_5-1_C"))).LoadSynchronous();
+		PFKeepAlive(SchematicCategory);
+		PFKeepAlive(IconSourceClass);
 		const UFGSchematic* IconSource = IconSourceClass ? Cast<UFGSchematic>(IconSourceClass->GetDefaultObject()) : nullptr;
 		const TPair<UPFSchematicBase*, const TCHAR*> Looks[] = {
 			{ CDO<UPFSchematic_Thermodynamique>(), TEXT("Schematic_Thermodynamique") },
@@ -419,6 +424,7 @@ void FPFContent::Apply()
 	// ---------------------------------------- Méthane accepté par le générateur à carburant
 	if (UClass* FuelGenClass = TSoftClassPtr<AFGBuildableGeneratorFuel>(FSoftObjectPath(FuelGenerator())).LoadSynchronous())
 	{
+		PFKeepAlive(FuelGenClass);
 		if (AFGBuildableGeneratorFuel* FuelGen = Cast<AFGBuildableGeneratorFuel>(FuelGenClass->GetDefaultObject()))
 		{
 			FFuelGenAccess::DefaultFuels(FuelGen).AddUnique(TSoftClassPtr<UFGItemDescriptor>(Methane.Get()));
