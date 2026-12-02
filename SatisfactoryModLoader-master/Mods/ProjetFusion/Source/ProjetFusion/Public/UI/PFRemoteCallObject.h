@@ -1,0 +1,31 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "FGRemoteCallObject.h"
+#include "PFRemoteCallObject.generated.h"
+
+class AFGBuildableFactory;
+
+/**
+ * Appels client → serveur du mod (multijoueur).
+ * Enregistré par UPFGameInstanceModule.
+ */
+UCLASS()
+class PROJETFUSION_API UPFRemoteCallObject : public UFGRemoteCallObject
+{
+	GENERATED_BODY()
+public:
+	/** Règle la vitesse d'une machine (Potential : 1 = 100 %). Borné côté serveur. */
+	UFUNCTION(Server, Reliable)
+	void Server_SetPotential(AFGBuildableFactory* Factory, float Potential);
+
+	/** Applique un réglage de vitesse avec les bornes de la machine. Doit être appelé sur le serveur. */
+	static void ApplyPotential(AFGBuildableFactory* Factory, float Potential);
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+private:
+	/** SML exige au moins une propriété répliquée sur un objet d'appels distants. */
+	UPROPERTY(Replicated)
+	bool bDummy = false;
+};

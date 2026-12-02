@@ -68,6 +68,36 @@ Importe des textures 256×256 dans `/ProjetFusion/Icons/`, nommées `T_<Nom>`. L
 
 ---
 
+## 3 bis. Le panneau d'overclock 400 % (après « Thermodynamique avancée »)
+
+Le C++ fait toute la logique (`UPFOverclockWidget`). Il te reste deux assets dans `Content/UI/` :
+
+1. **`BPW_Overclock`** : Widget Blueprint, classe parente **PFOverclockWidget**. Les widgets nommés
+   exactement comme ci-dessous sont remplis et branchés automatiquement, aucun graphe à faire :
+
+   | Nom | Type | Rôle |
+   |---|---|---|
+   | `Content` | n'importe lequel (ex. Border) — **obligatoire** | tout l'affichage, caché quand l'amélioration n'est pas débloquée |
+   | `PercentInput` | Editable Text | saisie du pourcentage (Entrée pour valider) |
+   | `Slider` | Slider | curseur 0 → 400 % |
+   | `FillBar` | Progress Bar | remplie jusqu'à la vitesse réglée |
+   | `LimitBar` | Progress Bar (derrière FillBar) | remplie jusqu'au maximum des shards posés |
+   | `RateText` | Text | production visée, « 160 / min » |
+   | `ShardText` | Text | « Shards : 3 / 6 » |
+
+   Graduations : 5 textes fixes `0 %`, `100 %`, `200 %`, `300 %`, `400 %`, espacés régulièrement sous la barre.
+
+2. **`WBH_Overclock`** : Data Asset de type **Widget Blueprint Hook Data** :
+   - Widget Class : `Widget_Overclock` (panneau du jeu) ;
+   - New Widget Class : `BPW_Overclock` ; New Widget Name : `PF_Overclock` ;
+   - Parent Widget Name : le panneau racine de `Widget_Overclock` (liste déroulante) ;
+   - Slot Configuration : **Canvas**, placé sur la partie gauche (vitesse + barre), Z Order élevé.
+
+Le module `UPFGameInstanceModule` charge `WBH_Overclock` tout seul au lancement (log : « panneau d'overclock ajouté au jeu »).
+Les emplacements de shards du jeu restent visibles à droite (« x/2 »).
+
+---
+
 ## 4. Les sites sur la carte
 
 Les gisements de lithium, le gisement unique de terres rares et les sources d'hélium ne sont **pas encore placés** : je ne peux pas choisir des positions sans voir la carte.
