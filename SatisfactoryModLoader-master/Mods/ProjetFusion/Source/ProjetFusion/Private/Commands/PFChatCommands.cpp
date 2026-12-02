@@ -4,6 +4,9 @@
 #include "World/PFSitesSubsystem.h"
 #include "Heat/PFHeatSubsystem.h"
 #include "Buildables/FGBuildableFactory.h"
+#include "Buildables/FGBuildableManufacturer.h"
+#include "Buildables/FGBuildableResourceExtractor.h"
+#include "Buildables/PFBuildables.h"
 #include "FGBuildableSubsystem.h"
 #include "FGPlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -152,18 +155,38 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 	TArray<AFGBuildableFactory*> Factories;
 	Buildables->GetTypedBuildable<AFGBuildableFactory>(Factories);
 
+	// Machine qui chauffe la plus proche, et appareil de refroidissement le plus proche.
 	AFGBuildableFactory* Nearest = nullptr;
+	AFGBuildableFactory* NearestCooler = nullptr;
 	float BestSq = FMath::Square(3000.f);
+	float BestCoolerSq = FMath::Square(3000.f);
 	for (AFGBuildableFactory* Factory : Factories)
 	{
 		const float DistSq = FVector::DistSquared(Factory->GetActorLocation(), Pawn->GetActorLocation());
-		if (DistSq < BestSq && Factory->GetCanChangePotential()) { BestSq = DistSq; Nearest = Factory; }
+		if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>())
+		{
+			if (DistSq < BestCoolerSq) { BestCoolerSq = DistSq; NearestCooler = Factory; }
+			continue;
+		}
+		const bool bHeated = Factory->GetCanChangePotential() && !Factory->IsA<APFSteamTurbine>()
+			&& (Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>());
+		if (bHeated && DistSq < BestSq) { BestSq = DistSq; Nearest = Factory; }
 	}
 
 	Sender->SendChatMessage(FString::Printf(TEXT("Machines suivies : %d"), Heat->GetTrackedCount()));
+
+	if (NearestCooler)
+	{
+		float Capacity = 0.f;
+		if (const APFRadiator* Radiator = Cast<APFRadiator>(NearestCooler)) { Capacity = Radiator->GetCoolingCapacity(); }
+		else if (const APFFluidCooler* Cooler = Cast<APFFluidCooler>(NearestCooler)) { Capacity = Cooler->GetCoolingCapacity(); }
+		Sender->SendChatMessage(FString::Printf(TEXT("%s : refroidit de %.0f °C (%s)"), *NearestCooler->GetName(), Capacity,
+			NearestCooler->IsProducing() ? TEXT("en marche") : TEXT("à l'arrêt : électricité ?")));
+	}
+
 	if (!Nearest)
 	{
-		Sender->SendChatMessage(TEXT("Aucune machine à moins de 30 m."), FLinearColor::Yellow);
+		Sender->SendChatMessage(TEXT("Aucune machine qui chauffe à moins de 30 m."), FLinearColor::Yellow);
 		return EExecutionStatus::COMPLETED;
 	}
 
