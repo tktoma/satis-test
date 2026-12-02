@@ -41,7 +41,7 @@ struct FPFMachineHeat
  *  - publie les multiplicateurs de vitesse lus par les hooks (depuis les threads de production) ;
  *  - fait les recherches dans le monde dont ont besoin le collecteur, la chambre d'irradiation
  *    et le module de foreuse (ces recherches ne sont PAS sûres pendant la production parallèle) ;
- *  - gère le passage à 6 emplacements de Power Shards.
+ *  - active les Power Shards renforcés après « Thermodynamique avancée ».
  */
 UCLASS()
 class PROJETFUSION_API APFHeatSubsystem : public AModSubsystem

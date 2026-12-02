@@ -104,14 +104,15 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 3. **La chaleur** : overclocke un constructeur à 250 %, attends une minute, puis tape `/pf_chaleur`. Il doit ralentir, puis s'arrêter.
 4. **Le refroidissement** : pose un radiateur à côté, puis relance `/pf_chaleur`.
 5. **Le module de foreuse** : pose-le près d'une foreuse Mk3 sur du fer, et vérifie qu'il sort du laitier.
-6. **Les 6 Power Shards** : achète « Thermodynamique avancée », recharge la partie, puis regarde une machine **nouvellement construite**.
+6. **Les Power Shards renforcés** : achète « Thermodynamique avancée », mets 3 shards dans une machine : l'overclock doit monter jusqu'à 400 %.
 
 ---
 
 ## 7. Points à surveiller (je n'ai pas pu les tester sans le jeu)
 
 - **Hooks de chaleur** : ils réduisent la vitesse de production via `Factory_TickProducing`. Si une machine ne ralentit pas, envoie-moi le log.
-- **6 emplacements** : le code change la valeur par défaut. Les machines déjà construites ne s'adaptent qu'après rechargement. Le jeu limitera peut-être encore l'overclock à 250 % : à vérifier.
+- **Shards renforcés** : la barre d'overclock du jeu a des graduations fixes (100 à 250 %). Vérifier que le champ de saisie accepte bien jusqu'à 400 %.
+- **Arrêt de sécurité** : la machine s'arrête vraiment (animation et consommation coupées) jusqu'à redescendre à 110 °C.
 - **Turbine à vapeur** : elle produit de l'électricité via son composant électrique. Si elle n'apparaît pas comme générateur sur le réseau, dis-le-moi.
 - **Allumage de la fusion** : la centrale consomme 1 500 MW pendant 60 s avant de produire. À vérifier sur un réseau qui a assez de puissance.
 - **Collecteur de gaz** : ses recettes n'ont aucun ingrédient. Si le jeu refuse de les lancer, je lui ajouterai un ingrédient symbolique.

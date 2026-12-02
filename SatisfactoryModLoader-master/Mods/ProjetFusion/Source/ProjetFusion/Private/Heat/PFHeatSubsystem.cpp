@@ -1,4 +1,5 @@
 ﻿#include "Heat/PFHeatSubsystem.h"
+#include "Heat/PFHeatHooks.h"
 #include "PFBalance.h"
 #include "Content/PFRecipes.h"
 #include "Buildables/PFBuildables.h"
@@ -98,12 +99,13 @@ void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
 void APFHeatSubsystem::ApplyShardSlots()
 {
 	AFGSchematicManager* Schematics = AFGSchematicManager::Get(GetWorld());
-	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
-	if (!Schematics || !Buildables) { return; }
+	if (!Schematics) { return; }
 
+	// L'interface du jeu n'affiche que 3 emplacements : on ne change plus leur nombre,
+	// on renforce chaque shard à la place (voir PFHeatHooks).
 	const bool bUpgraded = Schematics->IsSchematicPurchased(UPFSchematic_ThermoAvancee::StaticClass());
-	Buildables->mDefaultPotentialShardSlots = bUpgraded ? PFBalance::UpgradedShardSlots : PFBalance::DefaultShardSlots;
-	UE_LOG(LogProjetFusion, Display, TEXT("Emplacements de Power Shards : %d"), Buildables->mDefaultPotentialShardSlots);
+	PFHeatHooks::SetShardBonus(bUpgraded);
+	UE_LOG(LogProjetFusion, Display, TEXT("Power Shards renforcés : %s"), bUpgraded ? TEXT("oui") : TEXT("non"));
 }
 
 // ------------------------------------------------------------ Lecture par les hooks

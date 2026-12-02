@@ -360,7 +360,7 @@ void FPFContent::Apply()
 
 	CDO<UPFSchematic_ThermoAvancee>()->PFSet(
 		LOCTEXT("S_ThermoAv", "Projet Fusion : Thermodynamique avancée"),
-		LOCTEXT("S_ThermoAv_D", "Les machines acceptent 6 Power Shards au lieu de 3. Les machines déjà construites en profitent après un rechargement de la partie."),
+		LOCTEXT("S_ThermoAv_D", "Chaque Power Shard donne +100 % au lieu de +50 % : l'overclock peut monter jusqu'à 400 %. Attention à la chaleur !"),
 		7,
 		{ Amt(HeatSink, 100), Amt(Computer, 50), Amt(CoolingSystem, 50) },
 		{},

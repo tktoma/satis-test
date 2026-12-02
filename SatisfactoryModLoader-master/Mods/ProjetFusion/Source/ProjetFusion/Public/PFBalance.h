@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
 
@@ -45,8 +45,8 @@ namespace PFBalance
 	constexpr float SteamTurbinePowerMW = 30.f;
 
 	// ---------------------------------------------------------- Power Shards
-	constexpr int32 DefaultShardSlots = 3;
-	constexpr int32 UpgradedShardSlots = 6;
+	/** Après « Thermodynamique avancée », chaque shard d'overclock vaut ce multiple (2 = +100 % au lieu de +50 %, donc 400 % max). */
+	constexpr float ShardBonusMultiplier = 2.f;
 
 	// ----------------------------------------------------- Module de foreuse
 	/** Sous-produit = production de base × Ratio × overclock^Exposant. */
