@@ -72,6 +72,9 @@ public:
 	/** Change la difficulté (serveur uniquement) et la mémorise dans la config. */
 	void SetDifficulty(EPFHeatDifficulty NewDifficulty);
 
+	/** Vrai si la machine est soumise à la chaleur (fabricant ou extracteur overclockable, hors appareils du mod). */
+	static bool IsHeatedMachine(const AFGBuildableFactory* Factory);
+
 	/** Nombre de machines suivies, pour la commande de diagnostic. */
 	int32 GetTrackedCount() const { return HeatStates.Num(); }
 

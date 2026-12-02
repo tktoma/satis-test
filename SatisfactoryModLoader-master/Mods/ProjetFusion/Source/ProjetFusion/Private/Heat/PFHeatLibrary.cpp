@@ -1,6 +1,8 @@
-#include "Heat/PFHeatLibrary.h"
+﻿#include "Heat/PFHeatLibrary.h"
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
+#include "Buildables/PFBuildables.h"
+#include "FGBuildableSubsystem.h"
 
 FPFMachineHeat UPFHeatLibrary::GetMachineHeat(AFGBuildableFactory* Machine)
 {
@@ -31,4 +33,54 @@ FLinearColor UPFHeatLibrary::GetMachineHeatColor(AFGBuildableFactory* Machine)
 bool UPFHeatLibrary::IsMachineOverheating(AFGBuildableFactory* Machine)
 {
 	return GetMachineHeat(Machine).SpeedMultiplier < 0.999f;
+}
+
+bool UPFHeatLibrary::IsCoolingDevice(AFGBuildableFactory* Device)
+{
+	return Device && (Device->IsA<APFRadiator>() || Device->IsA<APFFluidCooler>());
+}
+
+float UPFHeatLibrary::GetCoolingCapacity(AFGBuildableFactory* Device)
+{
+	if (const APFRadiator* Radiator = Cast<APFRadiator>(Device)) { return Radiator->GetCoolingCapacity(); }
+	if (const APFFluidCooler* Cooler = Cast<APFFluidCooler>(Device)) { return Cooler->GetCoolingCapacity(); }
+	return 0.f;
+}
+
+float UPFHeatLibrary::GetCoolingRadiusMeters(AFGBuildableFactory* Device)
+{
+	if (Cast<APFRadiator>(Device)) { return PFBalance::RadiatorRadius / 100.f; }
+	if (Cast<APFFluidCooler>(Device)) { return PFBalance::FluidCoolerRadius / 100.f; }
+	return 0.f;
+}
+
+TArray<AFGBuildableFactory*> UPFHeatLibrary::GetCooledMachines(AFGBuildableFactory* Device)
+{
+	TArray<AFGBuildableFactory*> Result;
+	const float Radius = GetCoolingRadiusMeters(Device) * 100.f;
+	AFGBuildableSubsystem* Buildables = Device ? AFGBuildableSubsystem::Get(Device) : nullptr;
+	if (!Buildables || Radius <= 0.f) { return Result; }
+
+	TArray<AFGBuildableFactory*> All;
+	Buildables->GetTypedBuildable<AFGBuildableFactory>(All);
+	const float RadiusSq = Radius * Radius;
+	for (AFGBuildableFactory* Factory : All)
+	{
+		if (APFHeatSubsystem::IsHeatedMachine(Factory) && FVector::DistSquared(Factory->GetActorLocation(), Device->GetActorLocation()) <= RadiusSq)
+		{
+			Result.Add(Factory);
+		}
+	}
+	return Result;
+}
+
+float UPFHeatLibrary::GetCoolingPerMachine(AFGBuildableFactory* Device)
+{
+	const int32 Count = GetCooledMachines(Device).Num();
+	return Count > 0 ? GetCoolingCapacity(Device) / Count : 0.f;
+}
+
+FText UPFHeatLibrary::GetMachineDisplayName(AFGBuildableFactory* Machine)
+{
+	return Machine ? Machine->mDisplayName : FText::GetEmpty();
 }

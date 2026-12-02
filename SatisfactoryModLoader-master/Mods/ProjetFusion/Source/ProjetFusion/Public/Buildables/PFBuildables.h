@@ -20,6 +20,7 @@ class PROJETFUSION_API APFRadiator : public AFGBuildableFactory
 public:
 	APFRadiator();
 	/** °C retirés, partagés entre les machines dans le rayon. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetCoolingCapacity() const;
 protected:
 	virtual bool CanProduce_Implementation() const override;
@@ -35,6 +36,8 @@ class PROJETFUSION_API APFFluidCooler : public AFGBuildableManufacturer
 {
 	GENERATED_BODY()
 public:
+	/** °C retirés, partagés entre les machines dans le rayon (0 si aucune recette de refroidissement ne tourne). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetCoolingCapacity() const;
 };
 

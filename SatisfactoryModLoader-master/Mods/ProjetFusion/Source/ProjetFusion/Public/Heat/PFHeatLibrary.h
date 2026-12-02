@@ -29,6 +29,32 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Chaleur")
 	static FLinearColor GetMachineHeatColor(AFGBuildableFactory* Machine);
 
+	// ------------------------------------------------ Appareils de refroidissement
+
+	/** Vrai si c'est un radiateur ou un refroidisseur à fluide. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
+	static bool IsCoolingDevice(AFGBuildableFactory* Device);
+
+	/** Refroidissement total fourni (°C), partagé entre les machines dans le rayon. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
+	static float GetCoolingCapacity(AFGBuildableFactory* Device);
+
+	/** Rayon d'action en mètres (8 pour un radiateur, 12 pour un refroidisseur). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
+	static float GetCoolingRadiusMeters(AFGBuildableFactory* Device);
+
+	/** Machines qui chauffent dans le rayon de l'appareil. */
+	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Refroidissement")
+	static TArray<AFGBuildableFactory*> GetCooledMachines(AFGBuildableFactory* Device);
+
+	/** Refroidissement reçu par chaque machine du rayon (°C) : capacité / nombre de machines. */
+	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Refroidissement")
+	static float GetCoolingPerMachine(AFGBuildableFactory* Device);
+
+	/** Nom lisible d'une machine (celui du menu de construction). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	static FText GetMachineDisplayName(AFGBuildableFactory* Machine);
+
 	/** Vrai si la machine est ralentie ou arrêtée par la chaleur. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Chaleur")
 	static bool IsMachineOverheating(AFGBuildableFactory* Machine);

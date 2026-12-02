@@ -213,14 +213,6 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 // ------------------------------------------------------------------ Chaleur
 namespace
 {
-	/** Machines concernées : fabricants et extracteurs overclockables, hors appareils du mod qui ne chauffent pas. */
-	bool IsHeatedMachine(const AFGBuildableFactory* Factory)
-	{
-		if (!IsValid(Factory) || !Factory->GetCanChangePotential()) { return false; }
-		if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>() || Factory->IsA<APFSteamTurbine>()) { return false; }
-		return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>();
-	}
-
 	/** Charge thermique : 1 = machine à 100 %. Suit la consommation réelle (overclock, Somersloop). */
 	float ComputeLoad(const AFGBuildableFactory* Factory)
 	{
@@ -232,6 +224,13 @@ namespace
 		}
 		return FMath::Pow(FMath::Max(Factory->GetCurrentPotential(), 0.f), 1.321928f);
 	}
+}
+
+bool APFHeatSubsystem::IsHeatedMachine(const AFGBuildableFactory* Factory)
+{
+	if (!IsValid(Factory) || !Factory->GetCanChangePotential()) { return false; }
+	if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>() || Factory->IsA<APFSteamTurbine>()) { return false; }
+	return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>();
 }
 
 void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories)
