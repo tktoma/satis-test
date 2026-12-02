@@ -1,5 +1,6 @@
 ﻿#include "Heat/PFHeatSubsystem.h"
-#include "Heat/PFHeatHooks.h"
+#include "FGInventoryComponent.h"
+#include "Resources/FGPowerShardDescriptor.h"
 #include "PFBalance.h"
 #include "Content/PFRecipes.h"
 #include "Buildables/PFBuildables.h"
@@ -101,11 +102,46 @@ void APFHeatSubsystem::ApplyShardSlots()
 	AFGSchematicManager* Schematics = AFGSchematicManager::Get(GetWorld());
 	if (!Schematics) { return; }
 
-	// L'interface du jeu n'affiche que 3 emplacements : on ne change plus leur nombre,
-	// on renforce chaque shard à la place (voir PFHeatHooks).
-	const bool bUpgraded = Schematics->IsSchematicPurchased(UPFSchematic_ThermoAvancee::StaticClass());
-	PFHeatHooks::SetShardBonus(bUpgraded);
-	UE_LOG(LogProjetFusion, Display, TEXT("Power Shards renforcés : %s"), bUpgraded ? TEXT("oui") : TEXT("non"));
+	// L'interface du jeu n'affiche que 3 emplacements : on garde ces 3 cases,
+	// mais chacune accepte 2 shards (affiché « x/2 » par le jeu). Voir UpdateShardSlots.
+	bShardUpgrade = Schematics->IsSchematicPurchased(UPFSchematic_ThermoAvancee::StaticClass());
+	UE_LOG(LogProjetFusion, Display, TEXT("Shards par emplacement d'overclock : %d"), bShardUpgrade ? PFBalance::UpgradedShardsPerSlot : 1);
+}
+
+namespace
+{
+	/** Accès à la fonction protégée qui donne les emplacements d'un type de shard. */
+	struct FPFShardSlotAccess : public AFGBuildableFactory
+	{
+		static void OverclockSlots(const AFGBuildableFactory* Factory, TArray<int32>& OutSlots)
+		{
+			(Factory->*(&FPFShardSlotAccess::GetSlotsForPowerShardType))(EPowerShardType::PST_Overclock, OutSlots);
+		}
+	};
+}
+
+void APFHeatSubsystem::UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllFactories)
+{
+	// On n'agrandit que : jamais de réduction, pour ne pas éjecter de shards.
+	if (!bShardUpgrade) { return; }
+
+	TArray<int32> Slots;
+	for (AFGBuildableFactory* Factory : AllFactories)
+	{
+		if (!IsHeatedMachine(Factory)) { continue; }
+		UFGInventoryComponent* Inventory = Factory->GetPotentialInventory();
+		if (!Inventory) { continue; }
+
+		Slots.Reset();
+		FPFShardSlotAccess::OverclockSlots(Factory, Slots);
+		for (const int32 Index : Slots)
+		{
+			if (Inventory->IsValidIndex(Index) && Inventory->GetSlotSize(Index) < PFBalance::UpgradedShardsPerSlot)
+			{
+				Inventory->AddArbitrarySlotSize(Index, PFBalance::UpgradedShardsPerSlot);
+			}
+		}
+	}
 }
 
 // ------------------------------------------------------------ Lecture par les hooks
@@ -160,6 +196,7 @@ void APFHeatSubsystem::Tick(float DeltaSeconds)
 		TryInitSchematics();
 		SiteAccumulator += Dt;
 		UpdateWorldServices(AllFactories);
+		UpdateShardSlots(AllFactories);
 	}
 	UpdateHeat(Dt, AllFactories);
 }

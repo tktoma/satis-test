@@ -45,8 +45,11 @@ namespace PFBalance
 	constexpr float SteamTurbinePowerMW = 30.f;
 
 	// ---------------------------------------------------------- Power Shards
-	/** Après « Thermodynamique avancée », chaque shard d'overclock vaut ce multiple (2 = +100 % au lieu de +50 %, donc 400 % max). */
-	constexpr float ShardBonusMultiplier = 2.f;
+	/**
+	 * Après « Thermodynamique avancée », chacun des 3 emplacements d'overclock accepte ce nombre de shards.
+	 * 3 emplacements × 2 = 6 shards à +50 % = 400 % max.
+	 */
+	constexpr int32 UpgradedShardsPerSlot = 2;
 
 	// ----------------------------------------------------- Module de foreuse
 	/** Sous-produit = production de base × Ratio × overclock^Exposant. */

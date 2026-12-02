@@ -41,7 +41,7 @@ struct FPFMachineHeat
  *  - publie les multiplicateurs de vitesse lus par les hooks (depuis les threads de production) ;
  *  - fait les recherches dans le monde dont ont besoin le collecteur, la chambre d'irradiation
  *    et le module de foreuse (ces recherches ne sont PAS sûres pendant la production parallèle) ;
- *  - active les Power Shards renforcés après « Thermodynamique avancée ».
+ *  - passe à 2 shards par emplacement d'overclock après « Thermodynamique avancée ».
  */
 UCLASS()
 class PROJETFUSION_API APFHeatSubsystem : public AModSubsystem
@@ -83,6 +83,8 @@ protected:
 	void UpdateWorldServices(const TArray<AFGBuildableFactory*>& AllFactories);
 	void TryInitSchematics();
 	void ApplyShardSlots();
+	/** Agrandit les emplacements d'overclock des machines (serveur, une fois par seconde). */
+	void UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllFactories);
 
 	UFUNCTION()
 	void OnSchematicPurchased(TSubclassOf<class UFGSchematic> Schematic);
@@ -100,6 +102,7 @@ private:
 	float HeatAccumulator = 0.f;
 	float SiteAccumulator = 0.f;
 	bool bSchematicsReady = false;
+	bool bShardUpgrade = false;
 
 	TMap<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat> HeatStates;
 
