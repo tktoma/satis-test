@@ -1,0 +1,177 @@
+﻿#include "Commands/PFChatCommands.h"
+#include "PFBalance.h"
+#include "Command/CommandSender.h"
+#include "World/PFSitesSubsystem.h"
+#include "Heat/PFHeatSubsystem.h"
+#include "Buildables/FGBuildableFactory.h"
+#include "FGBuildableSubsystem.h"
+#include "FGPlayerController.h"
+#include "GameFramework/Pawn.h"
+
+#define LOCTEXT_NAMESPACE "ProjetFusion"
+
+namespace
+{
+	APawn* GetSenderPawn(UCommandSender* Sender)
+	{
+		AFGPlayerController* Controller = Sender ? Sender->GetPlayer() : nullptr;
+		return Controller ? Controller->GetPawn() : nullptr;
+	}
+
+	/** Position au sol, sous le joueur (le pivot du personnage est à hauteur de hanche). */
+	FVector GroundLocation(const APawn* Pawn)
+	{
+		return Pawn->GetActorLocation() - FVector(0.f, 0.f, 90.f);
+	}
+
+	EResourcePurity ParsePurity(const TArray<FString>& Arguments, int32 Index)
+	{
+		if (!Arguments.IsValidIndex(Index)) { return RP_Normal; }
+		const FString P = Arguments[Index].ToLower();
+		if (P.StartsWith(TEXT("imp"))) { return RP_Inpure; }
+		if (P.StartsWith(TEXT("pur"))) { return RP_Pure; }
+		return RP_Normal;
+	}
+
+	const TCHAR* PurityCpp(EResourcePurity Purity)
+	{
+		switch (Purity)
+		{
+		case RP_Inpure: return TEXT("RP_Inpure");
+		case RP_Pure: return TEXT("RP_Pure");
+		default: return TEXT("RP_Normal");
+		}
+	}
+
+	const TCHAR* KindCpp(EPFSiteKind Kind)
+	{
+		switch (Kind)
+		{
+		case EPFSiteKind::TerresRares: return TEXT("EPFSiteKind::TerresRares");
+		case EPFSiteKind::Helium: return TEXT("EPFSiteKind::Helium");
+		default: return TEXT("EPFSiteKind::Lithium");
+		}
+	}
+}
+
+// ---------------------------------------------------------------- /pf_position
+APFCommand_Position::APFCommand_Position()
+{
+	CommandName = TEXT("pf_position");
+	Usage = LOCTEXT("Usage_Position", "/pf_position [lithium|terresrares|helium] [impur|normal|pur]");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Position::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = GetSenderPawn(Sender);
+	if (!Pawn) { return EExecutionStatus::UNCOMPLETED; }
+
+	EPFSiteKind Kind = EPFSiteKind::Lithium;
+	if (Arguments.Num() > 0) { APFSitesSubsystem::KindFromString(Arguments[0], Kind); }
+	const FVector L = GroundLocation(Pawn);
+
+	const FString Line = FString::Printf(TEXT("{ %s, FVector(%.0f.f, %.0f.f, %.0f.f), %s },"), KindCpp(Kind), L.X, L.Y, L.Z, PurityCpp(ParsePurity(Arguments, 1)));
+	Sender->SendChatMessage(Line);
+	UE_LOG(LogProjetFusion, Display, TEXT("[pf_position] %s"), *Line);
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_ajouter
+APFCommand_Ajouter::APFCommand_Ajouter()
+{
+	CommandName = TEXT("pf_ajouter");
+	Usage = LOCTEXT("Usage_Ajouter", "/pf_ajouter <lithium|terresrares|helium> [impur|normal|pur]");
+	MinNumberOfArguments = 1;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Ajouter::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = GetSenderPawn(Sender);
+	APFSitesSubsystem* Sites = APFSitesSubsystem::Get(Pawn);
+	if (!Pawn || !Sites) { return EExecutionStatus::UNCOMPLETED; }
+
+	FPFSite Site;
+	if (!APFSitesSubsystem::KindFromString(Arguments[0], Site.Kind)) { return EExecutionStatus::BAD_ARGUMENTS; }
+	Site.Purity = ParsePurity(Arguments, 1);
+	// On pose le site 4 m devant le joueur pour ne pas l'enterrer dedans.
+	Site.Location = GroundLocation(Pawn) + Pawn->GetActorForwardVector() * 400.f;
+
+	if (Sites->AddSite(Site, true))
+	{
+		Sender->SendChatMessage(FString::Printf(TEXT("Site %s posé et mémorisé."), *APFSitesSubsystem::KindToString(Site.Kind)));
+		return EExecutionStatus::COMPLETED;
+	}
+	Sender->SendChatMessage(TEXT("Un site existe déjà ici."), FLinearColor::Yellow);
+	return EExecutionStatus::UNCOMPLETED;
+}
+
+// ------------------------------------------------------------- /pf_difficulte
+APFCommand_Difficulte::APFCommand_Difficulte()
+{
+	CommandName = TEXT("pf_difficulte");
+	Usage = LOCTEXT("Usage_Difficulte", "/pf_difficulte <off|facile|realiste>");
+	MinNumberOfArguments = 1;
+}
+
+EExecutionStatus APFCommand_Difficulte::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
+	if (!Heat) { return EExecutionStatus::UNCOMPLETED; }
+
+	const FString Arg = Arguments[0].ToLower();
+	EPFHeatDifficulty Level = EPFHeatDifficulty::Realistic;
+	if (Arg == TEXT("off") || Arg == TEXT("desactive")) { Level = EPFHeatDifficulty::Off; }
+	else if (Arg == TEXT("facile")) { Level = EPFHeatDifficulty::Easy; }
+	else if (Arg == TEXT("realiste") || Arg == TEXT("réaliste")) { Level = EPFHeatDifficulty::Realistic; }
+	else { return EExecutionStatus::BAD_ARGUMENTS; }
+
+	Heat->SetDifficulty(Level);
+	Sender->SendChatMessage(FString::Printf(TEXT("Chaleur : %s"), *Arg));
+	return EExecutionStatus::COMPLETED;
+}
+
+// --------------------------------------------------------------- /pf_chaleur
+APFCommand_Chaleur::APFCommand_Chaleur()
+{
+	CommandName = TEXT("pf_chaleur");
+	Usage = LOCTEXT("Usage_Chaleur", "/pf_chaleur");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = GetSenderPawn(Sender);
+	APFHeatSubsystem* Heat = APFHeatSubsystem::Get(Pawn);
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(Pawn);
+	if (!Pawn || !Heat || !Buildables) { return EExecutionStatus::UNCOMPLETED; }
+
+	TArray<AFGBuildableFactory*> Factories;
+	Buildables->GetTypedBuildable<AFGBuildableFactory>(Factories);
+
+	AFGBuildableFactory* Nearest = nullptr;
+	float BestSq = FMath::Square(3000.f);
+	for (AFGBuildableFactory* Factory : Factories)
+	{
+		const float DistSq = FVector::DistSquared(Factory->GetActorLocation(), Pawn->GetActorLocation());
+		if (DistSq < BestSq && Factory->GetCanChangePotential()) { BestSq = DistSq; Nearest = Factory; }
+	}
+
+	Sender->SendChatMessage(FString::Printf(TEXT("Machines suivies : %d"), Heat->GetTrackedCount()));
+	if (!Nearest)
+	{
+		Sender->SendChatMessage(TEXT("Aucune machine à moins de 30 m."), FLinearColor::Yellow);
+		return EExecutionStatus::COMPLETED;
+	}
+
+	const FPFMachineHeat State = Heat->GetHeat(Nearest);
+	Sender->SendChatMessage(FString::Printf(TEXT("%s : %.0f °C (cible %.0f °C, refroidissement %.0f °C), vitesse %.0f %%%s"),
+		*Nearest->GetName(), State.Temperature, State.TargetTemperature, State.Cooling, State.SpeedMultiplier * 100.f,
+		State.bShutdown ? TEXT(", ARRÊT DE SÉCURITÉ") : TEXT("")));
+	return EExecutionStatus::COMPLETED;
+}
+
+#undef LOCTEXT_NAMESPACE

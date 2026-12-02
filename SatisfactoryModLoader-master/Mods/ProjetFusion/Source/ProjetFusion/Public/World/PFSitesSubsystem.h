@@ -1,0 +1,54 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystem/ModSubsystem.h"
+#include "Resources/FGResourceNode.h"
+#include "PFSitesSubsystem.generated.h"
+
+/** Type de site posé par le mod. */
+enum class EPFSiteKind : uint8
+{
+	Lithium,
+	TerresRares,
+	Helium
+};
+
+struct FPFSite
+{
+	EPFSiteKind Kind = EPFSiteKind::Lithium;
+	FVector Location = FVector::ZeroVector;
+	EResourcePurity Purity = RP_Normal;
+};
+
+/**
+ * Pose les gisements de lithium, le gisement unique de terres rares et les sources d'hélium.
+ * Deux sources de positions :
+ *  1. la liste intégrée au mod (PFSites.cpp), distribuée à tous les joueurs ;
+ *  2. les sites ajoutés en jeu avec /pf_ajouter, mémorisés dans la config locale.
+ * Les gisements déjà présents (sauvegardés par le jeu) ne sont pas recréés.
+ */
+UCLASS()
+class PROJETFUSION_API APFSitesSubsystem : public AModSubsystem
+{
+	GENERATED_BODY()
+public:
+	APFSitesSubsystem();
+	virtual void BeginPlay() override;
+
+	static APFSitesSubsystem* Get(const UObject* WorldContext);
+
+	/** Pose un site maintenant, et le mémorise si bRemember. Renvoie faux si un site existe déjà à cet endroit. */
+	bool AddSite(const FPFSite& Site, bool bRemember);
+
+	/** Liste intégrée (PFSites.cpp). */
+	static const TArray<FPFSite>& GetBuiltInSites();
+
+	static FString KindToString(EPFSiteKind Kind);
+	static bool KindFromString(const FString& Text, EPFSiteKind& OutKind);
+
+private:
+	void SpawnAll();
+	bool SpawnSite(const FPFSite& Site);
+	TArray<FPFSite> LoadRememberedSites() const;
+	void RememberSite(const FPFSite& Site) const;
+};

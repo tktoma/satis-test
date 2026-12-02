@@ -1,0 +1,116 @@
+# Projet Fusion — ta partie
+
+Tout le code C++ est fait. Il te reste à **compiler**, puis à créer dans l'éditeur ce que le code ne peut pas créer : les **Blueprints des bâtiments** (avec leur modèle 3D et leurs ports) et les **icônes**.
+
+Le mod s'appelle `ProjetFusion`. Tous les chemins ci-dessous sont relatifs au dossier `Content` du mod, qui s'affiche dans l'éditeur sous `/ProjetFusion/`.
+
+---
+
+## 1. Compiler
+
+1. Fais un clic droit sur `FactoryGame.uproject`, puis choisis **Generate Visual Studio project files**.
+2. Ouvre le `.sln` et compile en **Development Editor / Win64**.
+3. Ouvre l'éditeur. Si la compilation échoue, envoie-moi le log d'erreurs.
+
+---
+
+## 2. Les bâtiments à créer (16 Blueprints)
+
+Pour chaque ligne : crée un **Blueprint Class** avec la **classe parente** indiquée, nomme-le **exactement** `Build_<Nom>`, et range-le dans `/ProjetFusion/Buildings/<Nom>/`.
+
+Le code charge ces Blueprints par leur chemin. Un nom faux = bâtiment introuvable (un avertissement apparaît dans le log).
+
+| Nom | Classe parente | Ports à ajouter |
+|---|---|---|
+| `Radiateur` | `PFRadiator` | 1 connexion électrique |
+| `Refroidisseur` | `PFFluidCooler` | 1 tapis entrée, 1 tuyau entrée, 1 tuyau sortie, électricité |
+| `TourRefroidissement` | `FGBuildableManufacturer` | 1 tuyau entrée, 1 tuyau sortie, électricité |
+| `TurbineVapeur` | `PFSteamTurbine` | 1 tuyau entrée, 1 tuyau sortie, électricité |
+| `Congelateur` | `FGBuildableManufacturer` | 1 tuyau entrée, 1 tapis sortie, électricité |
+| `CollecteurGaz` | `PFGasCollector` | 1 tuyau sortie, électricité |
+| `Cheminee` | `PFGasVent` | 1 ou plusieurs tuyaux entrée |
+| `ReservoirPetit` | `FGBuildablePipeReservoir` | 2 tuyaux (capacité : 400 m³) |
+| `ReservoirGros` | `FGBuildablePipeReservoir` | 2 tuyaux (capacité : 2 400 m³) |
+| `MachineTri` | `FGBuildableManufacturer` | 1 tuyau entrée, 3 tuyaux sortie, 1 tapis sortie, électricité |
+| `Convertisseur` | `FGBuildableManufacturer` | 1 tapis entrée, 1 tuyau entrée, 1 tuyau sortie, électricité |
+| `Laveur` | `FGBuildableManufacturer` | 2 tuyaux entrée, 1 tuyau sortie, électricité |
+| `Electrolyseur` | `FGBuildableManufacturer` | 1 tuyau entrée, 2 tuyaux sortie, électricité |
+| `ModuleForeuse` | `PFDrillModule` | 1 tapis **sortie**, 1 tuyau **sortie**, électricité |
+| `ChambreIrradiation` | `PFIrradiationChamber` | 1 tapis entrée, 1 tuyau sortie, électricité |
+| `CentraleFusion` | `PFFusionReactor` | 1 tapis entrée (pastilles), 1 tuyau entrée (hélium), électricité |
+
+### Le plus simple pour démarrer
+
+Ouvre le Blueprint d'une machine du jeu qui ressemble (par exemple `Build_OilRefinery` ou `Build_Blender`), et copie ses composants : le mesh, les `FGFactoryConnectionComponent` (tapis), les `FGPipeConnectionFactory` (tuyaux), le `FGPowerConnectionComponent`, la clearance et l'hologramme. Pour un premier test, **un simple cube** comme mesh suffit.
+
+### Réglages dans chaque Blueprint
+
+- **Display Name** et **Description** : le même texte que dans le menu de construction (le code les met sur le descripteur, mais certains écrans lisent ceux du Blueprint).
+- **Power Consumption** (machines à recettes) : environ 20 à 50 MW selon la machine. Le radiateur (4 MW) et le module (10 MW) sont déjà réglés par le code.
+- **Can Change Potential** : coché sur les machines à recettes, sinon elles ne peuvent pas être overclockées.
+- Pour les tuyaux : **Pipe Connection Type** = `Producer` pour une sortie, `Consumer` pour une entrée.
+- Pour la **centrale à fusion** : règle **Supplemental To Power Ratio** (débit d'hélium). Prends la centrale nucléaire du jeu comme référence.
+- Pour les **réservoirs** : la capacité se règle dans `mStorageCapacity` (en m³).
+
+Tu n'as **rien** à créer pour les descripteurs, les recettes et les jalons : ils sont en C++.
+
+---
+
+## 3. Les icônes (optionnel au début)
+
+Importe des textures 256×256 dans `/ProjetFusion/Icons/`, nommées `T_<Nom>`. Le code les branche tout seul. Sans icône, l'objet apparaît sans image, mais il fonctionne.
+
+- **Objets** : `T_Lithium`, `T_TerresRares`, `T_Laitier`, `T_BoueRouge`, `T_Bore`, `T_Thorium`, `T_Glace`, `T_GlaceCarbonique`, `T_AimantPermanent`, `T_AimantSupra`, `T_PastilleFusion`, `T_UraniumEnrichi`, `T_EauLourde`, `T_AzoteLiquide`, `T_EauChaude`, `T_AirAmbiant`, `T_Oxygene`, `T_Argon`, `T_GazToxique`, `T_Deuterium`, `T_Tritium`, `T_Helium`, `T_GazHelium`, `T_CO2`, `T_Methane`, `T_UF6`
+- **Bâtiments** : `T_<Nom>` avec les 16 noms du tableau (par exemple `T_Radiateur`).
+
+---
+
+## 4. Les sites sur la carte
+
+Les gisements de lithium, le gisement unique de terres rares et les sources d'hélium ne sont **pas encore placés** : je ne peux pas choisir des positions sans voir la carte.
+
+**Pour tester tout de suite**, tape en jeu :
+
+```
+/pf_ajouter lithium pur
+/pf_ajouter terresrares normal
+/pf_ajouter helium
+```
+
+Le site est posé 4 m devant toi et mémorisé sur ton PC.
+
+**Pour les positions définitives**, va à chaque endroit choisi et tape `/pf_position lithium pur`. La commande affiche une ligne à coller dans `Source/ProjetFusion/Private/World/PFSites.cpp`, puis recompile. Ces positions seront distribuées à tous les joueurs du mod.
+
+---
+
+## 5. Les commandes de test
+
+| Commande | Effet |
+|---|---|
+| `/pf_chaleur` | Température, refroidissement et vitesse de la machine la plus proche |
+| `/pf_difficulte off\|facile\|realiste` | Règle le système de chaleur |
+| `/pf_position [type] [pureté]` | Affiche ta position au format de `PFSites.cpp` |
+| `/pf_ajouter <type> [pureté]` | Pose un site devant toi |
+
+---
+
+## 6. Ce qu'il faut tester en priorité
+
+1. **Le chargement** : dans `FactoryGame.log`, cherche `Projet Fusion : données appliquées` et d'éventuels `Objet du jeu introuvable` ou `Blueprint manquant`.
+2. **Les jalons** : 4 nouveaux jalons dans le HUB (paliers 5, 7, 7 et 9).
+3. **La chaleur** : overclocke un constructeur à 250 %, attends une minute, puis tape `/pf_chaleur`. Il doit ralentir, puis s'arrêter.
+4. **Le refroidissement** : pose un radiateur à côté, puis relance `/pf_chaleur`.
+5. **Le module de foreuse** : pose-le près d'une foreuse Mk3 sur du fer, et vérifie qu'il sort du laitier.
+6. **Les 6 Power Shards** : achète « Thermodynamique avancée », recharge la partie, puis regarde une machine **nouvellement construite**.
+
+---
+
+## 7. Points à surveiller (je n'ai pas pu les tester sans le jeu)
+
+- **Hooks de chaleur** : ils réduisent la vitesse de production via `Factory_TickProducing`. Si une machine ne ralentit pas, envoie-moi le log.
+- **6 emplacements** : le code change la valeur par défaut. Les machines déjà construites ne s'adaptent qu'après rechargement. Le jeu limitera peut-être encore l'overclock à 250 % : à vérifier.
+- **Turbine à vapeur** : elle produit de l'électricité via son composant électrique. Si elle n'apparaît pas comme générateur sur le réseau, dis-le-moi.
+- **Allumage de la fusion** : la centrale consomme 1 500 MW pendant 60 s avant de produire. À vérifier sur un réseau qui a assez de puissance.
+- **Affichage multijoueur** : les infos du module et de la chaleur peuvent se mettre à jour avec un petit retard chez les clients.
+
+Toutes les valeurs d'équilibrage (températures, rayons, débits, puissances) sont dans `Source/ProjetFusion/Public/PFBalance.h`.

@@ -1,0 +1,34 @@
+﻿#include "PFGameWorldModule.h"
+#include "Content/PFContent.h"
+#include "Content/PFRecipes.h"
+#include "Heat/PFHeatSubsystem.h"
+#include "World/PFSitesSubsystem.h"
+#include "Commands/PFChatCommands.h"
+
+UPFGameWorldModule::UPFGameWorldModule()
+{
+	bRootModule = true;
+
+	mSchematics.Add(UPFSchematic_Thermodynamique::StaticClass());
+	mSchematics.Add(UPFSchematic_Gaz::StaticClass());
+	mSchematics.Add(UPFSchematic_ThermoAvancee::StaticClass());
+	mSchematics.Add(UPFSchematic_Fusion::StaticClass());
+
+	ModSubsystems.Add(APFHeatSubsystem::StaticClass());
+	ModSubsystems.Add(APFSitesSubsystem::StaticClass());
+
+	mChatCommands.Add(APFCommand_Position::StaticClass());
+	mChatCommands.Add(APFCommand_Ajouter::StaticClass());
+	mChatCommands.Add(APFCommand_Difficulte::StaticClass());
+	mChatCommands.Add(APFCommand_Chaleur::StaticClass());
+}
+
+void UPFGameWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
+{
+	// Les données doivent être en place AVANT que SML enregistre les jalons.
+	if (Phase == ELifecyclePhase::CONSTRUCTION)
+	{
+		FPFContent::Apply();
+	}
+	Super::DispatchLifecycleEvent(Phase);
+}

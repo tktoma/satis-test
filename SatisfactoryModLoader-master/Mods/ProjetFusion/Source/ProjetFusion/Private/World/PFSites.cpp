@@ -1,0 +1,32 @@
+﻿#include "World/PFSitesSubsystem.h"
+
+/*
+ * ===================== POSITIONS DES SITES (à remplir) =====================
+ *
+ * En jeu, place-toi à l'endroit voulu et tape :   /pf_position
+ * La commande affiche une ligne prête à coller ici, par exemple :
+ *
+ *     { EPFSiteKind::Lithium, FVector(-12345.f, 67890.f, 1234.f), RP_Pure },
+ *
+ * Rappels de conception :
+ *  - Lithium : plusieurs gisements normaux, plus 2 ou 3 zones riches (filons purs regroupés).
+ *  - Terres rares : UN SEUL gisement, dans une zone dangereuse.
+ *  - Hélium : 2 ou 3 sources.
+ *
+ * Pour tester sans recompiler, utilise /pf_ajouter <lithium|terresrares|helium> [impur|normal|pur]
+ * (le site est posé tout de suite et mémorisé sur ton PC).
+ */
+const TArray<FPFSite>& APFSitesSubsystem::GetBuiltInSites()
+{
+	static const TArray<FPFSite> Sites = {
+		// --- Lithium
+		// { EPFSiteKind::Lithium, FVector(0.f, 0.f, 0.f), RP_Normal },
+
+		// --- Terres rares (un seul)
+		// { EPFSiteKind::TerresRares, FVector(0.f, 0.f, 0.f), RP_Normal },
+
+		// --- Sources d'hélium
+		// { EPFSiteKind::Helium, FVector(0.f, 0.f, 0.f), RP_Normal },
+	};
+	return Sites;
+}

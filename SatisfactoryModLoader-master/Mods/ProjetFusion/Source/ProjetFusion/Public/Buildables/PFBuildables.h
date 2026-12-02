@@ -1,0 +1,123 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "Buildables/FGBuildableFactory.h"
+#include "Buildables/FGBuildableManufacturer.h"
+#include "PFBuildables.generated.h"
+
+/** Fixe la consommation électrique d'une machine (le champ du jeu est privé). */
+PROJETFUSION_API void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory, float MW);
+
+/**
+ * Radiateur : refroidit les machines dans un rayon de 8 m contre de l'électricité.
+ * Le curseur de vitesse règle sa puissance (pas besoin de Power Shard en dessous de 100 %).
+ * Parent du Blueprint Build_Radiateur.
+ */
+UCLASS()
+class PROJETFUSION_API APFRadiator : public AFGBuildableFactory
+{
+	GENERATED_BODY()
+public:
+	APFRadiator();
+	/** °C retirés, partagés entre les machines dans le rayon. */
+	float GetCoolingCapacity() const;
+protected:
+	virtual bool CanProduce_Implementation() const override;
+};
+
+/**
+ * Refroidisseur à fluide : une machine à recettes (fluide froid -> fluide chaud).
+ * Tant qu'une recette de refroidissement tourne, il refroidit les machines dans un rayon de 12 m.
+ * Parent du Blueprint Build_Refroidisseur.
+ */
+UCLASS()
+class PROJETFUSION_API APFFluidCooler : public AFGBuildableManufacturer
+{
+	GENERATED_BODY()
+public:
+	float GetCoolingCapacity() const;
+};
+
+/**
+ * Turbine à vapeur : machine à recettes (eau chaude -> eau) qui PRODUIT de l'électricité en marche.
+ * Parent du Blueprint Build_TurbineVapeur (il lui faut une connexion électrique).
+ */
+UCLASS()
+class PROJETFUSION_API APFSteamTurbine : public AFGBuildableManufacturer
+{
+	GENERATED_BODY()
+public:
+	APFSteamTurbine();
+	virtual void Factory_Tick(float dt) override;
+};
+
+/**
+ * Collecteur de gaz : machine à recettes sans ingrédient.
+ * Les recettes « gaz toxique » et « gaz riche en hélium » ne tournent que près du site correspondant.
+ * Parent du Blueprint Build_CollecteurGaz.
+ */
+UCLASS()
+class PROJETFUSION_API APFGasCollector : public AFGBuildableManufacturer
+{
+	GENERATED_BODY()
+public:
+	virtual void Factory_Tick(float dt) override;
+
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	bool IsNearToxicSite() const { return bNearToxicSite; }
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	bool IsNearHeliumSite() const { return bNearHeliumSite; }
+
+protected:
+	virtual bool CanProduce_Implementation() const override;
+	void RefreshSites();
+
+	UPROPERTY(Replicated) bool bNearToxicSite = false;
+	UPROPERTY(Replicated) bool bNearHeliumSite = false;
+	float SiteTimer = 0.f;
+	bool bSitesChecked = false;
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+};
+
+/**
+ * Chambre d'irradiation : produit le tritium, seulement à moins de 50 m d'une centrale nucléaire en marche.
+ * Parent du Blueprint Build_ChambreIrradiation.
+ */
+UCLASS()
+class PROJETFUSION_API APFIrradiationChamber : public AFGBuildableManufacturer
+{
+	GENERATED_BODY()
+public:
+	virtual void Factory_Tick(float dt) override;
+
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	bool IsNearRunningReactor() const { return bNearReactor; }
+
+protected:
+	virtual bool CanProduce_Implementation() const override;
+
+	UPROPERTY(Replicated) bool bNearReactor = false;
+	float CheckTimer = 0.f;
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+};
+
+/**
+ * Cheminée de dégazage : relâche dans la nature tout gaz reçu par ses ports de tuyau.
+ * Refuse les liquides (ils restent dans le tuyau). Parent du Blueprint Build_Cheminee.
+ */
+UCLASS()
+class PROJETFUSION_API APFGasVent : public AFGBuildableFactory
+{
+	GENERATED_BODY()
+public:
+	APFGasVent();
+	virtual void BeginPlay() override;
+	virtual void Factory_Tick(float dt) override;
+
+protected:
+	virtual bool CanProduce_Implementation() const override { return true; }
+
+	UPROPERTY() TArray<TObjectPtr<class UFGPipeConnectionComponent>> PipeInputs;
+};
