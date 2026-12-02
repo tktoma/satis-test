@@ -1,10 +1,12 @@
 ﻿#pragma once
 
 #include "CoreMinimal.h"
+#include "HAL/CriticalSection.h"
 #include "Subsystem/ModSubsystem.h"
 #include "PFHeatSubsystem.generated.h"
 
 class AFGBuildableFactory;
+class APFDrillModule;
 
 /** Niveau de difficulté du système de chaleur. */
 UENUM(BlueprintType)
@@ -22,21 +24,24 @@ struct FPFMachineHeat
 	GENERATED_BODY()
 
 	/** Température actuelle (°C). */
-	UPROPERTY(BlueprintReadOnly) float Temperature = 25.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") float Temperature = 25.f;
 	/** Température vers laquelle la machine tend (°C). */
-	UPROPERTY(BlueprintReadOnly) float TargetTemperature = 25.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") float TargetTemperature = 25.f;
 	/** Refroidissement reçu des radiateurs et refroidisseurs (°C). */
-	UPROPERTY(BlueprintReadOnly) float Cooling = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") float Cooling = 0.f;
 	/** Multiplicateur de vitesse appliqué (1 = normal, 0 = arrêt). */
-	UPROPERTY(BlueprintReadOnly) float SpeedMultiplier = 1.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") float SpeedMultiplier = 1.f;
 	/** Arrêt de sécurité en cours. */
-	UPROPERTY(BlueprintReadOnly) bool bShutdown = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") bool bShutdown = false;
 };
 
 /**
- * Simule la chaleur de toutes les machines overclockables (fabricants et extracteurs).
- * Tourne sur le serveur ET sur les clients (pour l'interface) ; seul le serveur applique la pénalité.
- * Gère aussi le passage à 6 emplacements de Power Shards.
+ * Sous-système principal du mod, sur le thread de jeu :
+ *  - simule la chaleur des machines overclockables (serveur et clients, pour l'interface) ;
+ *  - publie les multiplicateurs de vitesse lus par les hooks (depuis les threads de production) ;
+ *  - fait les recherches dans le monde dont ont besoin le collecteur, la chambre d'irradiation
+ *    et le module de foreuse (ces recherches ne sont PAS sûres pendant la production parallèle) ;
+ *  - gère le passage à 6 emplacements de Power Shards.
  */
 UCLASS()
 class PROJETFUSION_API APFHeatSubsystem : public AModSubsystem
@@ -52,10 +57,13 @@ public:
 
 	static APFHeatSubsystem* Get(const UObject* WorldContext);
 
-	/** Appelé par les hooks à chaque tick de production : rapide, sans allocation. */
+	/**
+	 * Multiplicateur de vitesse d'une machine. Appelé par les hooks depuis les threads de production :
+	 * protégé par un verrou en lecture, sans allocation.
+	 */
 	static float GetSpeedMultiplier(const AFGBuildableFactory* Factory);
 
-	/** État thermique d'une machine (valeurs par défaut si non suivie). */
+	/** État thermique d'une machine (valeurs par défaut si non suivie). Thread de jeu uniquement. */
 	FPFMachineHeat GetHeat(const AFGBuildableFactory* Factory) const;
 
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Chaleur")
@@ -68,7 +76,9 @@ public:
 	int32 GetTrackedCount() const { return HeatStates.Num(); }
 
 protected:
-	void UpdateHeat(float Dt);
+	void UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories);
+	void UpdateWorldServices(const TArray<AFGBuildableFactory*>& AllFactories);
+	void TryInitSchematics();
 	void ApplyShardSlots();
 
 	UFUNCTION()
@@ -78,10 +88,18 @@ protected:
 	EPFHeatDifficulty Difficulty = EPFHeatDifficulty::Realistic;
 
 private:
-	static TWeakObjectPtr<APFHeatSubsystem> Instance;
+	static void PublishSpeeds(TMap<const AFGBuildableFactory*, float>&& NewSpeeds);
 
-	float Accumulator = 0.f;
+	/** Table lue par les hooks. Écrite uniquement sur le thread de jeu. */
+	static FRWLock SpeedLock;
+	static TMap<const AFGBuildableFactory*, float> SpeedMap;
+
+	float HeatAccumulator = 0.f;
+	float SiteAccumulator = 0.f;
+	bool bSchematicsReady = false;
+
 	TMap<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat> HeatStates;
-	/** Copie rapide pour les hooks (clé = pointeur brut, reconstruite à chaque mise à jour). */
-	TMap<const AFGBuildableFactory*, float> SpeedMap;
+
+	/** Modules de foreuse, mis à jour à chaque image (transferts d'inventaire sur le thread de jeu). */
+	TArray<TWeakObjectPtr<APFDrillModule>> DrillModules;
 };

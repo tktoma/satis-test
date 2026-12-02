@@ -8,6 +8,8 @@
 #include "PFContentBase.generated.h"
 
 class UFGCategory;
+class UFGSchematicCategory;
+class UTexture2D;
 
 /** Recette du mod. Les données sont remplies au chargement par FPFContent::Apply(). */
 UCLASS(Abstract)
@@ -41,6 +43,9 @@ class PROJETFUSION_API UPFSchematicBase : public UFGSchematic
 	GENERATED_BODY()
 public:
 	void PFSet(const FText& Name, const FText& Desc, int32 TechTier, const TArray<FItemAmount>& Cost, const TArray<TSubclassOf<UFGRecipe>>& Recipes, float TimeToComplete);
+
+	/** Catégorie et icône : l'icône est copiée d'un jalon du jeu, ou prise dans une texture du mod si elle existe. */
+	void PFSetLook(TSubclassOf<UFGSchematicCategory> Category, const UFGSchematic* IconSource, UTexture2D* CustomIcon);
 };
 
 /** Descripteur de bâtiment. Le Blueprint du bâtiment (Build_X) est chargé au démarrage. */

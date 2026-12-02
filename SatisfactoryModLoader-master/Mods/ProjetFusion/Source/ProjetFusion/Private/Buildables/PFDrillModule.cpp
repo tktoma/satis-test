@@ -33,17 +33,21 @@ void APFDrillModule::BeginPlay()
 	if (OutputInventory && OutputInventory->GetSizeLinear() < 4) { OutputInventory->Resize(4); }
 	if (GasInventory && GasInventory->GetSizeLinear() < 1) { GasInventory->Resize(1); }
 
-	// Les connexions sont placées dans le Blueprint : on prend la première de chaque type.
+	// Les connexions sont placées dans le Blueprint : on prend la première sortie tapis et le premier tuyau.
 	TArray<UFGFactoryConnectionComponent*> Belts;
 	GetComponents<UFGFactoryConnectionComponent>(Belts);
 	for (UFGFactoryConnectionComponent* Belt : Belts)
 	{
-		if (Belt->GetDirection() == EFactoryConnectionDirection::FCD_OUTPUT) { BeltOutput = Belt; break; }
+		if (Belt && Belt->GetDirection() == EFactoryConnectionDirection::FCD_OUTPUT) { BeltOutput = Belt; break; }
 	}
-	if (BeltOutput)
+	if (BeltOutput && OutputInventory)
 	{
 		BeltOutput->SetInventory(OutputInventory);
 		BeltOutput->SetInventoryAccessIndex(-1);
+	}
+	else
+	{
+		UE_LOG(LogProjetFusion, Warning, TEXT("%s : aucune sortie tapis trouvée dans le Blueprint"), *GetName());
 	}
 
 	TArray<UFGPipeConnectionComponent*> Pipes;
@@ -53,8 +57,8 @@ void APFDrillModule::BeginPlay()
 
 bool APFDrillModule::CanProduce_Implementation() const
 {
-	const AFGBuildableResourceExtractor* Miner = LinkedMiner.Get();
-	return Miner && Miner->IsProducing();
+	// Lu depuis le thread de production : on ne lit qu'une copie mise à jour sur le thread de jeu.
+	return bMinerProducing;
 }
 
 void APFDrillModule::TryLinkMiner()
@@ -77,12 +81,9 @@ void APFDrillModule::TryLinkMiner()
 	LinkedMiner = Best;
 }
 
-void APFDrillModule::Factory_Tick(float dt)
+void APFDrillModule::GameThreadUpdate(float Dt)
 {
-	Super::Factory_Tick(dt);
-	if (!HasAuthority()) { return; }
-
-	LinkTimer -= dt;
+	LinkTimer -= Dt;
 	if (!LinkedMiner.IsValid() && LinkTimer <= 0.f)
 	{
 		LinkTimer = 5.f;
@@ -90,7 +91,13 @@ void APFDrillModule::Factory_Tick(float dt)
 	}
 
 	AFGBuildableResourceExtractor* Miner = LinkedMiner.Get();
-	if (!Miner || !OutputInventory || !GasInventory) { ByproductPerMinute = 0.f; return; }
+	bMinerProducing = Miner && Miner->IsProducing();
+	if (!Miner || !OutputInventory || !GasInventory)
+	{
+		ByproductPerMinute = 0.f;
+		CurrentByproduct = nullptr;
+		return;
+	}
 
 	// ---- Sous-produit de la ressource extraite
 	const TScriptInterface<IFGExtractableResourceInterface> Resource = Miner->GetExtractableResource();
@@ -98,7 +105,7 @@ void APFDrillModule::Factory_Tick(float dt)
 	const FPFByproduct Byproduct = FPFContent::GetDrillByproduct(ResourceClass);
 	CurrentByproduct = Byproduct.Item;
 
-	if (Miner->IsProducing() && Byproduct.Item && HasPower())
+	if (bMinerProducing && Byproduct.Item && HasPower())
 	{
 		const float CycleTime = FMath::Max(Miner->GetProductionCycleTime(), 0.01f);
 		const float ActualPerMinute = 60.f / CycleTime * Miner->GetNumExtractedItemsPerCycle() * APFHeatSubsystem::GetSpeedMultiplier(Miner);
@@ -107,16 +114,15 @@ void APFDrillModule::Factory_Tick(float dt)
 
 		// Pour un gaz : 1 m³ = 1000 unités du jeu.
 		const float UnitsPerItem = Byproduct.bIsGas ? 1000.f : 1.f;
-		Accumulated += ByproductPerMinute / 60.f * dt * UnitsPerItem;
+		Accumulated += ByproductPerMinute / 60.f * Dt * UnitsPerItem;
 
 		const int32 Whole = FMath::FloorToInt(Accumulated);
 		if (Whole > 0)
 		{
 			UFGInventoryComponent* Target = Byproduct.bIsGas ? GasInventory.Get() : OutputInventory.Get();
-			const int32 Added = Target->AddStack(FInventoryStack(Whole, Byproduct.Item), true);
-			// Si la sortie est pleine, le surplus est perdu (le module ne bloque pas la foreuse).
+			// Si la sortie est pleine, le surplus est perdu : le module ne bloque jamais la foreuse.
+			Target->AddStack(FInventoryStack(Whole, Byproduct.Item), true);
 			Accumulated -= Whole;
-			(void)Added;
 		}
 	}
 	else
@@ -128,7 +134,7 @@ void APFDrillModule::Factory_Tick(float dt)
 	if (UFGInventoryComponent* MinerInventory = Miner->GetOutputInventory())
 	{
 		FInventoryStack Stack;
-		if (MinerInventory->GetStackFromIndex(0, Stack) && Stack.HasItems()
+		if (MinerInventory->GetSizeLinear() > 0 && MinerInventory->GetStackFromIndex(0, Stack) && Stack.HasItems()
 			&& UFGItemDescriptor::GetForm(Stack.Item.GetItemClass()) == EResourceForm::RF_SOLID)
 		{
 			const int32 SlotSize = MinerInventory->GetSlotSize(0, Stack.Item.GetItemClass());
@@ -141,8 +147,14 @@ void APFDrillModule::Factory_Tick(float dt)
 			}
 		}
 	}
+}
 
-	// ---- Sortie gaz
+void APFDrillModule::Factory_Tick(float dt)
+{
+	Super::Factory_Tick(dt);
+	if (!HasAuthority() || !GasInventory || GasInventory->GetSizeLinear() < 1) { return; }
+
+	// Sortie gaz : on ne touche qu'à l'inventaire et au tuyau du module (sûr en parallèle).
 	if (PipeOutput && PipeOutput->IsConnected())
 	{
 		FInventoryStack GasStack;

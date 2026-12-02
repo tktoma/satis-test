@@ -61,23 +61,21 @@ class PROJETFUSION_API APFGasCollector : public AFGBuildableManufacturer
 {
 	GENERATED_BODY()
 public:
-	virtual void Factory_Tick(float dt) override;
-
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
 	bool IsNearToxicSite() const { return bNearToxicSite; }
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
 	bool IsNearHeliumSite() const { return bNearHeliumSite; }
 
+	/** Appelé par le sous-système sur le thread de jeu (toutes les 5 s). */
+	void SetSites(bool bToxic, bool bHelium) { bNearToxicSite = bToxic; bNearHeliumSite = bHelium; }
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
 protected:
 	virtual bool CanProduce_Implementation() const override;
-	void RefreshSites();
 
 	UPROPERTY(Replicated) bool bNearToxicSite = false;
 	UPROPERTY(Replicated) bool bNearHeliumSite = false;
-	float SiteTimer = 0.f;
-	bool bSitesChecked = false;
-
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };
 
 /**
@@ -89,18 +87,18 @@ class PROJETFUSION_API APFIrradiationChamber : public AFGBuildableManufacturer
 {
 	GENERATED_BODY()
 public:
-	virtual void Factory_Tick(float dt) override;
-
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
 	bool IsNearRunningReactor() const { return bNearReactor; }
+
+	/** Appelé par le sous-système sur le thread de jeu (toutes les 5 s). */
+	void SetNearReactor(bool bNear) { bNearReactor = bNear; }
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
 	virtual bool CanProduce_Implementation() const override;
 
 	UPROPERTY(Replicated) bool bNearReactor = false;
-	float CheckTimer = 0.f;
-
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };
 
 /**

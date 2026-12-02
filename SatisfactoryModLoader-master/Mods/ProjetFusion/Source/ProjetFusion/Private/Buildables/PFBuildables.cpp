@@ -1,13 +1,8 @@
 ﻿#include "Buildables/PFBuildables.h"
-#include "Buildables/FGBuildableGeneratorNuclear.h"
 #include "Content/PFContentBase.h"
-#include "World/PFHeliumVent.h"
 #include "PFBalance.h"
-#include "FGBuildableSubsystem.h"
-#include "FGGasPillar.h"
 #include "FGPipeConnectionComponent.h"
 #include "FGPowerInfoComponent.h"
-#include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
 
 void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory, float MW)
@@ -71,39 +66,6 @@ void APFGasCollector::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(APFGasCollector, bNearHeliumSite);
 }
 
-void APFGasCollector::Factory_Tick(float dt)
-{
-	Super::Factory_Tick(dt);
-	SiteTimer -= dt;
-	if (!bSitesChecked || SiteTimer <= 0.f)
-	{
-		SiteTimer = 10.f;
-		bSitesChecked = true;
-		RefreshSites();
-	}
-}
-
-void APFGasCollector::RefreshSites()
-{
-	const FVector Here = GetActorLocation();
-	const float RadiusSq = FMath::Square(PFBalance::GasSiteRadius);
-
-	bool bToxic = false;
-	for (TActorIterator<AFGGasPillar> It(GetWorld()); It; ++It)
-	{
-		if (FVector::DistSquared(It->GetActorLocation(), Here) <= RadiusSq) { bToxic = true; break; }
-	}
-
-	bool bHelium = false;
-	for (TActorIterator<APFHeliumVent> It(GetWorld()); It; ++It)
-	{
-		if (FVector::DistSquared(It->GetActorLocation(), Here) <= RadiusSq) { bHelium = true; break; }
-	}
-
-	bNearToxicSite = bToxic;
-	bNearHeliumSite = bHelium;
-}
-
 bool APFGasCollector::CanProduce_Implementation() const
 {
 	if (!Super::CanProduce_Implementation()) { return false; }
@@ -120,23 +82,6 @@ void APFIrradiationChamber::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(APFIrradiationChamber, bNearReactor);
-}
-
-void APFIrradiationChamber::Factory_Tick(float dt)
-{
-	Super::Factory_Tick(dt);
-	CheckTimer -= dt;
-	if (CheckTimer > 0.f) { return; }
-	CheckTimer = 5.f;
-
-	bool bFound = false;
-	const FVector Here = GetActorLocation();
-	const float RadiusSq = FMath::Square(PFBalance::IrradiationRadius);
-	for (TActorIterator<AFGBuildableGeneratorNuclear> It(GetWorld()); It; ++It)
-	{
-		if (It->IsProducing() && FVector::DistSquared(It->GetActorLocation(), Here) <= RadiusSq) { bFound = true; break; }
-	}
-	bNearReactor = bFound;
 }
 
 bool APFIrradiationChamber::CanProduce_Implementation() const

@@ -16,6 +16,11 @@ class UFGPipeConnectionComponent;
  *  - Port de tuyau : sous-produit gazeux (CO2, méthane, gaz toxique, hélium).
  * Sous-produit = production réelle × 10 % × overclock^0,44 (soit base × 0,1 × overclock^1,44).
  * Parent du Blueprint Build_ModuleForeuse (1 sortie tapis + 1 port de tuyau en sortie).
+ *
+ * Sûreté : la production du jeu tourne en parallèle sur plusieurs threads. Tout ce qui touche
+ * à la foreuse (lecture de son état, transfert depuis son inventaire) se fait dans
+ * GameThreadUpdate, appelé par le sous-système sur le thread de jeu. Factory_Tick ne touche
+ * qu'aux inventaires et au tuyau du module lui-même.
  */
 UCLASS()
 class PROJETFUSION_API APFDrillModule : public AFGBuildableFactory
@@ -25,6 +30,10 @@ public:
 	APFDrillModule();
 	virtual void BeginPlay() override;
 	virtual void Factory_Tick(float dt) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	/** Thread de jeu uniquement (appelé par APFHeatSubsystem à chaque image, sur le serveur). */
+	void GameThreadUpdate(float Dt);
 
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
 	AFGBuildableResourceExtractor* GetLinkedMiner() const { return LinkedMiner.Get(); }
@@ -56,8 +65,8 @@ protected:
 	UPROPERTY(Replicated) float ByproductPerMinute = 0.f;
 
 	TWeakObjectPtr<AFGBuildableResourceExtractor> LinkedMiner;
+	/** Copie de l'état de la foreuse, lue depuis le thread de production. */
+	bool bMinerProducing = false;
 	float LinkTimer = 0.f;
 	float Accumulated = 0.f;
-
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };

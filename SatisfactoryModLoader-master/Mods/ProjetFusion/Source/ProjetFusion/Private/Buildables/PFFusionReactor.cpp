@@ -53,14 +53,11 @@ void APFFusionReactor::Factory_Tick(float dt)
 		return;
 	}
 
+	// Pendant l'allumage, la centrale demande 1 500 MW au réseau.
+	// L'allumage progresse dans tous les cas : si le réseau est trop faible, ses fusibles sauteront,
+	// ce qui reste la punition prévue, sans risque de bloquer la centrale pour toujours.
 	if (Power) { Power->SetTargetConsumption(PFBalance::FusionIgnitionPowerMW); }
-
-	// Il faut que le réseau fournisse vraiment l'énergie d'allumage.
-	const bool bGridDelivers = !Power || Power->GetActualConsumption() >= PFBalance::FusionIgnitionPowerMW * 0.95f;
-	if (bGridDelivers)
-	{
-		IgnitionTime += dt;
-	}
+	IgnitionTime += dt;
 
 	if (IgnitionTime >= PFBalance::FusionIgnitionTime)
 	{

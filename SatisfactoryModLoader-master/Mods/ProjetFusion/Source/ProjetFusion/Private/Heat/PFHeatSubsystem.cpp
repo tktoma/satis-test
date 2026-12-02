@@ -2,19 +2,28 @@
 #include "PFBalance.h"
 #include "Content/PFRecipes.h"
 #include "Buildables/PFBuildables.h"
+#include "Buildables/PFDrillModule.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
+#include "Buildables/FGBuildableGeneratorNuclear.h"
+#include "World/PFHeliumVent.h"
 #include "FGBuildableSubsystem.h"
 #include "FGSchematicManager.h"
+#include "FGGasPillar.h"
 #include "Subsystem/SubsystemActorManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/ScopeRWLock.h"
+#include "EngineUtils.h"
 
-TWeakObjectPtr<APFHeatSubsystem> APFHeatSubsystem::Instance;
+FRWLock APFHeatSubsystem::SpeedLock;
+TMap<const AFGBuildableFactory*, float> APFHeatSubsystem::SpeedMap;
 
 static const TCHAR* PFConfigSection = TEXT("ProjetFusion");
 static const TCHAR* PFConfigDifficulty = TEXT("HeatDifficulty");
+/** Les recherches de sites (piliers de gaz, sources d'hélium, centrales) se font toutes les 5 s. */
+static constexpr float PFSiteScanInterval = 5.f;
 
 APFHeatSubsystem::APFHeatSubsystem()
 {
@@ -32,35 +41,27 @@ void APFHeatSubsystem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 
 APFHeatSubsystem* APFHeatSubsystem::Get(const UObject* WorldContext)
 {
-	if (!WorldContext) { return Instance.Get(); }
-	UWorld* World = WorldContext->GetWorld();
-	if (!World) { return Instance.Get(); }
-	USubsystemActorManager* Manager = World->GetSubsystem<USubsystemActorManager>();
+	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	return Manager ? Manager->GetSubsystemActor<APFHeatSubsystem>() : nullptr;
 }
 
 void APFHeatSubsystem::BeginPlay()
 {
 	Super::BeginPlay();
-	Instance = this;
 
 	if (HasAuthority())
 	{
 		int32 Saved = static_cast<int32>(EPFHeatDifficulty::Realistic);
 		GConfig->GetInt(PFConfigSection, PFConfigDifficulty, Saved, GGameUserSettingsIni);
 		Difficulty = static_cast<EPFHeatDifficulty>(FMath::Clamp(Saved, 0, 2));
-
-		if (AFGSchematicManager* Schematics = AFGSchematicManager::Get(GetWorld()))
-		{
-			Schematics->PurchasedSchematicDelegate.AddDynamic(this, &APFHeatSubsystem::OnSchematicPurchased);
-		}
-		ApplyShardSlots();
+		TryInitSchematics();
 	}
 }
 
 void APFHeatSubsystem::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (Instance.Get() == this) { Instance.Reset(); }
+	PublishSpeeds(TMap<const AFGBuildableFactory*, float>());
 	Super::EndPlay(Reason);
 }
 
@@ -70,6 +71,20 @@ void APFHeatSubsystem::SetDifficulty(EPFHeatDifficulty NewDifficulty)
 	Difficulty = NewDifficulty;
 	GConfig->SetInt(PFConfigSection, PFConfigDifficulty, static_cast<int32>(NewDifficulty), GGameUserSettingsIni);
 	GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+// ------------------------------------------------------------ Power Shards
+void APFHeatSubsystem::TryInitSchematics()
+{
+	if (bSchematicsReady) { return; }
+	AFGSchematicManager* Schematics = AFGSchematicManager::Get(GetWorld());
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
+	// Selon l'ordre de chargement, ces sous-systèmes peuvent ne pas exister encore : on réessaiera.
+	if (!Schematics || !Buildables) { return; }
+
+	bSchematicsReady = true;
+	Schematics->PurchasedSchematicDelegate.AddDynamic(this, &APFHeatSubsystem::OnSchematicPurchased);
+	ApplyShardSlots();
 }
 
 void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
@@ -91,12 +106,18 @@ void APFHeatSubsystem::ApplyShardSlots()
 	UE_LOG(LogProjetFusion, Display, TEXT("Emplacements de Power Shards : %d"), Buildables->mDefaultPotentialShardSlots);
 }
 
+// ------------------------------------------------------------ Lecture par les hooks
 float APFHeatSubsystem::GetSpeedMultiplier(const AFGBuildableFactory* Factory)
 {
-	const APFHeatSubsystem* Self = Instance.Get();
-	if (!Self) { return 1.f; }
-	const float* Found = Self->SpeedMap.Find(Factory);
+	FReadScopeLock Lock(SpeedLock);
+	const float* Found = SpeedMap.Find(Factory);
 	return Found ? *Found : 1.f;
+}
+
+void APFHeatSubsystem::PublishSpeeds(TMap<const AFGBuildableFactory*, float>&& NewSpeeds)
+{
+	FWriteScopeLock Lock(SpeedLock);
+	SpeedMap = MoveTemp(NewSpeeds);
 }
 
 FPFMachineHeat APFHeatSubsystem::GetHeat(const AFGBuildableFactory* Factory) const
@@ -105,23 +126,97 @@ FPFMachineHeat APFHeatSubsystem::GetHeat(const AFGBuildableFactory* Factory) con
 	return Found ? *Found : FPFMachineHeat();
 }
 
+// ------------------------------------------------------------------- Tick
 void APFHeatSubsystem::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	Accumulator += DeltaSeconds;
-	if (Accumulator >= PFBalance::HeatUpdateInterval)
+
+	// Modules de foreuse : à chaque image, pour suivre le débit de la foreuse.
+	if (HasAuthority())
 	{
-		UpdateHeat(Accumulator);
-		Accumulator = 0.f;
+		for (int32 i = DrillModules.Num() - 1; i >= 0; --i)
+		{
+			if (APFDrillModule* Module = DrillModules[i].Get()) { Module->GameThreadUpdate(DeltaSeconds); }
+			else { DrillModules.RemoveAtSwap(i); }
+		}
+	}
+
+	HeatAccumulator += DeltaSeconds;
+	if (HeatAccumulator < PFBalance::HeatUpdateInterval) { return; }
+	const float Dt = HeatAccumulator;
+	HeatAccumulator = 0.f;
+
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
+	if (!Buildables) { return; }
+
+	// Un seul parcours de tous les bâtiments par seconde.
+	TArray<AFGBuildableFactory*> AllFactories;
+	Buildables->GetTypedBuildable<AFGBuildableFactory>(AllFactories);
+
+	if (HasAuthority())
+	{
+		TryInitSchematics();
+		SiteAccumulator += Dt;
+		UpdateWorldServices(AllFactories);
+	}
+	UpdateHeat(Dt, AllFactories);
+}
+
+// ------------------------------------------------ Services du monde (serveur)
+void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& AllFactories)
+{
+	// Liste des modules de foreuse (nouveaux modules compris).
+	DrillModules.Reset();
+	for (AFGBuildableFactory* Factory : AllFactories)
+	{
+		if (APFDrillModule* Module = Cast<APFDrillModule>(Factory)) { DrillModules.Add(Module); }
+	}
+
+	if (SiteAccumulator < PFSiteScanInterval) { return; }
+	SiteAccumulator = 0.f;
+
+	// Positions utiles, collectées une seule fois.
+	TArray<FVector> ToxicSites;
+	for (TActorIterator<AFGGasPillar> It(GetWorld()); It; ++It) { ToxicSites.Add(It->GetActorLocation()); }
+	TArray<FVector> HeliumSites;
+	for (TActorIterator<APFHeliumVent> It(GetWorld()); It; ++It) { HeliumSites.Add(It->GetActorLocation()); }
+	TArray<FVector> RunningReactors;
+	for (AFGBuildableFactory* Factory : AllFactories)
+	{
+		if (Factory->IsA<AFGBuildableGeneratorNuclear>() && Factory->IsProducing()) { RunningReactors.Add(Factory->GetActorLocation()); }
+	}
+
+	auto AnyWithin = [](const TArray<FVector>& Points, const FVector& Here, float Radius)
+	{
+		const float RadiusSq = Radius * Radius;
+		for (const FVector& Point : Points)
+		{
+			if (FVector::DistSquared(Point, Here) <= RadiusSq) { return true; }
+		}
+		return false;
+	};
+
+	for (AFGBuildableFactory* Factory : AllFactories)
+	{
+		if (APFGasCollector* Collector = Cast<APFGasCollector>(Factory))
+		{
+			const FVector Here = Collector->GetActorLocation();
+			Collector->SetSites(AnyWithin(ToxicSites, Here, PFBalance::GasSiteRadius), AnyWithin(HeliumSites, Here, PFBalance::GasSiteRadius));
+		}
+		else if (APFIrradiationChamber* Chamber = Cast<APFIrradiationChamber>(Factory))
+		{
+			Chamber->SetNearReactor(AnyWithin(RunningReactors, Chamber->GetActorLocation(), PFBalance::IrradiationRadius));
+		}
 	}
 }
 
+// ------------------------------------------------------------------ Chaleur
 namespace
 {
-	/** Machines concernées : fabricants et extracteurs overclockables, hors appareils de refroidissement. */
+	/** Machines concernées : fabricants et extracteurs overclockables, hors appareils du mod qui ne chauffent pas. */
 	bool IsHeatedMachine(const AFGBuildableFactory* Factory)
 	{
-		if (!Factory || !Factory->GetCanChangePotential()) { return false; }
+		if (!IsValid(Factory) || !Factory->GetCanChangePotential()) { return false; }
 		if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>() || Factory->IsA<APFSteamTurbine>()) { return false; }
 		return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>();
 	}
@@ -133,30 +228,23 @@ namespace
 		const float Base = Factory->GetProducingPowerConsumptionBase();
 		if (Base > KINDA_SMALL_NUMBER)
 		{
-			return Factory->GetProducingPowerConsumption() / Base;
+			return FMath::Max(Factory->GetProducingPowerConsumption() / Base, 0.f);
 		}
 		return FMath::Pow(FMath::Max(Factory->GetCurrentPotential(), 0.f), 1.321928f);
 	}
 }
 
-void APFHeatSubsystem::UpdateHeat(float Dt)
+void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories)
 {
-	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
-	if (!Buildables) { return; }
-
-	SpeedMap.Reset();
-
 	if (Difficulty == EPFHeatDifficulty::Off)
 	{
 		HeatStates.Reset();
+		if (HasAuthority()) { PublishSpeeds(TMap<const AFGBuildableFactory*, float>()); }
 		return;
 	}
 	const float HeatPerLoad = (Difficulty == EPFHeatDifficulty::Easy) ? PFBalance::HeatPerLoad_Easy : PFBalance::HeatPerLoad_Realistic;
 
 	// 1. Machines suivies
-	TArray<AFGBuildableFactory*> AllFactories;
-	Buildables->GetTypedBuildable<AFGBuildableFactory>(AllFactories);
-
 	TArray<AFGBuildableFactory*> Machines;
 	Machines.Reserve(AllFactories.Num());
 	for (AFGBuildableFactory* Factory : AllFactories)
@@ -180,7 +268,6 @@ void APFHeatSubsystem::UpdateHeat(float Dt)
 		for (AFGBuildableFactory* Machine : InRange) { Cooling.FindOrAdd(Machine) += Share; }
 	};
 
-	// Un seul parcours des bâtiments : les appareils de refroidissement sont aussi des AFGBuildableFactory.
 	for (const AFGBuildableFactory* Factory : AllFactories)
 	{
 		if (const APFRadiator* Radiator = Cast<APFRadiator>(Factory))
@@ -197,11 +284,12 @@ void APFHeatSubsystem::UpdateHeat(float Dt)
 	const float Blend = 1.f - FMath::Exp(-Dt / PFBalance::ThermalTimeConstant);
 	TMap<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat> NewStates;
 	NewStates.Reserve(Machines.Num());
+	TMap<const AFGBuildableFactory*, float> NewSpeeds;
 
 	for (AFGBuildableFactory* Machine : Machines)
 	{
 		FPFMachineHeat State;
-		if (const FPFMachineHeat* Previous = HeatStates.Find(Machine)) { State = *Previous; }
+		if (const FPFMachineHeat* Previous = HeatStates.Find(TWeakObjectPtr<AFGBuildableFactory>(Machine))) { State = *Previous; }
 		else { State.Temperature = PFBalance::AmbientTemp; }
 
 		State.Cooling = Cooling.FindRef(Machine);
@@ -225,9 +313,12 @@ void APFHeatSubsystem::UpdateHeat(float Dt)
 			State.SpeedMultiplier = FMath::Lerp(1.f, PFBalance::MinSpeedBeforeShutdown, FMath::Clamp(Alpha, 0.f, 1.f));
 		}
 
-		NewStates.Add(Machine, State);
-		if (State.SpeedMultiplier < 0.999f) { SpeedMap.Add(Machine, State.SpeedMultiplier); }
+		NewStates.Add(TWeakObjectPtr<AFGBuildableFactory>(Machine), State);
+		if (State.SpeedMultiplier < 0.999f) { NewSpeeds.Add(Machine, State.SpeedMultiplier); }
 	}
 
 	HeatStates = MoveTemp(NewStates);
+
+	// Seul le serveur applique la pénalité (les clients ne font que l'affichage).
+	if (HasAuthority()) { PublishSpeeds(MoveTemp(NewSpeeds)); }
 }

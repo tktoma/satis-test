@@ -372,6 +372,23 @@ void FPFContent::Apply()
 		  UPFRecipe_Tritium::StaticClass(), UPFRecipe_AimantSupra::StaticClass(), UPFRecipe_PastilleFusion::StaticClass() },
 		900.f);
 
+	// ------------------------------------------- Catégorie et icône des jalons
+	{
+		UClass* SchematicCategory = TSoftClassPtr<UObject>(FSoftObjectPath(TEXT("/Game/FactoryGame/Schematics/SchematicCategories/SC_Production.SC_Production_C"))).LoadSynchronous();
+		UClass* IconSourceClass = TSoftClassPtr<UObject>(FSoftObjectPath(TEXT("/Game/FactoryGame/Schematics/Progression/Schematic_5-1.Schematic_5-1_C"))).LoadSynchronous();
+		const UFGSchematic* IconSource = IconSourceClass ? Cast<UFGSchematic>(IconSourceClass->GetDefaultObject()) : nullptr;
+		const TPair<UPFSchematicBase*, const TCHAR*> Looks[] = {
+			{ CDO<UPFSchematic_Thermodynamique>(), TEXT("Schematic_Thermodynamique") },
+			{ CDO<UPFSchematic_Gaz>(), TEXT("Schematic_Gaz") },
+			{ CDO<UPFSchematic_ThermoAvancee>(), TEXT("Schematic_ThermoAvancee") },
+			{ CDO<UPFSchematic_Fusion>(), TEXT("Schematic_Fusion") },
+		};
+		for (const TPair<UPFSchematicBase*, const TCHAR*>& Look : Looks)
+		{
+			Look.Key->PFSetLook(SchematicCategory, IconSource, LoadIcon(Look.Value));
+		}
+	}
+
 	// ============================================================== Icônes
 	TArray<UClass*> ItemClasses;
 	GetDerivedClasses(UPFItemBase::StaticClass(), ItemClasses);

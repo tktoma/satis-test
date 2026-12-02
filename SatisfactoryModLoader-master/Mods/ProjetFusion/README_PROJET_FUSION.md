@@ -54,6 +54,8 @@ Ouvre le Blueprint d'une machine du jeu qui ressemble (par exemple `Build_OilRef
 
 Tu n'as **rien** à créer pour les descripteurs, les recettes et les jalons : ils sont en C++.
 
+Tant qu'un Blueprint de bâtiment n'existe pas, sa recette de construction n'est simplement pas débloquée. Tu peux donc créer les bâtiments un par un et tester au fur et à mesure.
+
 ---
 
 ## 3. Les icônes (optionnel au début)
@@ -62,6 +64,7 @@ Importe des textures 256×256 dans `/ProjetFusion/Icons/`, nommées `T_<Nom>`. L
 
 - **Objets** : `T_Lithium`, `T_TerresRares`, `T_Laitier`, `T_BoueRouge`, `T_Bore`, `T_Thorium`, `T_Glace`, `T_GlaceCarbonique`, `T_AimantPermanent`, `T_AimantSupra`, `T_PastilleFusion`, `T_UraniumEnrichi`, `T_EauLourde`, `T_AzoteLiquide`, `T_EauChaude`, `T_AirAmbiant`, `T_Oxygene`, `T_Argon`, `T_GazToxique`, `T_Deuterium`, `T_Tritium`, `T_Helium`, `T_GazHelium`, `T_CO2`, `T_Methane`, `T_UF6`
 - **Bâtiments** : `T_<Nom>` avec les 16 noms du tableau (par exemple `T_Radiateur`).
+- **Jalons** : `T_Schematic_Thermodynamique`, `T_Schematic_Gaz`, `T_Schematic_ThermoAvancee`, `T_Schematic_Fusion`. Sans elles, les jalons reprennent l'icône d'un jalon du jeu.
 
 ---
 
@@ -111,6 +114,7 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 - **6 emplacements** : le code change la valeur par défaut. Les machines déjà construites ne s'adaptent qu'après rechargement. Le jeu limitera peut-être encore l'overclock à 250 % : à vérifier.
 - **Turbine à vapeur** : elle produit de l'électricité via son composant électrique. Si elle n'apparaît pas comme générateur sur le réseau, dis-le-moi.
 - **Allumage de la fusion** : la centrale consomme 1 500 MW pendant 60 s avant de produire. À vérifier sur un réseau qui a assez de puissance.
+- **Collecteur de gaz** : ses recettes n'ont aucun ingrédient. Si le jeu refuse de les lancer, je lui ajouterai un ingrédient symbolique.
 - **Affichage multijoueur** : les infos du module et de la chaleur peuvent se mettre à jour avec un petit retard chez les clients.
 
 Toutes les valeurs d'équilibrage (températures, rayons, débits, puissances) sont dans `Source/ProjetFusion/Public/PFBalance.h`.
