@@ -292,7 +292,11 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		else { State.Temperature = PFBalance::AmbientTemp; }
 
 		State.Cooling = Cooling.FindRef(Machine);
-		State.TargetTemperature = FMath::Max(PFBalance::AmbientTemp, PFBalance::AmbientTemp + HeatPerLoad * ComputeLoad(Machine) - State.Cooling);
+		// La chaleur suit le travail réellement fait : une machine ralentie chauffe moins,
+		// et une machine en arrêt de sécurité ne chauffe plus du tout (sinon elle ne
+		// redescendait jamais sous la température de redémarrage).
+		const float EffectiveLoad = ComputeLoad(Machine) * FMath::Clamp(State.SpeedMultiplier, 0.f, 1.f);
+		State.TargetTemperature = FMath::Max(PFBalance::AmbientTemp, PFBalance::AmbientTemp + HeatPerLoad * EffectiveLoad - State.Cooling);
 		State.Temperature += (State.TargetTemperature - State.Temperature) * Blend;
 
 		if (State.bShutdown && State.Temperature <= PFBalance::RestartTemp) { State.bShutdown = false; }
