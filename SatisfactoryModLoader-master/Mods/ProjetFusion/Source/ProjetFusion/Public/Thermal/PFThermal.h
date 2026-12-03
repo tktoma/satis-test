@@ -46,9 +46,8 @@ public:
 	// Affichage : le jeu dessine ses tuyaux en « instances légères » déformées par un matériau
 	// spécial (absent du projet de mod). On les désactive et on dessine le câble nous-mêmes
 	// avec des spline meshes standard : n'importe quel mesh et matériau fonctionnent.
-	virtual TArray<FInstanceData> GetActorLightweightInstanceData_Implementation() const override { return {}; }
+	// (Pas de surcharge renvoyant TArray<FInstanceData> : son destructeur n'est pas exporté par le jeu.)
 	virtual bool DoesContainLightweightInstances_Native() const override { return false; }
-	virtual TArray<FInstanceData> SetupAbstractInstances(const FFactoryCustomizationData& CustomizationData) const override { return {}; }
 
 	/** Débit maximal (°C de refroidissement transportés). */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Câble thermique")
