@@ -93,7 +93,7 @@ namespace PFBalance
 	/** Un câble en surcharge se rebranche quand sa charge redescend à ce niveau (0,5 = 50 %). */
 	constexpr float CableReconnectCharge = 0.5f;
 	/** Deux bouts de câble à moins de cette distance (cm), sur un même support, sont reliés. */
-	constexpr float CableEndMergeDistance = 30.f;
+	constexpr float CableEndMergeDistance = 50.f;
 	/** Hauteur du port ajouté sur le côté des machines du jeu (cm au-dessus du bas de la machine). */
 	constexpr float AutoPortHeight = 150.f;
 }

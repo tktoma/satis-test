@@ -13,26 +13,22 @@ UPFThermalConnection::UPFThermalConnection()
 	mConnectorClearance = 50.f;
 }
 
-namespace
+int32 APFThermalCable::CountEndsAt(const UObject* WorldContext, const FVector& Location)
 {
-	/** Nombre de bouts de câble thermique posés à cet endroit (ex. sur un support). */
-	int32 CountCableEndsAt(const UObject* WorldContext, const FVector& Location)
+	AFGBuildableSubsystem* Buildables = WorldContext ? AFGBuildableSubsystem::Get(WorldContext->GetWorld()) : nullptr;
+	if (!Buildables) { return 0; }
+	TArray<APFThermalCable*> Cables;
+	Buildables->GetTypedBuildable<APFThermalCable>(Cables);
+	int32 Count = 0;
+	for (const APFThermalCable* Cable : Cables)
 	{
-		AFGBuildableSubsystem* Buildables = WorldContext ? AFGBuildableSubsystem::Get(WorldContext->GetWorld()) : nullptr;
-		if (!Buildables) { return 0; }
-		TArray<APFThermalCable*> Cables;
-		Buildables->GetTypedBuildable<APFThermalCable>(Cables);
-		int32 Count = 0;
-		for (const APFThermalCable* Cable : Cables)
+		for (int32 Index = 0; Index < 2; ++Index)
 		{
-			for (int32 Index = 0; Index < 2; ++Index)
-			{
-				const UPFThermalConnection* End = Cable ? Cable->GetThermalConnection(Index) : nullptr;
-				if (End && FVector::DistSquared(End->GetComponentLocation(), Location) < FMath::Square(PFBalance::CableEndMergeDistance)) { ++Count; }
-			}
+			const UPFThermalConnection* End = Cable ? Cable->GetThermalConnection(Index) : nullptr;
+			if (End && FVector::DistSquared(End->GetComponentLocation(), Location) < FMath::Square(PFBalance::CableEndMergeDistance)) { ++Count; }
 		}
-		return Count;
 	}
+	return Count;
 }
 
 bool UPFThermalConnection::CanSnapTo(UFGPipeConnectionComponentBase* OtherConnection) const
@@ -42,7 +38,7 @@ bool UPFThermalConnection::CanSnapTo(UFGPipeConnectionComponentBase* OtherConnec
 	// une dérivation, il faut un fusionneur ou un répartiteur).
 	if (OtherConnection->GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY)
 	{
-		return CountCableEndsAt(OtherConnection, OtherConnection->GetComponentLocation()) < 2;
+		return APFThermalCable::CountEndsAt(OtherConnection, OtherConnection->GetComponentLocation()) < 2;
 	}
 	return true;
 }

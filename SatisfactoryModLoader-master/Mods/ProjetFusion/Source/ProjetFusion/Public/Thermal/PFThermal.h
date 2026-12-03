@@ -74,6 +74,9 @@ public:
 
 	UPFThermalConnection* GetThermalConnection(int32 Index) const;
 
+	/** Nombre de bouts de câble thermique posés à cet endroit (ex. sur un support). */
+	static int32 CountEndsAt(const UObject* WorldContext, const FVector& Location);
+
 	/** Serveur : met à jour la charge avec le débit calculé, et l'état de surcharge. */
 	void ServerUpdateCharge(float Flow, float Dt);
 	/** Thread de jeu : débit calculé (serveur et clients, pour l'affichage). */

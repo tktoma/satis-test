@@ -5,6 +5,10 @@
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Buildables/FGBuildableFrackingExtractor.h"
 #include "Patching/NativeHookManager.h"
+#include "Hologram/FGPipelineHologram.h"
+#include "FGConstructDisqualifier.h"
+#include "Components/SplineComponent.h"
+#include "Thermal/PFThermal.h"
 
 namespace
 {
@@ -84,10 +88,48 @@ struct FPFFrackingHook : public AFGBuildableFrackingExtractor
 	}
 };
 
+/**
+ * Câble thermique : un support n'accepte que 2 bouts de câble (point de passage).
+ * Le jeu ne passe pas par nos ports pour s'accrocher à un support : on vérifie donc
+ * directement dans l'hologramme du câble, à chaque contrôle de placement.
+ */
+struct FPFPipeHologramHook : public AFGPipelineHologram
+{
+	static USplineComponent* Spline(AFGPipelineHologram* Hologram)
+	{
+		return Hologram->*(&FPFPipeHologramHook::mSplineComponent);
+	}
+
+	static void Install()
+	{
+		AFGPipelineHologram* Sample = GetMutableDefault<AFGPipelineHologram>();
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFPipeHologramHook::CheckValidPlacement, Sample,
+			[](AFGPipelineHologram* Self)
+			{
+				UClass* Built = Self ? Self->GetBuildClass().Get() : nullptr;
+				if (!Built || !Built->IsChildOf(APFThermalCable::StaticClass())) { return; }
+				USplineComponent* SplineComp = Spline(Self);
+				if (!SplineComp || SplineComp->GetNumberOfSplinePoints() < 2) { return; }
+
+				const int32 Last = SplineComp->GetNumberOfSplinePoints() - 1;
+				for (const int32 Point : { 0, Last })
+				{
+					const FVector End = SplineComp->GetLocationAtSplinePoint(Point, ESplineCoordinateSpace::World);
+					if (APFThermalCable::CountEndsAt(Self, End) >= 2)
+					{
+						Self->AddConstructDisqualifier(UFGCDWireTooManyConnections::StaticClass());
+						return;
+					}
+				}
+			});
+	}
+};
+
 void PFHeatHooks::Install()
 {
 	FPFManufacturerHook::Install();
 	FPFExtractorHook::Install();
 	FPFFrackingHook::Install();
+	FPFPipeHologramHook::Install();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : hooks de chaleur installés"));
 }
