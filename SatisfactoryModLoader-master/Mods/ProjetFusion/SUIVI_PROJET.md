@@ -48,15 +48,17 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | Élément | État | Notes |
 |---|---|---|
 | Rayon de refroidissement de 8 / 12 m | ⛔ supprimé | Décision tktoma : le refroidissement passe uniquement par câble |
-| Ports thermiques automatiques (machines qui chauffent, radiateurs, refroidisseurs) | 🟡 | Créés au-dessus de la machine, non répliqués, adressables par nom ; rebranchement après chargement via `LinkedActor0/1` |
-| Câbles Mk1 / Mk2 / Mk3 (100 / 250 / 600 °C) | 🟡 C++ | Sous-classes de `AFGBuildablePipeBase` (comme les hypertubes) ; surcharge à 100 % de charge → coupé jusqu'à 50 % |
-| Calcul du réseau | 🟡 C++ | Composantes connexes, partage proportionnel, débit des câbles par arbre de parcours (une boucle ne double pas la capacité) |
+| Ports thermiques automatiques (machines qui chauffent, radiateurs, refroidisseurs) | ✅ | Créés au-dessus de la machine, non répliqués, adressables par nom ; rebranchement après chargement via `LinkedActor0/1` |
+| Câbles Mk1 / Mk2 / Mk3 (100 / 250 / 600 °C) | ✅ Mk1 testé / Mk2-3 à créer | Sous-classes de `AFGBuildablePipeBase` (comme les hypertubes) ; surcharge à 100 % de charge → coupé jusqu'à 50 % |
+| Calcul du réseau | ✅ (cas simple testé) | Composantes connexes, partage proportionnel, débit des câbles par arbre de parcours (une boucle ne double pas la capacité) |
 | Inertie machines + câbles | 🟡 C++ | Tau = base / (1 + écart / échelle) : machines 8 s / 25 °C, câbles 3 s / 0,5 ; mise à jour toutes les 0,5 s |
 | Supports (sol, mur, plafond), fusionneur, répartiteur | 🟡 | Recettes et descripteurs en C++, Blueprints à faire |
 | `/pf_chaleur` | 🟡 | Affiche aussi le bilan du réseau thermique |
 | Blueprints : 3 câbles, 3 supports, 2 raccords | ⬜ | Voir README § 3 ter |
 
-**Risque principal** : l'hologramme de tuyau du jeu (`FGPipelineHologram`) avec notre câble. 1ᵉʳ test : il se lance bien, mais plantage car recettes de support vidées → remises (supports du jeu en attendant les nôtres), à retester.
+✅ **Validé en jeu (2026-12-03 16:32)** : câble Mk1 posé avec l'hologramme de tuyau du jeu, branché sur les ports automatiques. `/pf_chaleur` : 1 machine, 1 refroidisseur, 1 câble ; chaleur 118 °C, évacué 30 °C ; constructeur 250 % → 112 °C, 88 %. Supports = ceux du jeu en attendant les nôtres.
+
+À décider : position du port automatique (au sommet de la boîte englobante → assez haut sur le constructeur).
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
