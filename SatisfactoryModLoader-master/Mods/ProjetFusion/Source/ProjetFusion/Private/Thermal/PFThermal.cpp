@@ -145,7 +145,29 @@ APFThermalCableMk3::APFThermalCableMk3() { MaxHeatFlow = PFBalance::CableCapacit
 void APFThermalCable::BeginPlay()
 {
 	Super::BeginPlay();
+	PlaceConnectionsAtEnds();
 	BuildVisualMeshes();
+}
+
+void APFThermalCable::PlaceConnectionsAtEnds()
+{
+	// Les tuyaux du jeu placent leurs connexions aux deux bouts du tracé, mais pas la classe
+	// de base que nous utilisons : sans ça, les deux connexions restaient au point de départ
+	// (un support croyait porter 2 câbles, la suite d'un câble partait à l'envers…).
+	if (!mSplineComponent || mSplineComponent->GetNumberOfSplinePoints() < 2) { return; }
+	const int32 Last = mSplineComponent->GetNumberOfSplinePoints() - 1;
+
+	auto Place = [this](UFGPipeConnectionComponentBase* Connection, int32 Point, float OutwardSign)
+	{
+		if (!Connection) { return; }
+		const FVector Location = mSplineComponent->GetLocationAtSplinePoint(Point, ESplineCoordinateSpace::World);
+		const FVector Tangent = mSplineComponent->GetTangentAtSplinePoint(Point, ESplineCoordinateSpace::World).GetSafeNormal();
+		Connection->SetMobility(EComponentMobility::Movable);
+		// La connexion pointe vers l'extérieur du câble (comme les ports des machines).
+		Connection->SetWorldLocationAndRotation(Location, (Tangent * OutwardSign).Rotation());
+	};
+	Place(mConnection0, 0, -1.f);
+	Place(mConnection1, Last, 1.f);
 }
 
 void APFThermalCable::BuildVisualMeshes()

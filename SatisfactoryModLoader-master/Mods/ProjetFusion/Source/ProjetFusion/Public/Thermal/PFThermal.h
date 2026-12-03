@@ -107,6 +107,8 @@ private:
 
 	/** Crée les spline meshes qui dessinent le câble (pas sur un serveur dédié). */
 	void BuildVisualMeshes();
+	/** Place les deux connexions aux bouts du tracé, tournées vers l'extérieur. */
+	void PlaceConnectionsAtEnds();
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<class USplineMeshComponent>> VisualMeshes;

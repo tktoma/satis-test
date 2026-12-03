@@ -120,9 +120,9 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 			}
 			if (Count == 1 && OnlyEnd)
 			{
-				// Testé en jeu : le câble suivant partait du côté du câble existant. On oriente donc
-				// le point d'accroche à l'opposé de la connexion du bout de câble.
-				const FRotator Wanted = (-OnlyEnd->GetForwardVector()).Rotation();
+				// La connexion d'un bout de câble pointe vers l'extérieur du câble : c'est la sortie
+				// pour le câble suivant (dans le prolongement).
+				const FRotator Wanted = OnlyEnd->GetComponentRotation();
 				if (!Snap->GetComponentRotation().Equals(Wanted, 1.f))
 				{
 					Snap->SetMobility(EComponentMobility::Movable);
