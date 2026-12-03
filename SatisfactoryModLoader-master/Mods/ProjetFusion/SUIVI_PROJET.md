@@ -60,7 +60,9 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 
 ✅ Affichage par spline meshes validé (2026-12-03 17:59) : le câble suit la courbe. Reste cosmétique : la surbrillance de démontage montre encore les anciens tronçons droits ; le mesh a un « pincement » aux bouts.
 
-À décider : position du port automatique (au sommet de la boîte englobante → assez haut sur le constructeur).
+Port automatique déplacé **sur le côté droit (+Y), horizontal, à 1,5 m du sol** (avant : au sommet, sortie vers le haut → câble parti dans le mauvais sens, « Pipe is too long »).
+
+Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câble à un support déjà posé → `APFThermalSupport` (point d'accroche = port thermique) + `UPFThermalConnection` n'accepte que des ports thermiques libres. À retester (Build_SupportCable reparenté vers PFThermalSupport).
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |

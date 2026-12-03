@@ -38,20 +38,23 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 		USceneComponent* Root = Factory->GetRootComponent();
 		if (!Root) { continue; }
 
-		// Au-dessus de la machine, au centre de sa boîte englobante (en local).
-		FVector LocalPos(0.f, 0.f, 400.f);
+		// Sur le côté droit de la machine (+Y), à mi-longueur, à 1,5 m du sol, sortie horizontale
+		// (comme les ports de tuyau du jeu : l'hologramme du câble part à l'horizontale).
+		// Les côtés ne portent pas de tapis sur les machines du jeu (entrées/sorties à l'avant et l'arrière).
+		FVector LocalPos(0.f, 300.f, 150.f);
 		const FBox Box = Factory->CalculateComponentsBoundingBoxInLocalSpace(true, false);
-		if (Box.IsValid && Box.GetExtent().Z > 10.f)
+		if (Box.IsValid && Box.GetExtent().Y > 10.f)
 		{
-			const FVector Center = Box.GetCenter();
-			LocalPos = FVector(Center.X, Center.Y, Box.Max.Z + PFBalance::AutoPortHeightOffset);
+			const float Height = FMath::Min(Box.Min.Z + PFBalance::AutoPortHeight, Box.Max.Z - 30.f);
+			LocalPos = FVector(Box.GetCenter().X, Box.Max.Y, Height);
 		}
+		const FRotator LocalRot(0.f, 90.f, 0.f); // sortie vers +Y
 
 		// Même nom sur le serveur et les clients : les câbles le retrouvent par ce nom.
 		UPFThermalConnection* Port = NewObject<UPFThermalConnection>(Factory, TEXT("PFThermalPort"));
 		Port->SetupAttachment(Root);
 		Port->SetRelativeLocation(LocalPos);
-		Port->SetRelativeRotation(FRotator(90.f, 0.f, 0.f)); // sortie vers le haut
+		Port->SetRelativeRotation(LocalRot);
 		// Créé séparément sur le serveur et chaque client (jamais répliqué, sinon il existerait en double),
 		// mais adressable par son nom : les câbles répliqués le retrouvent.
 		Port->SetIsReplicated(false);

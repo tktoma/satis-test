@@ -12,6 +12,47 @@ UPFThermalConnection::UPFThermalConnection()
 	mConnectorClearance = 50.f;
 }
 
+bool UPFThermalConnection::CanSnapTo(UFGPipeConnectionComponentBase* OtherConnection) const
+{
+	return OtherConnection && OtherConnection != this && OtherConnection->IsA<UPFThermalConnection>() && !OtherConnection->IsConnected();
+}
+
+bool UPFThermalConnection::CanConnectTo(const UFGPipeConnectionComponentBase* OtherConnection) const
+{
+	return OtherConnection && OtherConnection != this && OtherConnection->IsA<UPFThermalConnection>() && !OtherConnection->IsConnected();
+}
+
+bool UPFThermalConnection::CheckCompatibility(UFGPipeConnectionComponentBase* OtherConnection, AFGHologram* BuildStepOwner)
+{
+	return OtherConnection && OtherConnection->IsA<UPFThermalConnection>();
+}
+
+// ------------------------------------------------------------------ Support
+APFThermalSupport::APFThermalSupport()
+{
+	// Le support du jeu crée un point d'accroche « tuyau » générique (SnapOnly0) : on le remplace
+	// par un port thermique. L'ancien reste (impossible à supprimer ici) mais est désactivé au BeginPlay.
+	UPFThermalConnection* Snap = CreateDefaultSubobject<UPFThermalConnection>(TEXT("ThermalSnapOnly0"));
+	Snap->SetPipeConnectionType(EPipeConnectionType::PCT_SNAP_ONLY);
+	Snap->SetMobility(EComponentMobility::Static);
+	Snap->SetupAttachment(RootComponent);
+	if (UFGPipeConnectionComponentBase* Old = Cast<UFGPipeConnectionComponentBase>(mSnapOnly0))
+	{
+		Old->SetDisallowSnappingTo(true);
+	}
+	mSnapOnly0 = Snap;
+}
+
+void APFThermalSupport::BeginPlay()
+{
+	Super::BeginPlay();
+	TInlineComponentArray<UFGPipeConnectionComponentBase*> Connections(this);
+	for (UFGPipeConnectionComponentBase* Connection : Connections)
+	{
+		if (Connection && !Connection->IsA<UPFThermalConnection>()) { Connection->SetDisallowSnappingTo(true); }
+	}
+}
+
 // ------------------------------------------------------------------ Câble
 APFThermalCable::APFThermalCable()
 {

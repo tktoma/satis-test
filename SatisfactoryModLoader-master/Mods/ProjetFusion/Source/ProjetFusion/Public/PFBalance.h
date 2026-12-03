@@ -92,6 +92,6 @@ namespace PFBalance
 	constexpr float CableGapScale = 0.5f;
 	/** Un câble en surcharge se rebranche quand sa charge redescend à ce niveau (0,5 = 50 %). */
 	constexpr float CableReconnectCharge = 0.5f;
-	/** Hauteur du port ajouté au-dessus des machines du jeu (cm, au-dessus de leur boîte englobante). */
-	constexpr float AutoPortHeightOffset = 0.f;
+	/** Hauteur du port ajouté sur le côté des machines du jeu (cm au-dessus du bas de la machine). */
+	constexpr float AutoPortHeight = 150.f;
 }

@@ -4,6 +4,7 @@
 #include "FGPipeConnectionComponent.h"
 #include "Buildables/FGBuildable.h"
 #include "Buildables/FGBuildablePipeBase.h"
+#include "FGBuildablePolePipe.h"
 #include "PFThermal.generated.h"
 
 /**
@@ -20,6 +21,12 @@ class PROJETFUSION_API UPFThermalConnection : public UFGPipeConnectionComponentB
 	GENERATED_BODY()
 public:
 	UPFThermalConnection();
+
+	// Un port thermique ne s'accroche qu'à un autre port thermique (jamais à un tuyau de fluide),
+	// et toujours s'il est libre (supports compris).
+	virtual bool CanSnapTo(UFGPipeConnectionComponentBase* OtherConnection) const override;
+	virtual bool CanConnectTo(const UFGPipeConnectionComponentBase* OtherConnection) const override;
+	virtual bool CheckCompatibility(UFGPipeConnectionComponentBase* OtherConnection, class AFGHologram* BuildStepOwner) override;
 };
 
 /**
@@ -141,4 +148,18 @@ UCLASS()
 class PROJETFUSION_API APFThermalJunction : public AFGBuildable
 {
 	GENERATED_BODY()
+};
+
+/**
+ * Support de câble thermique (au sol) : support de tuyau du jeu dont le point d'accroche
+ * est un port thermique. Parent du Blueprint Build_SupportCable (copie de Build_PipelineSupport
+ * dont on change la classe parente).
+ */
+UCLASS()
+class PROJETFUSION_API APFThermalSupport : public AFGBuildablePolePipe
+{
+	GENERATED_BODY()
+public:
+	APFThermalSupport();
+	virtual void BeginPlay() override;
 };
