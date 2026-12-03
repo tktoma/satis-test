@@ -37,6 +37,9 @@ class PROJETFUSION_API APFThermalCable : public AFGBuildablePipeBase
 {
 	GENERATED_BODY()
 public:
+	/** Crée les deux connexions du câble (comme le fait chaque type de tuyau du jeu). */
+	APFThermalCable();
+
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	/** Débit maximal (°C de refroidissement transportés). */

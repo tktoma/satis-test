@@ -10,6 +10,18 @@ UPFThermalConnection::UPFThermalConnection()
 }
 
 // ------------------------------------------------------------------ Câble
+APFThermalCable::APFThermalCable()
+{
+	// La classe de base laisse ces deux pointeurs vides : chaque type de tuyau crée les siens
+	// (PipelineConnection0/1 pour les tuyaux, PipeHyperConnection0/1 pour les hypertubes).
+	mConnection0 = CreateDefaultSubobject<UPFThermalConnection>(TEXT("ThermalConnection0"));
+	mConnection0->SetMobility(EComponentMobility::Static);
+	mConnection0->SetupAttachment(RootComponent);
+	mConnection1 = CreateDefaultSubobject<UPFThermalConnection>(TEXT("ThermalConnection1"));
+	mConnection1->SetMobility(EComponentMobility::Static);
+	mConnection1->SetupAttachment(RootComponent);
+}
+
 APFThermalCableMk1::APFThermalCableMk1() { MaxHeatFlow = PFBalance::CableCapacityMk1; }
 APFThermalCableMk2::APFThermalCableMk2() { MaxHeatFlow = PFBalance::CableCapacityMk2; }
 APFThermalCableMk3::APFThermalCableMk3() { MaxHeatFlow = PFBalance::CableCapacityMk3; }
