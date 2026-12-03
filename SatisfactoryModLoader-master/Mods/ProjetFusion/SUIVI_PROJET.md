@@ -91,7 +91,7 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 
 ## En cours
 
-- **Réseau thermique** : C++ terminé, Blueprints à créer (câble Mk1 d'abord, pour tester l'hologramme et le branchement sur une machine).
+- **Réseau thermique** : C++ terminé, **compile et se charge sans erreur** (log du 2026-12-03 15:46 : 23 Blueprints manquants attendus = 15 anciens + 8 nouveaux). Blueprints à créer (câble Mk1 d'abord, pour tester l'hologramme et le branchement sur une machine).
 
 - Ajout de `ZoneShards` (icônes ShardIcon_0…5, AddShardButton, RemoveShardButton) dans BPW_Overclock, puis test. Ancien point (fait) — test du panneau d'overclock 400 % et des cases « x/2 ». Attendu :
   - log : « panneau d'overclock ajouté au jeu » ;
