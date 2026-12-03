@@ -64,7 +64,9 @@ Port automatique déplacé **sur le côté droit (+Y), horizontal, à 1,5 m du s
 
 Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câble à un support déjà posé → `APFThermalSupport` (point d'accroche = port thermique) + `UPFThermalConnection` n'accepte que des ports thermiques libres. ✅ Accroche aux supports OK (2026-12-03 19:10). Corrigé ensuite : plusieurs câbles sur un même support (faux répartiteur) → 2 bouts max par support ; bouts de câble au même endroit reliés dans le calcul ; repère visuel (cylindre) sur les ports automatiques. Branchement sur les machines encore difficile → à retester avec le repère.
 
-2026-12-03 19:30 : le support avait **deux** points d'accroche (l'ancien générique, que le Blueprint copié référence encore, + le nôtre posé au sol) → corrigé au BeginPlay (commit 784efec4). Machines : « Pipe is too long » en venant d'un support ; le port (+Y) était peut-être bouché par le radiateur collé à la machine. À retester sur une machine seule, en partant du port.
+2026-12-03 19:30 : le support avait **deux** points d'accroche (l'ancien générique, que le Blueprint copié référence encore, + le nôtre posé au sol) → corrigé au BeginPlay (commit 784efec4). Machines : « Pipe is too long » en venant d'un support ; le port (+Y) était peut-être bouché par le radiateur collé à la machine. ✅ Machines OK sur une machine posée après le changement (2026-12-03 19:35).
+
+2026-12-03 20:00 : le support acceptait encore 3 câbles et plus (le jeu ne consulte pas `CanSnapTo` pour les supports) → contrôle dans l'hologramme du câble (hook après `AFGPipelineHologram::CheckValidPlacement`, disqualifiant « trop de connexions », commit eb0db35c), à retester. Support mural : SnapOnly0 du Blueprint remplacé par un PFThermalConnection (Snap Only, Location 200/0/0, Rotation 0/0/90), à confirmer.
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
@@ -149,3 +151,4 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 - `AFGPipelineHologram` crée toujours un hologramme de support à chaque bout : ses recettes de support par défaut ne doivent **jamais** être vides (sinon plantage `AFGHologram::SetDisabled` dès qu'on sort le câble). Test du 2026-12-03 16:19.
 - Les meshes et matériaux du jeu dans le projet de mod sont des **copies vides** (ex. `SM_Pipe` = cube de 12 triangles). Les tuyaux du jeu se courbent grâce à un matériau spécial : on ne peut pas le reproduire. Le câble se dessine donc lui-même avec des `USplineMeshComponent` (commit fa1d140c) ; mesh perso `SM_CableThermique` (cylindre r=15, 200 cm, axe X, pivot à un bout).
 - Ne jamais renvoyer/créer un `TArray<FInstanceData>` dans le mod : le destructeur de `FInstanceData` n'est pas exporté par le jeu (erreur LNK2019). Corrigé au commit 49ab60c6.
+- Pour s'accrocher à un support, l'hologramme de tuyau ne consulte pas `CanSnapTo` de nos ports : toute règle de placement doit être vérifiée dans l'hologramme (hook sur `CheckValidPlacement`).
