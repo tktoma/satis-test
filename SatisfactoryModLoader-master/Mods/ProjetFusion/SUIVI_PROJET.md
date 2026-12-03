@@ -137,3 +137,4 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 - L'interface d'overclock du jeu est figée à 3 cases et 250 % : on ne change pas le nombre de cases, on agrandit leur taille et on superpose notre propre panneau (hook de widget SML).
 - Un hook sur `GetCurrentMaxPotential` ne suffit pas : le jeu ne passe pas par cette fonction partout.
 - `GetSlotSize(index)` sans classe d'objet renvoie une taille par défaut : toujours passer la classe du shard.
+- `AFGBuildablePipeBase` laisse `mConnection0/1` vides : chaque type de tuyau les crée dans son constructeur (voir `Source/FactoryGame/Private/Buildables/*.cpp`, les « stubs » du jeu sont une mine d'infos). Corrigé pour le câble (commit 6fd0fbe1).
