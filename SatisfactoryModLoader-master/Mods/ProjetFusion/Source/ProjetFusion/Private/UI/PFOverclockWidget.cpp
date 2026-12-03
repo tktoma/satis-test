@@ -73,6 +73,12 @@ void UPFOverclockWidget::NativeConstruct()
 	Super::NativeConstruct();
 	// La racine reste « visible » pour continuer à se mettre à jour, sans bloquer la souris.
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	// Idem pour le panneau racine du Blueprint : sinon il couvre tout le panneau du jeu
+	// et bloque les clics sur les cases de shards.
+	if (UWidget* Root = GetRootWidget())
+	{
+		if (Root != Content) { Root->SetVisibility(ESlateVisibility::SelfHitTestInvisible); }
+	}
 	Factory = FindFactory();
 
 	if (PercentInput) { PercentInput->OnTextCommitted.AddUniqueDynamic(this, &UPFOverclockWidget::HandleTextCommitted); }
