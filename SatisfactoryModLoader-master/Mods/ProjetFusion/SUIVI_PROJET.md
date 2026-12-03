@@ -1,0 +1,121 @@
+# Projet Fusion — Suivi du projet
+
+> Journal de bord tenu par Claude pour garder le contexte d'une session à l'autre.
+> À mettre à jour à chaque étape : ce qui est fait, ce qui marche, ce qui ne marche pas, ce qui reste.
+> Dernière mise à jour : 2026-12-03.
+
+## Contexte
+
+- Mod Satisfactory 1.x, SML 3.12.1, UE 5.6.1-CSS, Alpakit.
+- Dépôt : `tktoma/satis-test`, branche `projet-fusion`, mod dans `SatisfactoryModLoader-master/Mods/ProjetFusion`.
+- Répartition : **Claude** écrit tout le C++ et pousse sur GitHub ; **tktoma** fait les Blueprints (bâtiments, widgets, assets) dans l'éditeur et teste en jeu.
+- Guide de l'utilisateur : `README_PROJET_FUSION.md` (bâtiments à créer, icônes, commandes, tests).
+- Installation en jeu : **uniquement** `Mods/ProjetFusion` via Alpakit Dev (le dossier `ProjetFusion-Windows` casse le chargement du contenu).
+
+### Recompiler après un `git pull`
+- **Cas 1** (C++ interne seulement) : Alpakit Dev suffit.
+- **Cas 2** (nouvelle fonction/classe utilisée dans un Blueprint) : fermer l'éditeur, VS « Development Editor / Win64 » > Build FactoryGame, rouvrir, puis Alpakit Dev.
+
+---
+
+## État par système
+
+Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiellement) · 🔴 bug connu · ⬜ pas commencé
+
+### Base du mod
+| Élément | État | Notes |
+|---|---|---|
+| Chargement du mod, module monde, sous-systèmes | ✅ | Log « Projet Fusion : données appliquées » |
+| Items, recettes, jalons en C++ (4 jalons) | ✅ | Visibles dans le HUB |
+| Plantage interface HUB (objets libérés par le GC) | ✅ corrigé | `PFKeepAlive` (AddToRoot) |
+| Commandes `/pf_position` `/pf_ajouter` `/pf_difficulte` `/pf_chaleur` | ✅ | `/pf_chaleur` affiche aussi les tailles d'emplacements de shards |
+| Icônes `T_<Nom>` / `T_Schematic_*` | ⬜ | Optionnel, absent pour l'instant (avertissements normaux dans le log) |
+
+### Chaleur et overclock
+| Élément | État | Notes |
+|---|---|---|
+| Machines qui chauffent selon la charge | ✅ | Testé : constructeur 250 % → ~112 °C avec 1 radiateur |
+| Ralentissement au-dessus de 100 °C | ✅ | Testé (vitesse 59 % à 141 °C) |
+| Arrêt de sécurité (150 °C) puis redémarrage (110 °C) | 🟡 | Le blocage permanent est corrigé (la chaleur suit la vitesse réelle). L'arrêt n'est presque plus atteignable : voir « Décisions en attente » |
+| Arrêt de sécurité = machine vraiment arrêtée (animation, conso) | 🟡 | Hook CanProduce (fabricants, extracteurs, fracturation), pas encore vu en jeu |
+| Radiateur (`Build_Radiateur`) | ✅ | Construit, alimenté, refroidit de 30 °C dans un rayon de 8 m |
+| Interface du radiateur (touche E) | ✅ | Affiche refroidissement / machines refroidies / par machine |
+| Amélioration « Thermodynamique avancée » : 6 shards = 400 % | 🔴→🟡 | 1ʳᵉ tentative (6 emplacements) cassée : l'interface du jeu n'en montre que 3 et le 4ᵉ tombait dans la case Somersloop. Version actuelle : 3 cases × 2 shards. Le log dit « Shards par emplacement : 2 » mais les cases affichaient encore 1/1 → corrigé (taille lue pour le Power Shard), **à retester** |
+| Panneau d'overclock 400 % (remplace la barre du jeu) | 🔴→🟡 | C++ prêt (`UPFOverclockWidget`, RCO multijoueur, `UPFGameInstanceModule`). BPW_Overclock et WBH_Overclock créés par tktoma. Au 1ᵉʳ test : « WBH_Overclock absent » → chargement direct à la place, **à retester** |
+
+### Bâtiments (Blueprints à créer par tktoma)
+| Bâtiment | Classe parente | État |
+|---|---|---|
+| Radiateur | PFRadiator | ✅ |
+| Refroidisseur | PFFluidCooler | ⬜ (conseillé en suivant) |
+| TourRefroidissement | FGBuildableManufacturer | ⬜ |
+| TurbineVapeur | PFSteamTurbine | ⬜ |
+| Congelateur | FGBuildableManufacturer | ⬜ |
+| CollecteurGaz | PFGasCollector | ⬜ |
+| Cheminee | PFGasVent | ⬜ |
+| ReservoirPetit / ReservoirGros | FGBuildablePipeReservoir | ⬜ |
+| MachineTri | FGBuildableManufacturer | ⬜ |
+| Convertisseur | FGBuildableManufacturer | ⬜ |
+| Laveur | FGBuildableManufacturer | ⬜ |
+| Electrolyseur | FGBuildableManufacturer | ⬜ |
+| ModuleForeuse | PFDrillModule | ⬜ |
+| ChambreIrradiation | PFIrradiationChamber | ⬜ |
+| CentraleFusion | PFFusionReactor | ⬜ |
+
+### Autres systèmes (codés, non testés faute de bâtiments)
+| Élément | État |
+|---|---|
+| Gaz, collecteur de gaz, sites (toxique, hélium) | 🟡 |
+| Module de foreuse Mk3 (sous-produits, gaz, surplus de minerai) | 🟡 |
+| Turbine à vapeur (30 MW) | 🟡 |
+| Chambre d'irradiation (près d'un réacteur) | 🟡 |
+| Centrale à fusion (allumage 60 s à 1 500 MW, 2 500 MW) | 🟡 |
+| Sites sur la carte (lithium, gaz, hélium) | 🟡 — liste vide, en attente de coordonnées via `/pf_position` |
+
+---
+
+## En cours
+
+- Test du panneau d'overclock 400 % et des cases « x/2 ». Attendu :
+  - log : « panneau d'overclock ajouté au jeu » ;
+  - `/pf_chaleur` : « Emplacements shards (tailles) : 2, 2, 2, 1 — max … % » ;
+  - le panneau du mod remplace la partie gauche et la barre, les cases de shards du jeu restent visibles à droite.
+- Si l'asset est toujours introuvable : vérifier `Content/UI/WBH_Overclock` (nom et dossier exacts, sauvegardé).
+- Placement du panneau : proportions estimées (zone textes 0–0.40 × 0–0.68, zone barre 0–1 × 0.68–1), à ajuster sur capture.
+
+## Décisions en attente (côté tktoma)
+
+- **Arrêt de sécurité presque inatteignable** : comme une machine ralentie chauffe moins, même 400 % sans radiateur se stabilise juste sous 150 °C. Garder (tolérant) ou faire chauffer plus en mode Réaliste ?
+- Graduations du panneau overclock : textes répartis à parts égales, pas exactement sous 100/200/300 % → à placer précisément plus tard.
+
+## Idées proposées, non demandées
+
+- Curseur de puissance dans l'interface du radiateur (C++ multijoueur).
+- Liste des machines refroidies dans l'interface du radiateur.
+- Pull request `projet-fusion` → `master`.
+
+---
+
+## Historique (commits importants)
+
+| Commit | Contenu |
+|---|---|
+| 77b63bd5 | Code C++ complet initial |
+| fb4b6466 | Robustesse, threads (Factory_Tick en parallèle) |
+| 4b3767b7 | Plantage interface HUB (GC) |
+| 374ffba1 | `/pf_chaleur` amélioré |
+| 51982962 | Fonctions Blueprint pour l'interface du radiateur |
+| a60579fc | La chaleur suit la vitesse réelle (fin du blocage en arrêt de sécurité) |
+| a2fca165 | Arrêt réel des machines en arrêt de sécurité (CanProduce) |
+| ade8b685 | 2 shards par emplacement (remplace les shards doublés) |
+| dc7a5a64 | Panneau d'overclock 400 % (widget C++, RCO, module d'instance) |
+| 703b2b7f | Le panneau laisse passer les clics vers les cases de shards |
+| 2bc39f1c | Chargement direct de WBH_Overclock, taille d'emplacement pour le shard, diagnostic |
+
+## Leçons techniques (à ne pas refaire)
+
+- Les objets créés à l'exécution et rangés dans des CDO natifs doivent être `AddToRoot` (sinon plantage).
+- `Factory_Tick` tourne sur plusieurs threads : pas de recherche dans le monde ni d'inventaire croisé dedans.
+- L'interface d'overclock du jeu est figée à 3 cases et 250 % : on ne change pas le nombre de cases, on agrandit leur taille et on superpose notre propre panneau (hook de widget SML).
+- Un hook sur `GetCurrentMaxPotential` ne suffit pas : le jeu ne passe pas par cette fonction partout.
+- `GetSlotSize(index)` sans classe d'objet renvoie une taille par défaut : toujours passer la classe du shard.
