@@ -66,7 +66,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 
 2026-12-03 19:30 : le support avait **deux** points d'accroche (l'ancien générique, que le Blueprint copié référence encore, + le nôtre posé au sol) → corrigé au BeginPlay (commit 784efec4). Machines : « Pipe is too long » en venant d'un support ; le port (+Y) était peut-être bouché par le radiateur collé à la machine. ✅ Machines OK sur une machine posée après le changement (2026-12-03 19:35).
 
-2026-12-03 20:00 : le support acceptait encore 3 câbles et plus (le jeu ne consulte pas `CanSnapTo` pour les supports) → contrôle dans l'hologramme du câble (hook après `AFGPipelineHologram::CheckValidPlacement`, disqualifiant « trop de connexions », commit eb0db35c), à retester. Support mural : SnapOnly0 du Blueprint remplacé par un PFThermalConnection (Snap Only, Location 200/0/0, Rotation 0/0/90), à confirmer.
+2026-12-03 20:00 : le support acceptait encore 3 câbles et plus (le jeu ne consulte pas `CanSnapTo` pour les supports) → contrôle dans l'hologramme du câble (hook après `AFGPipelineHologram::CheckValidPlacement`, disqualifiant « trop de connexions », commit eb0db35c), à retester. Support mural : SnapOnly0 du Blueprint remplacé par un PFThermalConnection (Snap Only, Location 200/0/0, Rotation 0/0/90) → ✅ fonctionne (2026-12-03 20:22). Un 2ᵉ câble ne peut pas repartir vers le mur : normal. Cosmétique : le refus affiche le texte du jeu « No empty Power Line connections! » (disqualifiant des câbles électriques), à remplacer par un message à nous plus tard.
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
