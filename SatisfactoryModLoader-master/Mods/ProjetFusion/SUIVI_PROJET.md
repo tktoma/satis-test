@@ -56,7 +56,7 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | `/pf_chaleur` | 🟡 | Affiche aussi le bilan du réseau thermique |
 | Blueprints : 3 câbles, 3 supports, 2 raccords | ⬜ | Voir README § 3 ter |
 
-**Risque principal** : l'hologramme de tuyau du jeu (`FGPipelineHologram`) avec notre câble. Il sert déjà aux hypertubes, donc ça devrait marcher, mais à vérifier en premier.
+**Risque principal** : l'hologramme de tuyau du jeu (`FGPipelineHologram`) avec notre câble. 1ᵉʳ test : il se lance bien, mais plantage car recettes de support vidées → remises (supports du jeu en attendant les nôtres), à retester.
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
@@ -138,3 +138,4 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 - Un hook sur `GetCurrentMaxPotential` ne suffit pas : le jeu ne passe pas par cette fonction partout.
 - `GetSlotSize(index)` sans classe d'objet renvoie une taille par défaut : toujours passer la classe du shard.
 - `AFGBuildablePipeBase` laisse `mConnection0/1` vides : chaque type de tuyau les crée dans son constructeur (voir `Source/FactoryGame/Private/Buildables/*.cpp`, les « stubs » du jeu sont une mine d'infos). Corrigé pour le câble (commit 6fd0fbe1).
+- `AFGPipelineHologram` crée toujours un hologramme de support à chaque bout : ses recettes de support par défaut ne doivent **jamais** être vides (sinon plantage `AFGHologram::SetDisabled` dès qu'on sort le câble). Test du 2026-12-03 16:19.
