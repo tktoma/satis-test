@@ -2,11 +2,9 @@
 #include "PFBalance.h"
 #include "UI/PFRemoteCallObject.h"
 #include "Patching/WidgetBlueprintHookManager.h"
-#include "Misc/PackageName.h"
 
 namespace
 {
-	const TCHAR* const OverclockHookPackage = TEXT("/ProjetFusion/UI/WBH_Overclock");
 	const TCHAR* const OverclockHookObject = TEXT("/ProjetFusion/UI/WBH_Overclock.WBH_Overclock");
 }
 
@@ -21,21 +19,20 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 	// Le hook doit être dans la liste avant que SML l'enregistre (phase INITIALIZATION, dans Super).
 	if (Phase == ELifecyclePhase::INITIALIZATION)
 	{
-		if (FPackageName::DoesPackageExist(OverclockHookPackage))
+		// Chargement direct (DoesPackageExist ne voit pas toujours les paks de mods à ce moment-là).
+		UObject* Loaded = StaticLoadObject(UObject::StaticClass(), nullptr, OverclockHookObject, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (UWidgetBlueprintHookData* Hook = Cast<UWidgetBlueprintHookData>(Loaded))
 		{
-			if (UWidgetBlueprintHookData* Hook = LoadObject<UWidgetBlueprintHookData>(nullptr, OverclockHookObject))
-			{
-				WidgetBlueprintHooks.AddUnique(Hook);
-				UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : panneau d'overclock ajouté au jeu"));
-			}
-			else
-			{
-				UE_LOG(LogProjetFusion, Warning, TEXT("Projet Fusion : %s n'est pas un Widget Blueprint Hook Data"), OverclockHookObject);
-			}
+			WidgetBlueprintHooks.AddUnique(Hook);
+			UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : panneau d'overclock ajouté au jeu"));
+		}
+		else if (Loaded)
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("Projet Fusion : %s n'est pas un Widget Blueprint Hook Data (%s)"), OverclockHookObject, *Loaded->GetClass()->GetName());
 		}
 		else
 		{
-			UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : %s absent, panneau d'overclock du jeu conservé"), OverclockHookPackage);
+			UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : %s introuvable, panneau d'overclock du jeu conservé"), OverclockHookObject);
 		}
 	}
 	Super::DispatchLifecycleEvent(Phase);

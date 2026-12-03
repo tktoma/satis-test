@@ -122,8 +122,17 @@ namespace
 
 void APFHeatSubsystem::UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllFactories)
 {
-	// On n'agrandit que : jamais de réduction, pour ne pas éjecter de shards.
+	// Seulement après l'amélioration (jamais de retour en arrière : pas de shards éjectés).
 	if (!bShardUpgrade) { return; }
+
+	// La taille d'un emplacement se lit pour un objet donné : sans objet, le jeu renvoie
+	// une taille de pile par défaut et l'emplacement semblait déjà assez grand.
+	static TWeakObjectPtr<UClass> ShardClass;
+	if (!ShardClass.IsValid())
+	{
+		ShardClass = LoadClass<UFGPowerShardDescriptor>(nullptr, TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C"));
+	}
+	const TSubclassOf<UFGItemDescriptor> Shard = ShardClass.Get();
 
 	TArray<int32> Slots;
 	for (AFGBuildableFactory* Factory : AllFactories)
@@ -136,7 +145,7 @@ void APFHeatSubsystem::UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllF
 		FPFShardSlotAccess::OverclockSlots(Factory, Slots);
 		for (const int32 Index : Slots)
 		{
-			if (Inventory->IsValidIndex(Index) && Inventory->GetSlotSize(Index) < PFBalance::UpgradedShardsPerSlot)
+			if (Inventory->IsValidIndex(Index) && Inventory->GetSlotSize(Index, Shard) != PFBalance::UpgradedShardsPerSlot)
 			{
 				Inventory->AddArbitrarySlotSize(Index, PFBalance::UpgradedShardsPerSlot);
 			}

@@ -30,15 +30,22 @@ namespace
 		}
 	};
 
-	/** Bonus d'un shard d'overclock (0,5 = +50 %), lu sur le shard du jeu. */
-	float ShardBoost()
+	/** Classe du Power Shard du jeu. */
+	UClass* ShardClassForSize()
 	{
 		static TWeakObjectPtr<UClass> ShardClass;
 		if (!ShardClass.IsValid())
 		{
 			ShardClass = LoadClass<UFGPowerShardDescriptor>(nullptr, TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C"));
 		}
-		const float Boost = ShardClass.IsValid() ? UFGPowerShardDescriptor::GetBoostValue(ShardClass.Get()) : 0.f;
+		return ShardClass.Get();
+	}
+
+	/** Bonus d'un shard d'overclock (0,5 = +50 %), lu sur le shard du jeu. */
+	float ShardBoost()
+	{
+		UClass* ShardClass = ShardClassForSize();
+		const float Boost = ShardClass ? UFGPowerShardDescriptor::GetBoostValue(ShardClass) : 0.f;
 		return Boost > KINDA_SMALL_NUMBER ? Boost : 0.5f;
 	}
 
@@ -247,7 +254,7 @@ int32 UPFOverclockWidget::GetShardCapacity() const
 	int32 Capacity = 0;
 	for (const int32 Index : Slots)
 	{
-		if (Inventory->IsValidIndex(Index)) { Capacity += FMath::Max(Inventory->GetSlotSize(Index), 1); }
+		if (Inventory->IsValidIndex(Index)) { Capacity += FMath::Max(Inventory->GetSlotSize(Index, ShardClassForSize()), 1); }
 	}
 	return Capacity;
 }

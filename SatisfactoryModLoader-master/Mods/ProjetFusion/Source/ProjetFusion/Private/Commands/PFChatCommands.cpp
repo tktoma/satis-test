@@ -9,6 +9,8 @@
 #include "Buildables/PFBuildables.h"
 #include "FGBuildableSubsystem.h"
 #include "FGPlayerController.h"
+#include "FGInventoryComponent.h"
+#include "Resources/FGItemDescriptor.h"
 #include "GameFramework/Pawn.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
@@ -194,6 +196,18 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 	Sender->SendChatMessage(FString::Printf(TEXT("%s : %.0f °C (cible %.0f °C, refroidissement %.0f °C), vitesse %.0f %%%s"),
 		*Nearest->GetName(), State.Temperature, State.TargetTemperature, State.Cooling, State.SpeedMultiplier * 100.f,
 		State.bShutdown ? TEXT(", ARRÊT DE SÉCURITÉ") : TEXT("")));
+
+	// Emplacements de shards (diagnostic de l'amélioration « 2 shards par emplacement »).
+	if (UFGInventoryComponent* Inventory = Nearest->GetPotentialInventory())
+	{
+		UClass* ShardClass = LoadClass<UFGItemDescriptor>(nullptr, TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C"));
+		FString Sizes;
+		for (int32 Index = 0; Index < Inventory->GetSizeLinear(); ++Index)
+		{
+			Sizes += FString::Printf(TEXT("%s%d"), Sizes.IsEmpty() ? TEXT("") : TEXT(", "), Inventory->GetSlotSize(Index, ShardClass));
+		}
+		Sender->SendChatMessage(FString::Printf(TEXT("Emplacements shards (tailles) : %s — max %.0f %%"), *Sizes, Nearest->GetCurrentMaxPotential() * 100.f));
+	}
 	return EExecutionStatus::COMPLETED;
 }
 
