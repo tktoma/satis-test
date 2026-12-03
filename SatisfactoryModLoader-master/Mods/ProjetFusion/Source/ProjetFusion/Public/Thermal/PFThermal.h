@@ -41,6 +41,14 @@ public:
 	APFThermalCable();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void BeginPlay() override;
+
+	// Affichage : le jeu dessine ses tuyaux en « instances légères » déformées par un matériau
+	// spécial (absent du projet de mod). On les désactive et on dessine le câble nous-mêmes
+	// avec des spline meshes standard : n'importe quel mesh et matériau fonctionnent.
+	virtual TArray<FInstanceData> GetActorLightweightInstanceData_Implementation() const override { return {}; }
+	virtual bool DoesContainLightweightInstances_Native() const override { return false; }
+	virtual TArray<FInstanceData> SetupAbstractInstances(const FFactoryCustomizationData& CustomizationData) const override { return {}; }
 
 	/** Débit maximal (°C de refroidissement transportés). */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Câble thermique")
@@ -78,6 +86,12 @@ private:
 	/** Charge exacte (serveur). */
 	float Charge = 0.f;
 	float HeatFlow = 0.f;
+
+	/** Crée les spline meshes qui dessinent le câble (pas sur un serveur dédié). */
+	void BuildVisualMeshes();
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class USplineMeshComponent>> VisualMeshes;
 
 	UPROPERTY(Replicated)
 	uint8 ReplicatedChargePercent = 0;

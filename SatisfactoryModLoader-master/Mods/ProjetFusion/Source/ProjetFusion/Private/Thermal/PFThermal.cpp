@@ -1,6 +1,9 @@
 #include "Thermal/PFThermal.h"
 #include "PFBalance.h"
 #include "Net/UnrealNetwork.h"
+#include "Components/SplineComponent.h"
+#include "Components/SplineMeshComponent.h"
+#include "Engine/StaticMesh.h"
 
 // ------------------------------------------------------------------ Port
 UPFThermalConnection::UPFThermalConnection()
@@ -25,6 +28,53 @@ APFThermalCable::APFThermalCable()
 APFThermalCableMk1::APFThermalCableMk1() { MaxHeatFlow = PFBalance::CableCapacityMk1; }
 APFThermalCableMk2::APFThermalCableMk2() { MaxHeatFlow = PFBalance::CableCapacityMk2; }
 APFThermalCableMk3::APFThermalCableMk3() { MaxHeatFlow = PFBalance::CableCapacityMk3; }
+
+void APFThermalCable::BeginPlay()
+{
+	Super::BeginPlay();
+	BuildVisualMeshes();
+}
+
+void APFThermalCable::BuildVisualMeshes()
+{
+	if (IsNetMode(NM_DedicatedServer) || !mMesh || !mSplineComponent) { return; }
+
+	for (USplineMeshComponent* Old : VisualMeshes) { if (Old) { Old->DestroyComponent(); } }
+	VisualMeshes.Reset();
+
+	// Le composant spline est rempli par la classe de base pendant son BeginPlay.
+	if (mSplineComponent->GetNumberOfSplinePoints() < 2) { return; }
+
+	const float Length = mSplineComponent->GetSplineLength();
+	if (Length <= 1.f) { return; }
+
+	// Tronçons d'environ la longueur du mesh, déformés le long du tracé.
+	const float MeshLength = mMeshLength > 1.f ? mMeshLength : 200.f;
+	const int32 Count = FMath::Clamp(FMath::RoundToInt(Length / MeshLength), 1, 500);
+	const float Step = Length / Count;
+
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float D0 = Step * Index;
+		const float D1 = Step * (Index + 1);
+		const FVector P0 = mSplineComponent->GetLocationAtDistanceAlongSpline(D0, ESplineCoordinateSpace::Local);
+		const FVector P1 = mSplineComponent->GetLocationAtDistanceAlongSpline(D1, ESplineCoordinateSpace::Local);
+		const FVector T0 = mSplineComponent->GetTangentAtDistanceAlongSpline(D0, ESplineCoordinateSpace::Local).GetSafeNormal() * Step;
+		const FVector T1 = mSplineComponent->GetTangentAtDistanceAlongSpline(D1, ESplineCoordinateSpace::Local).GetSafeNormal() * Step;
+
+		USplineMeshComponent* Segment = NewObject<USplineMeshComponent>(this);
+		Segment->SetMobility(EComponentMobility::Movable);
+		Segment->SetupAttachment(mSplineComponent);
+		Segment->SetStaticMesh(mMesh);
+		Segment->SetForwardAxis(ESplineMeshAxis::X, false);
+		Segment->SetStartAndEnd(P0, T0, P1, T1, false);
+		Segment->SetCollisionEnabled(ECollisionEnabled::NoCollision); // la collision est gérée par la classe de base
+		Segment->SetCastShadow(true);
+		Segment->RegisterComponent();
+		Segment->UpdateMesh();
+		VisualMeshes.Add(Segment);
+	}
+}
 
 void APFThermalCable::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
