@@ -27,6 +27,15 @@ public:
 	virtual bool CanSnapTo(UFGPipeConnectionComponentBase* OtherConnection) const override;
 	virtual bool CanConnectTo(const UFGPipeConnectionComponentBase* OtherConnection) const override;
 	virtual bool CheckCompatibility(UFGPipeConnectionComponentBase* OtherConnection, class AFGHologram* BuildStepOwner) override;
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** Points d'accroche de supports (« Snap Only ») existants : supports au sol, muraux, etc. */
+	static const TSet<TWeakObjectPtr<UPFThermalConnection>>& GetSnapPoints() { return SnapPoints; }
+
+private:
+	static TSet<TWeakObjectPtr<UPFThermalConnection>> SnapPoints;
 };
 
 /**

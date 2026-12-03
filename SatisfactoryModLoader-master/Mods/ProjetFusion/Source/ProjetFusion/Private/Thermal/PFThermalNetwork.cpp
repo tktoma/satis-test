@@ -100,13 +100,13 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 	// prolongement de ce câble, pour que le câble suivant reparte de l'autre côté (le jeu ne fait
 	// ce retournement que pour ses propres tuyaux). Serveur et clients (l'hologramme est local).
 	{
-		TArray<APFThermalSupport*> Supports;
-		Buildables->GetTypedBuildable<APFThermalSupport>(Supports);
+		// Tous les points d'accroche thermiques « Snap Only » : supports au sol (APFThermalSupport)
+		// et supports muraux (port ajouté dans le Blueprint).
 		const float MergeSq = FMath::Square(PFBalance::CableEndMergeDistance);
-		for (APFThermalSupport* Support : Supports)
+		for (const TWeakObjectPtr<UPFThermalConnection>& SnapPtr : UPFThermalConnection::GetSnapPoints())
 		{
-			UPFThermalConnection* Snap = IsValid(Support) ? Cast<UPFThermalConnection>(Support->mSnapOnly0) : nullptr;
-			if (!Snap) { continue; }
+			UPFThermalConnection* Snap = SnapPtr.Get();
+			if (!Snap || Snap->GetWorld() != GetWorld()) { continue; }
 			const FVector Here = Snap->GetComponentLocation();
 			const UPFThermalConnection* OnlyEnd = nullptr;
 			int32 Count = 0;

@@ -31,6 +31,23 @@ int32 APFThermalCable::CountEndsAt(const UObject* WorldContext, const FVector& L
 	return Count;
 }
 
+TSet<TWeakObjectPtr<UPFThermalConnection>> UPFThermalConnection::SnapPoints;
+
+void UPFThermalConnection::BeginPlay()
+{
+	Super::BeginPlay();
+	if (GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY && !GetOwner()->IsA<APFThermalCable>())
+	{
+		SnapPoints.Add(this);
+	}
+}
+
+void UPFThermalConnection::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	SnapPoints.Remove(this);
+	Super::EndPlay(EndPlayReason);
+}
+
 bool UPFThermalConnection::CanSnapTo(UFGPipeConnectionComponentBase* OtherConnection) const
 {
 	if (!OtherConnection || OtherConnection == this || !OtherConnection->IsA<UPFThermalConnection>() || OtherConnection->IsConnected()) { return false; }
