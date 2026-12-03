@@ -108,22 +108,6 @@ struct FPFPipeHologramHook : public AFGPipelineHologram
 			{
 				UClass* Built = Self ? Self->GetBuildClass().Get() : nullptr;
 				if (!Built || !Built->IsChildOf(APFThermalCable::StaticClass())) { return; }
-				// Diagnostic (temporaire) : à quoi le câble est accroché, 1 fois par seconde au plus.
-				{
-					static double LastLog = 0.0;
-					const double Now = FPlatformTime::Seconds();
-					if (Now - LastLog > 1.0)
-					{
-						LastLog = Now;
-						auto& Snapped = Self->*(&FPFPipeHologramHook::mSnappedConnectionComponents);
-						auto Describe = [](const UFGPipeConnectionComponentBase* C)
-						{
-							return C ? FString::Printf(TEXT("%s/%s (%s)"), C->GetOwner() ? *C->GetOwner()->GetName() : TEXT("?"), *C->GetName(), *C->GetClass()->GetName()) : FString(TEXT("rien"));
-						};
-						UE_LOG(LogProjetFusion, Display, TEXT("[Accroche] Hologramme câble : début = %s, fin = %s"), *Describe(Snapped[0]), *Describe(Snapped[1]));
-					}
-				}
-
 				USplineComponent* SplineComp = Spline(Self);
 				if (!SplineComp || SplineComp->GetNumberOfSplinePoints() < 2) { return; }
 
