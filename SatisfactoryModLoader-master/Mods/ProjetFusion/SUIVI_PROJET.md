@@ -40,8 +40,8 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | Arrêt de sécurité = machine vraiment arrêtée (animation, conso) | 🟡 | Hook CanProduce (fabricants, extracteurs, fracturation), pas encore vu en jeu |
 | Radiateur (`Build_Radiateur`) | ✅ | Construit, alimenté, refroidit de 30 °C dans un rayon de 8 m |
 | Interface du radiateur (touche E) | ✅ | Affiche refroidissement / machines refroidies / par machine |
-| Amélioration « Thermodynamique avancée » : 6 shards = 400 % | 🔴→🟡 | 1ʳᵉ tentative (6 emplacements) cassée : l'interface du jeu n'en montre que 3 et le 4ᵉ tombait dans la case Somersloop. Version actuelle : 3 cases × 2 shards. Le log dit « Shards par emplacement : 2 » mais les cases affichaient encore 1/1 → corrigé (taille lue pour le Power Shard), **à retester** |
-| Panneau d'overclock 400 % (remplace la barre du jeu) | 🔴→🟡 | C++ prêt (`UPFOverclockWidget`, RCO multijoueur, `UPFGameInstanceModule`). BPW_Overclock et WBH_Overclock créés par tktoma. Au 1ᵉʳ test : « WBH_Overclock absent » → chargement direct à la place, **à retester** |
+| Amélioration « Thermodynamique avancée » : 6 shards = 400 % | 🔴→🟡 | 1ʳᵉ tentative (6 emplacements) cassée : l'interface du jeu n'en montre que 3 et le 4ᵉ tombait dans la case Somersloop. Version actuelle : 3 cases × 2 shards. `/pf_chaleur` confirme les tailles `2, 2, 2, 1` (✅ côté données), mais l'écran du jeu affiche toujours « 1/1 » et n'accepte pas de 4ᵉ shard → **à creuser** une fois les clics réparés |
+| Panneau d'overclock 400 % (remplace la barre du jeu) | 🔴→🟡 | ✅ s'affiche en jeu (le hook marche ; le 1ᵉʳ échec venait d'un mauvais nom d'asset). 🔴 Il bloquait les clics sur les cases de shards : racine du Blueprint forcée en « Not Hit-Testable (Self Only) » (commit 0f0f936d), **à retester**. Textes un peu décentrés : à reprendre à la fin |
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
@@ -111,6 +111,7 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | dc7a5a64 | Panneau d'overclock 400 % (widget C++, RCO, module d'instance) |
 | 703b2b7f | Le panneau laisse passer les clics vers les cases de shards |
 | 2bc39f1c | Chargement direct de WBH_Overclock, taille d'emplacement pour le shard, diagnostic |
+| 0f0f936d | Le panneau ne bloque plus les clics sur les shards |
 
 ## Leçons techniques (à ne pas refaire)
 
