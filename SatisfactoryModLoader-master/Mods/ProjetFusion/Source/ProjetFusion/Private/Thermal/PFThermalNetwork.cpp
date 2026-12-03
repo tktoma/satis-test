@@ -96,6 +96,41 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 	TArray<APFThermalJunction*> Junctions;
 	Buildables->GetTypedBuildable<APFThermalJunction>(Junctions);
 
+	// Supports : avec un seul bout de câble posé dessus, le point d'accroche est tourné dans le
+	// prolongement de ce câble, pour que le câble suivant reparte de l'autre côté (le jeu ne fait
+	// ce retournement que pour ses propres tuyaux). Serveur et clients (l'hologramme est local).
+	{
+		TArray<APFThermalSupport*> Supports;
+		Buildables->GetTypedBuildable<APFThermalSupport>(Supports);
+		const float MergeSq = FMath::Square(PFBalance::CableEndMergeDistance);
+		for (APFThermalSupport* Support : Supports)
+		{
+			UPFThermalConnection* Snap = IsValid(Support) ? Cast<UPFThermalConnection>(Support->mSnapOnly0) : nullptr;
+			if (!Snap) { continue; }
+			const FVector Here = Snap->GetComponentLocation();
+			const UPFThermalConnection* OnlyEnd = nullptr;
+			int32 Count = 0;
+			for (const APFThermalCable* Cable : Cables)
+			{
+				for (int32 End = 0; End < 2 && IsValid(Cable); ++End)
+				{
+					const UPFThermalConnection* Connection = Cable->GetThermalConnection(End);
+					if (Connection && FVector::DistSquared(Connection->GetComponentLocation(), Here) < MergeSq) { OnlyEnd = Connection; ++Count; }
+				}
+			}
+			if (Count == 1 && OnlyEnd)
+			{
+				// La connexion d'un bout de câble pointe vers l'extérieur du câble : c'est la sortie.
+				const FRotator Wanted = OnlyEnd->GetComponentRotation();
+				if (!Snap->GetComponentRotation().Equals(Wanted, 1.f))
+				{
+					Snap->SetMobility(EComponentMobility::Movable);
+					Snap->SetWorldRotation(Wanted);
+				}
+			}
+		}
+	}
+
 	// ---- 1. Nœuds : machines, refroidisseurs, câbles (hors surcharge), raccords
 	enum class EKind : uint8 { Machine, Cooler, Cable, Junction };
 	struct FNode
