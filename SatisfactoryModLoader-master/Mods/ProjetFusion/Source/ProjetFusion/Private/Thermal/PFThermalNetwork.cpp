@@ -5,6 +5,8 @@
 #include "Buildables/FGBuildableFactory.h"
 #include "FGBuildableSubsystem.h"
 #include "PFBalance.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 
 // ------------------------------------------------------------ Appareils
 bool APFHeatSubsystem::IsCoolerDevice(const AFGBuildableFactory* Factory)
@@ -60,6 +62,22 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 		Port->SetIsReplicated(false);
 		Port->SetNetAddressable();
 		Port->RegisterComponent();
+
+		// Repère visuel (provisoire) pour voir où brancher le câble.
+		if (!IsNetMode(NM_DedicatedServer))
+		{
+			if (UStaticMesh* Marker = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
+			{
+				UStaticMeshComponent* Visual = NewObject<UStaticMeshComponent>(Factory, TEXT("PFThermalPortVisual"));
+				Visual->SetupAttachment(Port);
+				Visual->SetStaticMesh(Marker);
+				Visual->SetRelativeRotation(FRotator(90.f, 0.f, 0.f)); // axe du cylindre le long de la sortie
+				Visual->SetRelativeScale3D(FVector(0.4f, 0.4f, 0.3f));
+				Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Visual->SetIsReplicated(false);
+				Visual->RegisterComponent();
+			}
+		}
 	}
 }
 
@@ -138,6 +156,31 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 			const UFGPipeConnectionComponentBase* Other = Port ? Port->GetConnection() : nullptr;
 			if (!Other) { continue; }
 			if (const int32* OtherIndex = IndexOf.Find(Other->GetOwner())) { Link(Index, *OtherIndex); }
+		}
+	}
+
+	// Bouts de câble libres posés au même endroit (sur un support) : reliés entre eux,
+	// comme deux tuyaux bout à bout.
+	{
+		struct FFreeEnd { int32 Node; FVector Location; };
+		TArray<FFreeEnd> FreeEnds;
+		for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+		{
+			if (Nodes[Index].Kind != EKind::Cable) { continue; }
+			const APFThermalCable* Cable = static_cast<const APFThermalCable*>(Nodes[Index].Actor);
+			for (int32 End = 0; End < 2; ++End)
+			{
+				const UPFThermalConnection* Connection = Cable->GetThermalConnection(End);
+				if (Connection && !Connection->GetConnection()) { FreeEnds.Add({ Index, Connection->GetComponentLocation() }); }
+			}
+		}
+		const float MergeSq = FMath::Square(PFBalance::CableEndMergeDistance);
+		for (int32 A = 0; A < FreeEnds.Num(); ++A)
+		{
+			for (int32 B = A + 1; B < FreeEnds.Num(); ++B)
+			{
+				if (FVector::DistSquared(FreeEnds[A].Location, FreeEnds[B].Location) < MergeSq) { Link(FreeEnds[A].Node, FreeEnds[B].Node); }
+			}
 		}
 	}
 

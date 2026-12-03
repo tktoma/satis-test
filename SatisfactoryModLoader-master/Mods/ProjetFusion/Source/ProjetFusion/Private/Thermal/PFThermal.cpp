@@ -4,6 +4,7 @@
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "FGBuildableSubsystem.h"
 
 // ------------------------------------------------------------------ Port
 UPFThermalConnection::UPFThermalConnection()
@@ -12,9 +13,38 @@ UPFThermalConnection::UPFThermalConnection()
 	mConnectorClearance = 50.f;
 }
 
+namespace
+{
+	/** Nombre de bouts de câble thermique posés à cet endroit (ex. sur un support). */
+	int32 CountCableEndsAt(const UObject* WorldContext, const FVector& Location)
+	{
+		AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(WorldContext);
+		if (!Buildables) { return 0; }
+		TArray<APFThermalCable*> Cables;
+		Buildables->GetTypedBuildable<APFThermalCable>(Cables);
+		int32 Count = 0;
+		for (const APFThermalCable* Cable : Cables)
+		{
+			for (int32 Index = 0; Index < 2; ++Index)
+			{
+				const UPFThermalConnection* End = Cable ? Cable->GetThermalConnection(Index) : nullptr;
+				if (End && FVector::DistSquared(End->GetComponentLocation(), Location) < FMath::Square(PFBalance::CableEndMergeDistance)) { ++Count; }
+			}
+		}
+		return Count;
+	}
+}
+
 bool UPFThermalConnection::CanSnapTo(UFGPipeConnectionComponentBase* OtherConnection) const
 {
-	return OtherConnection && OtherConnection != this && OtherConnection->IsA<UPFThermalConnection>() && !OtherConnection->IsConnected();
+	if (!OtherConnection || OtherConnection == this || !OtherConnection->IsA<UPFThermalConnection>() || OtherConnection->IsConnected()) { return false; }
+	// Un support n'est qu'un point de passage : 2 bouts de câble au maximum (pour faire
+	// une dérivation, il faut un fusionneur ou un répartiteur).
+	if (OtherConnection->GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY)
+	{
+		return CountCableEndsAt(OtherConnection, OtherConnection->GetComponentLocation()) < 2;
+	}
+	return true;
 }
 
 bool UPFThermalConnection::CanConnectTo(const UFGPipeConnectionComponentBase* OtherConnection) const

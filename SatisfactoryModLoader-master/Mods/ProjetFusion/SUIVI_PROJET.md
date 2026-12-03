@@ -62,7 +62,7 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 
 Port automatique déplacé **sur le côté droit (+Y), horizontal, à 1,5 m du sol** (avant : au sommet, sortie vers le haut → câble parti dans le mauvais sens, « Pipe is too long »).
 
-Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câble à un support déjà posé → `APFThermalSupport` (point d'accroche = port thermique) + `UPFThermalConnection` n'accepte que des ports thermiques libres. À retester (Build_SupportCable reparenté vers PFThermalSupport).
+Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câble à un support déjà posé → `APFThermalSupport` (point d'accroche = port thermique) + `UPFThermalConnection` n'accepte que des ports thermiques libres. ✅ Accroche aux supports OK (2026-12-03 19:10). Corrigé ensuite : plusieurs câbles sur un même support (faux répartiteur) → 2 bouts max par support ; bouts de câble au même endroit reliés dans le calcul ; repère visuel (cylindre) sur les ports automatiques. Branchement sur les machines encore difficile → à retester avec le repère.
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
