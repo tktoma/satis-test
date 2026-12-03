@@ -1,0 +1,242 @@
+// Réseaux thermiques : ports automatiques, graphe, partage du refroidissement, débit des câbles.
+#include "Heat/PFHeatSubsystem.h"
+#include "Thermal/PFThermal.h"
+#include "Buildables/PFBuildables.h"
+#include "Buildables/FGBuildableFactory.h"
+#include "FGBuildableSubsystem.h"
+#include "PFBalance.h"
+
+// ------------------------------------------------------------ Appareils
+bool APFHeatSubsystem::IsCoolerDevice(const AFGBuildableFactory* Factory)
+{
+	return Factory && (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>());
+}
+
+float APFHeatSubsystem::GetCoolerCapacity(const AFGBuildableFactory* Factory)
+{
+	if (const APFRadiator* Radiator = Cast<APFRadiator>(Factory)) { return Radiator->GetCoolingCapacity(); }
+	if (const APFFluidCooler* Cooler = Cast<APFFluidCooler>(Factory)) { return Cooler->GetCoolingCapacity(); }
+	return 0.f;
+}
+
+const FPFThermalNetwork* APFHeatSubsystem::GetNetworkOf(const AActor* Actor) const
+{
+	const int32* Index = NetworkIndex.Find(TWeakObjectPtr<const AActor>(Actor));
+	return (Index && Networks.IsValidIndex(*Index)) ? &Networks[*Index] : nullptr;
+}
+
+// ------------------------------------------------------------ Ports automatiques
+void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& AllFactories)
+{
+	for (AFGBuildableFactory* Factory : AllFactories)
+	{
+		if (!IsValid(Factory) || (!IsHeatedMachine(Factory) && !IsCoolerDevice(Factory))) { continue; }
+
+		TInlineComponentArray<UPFThermalConnection*> Existing(Factory);
+		if (Existing.Num() > 0) { continue; }
+
+		USceneComponent* Root = Factory->GetRootComponent();
+		if (!Root) { continue; }
+
+		// Au-dessus de la machine, au centre de sa boîte englobante (en local).
+		FVector LocalPos(0.f, 0.f, 400.f);
+		const FBox Box = Factory->CalculateComponentsBoundingBoxInLocalSpace(true, false);
+		if (Box.IsValid && Box.GetExtent().Z > 10.f)
+		{
+			const FVector Center = Box.GetCenter();
+			LocalPos = FVector(Center.X, Center.Y, Box.Max.Z + PFBalance::AutoPortHeightOffset);
+		}
+
+		// Même nom sur le serveur et les clients : les câbles le retrouvent par ce nom.
+		UPFThermalConnection* Port = NewObject<UPFThermalConnection>(Factory, TEXT("PFThermalPort"));
+		Port->SetupAttachment(Root);
+		Port->SetRelativeLocation(LocalPos);
+		Port->SetRelativeRotation(FRotator(90.f, 0.f, 0.f)); // sortie vers le haut
+		// Créé séparément sur le serveur et chaque client (jamais répliqué, sinon il existerait en double),
+		// mais adressable par son nom : les câbles répliqués le retrouvent.
+		Port->SetIsReplicated(false);
+		Port->SetNetAddressable();
+		Port->RegisterComponent();
+	}
+}
+
+// ------------------------------------------------------------ Calcul des réseaux
+void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableFactory*>& AllFactories,
+	const TMap<AFGBuildableFactory*, float>& HeatProduced, TMap<AFGBuildableFactory*, float>& OutCooling)
+{
+	Networks.Reset();
+	NetworkIndex.Reset();
+
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
+	if (!Buildables) { return; }
+
+	TArray<APFThermalCable*> Cables;
+	Buildables->GetTypedBuildable<APFThermalCable>(Cables);
+	TArray<APFThermalJunction*> Junctions;
+	Buildables->GetTypedBuildable<APFThermalJunction>(Junctions);
+
+	// ---- 1. Nœuds : machines, refroidisseurs, câbles (hors surcharge), raccords
+	enum class EKind : uint8 { Machine, Cooler, Cable, Junction };
+	struct FNode
+	{
+		AActor* Actor = nullptr;
+		EKind Kind = EKind::Junction;
+		float Value = 0.f;      // chaleur produite (machine) ou capacité (refroidisseur)
+		float Net = 0.f;        // chaleur injectée (+) ou absorbée (-) après partage
+		TArray<int32, TInlineAllocator<4>> Links;
+	};
+	TArray<FNode> Nodes;
+	TMap<const AActor*, int32> IndexOf;
+
+	auto AddNode = [&Nodes, &IndexOf](AActor* Actor, EKind Kind, float Value)
+	{
+		const int32 Index = Nodes.AddDefaulted();
+		Nodes[Index].Actor = Actor;
+		Nodes[Index].Kind = Kind;
+		Nodes[Index].Value = Value;
+		IndexOf.Add(Actor, Index);
+	};
+
+	for (AFGBuildableFactory* Factory : AllFactories)
+	{
+		if (!IsValid(Factory)) { continue; }
+		if (IsHeatedMachine(Factory)) { AddNode(Factory, EKind::Machine, HeatProduced.FindRef(Factory)); }
+		else if (IsCoolerDevice(Factory)) { AddNode(Factory, EKind::Cooler, FMath::Max(GetCoolerCapacity(Factory), 0.f)); }
+	}
+	for (APFThermalCable* Cable : Cables)
+	{
+		if (!IsValid(Cable)) { continue; }
+		if (HasAuthority()) { Cable->ServerMaintainLinks(); }
+		if (!Cable->IsOverloaded()) { AddNode(Cable, EKind::Cable, 0.f); }
+		else { Cable->SetHeatFlow(0.f); }
+	}
+	for (APFThermalJunction* Junction : Junctions)
+	{
+		if (IsValid(Junction)) { AddNode(Junction, EKind::Junction, 0.f); }
+	}
+
+	// ---- 2. Liens : chaque connexion entre deux ports de bâtiments différents.
+	// Lus des deux côtés (sur un client, un port ajouté par le mod ne connaît pas son câble).
+	TSet<uint64> Seen;
+	auto Link = [&Nodes, &Seen](int32 A, int32 B)
+	{
+		if (A == B) { return; }
+		const uint64 Key = (uint64(FMath::Min(A, B)) << 32) | uint64(FMath::Max(A, B));
+		if (Seen.Contains(Key)) { return; }
+		Seen.Add(Key);
+		Nodes[A].Links.Add(B);
+		Nodes[B].Links.Add(A);
+	};
+	for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+	{
+		TInlineComponentArray<UPFThermalConnection*> Ports(Nodes[Index].Actor);
+		for (const UPFThermalConnection* Port : Ports)
+		{
+			const UFGPipeConnectionComponentBase* Other = Port ? Port->GetConnection() : nullptr;
+			if (!Other) { continue; }
+			if (const int32* OtherIndex = IndexOf.Find(Other->GetOwner())) { Link(Index, *OtherIndex); }
+		}
+	}
+
+	// ---- 3. Composantes connexes = réseaux, et partage du refroidissement
+	TArray<int32> NetworkOfNode;
+	NetworkOfNode.Init(INDEX_NONE, Nodes.Num());
+	TArray<int32> Parent;
+	Parent.Init(INDEX_NONE, Nodes.Num());
+	TArray<int32> Order; // ordre de parcours (largeur) de chaque réseau, enchaînés
+	Order.Reserve(Nodes.Num());
+
+	for (int32 Start = 0; Start < Nodes.Num(); ++Start)
+	{
+		if (NetworkOfNode[Start] != INDEX_NONE) { continue; }
+		// Racine : de préférence une machine ou un refroidisseur (les câbles n'ont pas de débit en racine).
+		const int32 NetIndex = Networks.AddDefaulted();
+		FPFThermalNetwork& Net = Networks[NetIndex];
+
+		const int32 OrderBegin = Order.Num();
+		Order.Add(Start);
+		NetworkOfNode[Start] = NetIndex;
+		for (int32 Cursor = OrderBegin; Cursor < Order.Num(); ++Cursor)
+		{
+			const int32 Current = Order[Cursor];
+			for (const int32 Next : Nodes[Current].Links)
+			{
+				if (NetworkOfNode[Next] != INDEX_NONE) { continue; }
+				NetworkOfNode[Next] = NetIndex;
+				Parent[Next] = Current;
+				Order.Add(Next);
+			}
+		}
+
+		// Bilan du réseau
+		for (int32 Cursor = OrderBegin; Cursor < Order.Num(); ++Cursor)
+		{
+			const FNode& Node = Nodes[Order[Cursor]];
+			switch (Node.Kind)
+			{
+			case EKind::Machine: Net.Demand += Node.Value; Net.Machines.Add(Cast<AFGBuildableFactory>(Node.Actor)); break;
+			case EKind::Cooler:  Net.Supply += Node.Value; Net.Coolers.Add(Cast<AFGBuildableFactory>(Node.Actor)); break;
+			case EKind::Cable:   ++Net.CableCount; break;
+			default: break;
+			}
+		}
+		Net.Flow = FMath::Min(Net.Demand, Net.Supply);
+
+		// Chaque machine reçoit une part proportionnelle à sa chaleur, chaque refroidisseur fournit
+		// une part proportionnelle à sa capacité. Une machine seule (sans câble) ne reçoit rien.
+		for (int32 Cursor = OrderBegin; Cursor < Order.Num(); ++Cursor)
+		{
+			FNode& Node = Nodes[Order[Cursor]];
+			if (Node.Kind == EKind::Machine && Net.Demand > KINDA_SMALL_NUMBER)
+			{
+				const float Received = Node.Value * Net.Flow / Net.Demand;
+				Node.Net = Received;
+				if (Received > 0.f) { OutCooling.Add(Cast<AFGBuildableFactory>(Node.Actor), Received); }
+			}
+			else if (Node.Kind == EKind::Cooler && Net.Supply > KINDA_SMALL_NUMBER)
+			{
+				Node.Net = -Node.Value * Net.Flow / Net.Supply;
+			}
+		}
+
+		for (int32 Cursor = OrderBegin; Cursor < Order.Num(); ++Cursor)
+		{
+			NetworkIndex.Add(TWeakObjectPtr<const AActor>(Nodes[Order[Cursor]].Actor), NetIndex);
+		}
+	}
+
+	// ---- 4. Débit de chaque câble : ce qui traverse le câble dans l'arbre de parcours.
+	// Somme des bilans de tout ce qui est « derrière » le câble (ses descendants).
+	// Une boucle ne double pas la capacité : seul le chemin du parcours compte.
+	TArray<float> Subtree;
+	Subtree.SetNumZeroed(Nodes.Num());
+	for (int32 Cursor = Order.Num() - 1; Cursor >= 0; --Cursor)
+	{
+		const int32 Node = Order[Cursor];
+		Subtree[Node] += Nodes[Node].Net;
+		if (Parent[Node] != INDEX_NONE) { Subtree[Parent[Node]] += Subtree[Node]; }
+	}
+	for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+	{
+		if (Nodes[Index].Kind != EKind::Cable) { continue; }
+		APFThermalCable* Cable = static_cast<APFThermalCable*>(Nodes[Index].Actor);
+		// Racine du parcours : le flux qui la traverse est celui de son plus gros sous-arbre.
+		float Flow = FMath::Abs(Subtree[Index]);
+		if (Parent[Index] == INDEX_NONE)
+		{
+			Flow = 0.f;
+			for (const int32 Child : Nodes[Index].Links) { if (Parent[Child] == Index) { Flow = FMath::Max(Flow, FMath::Abs(Subtree[Child])); } }
+		}
+		if (HasAuthority()) { Cable->ServerUpdateCharge(Flow, Dt); }
+		else { Cable->SetHeatFlow(Flow); }
+	}
+
+	// Les câbles en surcharge se refroidissent aussi (serveur).
+	if (HasAuthority())
+	{
+		for (APFThermalCable* Cable : Cables)
+		{
+			if (IsValid(Cable) && Cable->IsOverloaded()) { Cable->ServerUpdateCharge(0.f, Dt); }
+		}
+	}
+}

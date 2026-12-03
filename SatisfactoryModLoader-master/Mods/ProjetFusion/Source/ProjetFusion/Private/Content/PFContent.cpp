@@ -102,10 +102,13 @@ namespace PFCat
 	static FString Miners() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Production/SC_Miners.SC_Miners_C"); }
 	static FString Generators() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Power/SC_Generators.SC_Generators_C"); }
 	static FString Storage() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Organisation/SC_Storage.SC_Storage_C"); }
+	static FString Logistics() { return FString(PFPaths::BuildMenu) + TEXT("BC_Logistics.BC_Logistics_C"); }
+	static FString Pipes() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_Pipes.SC_Pipes_C"); }
+	static FString PipeSupports() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_PipeSupport.SC_PipeSupport_C"); }
 }
 
-UPFDescB_Radiateur::UPFDescB_Radiateur() { PFSetup(TEXT("Radiateur"), LOCTEXT("B_Radiateur", "Radiateur"), LOCTEXT("B_Radiateur_D", "Refroidit les machines proches (8 m) contre de l'électricité. Puissance réglable avec le curseur."), PFCat::Manufacturers()); }
-UPFDescB_Refroidisseur::UPFDescB_Refroidisseur() { PFSetup(TEXT("Refroidisseur"), LOCTEXT("B_Refroidisseur", "Refroidisseur à fluide"), LOCTEXT("B_Refroidisseur_D", "Refroidit les machines proches (12 m) avec un fluide. Plus le fluide est froid, plus il refroidit."), PFCat::Manufacturers()); }
+UPFDescB_Radiateur::UPFDescB_Radiateur() { PFSetup(TEXT("Radiateur"), LOCTEXT("B_Radiateur", "Radiateur"), LOCTEXT("B_Radiateur_D", "Refroidit les machines reliées par câble thermique, contre de l'électricité. Puissance réglable avec le curseur."), PFCat::Manufacturers()); }
+UPFDescB_Refroidisseur::UPFDescB_Refroidisseur() { PFSetup(TEXT("Refroidisseur"), LOCTEXT("B_Refroidisseur", "Refroidisseur à fluide"), LOCTEXT("B_Refroidisseur_D", "Refroidit les machines reliées par câble thermique, avec un fluide. Plus le fluide est froid, plus il refroidit."), PFCat::Manufacturers()); }
 UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("TourRefroidissement"), LOCTEXT("B_Tour", "Tour de refroidissement"), LOCTEXT("B_Tour_D", "Ramène l'eau chaude à froid. Une petite partie s'évapore."), PFCat::Manufacturers()); }
 UPFDescB_TurbineVapeur::UPFDescB_TurbineVapeur() { PFSetup(TEXT("TurbineVapeur"), LOCTEXT("B_Turbine", "Turbine à vapeur"), LOCTEXT("B_Turbine_D", "Récupère l'énergie de l'eau chaude : produit de l'électricité et rend de l'eau froide."), PFCat::Generators()); }
 UPFDescB_Congelateur::UPFDescB_Congelateur() { PFSetup(TEXT("Congelateur"), LOCTEXT("B_Congelateur", "Congélateur"), LOCTEXT("B_Congelateur_D", "Fabrique la glace et la glace carbonique."), PFCat::Manufacturers()); }
@@ -120,6 +123,17 @@ UPFDescB_Electrolyseur::UPFDescB_Electrolyseur() { PFSetup(TEXT("Electrolyseur")
 UPFDescB_ModuleForeuse::UPFDescB_ModuleForeuse() { PFSetup(TEXT("ModuleForeuse"), LOCTEXT("B_Module", "Module de foreuse Mk3"), LOCTEXT("B_Module_D", "À placer près d'une foreuse Mk3. Ajoute une 2e sortie (surplus de minerai + sous-produit) et un port de gaz."), PFCat::Miners()); }
 UPFDescB_ChambreIrradiation::UPFDescB_ChambreIrradiation() { PFSetup(TEXT("ChambreIrradiation"), LOCTEXT("B_Irr", "Chambre d'irradiation"), LOCTEXT("B_Irr_D", "Irradie le lithium pour produire du tritium. Doit être à moins de 50 m d'une centrale nucléaire en marche."), PFCat::Manufacturers()); }
 UPFDescB_CentraleFusion::UPFDescB_CentraleFusion() { PFSetup(TEXT("CentraleFusion"), LOCTEXT("B_Fusion", "Centrale à fusion"), LOCTEXT("B_Fusion_D", "2 500 MW. Brûle des pastilles D-T, refroidit ses aimants à l'hélium. Allumage : 60 s à 1 500 MW."), PFCat::Generators()); }
+
+
+// Réseau thermique
+UPFDescB_CableThermiqueMk1::UPFDescB_CableThermiqueMk1() { PFSetup(TEXT("CableThermiqueMk1"), LOCTEXT("B_CabMk1", "Câble thermique Mk1"), LOCTEXT("B_CabMk1_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 100 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
+UPFDescB_CableThermiqueMk2::UPFDescB_CableThermiqueMk2() { PFSetup(TEXT("CableThermiqueMk2"), LOCTEXT("B_CabMk2", "Câble thermique Mk2"), LOCTEXT("B_CabMk2_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 250 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
+UPFDescB_CableThermiqueMk3::UPFDescB_CableThermiqueMk3() { PFSetup(TEXT("CableThermiqueMk3"), LOCTEXT("B_CabMk3", "Câble thermique Mk3"), LOCTEXT("B_CabMk3_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 600 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
+UPFDescB_SupportCable::UPFDescB_SupportCable() { PFSetup(TEXT("SupportCable"), LOCTEXT("B_SupCab", "Support de câble thermique"), LOCTEXT("B_SupCab_D", "Support au sol pour câble thermique."), PFCat::PipeSupports()); }
+UPFDescB_SupportCableMural::UPFDescB_SupportCableMural() { PFSetup(TEXT("SupportCableMural"), LOCTEXT("B_SupCabM", "Support mural de câble thermique"), LOCTEXT("B_SupCabM_D", "Support à fixer au mur pour câble thermique."), PFCat::PipeSupports()); }
+UPFDescB_SupportCablePlafond::UPFDescB_SupportCablePlafond() { PFSetup(TEXT("SupportCablePlafond"), LOCTEXT("B_SupCabP", "Support de plafond de câble thermique"), LOCTEXT("B_SupCabP_D", "Support à fixer au plafond pour câble thermique."), PFCat::PipeSupports()); }
+UPFDescB_FusionneurThermique::UPFDescB_FusionneurThermique() { PFSetup(TEXT("FusionneurThermique"), LOCTEXT("B_FusTh", "Fusionneur thermique"), LOCTEXT("B_FusTh_D", "Réunit plusieurs câbles thermiques en un seul."), PFCat::Pipes()); }
+UPFDescB_RepartiteurThermique::UPFDescB_RepartiteurThermique() { PFSetup(TEXT("RepartiteurThermique"), LOCTEXT("B_RepTh", "Répartiteur thermique"), LOCTEXT("B_RepTh_D", "Répartit un câble thermique vers plusieurs."), PFCat::Pipes()); }
 
 // ===================================================================== Apply
 void FPFContent::Apply()
@@ -297,6 +311,15 @@ void FPFContent::Apply()
 		{ CDO<UPFDescB_ModuleForeuse>(), CDO<UPFBuild_ModuleForeuse>(), { Amt(HeavyFrame, 4), Amt(Motor, 8), Amt(Computer, 10) } },
 		{ CDO<UPFDescB_ChambreIrradiation>(), CDO<UPFBuild_ChambreIrradiation>(), { Amt(HeavyFrame, 10), Amt(EncasedBeam, 20), Amt(ControlRod, 5) } },
 		{ CDO<UPFDescB_CentraleFusion>(), CDO<UPFBuild_CentraleFusion>(), { Amt(FusedFrame, 20), Amt(ComputerSuper, 50), Amt(AimantSupra, 20), Amt(CoolingSystem, 50) } },
+		// Réseau thermique (câbles : coût par mètre, comme les tuyaux)
+		{ CDO<UPFDescB_CableThermiqueMk1>(), CDO<UPFBuild_CableThermiqueMk1>(), { Amt(CopperSheet, 1), Amt(Wire, 2) } },
+		{ CDO<UPFDescB_CableThermiqueMk2>(), CDO<UPFBuild_CableThermiqueMk2>(), { Amt(CopperSheet, 1), Amt(Rubber, 1), Amt(Cable, 1) } },
+		{ CDO<UPFDescB_CableThermiqueMk3>(), CDO<UPFBuild_CableThermiqueMk3>(), { Amt(AluminumPlate, 1), Amt(Rubber, 1), Amt(Cable, 2) } },
+		{ CDO<UPFDescB_SupportCable>(), CDO<UPFBuild_SupportCable>(), { Amt(Concrete, 2), Amt(CopperSheet, 1) } },
+		{ CDO<UPFDescB_SupportCableMural>(), CDO<UPFBuild_SupportCableMural>(), { Amt(CopperSheet, 2) } },
+		{ CDO<UPFDescB_SupportCablePlafond>(), CDO<UPFBuild_SupportCablePlafond>(), { Amt(CopperSheet, 2) } },
+		{ CDO<UPFDescB_FusionneurThermique>(), CDO<UPFBuild_FusionneurThermique>(), { Amt(CopperSheet, 4), Amt(Rotor, 1) } },
+		{ CDO<UPFDescB_RepartiteurThermique>(), CDO<UPFBuild_RepartiteurThermique>(), { Amt(CopperSheet, 4), Amt(Rotor, 1) } },
 	};
 
 	for (const FBuildingDef& Def : Buildings)
@@ -314,7 +337,9 @@ void FPFContent::Apply()
 
 		const bool bPower = Desc->SubCategoryPath.Contains(TEXT("Sub_Power"));
 		const bool bStorage = Desc->SubCategoryPath.Contains(TEXT("Sub_Organisation"));
-		UClass* Cat = TSoftClassPtr<UFGCategory>(FSoftObjectPath(bPower ? PFCat::Power() : (bStorage ? PFCat::Organisation() : PFCat::Production()))).LoadSynchronous();
+		const bool bLogistics = Desc->SubCategoryPath.Contains(TEXT("Sub_Transport"));
+		const FString CatPath = bPower ? PFCat::Power() : (bStorage ? PFCat::Organisation() : (bLogistics ? PFCat::Logistics() : PFCat::Production()));
+		UClass* Cat = TSoftClassPtr<UFGCategory>(FSoftObjectPath(CatPath)).LoadSynchronous();
 		UClass* SubCat = TSoftClassPtr<UFGCategory>(FSoftObjectPath(Desc->SubCategoryPath)).LoadSynchronous();
 		Desc->PFSetCategories(Cat, SubCat);
 
@@ -330,13 +355,15 @@ void FPFContent::Apply()
 	// ============================================================ Jalons
 	CDO<UPFSchematic_Thermodynamique>()->PFSet(
 		LOCTEXT("S_Thermo", "Projet Fusion I : Thermodynamique"),
-		LOCTEXT("S_Thermo_D", "Les machines chauffent quand on les pousse. Voici de quoi les refroidir."),
+		LOCTEXT("S_Thermo_D", "Les machines chauffent quand on les pousse. Voici de quoi les refroidir : radiateurs, refroidisseurs et câbles thermiques."),
 		5,
 		{ Amt(Motor, 100), Amt(Plastic, 300), Amt(Rubber, 300) },
 		{ UPFBuild_Radiateur::StaticClass(), UPFBuild_Refroidisseur::StaticClass(), UPFBuild_TourRefroidissement::StaticClass(),
 		  UPFBuild_TurbineVapeur::StaticClass(), UPFBuild_Congelateur::StaticClass(),
 		  UPFRecipe_Glace::StaticClass(), UPFRecipe_Refroid_Eau::StaticClass(), UPFRecipe_Refroid_Glace::StaticClass(),
-		  UPFRecipe_TourRefroidissement::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass() },
+		  UPFRecipe_TourRefroidissement::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass(),
+		  UPFBuild_CableThermiqueMk1::StaticClass(), UPFBuild_SupportCable::StaticClass(), UPFBuild_SupportCableMural::StaticClass(),
+		  UPFBuild_SupportCablePlafond::StaticClass(), UPFBuild_FusionneurThermique::StaticClass(), UPFBuild_RepartiteurThermique::StaticClass() },
 		300.f);
 
 	CDO<UPFSchematic_Gaz>()->PFSet(
@@ -344,7 +371,7 @@ void FPFContent::Apply()
 		LOCTEXT("S_Gaz_D", "Collecte, tri, stockage et conversion des gaz. Module de foreuse et ses sous-produits."),
 		7,
 		{ Amt(Computer, 200), Amt(AluminumCasing, 500), Amt(HeavyFrame, 100) },
-		{ UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(), UPFBuild_ReservoirPetit::StaticClass(),
+		{ UPFBuild_CableThermiqueMk2::StaticClass(), UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(), UPFBuild_ReservoirPetit::StaticClass(),
 		  UPFBuild_ReservoirGros::StaticClass(), UPFBuild_MachineTri::StaticClass(), UPFBuild_Convertisseur::StaticClass(),
 		  UPFBuild_Laveur::StaticClass(), UPFBuild_Electrolyseur::StaticClass(), UPFBuild_ModuleForeuse::StaticClass(),
 		  UPFRecipe_AirAmbiant::StaticClass(), UPFRecipe_GazToxique::StaticClass(), UPFRecipe_GazHelium::StaticClass(),
@@ -360,10 +387,10 @@ void FPFContent::Apply()
 
 	CDO<UPFSchematic_ThermoAvancee>()->PFSet(
 		LOCTEXT("S_ThermoAv", "Projet Fusion : Thermodynamique avancée"),
-		LOCTEXT("S_ThermoAv_D", "Chaque emplacement d'overclock accepte 2 Power Shards : 6 shards permettent 400 %. Attention à la chaleur !"),
+		LOCTEXT("S_ThermoAv_D", "Chaque emplacement d'overclock accepte 2 Power Shards : 6 shards permettent 400 %. Câble thermique Mk3. Attention à la chaleur !"),
 		7,
 		{ Amt(HeatSink, 100), Amt(Computer, 50), Amt(CoolingSystem, 50) },
-		{},
+		{ UPFBuild_CableThermiqueMk3::StaticClass() },
 		300.f);
 
 	CDO<UPFSchematic_Fusion>()->PFSet(

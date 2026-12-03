@@ -103,6 +103,31 @@ Les cases de shards du jeu sont recouvertes par `ZoneShards` : on pose/retire le
 
 ---
 
+## 3 ter. Le réseau thermique (câbles, supports, raccords)
+
+Le refroidissement ne marche plus « dans un rayon » : il faut relier chaque machine à un radiateur ou un
+refroidisseur avec des **câbles thermiques**. Le C++ fait tout le calcul (`PFThermal.h`, `PFThermalNetwork.cpp`).
+
+**Ports** : les machines du jeu qui chauffent, les radiateurs et les refroidisseurs reçoivent **automatiquement**
+un port thermique au-dessus d'eux. Pour placer le port ailleurs sur un bâtiment du mod (radiateur…), ajoute toi-même
+un composant **PFThermalConnection** dans son Blueprint : le port automatique n'est alors pas créé.
+
+| Bâtiment (`Build_<Nom>`) | Classe parente | Base conseillée (à copier) |
+|---|---|---|
+| `CableThermiqueMk1` / `Mk2` / `Mk3` | `PFThermalCableMk1` / `Mk2` / `Mk3` | `Build_Pipeline` : mesh plus fin, même hologramme (`FGPipelineHologram`) |
+| `SupportCable` | même classe que `Build_PipelineSupport` | remplacer sa connexion par un **PFThermalConnection** (Snap Only) |
+| `SupportCableMural` | même classe que `Build_PipelineSupportWall` | idem |
+| `SupportCablePlafond` | à voir selon ce que propose le jeu | idem |
+| `FusionneurThermique` / `RepartiteurThermique` | `PFThermalJunction` | 3 ou 4 composants **PFThermalConnection**, hologramme `FGFactoryHologram` |
+
+Dans l'hologramme du câble (copie de `Holo_Pipeline`), mets les recettes de support par défaut sur
+`PFBuild_SupportCable` et `PFBuild_SupportCableMural`.
+
+Débits : Mk1 100 °C, Mk2 250 °C, Mk3 600 °C. Déblocage : Mk1, supports et raccords avec Thermodynamique,
+Mk2 avec Gaz, Mk3 avec Thermodynamique avancée.
+
+---
+
 ## 4. Les sites sur la carte
 
 Les gisements de lithium, le gisement unique de terres rares et les sources d'hélium ne sont **pas encore placés** : je ne peux pas choisir des positions sans voir la carte.

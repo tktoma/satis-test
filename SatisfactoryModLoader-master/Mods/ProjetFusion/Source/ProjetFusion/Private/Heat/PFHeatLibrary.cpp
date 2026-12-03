@@ -42,42 +42,49 @@ bool UPFHeatLibrary::IsCoolingDevice(AFGBuildableFactory* Device)
 
 float UPFHeatLibrary::GetCoolingCapacity(AFGBuildableFactory* Device)
 {
-	if (const APFRadiator* Radiator = Cast<APFRadiator>(Device)) { return Radiator->GetCoolingCapacity(); }
-	if (const APFFluidCooler* Cooler = Cast<APFFluidCooler>(Device)) { return Cooler->GetCoolingCapacity(); }
-	return 0.f;
+	return APFHeatSubsystem::GetCoolerCapacity(Device);
 }
 
 float UPFHeatLibrary::GetCoolingRadiusMeters(AFGBuildableFactory* Device)
 {
-	if (Cast<APFRadiator>(Device)) { return PFBalance::RadiatorRadius / 100.f; }
-	if (Cast<APFFluidCooler>(Device)) { return PFBalance::FluidCoolerRadius / 100.f; }
 	return 0.f;
 }
 
 TArray<AFGBuildableFactory*> UPFHeatLibrary::GetCooledMachines(AFGBuildableFactory* Device)
 {
 	TArray<AFGBuildableFactory*> Result;
-	const float Radius = GetCoolingRadiusMeters(Device) * 100.f;
-	AFGBuildableSubsystem* Buildables = Device ? AFGBuildableSubsystem::Get(Device) : nullptr;
-	if (!Buildables || Radius <= 0.f) { return Result; }
-
-	TArray<AFGBuildableFactory*> All;
-	Buildables->GetTypedBuildable<AFGBuildableFactory>(All);
-	const float RadiusSq = Radius * Radius;
-	for (AFGBuildableFactory* Factory : All)
+	const APFHeatSubsystem* Heat = Device ? APFHeatSubsystem::Get(Device) : nullptr;
+	const FPFThermalNetwork* Network = Heat ? Heat->GetNetworkOf(Device) : nullptr;
+	if (!Network) { return Result; }
+	for (const TWeakObjectPtr<AFGBuildableFactory>& Machine : Network->Machines)
 	{
-		if (APFHeatSubsystem::IsHeatedMachine(Factory) && FVector::DistSquared(Factory->GetActorLocation(), Device->GetActorLocation()) <= RadiusSq)
-		{
-			Result.Add(Factory);
-		}
+		if (Machine.IsValid()) { Result.Add(Machine.Get()); }
 	}
 	return Result;
 }
 
 float UPFHeatLibrary::GetCoolingPerMachine(AFGBuildableFactory* Device)
 {
-	const int32 Count = GetCooledMachines(Device).Num();
-	return Count > 0 ? GetCoolingCapacity(Device) / Count : 0.f;
+	const APFHeatSubsystem* Heat = Device ? APFHeatSubsystem::Get(Device) : nullptr;
+	const FPFThermalNetwork* Network = Heat ? Heat->GetNetworkOf(Device) : nullptr;
+	return (Network && Network->Machines.Num() > 0) ? Network->Flow / Network->Machines.Num() : 0.f;
+}
+
+bool UPFHeatLibrary::GetThermalNetwork(AActor* Building, float& HeatProduced, float& CoolingAvailable, float& HeatRemoved,
+	int32& MachineCount, int32& CoolerCount, int32& CableCount)
+{
+	HeatProduced = CoolingAvailable = HeatRemoved = 0.f;
+	MachineCount = CoolerCount = CableCount = 0;
+	const APFHeatSubsystem* Heat = Building ? APFHeatSubsystem::Get(Building) : nullptr;
+	const FPFThermalNetwork* Network = Heat ? Heat->GetNetworkOf(Building) : nullptr;
+	if (!Network) { return false; }
+	HeatProduced = Network->Demand;
+	CoolingAvailable = Network->Supply;
+	HeatRemoved = Network->Flow;
+	MachineCount = Network->Machines.Num();
+	CoolerCount = Network->Coolers.Num();
+	CableCount = Network->CableCount;
+	return true;
 }
 
 FText UPFHeatLibrary::GetMachineDisplayName(AFGBuildableFactory* Machine)

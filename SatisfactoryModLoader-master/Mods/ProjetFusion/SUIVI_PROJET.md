@@ -38,11 +38,25 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | Ralentissement au-dessus de 100 °C | ✅ | Testé (vitesse 59 % à 141 °C) |
 | Arrêt de sécurité (150 °C) puis redémarrage (110 °C) | 🟡 | Le blocage permanent est corrigé (la chaleur suit la vitesse réelle). L'arrêt n'est presque plus atteignable : voir « Décisions en attente » |
 | Arrêt de sécurité = machine vraiment arrêtée (animation, conso) | 🟡 | Hook CanProduce (fabricants, extracteurs, fracturation), pas encore vu en jeu |
-| Radiateur (`Build_Radiateur`) | ✅ | Construit, alimenté, refroidit de 30 °C dans un rayon de 8 m |
+| Radiateur (`Build_Radiateur`) | ✅ → 🟡 | Construit et alimenté. Refroidissait dans un rayon de 8 m ; désormais uniquement par câble thermique (à retester) |
 | Interface du radiateur (touche E) | ✅ | Affiche refroidissement / machines refroidies / par machine |
 | Amélioration « Thermodynamique avancée » : 6 shards = 400 % | ✅ | 3 cases × 2 shards : `/pf_chaleur` affiche `2, 2, 2, 1 — max 400 %` et la vitesse monte à 400 %. Limite : les cases du jeu affichent toujours « 1/1 » et ne montrent pas le 2ᵉ shard d'une case (on ne peut pas le retirer à la main) → remplacées par une zone shards du mod |
 | Panneau d'overclock 400 % (remplace la barre du jeu) | ✅ | S'affiche, réglage jusqu'à 400 %, clics vers les shards réparés. Textes un peu décentrés : à reprendre à la fin |
 | Zone shards du mod (6 icônes, boutons + / −) | ✅ | Fonctionne. Double-clic depuis l'inventaire (transfert rapide du jeu) remplit une case entière → ajoute 2 par 2 : bizarre mais pas bloquant. Glisser-déposer : ajouté via `NativeOnDrop` (commit suivant), **à tester** |
+
+### Réseau thermique (remplace le rayon de 8 m)
+| Élément | État | Notes |
+|---|---|---|
+| Rayon de refroidissement de 8 / 12 m | ⛔ supprimé | Décision tktoma : le refroidissement passe uniquement par câble |
+| Ports thermiques automatiques (machines qui chauffent, radiateurs, refroidisseurs) | 🟡 | Créés au-dessus de la machine, non répliqués, adressables par nom ; rebranchement après chargement via `LinkedActor0/1` |
+| Câbles Mk1 / Mk2 / Mk3 (100 / 250 / 600 °C) | 🟡 C++ | Sous-classes de `AFGBuildablePipeBase` (comme les hypertubes) ; surcharge à 100 % de charge → coupé jusqu'à 50 % |
+| Calcul du réseau | 🟡 C++ | Composantes connexes, partage proportionnel, débit des câbles par arbre de parcours (une boucle ne double pas la capacité) |
+| Inertie machines + câbles | 🟡 C++ | Tau = base / (1 + écart / échelle) : machines 8 s / 25 °C, câbles 3 s / 0,5 ; mise à jour toutes les 0,5 s |
+| Supports (sol, mur, plafond), fusionneur, répartiteur | 🟡 | Recettes et descripteurs en C++, Blueprints à faire |
+| `/pf_chaleur` | 🟡 | Affiche aussi le bilan du réseau thermique |
+| Blueprints : 3 câbles, 3 supports, 2 raccords | ⬜ | Voir README § 3 ter |
+
+**Risque principal** : l'hologramme de tuyau du jeu (`FGPipelineHologram`) avec notre câble. Il sert déjà aux hypertubes, donc ça devrait marcher, mais à vérifier en premier.
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
@@ -76,6 +90,8 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 ---
 
 ## En cours
+
+- **Réseau thermique** : C++ terminé, Blueprints à créer (câble Mk1 d'abord, pour tester l'hologramme et le branchement sur une machine).
 
 - Ajout de `ZoneShards` (icônes ShardIcon_0…5, AddShardButton, RemoveShardButton) dans BPW_Overclock, puis test. Ancien point (fait) — test du panneau d'overclock 400 % et des cases « x/2 ». Attendu :
   - log : « panneau d'overclock ajouté au jeu » ;

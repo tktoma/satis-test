@@ -265,9 +265,14 @@ bool APFHeatSubsystem::IsHeatedMachine(const AFGBuildableFactory* Factory)
 
 void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories)
 {
+	// Ports thermiques (serveur et clients : l'hologramme du câble doit pouvoir s'y accrocher).
+	EnsureThermalPorts(AllFactories);
+
 	if (Difficulty == EPFHeatDifficulty::Off)
 	{
 		HeatStates.Reset();
+		Networks.Reset();
+		NetworkIndex.Reset();
 		if (HasAuthority()) { PublishSpeeds(TMap<const AFGBuildableFactory*, float>()); }
 		return;
 	}
@@ -281,36 +286,22 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		if (IsHeatedMachine(Factory)) { Machines.Add(Factory); }
 	}
 
-	// 2. Refroidissement : chaque appareil partage sa capacité entre les machines dans son rayon
-	TMap<AFGBuildableFactory*, float> Cooling;
-	auto Distribute = [&Machines, &Cooling](const FVector& Origin, float Radius, float Capacity)
+	// 2. Chaleur produite par chaque machine. Elle suit le travail réellement fait : une machine
+	//    ralentie chauffe moins, une machine en arrêt de sécurité ne chauffe plus du tout.
+	TMap<AFGBuildableFactory*, float> HeatProduced;
+	HeatProduced.Reserve(Machines.Num());
+	for (AFGBuildableFactory* Machine : Machines)
 	{
-		if (Capacity <= 0.f) { return; }
-		const float RadiusSq = Radius * Radius;
-		TArray<AFGBuildableFactory*, TInlineAllocator<16>> InRange;
-		for (AFGBuildableFactory* Machine : Machines)
-		{
-			if (FVector::DistSquared(Machine->GetActorLocation(), Origin) <= RadiusSq) { InRange.Add(Machine); }
-		}
-		if (InRange.Num() == 0) { return; }
-		const float Share = Capacity / InRange.Num();
-		for (AFGBuildableFactory* Machine : InRange) { Cooling.FindOrAdd(Machine) += Share; }
-	};
-
-	for (const AFGBuildableFactory* Factory : AllFactories)
-	{
-		if (const APFRadiator* Radiator = Cast<APFRadiator>(Factory))
-		{
-			Distribute(Radiator->GetActorLocation(), PFBalance::RadiatorRadius, Radiator->GetCoolingCapacity());
-		}
-		else if (const APFFluidCooler* Cooler = Cast<APFFluidCooler>(Factory))
-		{
-			Distribute(Cooler->GetActorLocation(), PFBalance::FluidCoolerRadius, Cooler->GetCoolingCapacity());
-		}
+		const FPFMachineHeat* Previous = HeatStates.Find(TWeakObjectPtr<AFGBuildableFactory>(Machine));
+		const float PreviousSpeed = Previous ? Previous->SpeedMultiplier : 1.f;
+		HeatProduced.Add(Machine, HeatPerLoad * ComputeLoad(Machine) * FMath::Clamp(PreviousSpeed, 0.f, 1.f));
 	}
 
+	// Refroidissement : uniquement par les réseaux thermiques (câbles et raccords).
+	TMap<AFGBuildableFactory*, float> Cooling;
+	SolveThermalNetworks(Dt, AllFactories, HeatProduced, Cooling);
+
 	// 3. Température et pénalité
-	const float Blend = 1.f - FMath::Exp(-Dt / PFBalance::ThermalTimeConstant);
 	TMap<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat> NewStates;
 	NewStates.Reserve(Machines.Num());
 	TMap<const AFGBuildableFactory*, float> NewSpeeds;
@@ -322,12 +313,11 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		else { State.Temperature = PFBalance::AmbientTemp; }
 
 		State.Cooling = Cooling.FindRef(Machine);
-		// La chaleur suit le travail réellement fait : une machine ralentie chauffe moins,
-		// et une machine en arrêt de sécurité ne chauffe plus du tout (sinon elle ne
-		// redescendait jamais sous la température de redémarrage).
-		const float EffectiveLoad = ComputeLoad(Machine) * FMath::Clamp(State.SpeedMultiplier, 0.f, 1.f);
-		State.TargetTemperature = FMath::Max(PFBalance::AmbientTemp, PFBalance::AmbientTemp + HeatPerLoad * EffectiveLoad - State.Cooling);
-		State.Temperature += (State.TargetTemperature - State.Temperature) * Blend;
+		State.TargetTemperature = FMath::Max(PFBalance::AmbientTemp, PFBalance::AmbientTemp + HeatProduced.FindRef(Machine) - State.Cooling);
+		// Inertie rapide, d'autant plus rapide que l'écart est grand.
+		const float Gap = FMath::Abs(State.TargetTemperature - State.Temperature);
+		const float Tau = PFBalance::ThermalTimeConstant / (1.f + Gap / PFBalance::ThermalGapScale);
+		State.Temperature += (State.TargetTemperature - State.Temperature) * (1.f - FMath::Exp(-Dt / FMath::Max(Tau, 0.05f)));
 
 		if (State.bShutdown && State.Temperature <= PFBalance::RestartTemp) { State.bShutdown = false; }
 		if (!State.bShutdown && State.Temperature >= PFBalance::ShutdownTemp) { State.bShutdown = true; }

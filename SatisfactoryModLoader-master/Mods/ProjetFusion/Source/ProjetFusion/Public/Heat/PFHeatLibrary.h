@@ -35,21 +35,29 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	static bool IsCoolingDevice(AFGBuildableFactory* Device);
 
-	/** Refroidissement total fourni (°C), partagé entre les machines dans le rayon. */
+	/** Refroidissement total fourni (°C), partagé entre les machines de son réseau thermique. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	static float GetCoolingCapacity(AFGBuildableFactory* Device);
 
-	/** Rayon d'action en mètres (8 pour un radiateur, 12 pour un refroidisseur). */
+	/** Obsolète (le refroidissement passe par les câbles) : renvoie toujours 0. Gardé pour les anciens Blueprints. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	static float GetCoolingRadiusMeters(AFGBuildableFactory* Device);
 
-	/** Machines qui chauffent dans le rayon de l'appareil. */
+	/** Machines qui chauffent reliées à l'appareil par le réseau thermique. */
 	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Refroidissement")
 	static TArray<AFGBuildableFactory*> GetCooledMachines(AFGBuildableFactory* Device);
 
-	/** Refroidissement reçu par chaque machine du rayon (°C) : capacité / nombre de machines. */
+	/** Refroidissement moyen reçu par chaque machine du réseau (°C). */
 	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Refroidissement")
 	static float GetCoolingPerMachine(AFGBuildableFactory* Device);
+
+	/**
+	 * Bilan du réseau thermique d'un bâtiment (machine, refroidisseur, câble ou raccord).
+	 * @return faux si le bâtiment n'est relié à aucun réseau.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Réseau thermique")
+	static bool GetThermalNetwork(AActor* Building, float& HeatProduced, float& CoolingAvailable, float& HeatRemoved,
+		int32& MachineCount, int32& CoolerCount, int32& CableCount);
 
 	/** Nom lisible d'une machine (celui du menu de construction). */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")

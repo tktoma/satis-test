@@ -197,6 +197,18 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 		*Nearest->GetName(), State.Temperature, State.TargetTemperature, State.Cooling, State.SpeedMultiplier * 100.f,
 		State.bShutdown ? TEXT(", ARRÊT DE SÉCURITÉ") : TEXT("")));
 
+	// Réseau thermique de la machine
+	const FPFThermalNetwork* Network = Heat->GetNetworkOf(Nearest);
+	if (Network && (Network->CableCount > 0 || Network->Coolers.Num() > 0))
+	{
+		Sender->SendChatMessage(FString::Printf(TEXT("Réseau thermique : %d machine(s), %d refroidisseur(s), %d câble(s) — chaleur %.0f °C, refroidissement dispo %.0f °C, évacué %.0f °C"),
+			Network->Machines.Num(), Network->Coolers.Num(), Network->CableCount, Network->Demand, Network->Supply, Network->Flow));
+	}
+	else
+	{
+		Sender->SendChatMessage(TEXT("Réseau thermique : aucun (branche un câble thermique sur le port au-dessus de la machine)."), FLinearColor::Yellow);
+	}
+
 	// Emplacements de shards (diagnostic de l'amélioration « 2 shards par emplacement »).
 	if (UFGInventoryComponent* Inventory = Nearest->GetPotentialInventory())
 	{

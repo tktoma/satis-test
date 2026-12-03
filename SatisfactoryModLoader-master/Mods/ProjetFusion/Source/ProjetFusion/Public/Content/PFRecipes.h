@@ -283,6 +283,48 @@ class PROJETFUSION_API UPFBuild_CentraleFusion : public UPFRecipeBase
 	GENERATED_BODY()
 };
 
+// ------------------------------------------ Réseau thermique (recettes de construction)
+UCLASS()
+class PROJETFUSION_API UPFBuild_CableThermiqueMk1 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_CableThermiqueMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_CableThermiqueMk3 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_SupportCable : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_SupportCableMural : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_SupportCablePlafond : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_FusionneurThermique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_RepartiteurThermique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+
 // ---------------------------------------------------- Descripteurs de bâtiments
 UCLASS()
 class PROJETFUSION_API UPFDescB_Radiateur : public UPFBuildingDescBase
@@ -395,6 +437,64 @@ class PROJETFUSION_API UPFDescB_CentraleFusion : public UPFBuildingDescBase
 	GENERATED_BODY()
 public:
 	UPFDescB_CentraleFusion();
+};
+
+// -------------------------------------------- Réseau thermique (descripteurs)
+UCLASS()
+class PROJETFUSION_API UPFDescB_CableThermiqueMk1 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_CableThermiqueMk1();
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_CableThermiqueMk2 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_CableThermiqueMk2();
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_CableThermiqueMk3 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_CableThermiqueMk3();
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_SupportCable : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_SupportCable();
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_SupportCableMural : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_SupportCableMural();
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_SupportCablePlafond : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_SupportCablePlafond();
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_FusionneurThermique : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_FusionneurThermique();
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_RepartiteurThermique : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_RepartiteurThermique();
 };
 
 // ------------------------------------------------------------------ Jalons

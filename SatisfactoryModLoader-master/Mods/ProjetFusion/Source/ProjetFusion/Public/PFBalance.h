@@ -16,8 +16,13 @@ namespace PFBalance
 	/** °C ajoutés par unité de charge thermique (charge 1 = machine à 100 %). */
 	constexpr float HeatPerLoad_Easy = 25.f;
 	constexpr float HeatPerLoad_Realistic = 40.f;
-	/** Constante de temps de l'inertie thermique (secondes). */
-	constexpr float ThermalTimeConstant = 30.f;
+	/**
+	 * Inertie thermique des machines : constante de temps (secondes) pour un petit écart.
+	 * Plus l'écart avec la cible est grand, plus ça va vite : Tau = ThermalTimeConstant / (1 + écart / ThermalGapScale).
+	 * Ex. : écart 5 °C -> ~7 s ; écart 60 °C -> ~2,5 s.
+	 */
+	constexpr float ThermalTimeConstant = 8.f;
+	constexpr float ThermalGapScale = 25.f;
 	/** Au-dessus : la vitesse baisse progressivement. */
 	constexpr float PenaltyStartTemp = 100.f;
 	/** À ce seuil : arrêt de sécurité. */
@@ -26,15 +31,13 @@ namespace PFBalance
 	constexpr float RestartTemp = 110.f;
 	/** Vitesse minimale juste avant l'arrêt (0,5 = 50 %). */
 	constexpr float MinSpeedBeforeShutdown = 0.5f;
-	/** Fréquence de mise à jour de la chaleur (secondes). */
-	constexpr float HeatUpdateInterval = 1.f;
+	/** Fréquence de mise à jour de la chaleur et des réseaux thermiques (secondes). */
+	constexpr float HeatUpdateInterval = 0.5f;
 
 	// ---------------------------------------------------------- Refroidissement
-	/** Radiateur : °C retirés à 100 % de réglage, et rayon d'action (cm). */
+	/** Radiateur : °C retirés à 100 % de réglage (partagés entre les machines de son réseau thermique). */
 	constexpr float RadiatorCooling = 30.f;
-	constexpr float RadiatorRadius = 800.f;
-	/** Refroidisseur à fluide : rayon d'action (cm). La capacité dépend du fluide (voir recettes). */
-	constexpr float FluidCoolerRadius = 1200.f;
+	/** Refroidisseur à fluide : la capacité dépend du fluide (voir les valeurs ci-dessous). */
 	constexpr float Cooling_Water = 40.f;
 	constexpr float Cooling_Ice = 70.f;
 	constexpr float Cooling_DryIce = 90.f;
@@ -78,4 +81,17 @@ namespace PFBalance
 	// ---------------------------------------------------------- Cheminée
 	/** Débit maximal de dégazage (m³/min). */
 	constexpr float GasVentFlowPerMinute = 600.f;
+
+	// --------------------------------------------------------- Câbles thermiques
+	/** Débit maximal de chaque niveau de câble (°C de refroidissement transportés). */
+	constexpr float CableCapacityMk1 = 100.f;
+	constexpr float CableCapacityMk2 = 250.f;
+	constexpr float CableCapacityMk3 = 600.f;
+	/** Inertie de la charge des câbles (secondes), plus rapide quand l'écart est grand. */
+	constexpr float CableTimeConstant = 3.f;
+	constexpr float CableGapScale = 0.5f;
+	/** Un câble en surcharge se rebranche quand sa charge redescend à ce niveau (0,5 = 50 %). */
+	constexpr float CableReconnectCharge = 0.5f;
+	/** Hauteur du port ajouté au-dessus des machines du jeu (cm, au-dessus de leur boîte englobante). */
+	constexpr float AutoPortHeightOffset = 0.f;
 }

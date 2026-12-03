@@ -35,9 +35,24 @@ struct FPFMachineHeat
 	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") bool bShutdown = false;
 };
 
+/** Un réseau thermique : machines et refroidisseurs reliés par des câbles et raccords. */
+struct FPFThermalNetwork
+{
+	TArray<TWeakObjectPtr<AFGBuildableFactory>> Machines;
+	TArray<TWeakObjectPtr<AFGBuildableFactory>> Coolers;
+	/** Chaleur produite par les machines (°C cumulés). */
+	float Demand = 0.f;
+	/** Refroidissement disponible (°C cumulés). */
+	float Supply = 0.f;
+	/** Chaleur réellement évacuée = min(Demand, Supply). */
+	float Flow = 0.f;
+	int32 CableCount = 0;
+};
+
 /**
  * Sous-système principal du mod, sur le thread de jeu :
  *  - simule la chaleur des machines overclockables (serveur et clients, pour l'interface) ;
+ *  - calcule les réseaux thermiques (câbles, raccords, refroidisseurs) ;
  *  - publie les multiplicateurs de vitesse lus par les hooks (depuis les threads de production) ;
  *  - fait les recherches dans le monde dont ont besoin le collecteur, la chambre d'irradiation
  *    et le module de foreuse (ces recherches ne sont PAS sûres pendant la production parallèle) ;
@@ -78,8 +93,24 @@ public:
 	/** Nombre de machines suivies, pour la commande de diagnostic. */
 	int32 GetTrackedCount() const { return HeatStates.Num(); }
 
+	/** Réseau thermique d'un bâtiment (machine, refroidisseur, câble, raccord), ou nullptr. Thread de jeu. */
+	const FPFThermalNetwork* GetNetworkOf(const AActor* Actor) const;
+
+	/** Vrai pour un radiateur ou un refroidisseur à fluide. */
+	static bool IsCoolerDevice(const AFGBuildableFactory* Factory);
+	/** Refroidissement fourni par un appareil (°C), 0 sinon. */
+	static float GetCoolerCapacity(const AFGBuildableFactory* Factory);
+
 protected:
 	void UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories);
+	/** Ajoute un port thermique aux machines qui chauffent et aux refroidisseurs qui n'en ont pas. */
+	void EnsureThermalPorts(const TArray<AFGBuildableFactory*>& AllFactories);
+	/**
+	 * Calcule les réseaux thermiques : refroidissement reçu par chaque machine, débit et charge des câbles.
+	 * @param HeatProduced chaleur produite par chaque machine (°C)
+	 */
+	void SolveThermalNetworks(float Dt, const TArray<AFGBuildableFactory*>& AllFactories,
+		const TMap<AFGBuildableFactory*, float>& HeatProduced, TMap<AFGBuildableFactory*, float>& OutCooling);
 	void UpdateWorldServices(const TArray<AFGBuildableFactory*>& AllFactories);
 	void TryInitSchematics();
 	void ApplyShardSlots();
@@ -105,6 +136,10 @@ private:
 	bool bShardUpgrade = false;
 
 	TMap<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat> HeatStates;
+
+	/** Réseaux thermiques de la dernière mise à jour. */
+	TArray<FPFThermalNetwork> Networks;
+	TMap<TWeakObjectPtr<const AActor>, int32> NetworkIndex;
 
 	/** Modules de foreuse, mis à jour à chaque image (transferts d'inventaire sur le thread de jeu). */
 	TArray<TWeakObjectPtr<APFDrillModule>> DrillModules;
