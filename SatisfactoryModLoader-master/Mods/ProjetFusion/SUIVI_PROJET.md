@@ -64,6 +64,8 @@ Port automatique déplacé **sur le côté droit (+Y), horizontal, à 1,5 m du s
 
 Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câble à un support déjà posé → `APFThermalSupport` (point d'accroche = port thermique) + `UPFThermalConnection` n'accepte que des ports thermiques libres. ✅ Accroche aux supports OK (2026-12-03 19:10). Corrigé ensuite : plusieurs câbles sur un même support (faux répartiteur) → 2 bouts max par support ; bouts de câble au même endroit reliés dans le calcul ; repère visuel (cylindre) sur les ports automatiques. Branchement sur les machines encore difficile → à retester avec le repère.
 
+2026-12-03 19:30 : le support avait **deux** points d'accroche (l'ancien générique, que le Blueprint copié référence encore, + le nôtre posé au sol) → corrigé au BeginPlay (commit 784efec4). Machines : « Pipe is too long » en venant d'un support ; le port (+Y) était peut-être bouché par le radiateur collé à la machine. À retester sur une machine seule, en partant du port.
+
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
 |---|---|---|
