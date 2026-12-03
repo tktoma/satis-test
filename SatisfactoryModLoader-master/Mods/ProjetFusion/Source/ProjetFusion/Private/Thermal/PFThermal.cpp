@@ -18,7 +18,7 @@ namespace
 	/** Nombre de bouts de câble thermique posés à cet endroit (ex. sur un support). */
 	int32 CountCableEndsAt(const UObject* WorldContext, const FVector& Location)
 	{
-		AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(WorldContext);
+		AFGBuildableSubsystem* Buildables = WorldContext ? AFGBuildableSubsystem::Get(WorldContext->GetWorld()) : nullptr;
 		if (!Buildables) { return 0; }
 		TArray<APFThermalCable*> Cables;
 		Buildables->GetTypedBuildable<APFThermalCable>(Cables);
