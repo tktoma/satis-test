@@ -42,7 +42,7 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | Interface du radiateur (touche E) | ✅ | Affiche refroidissement / machines refroidies / par machine |
 | Amélioration « Thermodynamique avancée » : 6 shards = 400 % | ✅ | 3 cases × 2 shards : `/pf_chaleur` affiche `2, 2, 2, 1 — max 400 %` et la vitesse monte à 400 %. Limite : les cases du jeu affichent toujours « 1/1 » et ne montrent pas le 2ᵉ shard d'une case (on ne peut pas le retirer à la main) → remplacées par une zone shards du mod |
 | Panneau d'overclock 400 % (remplace la barre du jeu) | ✅ | S'affiche, réglage jusqu'à 400 %, clics vers les shards réparés. Textes un peu décentrés : à reprendre à la fin |
-| Zone shards du mod (6 icônes, boutons + / −) | 🟡 | C++ prêt (RCO `Server_AddShard` / `Server_RemoveShard`), `ZoneShards` à ajouter dans BPW_Overclock, **à tester** |
+| Zone shards du mod (6 icônes, boutons + / −) | ✅ | Fonctionne. Double-clic depuis l'inventaire (transfert rapide du jeu) remplit une case entière → ajoute 2 par 2 : bizarre mais pas bloquant. Glisser-déposer : ajouté via `NativeOnDrop` (commit suivant), **à tester** |
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |

@@ -20,6 +20,7 @@
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Blueprint/WidgetTree.h"
+#include "Blueprint/DragDropOperation.h"
 #include "FGCharacterPlayer.h"
 #include "Heat/PFShardUtils.h"
 #include "UObject/UnrealType.h"
@@ -48,6 +49,40 @@ namespace
 			if (It->PropertyClass && It->PropertyClass->IsChildOf(AFGBuildableFactory::StaticClass()))
 			{
 				if (AFGBuildableFactory* Found = Cast<AFGBuildableFactory>(It->GetObjectPropertyValue_InContainer(Widget))) { return Found; }
+			}
+		}
+		return nullptr;
+	}
+
+	/**
+	 * Cherche la classe de l'objet glissé dans l'opération du jeu ou sa charge utile
+	 * (structure d'inventaire ou classe d'objet), par réflexion : la classe du jeu n'est pas exposée en C++.
+	 */
+	TSubclassOf<UFGItemDescriptor> FindDraggedItemClass(const UObject* Object)
+	{
+		if (!Object) { return nullptr; }
+		for (TFieldIterator<FProperty> It(Object->GetClass()); It; ++It)
+		{
+			const void* Value = It->ContainerPtrToValuePtr<void>(Object);
+			if (const FStructProperty* Struct = CastField<FStructProperty>(*It))
+			{
+				if (Struct->Struct == FInventoryStack::StaticStruct())
+				{
+					const FInventoryStack* Stack = static_cast<const FInventoryStack*>(Value);
+					if (Stack->Item.GetItemClass()) { return Stack->Item.GetItemClass(); }
+				}
+				else if (Struct->Struct == FInventoryItem::StaticStruct())
+				{
+					const FInventoryItem* Item = static_cast<const FInventoryItem*>(Value);
+					if (Item->GetItemClass()) { return Item->GetItemClass(); }
+				}
+			}
+			else if (const FClassProperty* ClassProp = CastField<FClassProperty>(*It))
+			{
+				if (ClassProp->MetaClass && ClassProp->MetaClass->IsChildOf(UFGItemDescriptor::StaticClass()))
+				{
+					if (UClass* Found = Cast<UClass>(ClassProp->GetObjectPropertyValue(Value))) { return Found; }
+				}
 			}
 		}
 		return nullptr;
@@ -404,4 +439,20 @@ void UPFOverclockWidget::RemoveShard()
 	{
 		if (UPFRemoteCallObject* Remote = Controller->GetRemoteCallObjectOfClass<UPFRemoteCallObject>()) { Remote->Server_RemoveShard(Machine); }
 	}
+}
+
+// ------------------------------------------------------------------ Glisser-déposer
+bool UPFOverclockWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
+{
+	if (!IsPanelActive() || !InOperation) { return Super::NativeOnDrop(InGeometry, InDragDropEvent, InOperation); }
+
+	TSubclassOf<UFGItemDescriptor> Dragged = FindDraggedItemClass(InOperation);
+	if (!Dragged) { Dragged = FindDraggedItemClass(InOperation->Payload); }
+
+	// Objet connu mais pas un shard d'overclock : on laisse le jeu gérer (refus normal).
+	if (Dragged && !PFShardUtils::IsOverclockShard(Dragged)) { return Super::NativeOnDrop(InGeometry, InDragDropEvent, InOperation); }
+
+	// Un shard (ou objet non identifié) : on pose un shard de l'inventaire du joueur.
+	AddShard();
+	return true;
 }
