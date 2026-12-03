@@ -111,8 +111,6 @@ void APFThermalSupport::BeginPlay()
 		}
 	}
 }
-	}
-}
 
 // ------------------------------------------------------------------ Câble
 APFThermalCable::APFThermalCable()
