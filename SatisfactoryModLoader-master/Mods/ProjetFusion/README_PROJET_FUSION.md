@@ -84,6 +84,11 @@ Le C++ fait toute la logique (`UPFOverclockWidget`). Il te reste deux assets dan
    | `LimitBar` | Progress Bar (derrière FillBar) | remplie jusqu'au maximum des shards posés |
    | `RateText` | Text | production visée, « 160 / min » |
    | `ShardText` | Text | « Shards : 3 / 6 » |
+   | `AddShardButton` | Button | « + » : pose un shard depuis l'inventaire du joueur |
+   | `RemoveShardButton` | Button | « − » : retire un shard et le rend au joueur |
+   | `ShardIcon_0` … `ShardIcon_5` | Image | un shard chacun : plein = posé, pâle = libre |
+
+   Une 3ᵉ zone `ZoneShards` (anchors 0.40,0 → 1,0.68) recouvre les cases du jeu, qui ne savent pas afficher 2 shards par case.
 
    Graduations : 5 textes fixes `0 %`, `100 %`, `200 %`, `300 %`, `400 %`, espacés régulièrement sous la barre.
 
@@ -94,7 +99,7 @@ Le C++ fait toute la logique (`UPFOverclockWidget`). Il te reste deux assets dan
    - Slot Configuration : **Canvas**, placé sur la partie gauche (vitesse + barre), Z Order élevé.
 
 Le module `UPFGameInstanceModule` charge `WBH_Overclock` tout seul au lancement (log : « panneau d'overclock ajouté au jeu »).
-Les emplacements de shards du jeu restent visibles à droite (« x/2 »).
+Les cases de shards du jeu sont recouvertes par `ZoneShards` : on pose/retire les shards avec les boutons + et −.
 
 ---
 

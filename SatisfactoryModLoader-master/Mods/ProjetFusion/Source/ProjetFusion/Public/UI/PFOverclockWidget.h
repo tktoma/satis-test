@@ -9,6 +9,7 @@ class UEditableText;
 class USlider;
 class UProgressBar;
 class UTextBlock;
+class UButton;
 
 /**
  * Panneau d'overclock du mod (jusqu'à 400 %), ajouté par-dessus la partie gauche
@@ -21,7 +22,8 @@ class UTextBlock;
  * Toute la logique est ici : le Blueprint (BPW_Overclock) ne fait que la mise en page.
  * Si le Blueprint contient des widgets avec les noms ci-dessous, ils sont remplis et
  * branchés automatiquement (aucun graphe à faire) : Content (obligatoire), PercentInput,
- * Slider, FillBar, LimitBar, RateText, ShardText.
+ * Slider, FillBar, LimitBar, RateText, ShardText, AddShardButton, RemoveShardButton,
+ * et des Image nommées ShardIcon_0 à ShardIcon_5 (une par shard possible).
  * Les valeurs sont en pourcentage (100 = vitesse normale).
  */
 UCLASS(Abstract, Blueprintable)
@@ -89,6 +91,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Overclock")
 	void SetPercent(float Percent);
 
+	/** Pose un shard de l'inventaire du joueur dans la machine. Fonctionne aussi en multijoueur. */
+	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Overclock")
+	void AddShard();
+
+	/** Retire un shard de la machine et le rend au joueur. Fonctionne aussi en multijoueur. */
+	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Overclock")
+	void RemoveShard();
+
 	/** Règle la vitesse depuis une position sur la barre (0 à 1), arrondie à 1 %. */
 	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Overclock")
 	void SetFraction(float Fraction);
@@ -129,6 +139,14 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
 	TObjectPtr<UTextBlock> ShardText;
 
+	/** Bouton « + » : pose un shard depuis l'inventaire. */
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
+	TObjectPtr<UButton> AddShardButton;
+
+	/** Bouton « − » : retire un shard. */
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
+	TObjectPtr<UButton> RemoveShardButton;
+
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
@@ -140,6 +158,10 @@ protected:
 	void HandleSliderCaptureBegin();
 	UFUNCTION()
 	void HandleSliderCaptureEnd();
+	UFUNCTION()
+	void HandleAddShardClicked() { AddShard(); }
+	UFUNCTION()
+	void HandleRemoveShardClicked() { RemoveShard(); }
 
 private:
 	/** Met à jour les widgets nommés (texte, curseur, barres). */

@@ -2,7 +2,7 @@
 
 > Journal de bord tenu par Claude pour garder le contexte d'une session à l'autre.
 > À mettre à jour à chaque étape : ce qui est fait, ce qui marche, ce qui ne marche pas, ce qui reste.
-> Dernière mise à jour : 2026-12-03.
+> Dernière mise à jour : 2026-12-03 (après-midi).
 
 ## Contexte
 
@@ -40,8 +40,9 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | Arrêt de sécurité = machine vraiment arrêtée (animation, conso) | 🟡 | Hook CanProduce (fabricants, extracteurs, fracturation), pas encore vu en jeu |
 | Radiateur (`Build_Radiateur`) | ✅ | Construit, alimenté, refroidit de 30 °C dans un rayon de 8 m |
 | Interface du radiateur (touche E) | ✅ | Affiche refroidissement / machines refroidies / par machine |
-| Amélioration « Thermodynamique avancée » : 6 shards = 400 % | 🔴→🟡 | 1ʳᵉ tentative (6 emplacements) cassée : l'interface du jeu n'en montre que 3 et le 4ᵉ tombait dans la case Somersloop. Version actuelle : 3 cases × 2 shards. `/pf_chaleur` confirme les tailles `2, 2, 2, 1` (✅ côté données), mais l'écran du jeu affiche toujours « 1/1 » et n'accepte pas de 4ᵉ shard → **à creuser** une fois les clics réparés |
-| Panneau d'overclock 400 % (remplace la barre du jeu) | 🔴→🟡 | ✅ s'affiche en jeu (le hook marche ; le 1ᵉʳ échec venait d'un mauvais nom d'asset). 🔴 Il bloquait les clics sur les cases de shards : racine du Blueprint forcée en « Not Hit-Testable (Self Only) » (commit 0f0f936d), **à retester**. Textes un peu décentrés : à reprendre à la fin |
+| Amélioration « Thermodynamique avancée » : 6 shards = 400 % | ✅ | 3 cases × 2 shards : `/pf_chaleur` affiche `2, 2, 2, 1 — max 400 %` et la vitesse monte à 400 %. Limite : les cases du jeu affichent toujours « 1/1 » et ne montrent pas le 2ᵉ shard d'une case (on ne peut pas le retirer à la main) → remplacées par une zone shards du mod |
+| Panneau d'overclock 400 % (remplace la barre du jeu) | ✅ | S'affiche, réglage jusqu'à 400 %, clics vers les shards réparés. Textes un peu décentrés : à reprendre à la fin |
+| Zone shards du mod (6 icônes, boutons + / −) | 🟡 | C++ prêt (RCO `Server_AddShard` / `Server_RemoveShard`), `ZoneShards` à ajouter dans BPW_Overclock, **à tester** |
 
 ### Bâtiments (Blueprints à créer par tktoma)
 | Bâtiment | Classe parente | État |
@@ -76,7 +77,7 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 
 ## En cours
 
-- Test du panneau d'overclock 400 % et des cases « x/2 ». Attendu :
+- Ajout de `ZoneShards` (icônes ShardIcon_0…5, AddShardButton, RemoveShardButton) dans BPW_Overclock, puis test. Ancien point (fait) — test du panneau d'overclock 400 % et des cases « x/2 ». Attendu :
   - log : « panneau d'overclock ajouté au jeu » ;
   - `/pf_chaleur` : « Emplacements shards (tailles) : 2, 2, 2, 1 — max … % » ;
   - le panneau du mod remplace la partie gauche et la barre, les cases de shards du jeu restent visibles à droite.

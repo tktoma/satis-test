@@ -17,29 +17,16 @@
 #include "Components/Slider.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "Components/Button.h"
+#include "Components/Image.h"
+#include "Blueprint/WidgetTree.h"
+#include "FGCharacterPlayer.h"
+#include "Heat/PFShardUtils.h"
 #include "UObject/UnrealType.h"
 
 namespace
 {
-	/** Accès à la fonction protégée qui liste les emplacements d'un type de shard. */
-	struct FPFOverclockSlotAccess : public AFGBuildableFactory
-	{
-		static void OverclockSlots(const AFGBuildableFactory* Factory, TArray<int32>& OutSlots)
-		{
-			(Factory->*(&FPFOverclockSlotAccess::GetSlotsForPowerShardType))(EPowerShardType::PST_Overclock, OutSlots);
-		}
-	};
-
-	/** Classe du Power Shard du jeu. */
-	UClass* ShardClassForSize()
-	{
-		static TWeakObjectPtr<UClass> ShardClass;
-		if (!ShardClass.IsValid())
-		{
-			ShardClass = LoadClass<UFGPowerShardDescriptor>(nullptr, TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C"));
-		}
-		return ShardClass.Get();
-	}
+	UClass* ShardClassForSize() { return PFShardUtils::ShardClass(); }
 
 	/** Bonus d'un shard d'overclock (0,5 = +50 %), lu sur le shard du jeu. */
 	float ShardBoost()
@@ -92,6 +79,19 @@ void UPFOverclockWidget::NativeConstruct()
 		Slider->OnControllerCaptureBegin.AddUniqueDynamic(this, &UPFOverclockWidget::HandleSliderCaptureBegin);
 		Slider->OnControllerCaptureEnd.AddUniqueDynamic(this, &UPFOverclockWidget::HandleSliderCaptureEnd);
 	}
+	if (AddShardButton) { AddShardButton->OnClicked.AddUniqueDynamic(this, &UPFOverclockWidget::HandleAddShardClicked); }
+	if (RemoveShardButton) { RemoveShardButton->OnClicked.AddUniqueDynamic(this, &UPFOverclockWidget::HandleRemoveShardClicked); }
+
+	// Icône du shard sur les images ShardIcon_0 à ShardIcon_5.
+	UTexture2D* Icon = PFShardUtils::ShardClass() ? UFGItemDescriptor::GetSmallIcon(PFShardUtils::ShardClass()) : nullptr;
+	for (int32 Index = 0; Index < 6 && WidgetTree; ++Index)
+	{
+		if (UImage* Image = Cast<UImage>(WidgetTree->FindWidget(FName(*FString::Printf(TEXT("ShardIcon_%d"), Index)))))
+		{
+			if (Icon) { Image->SetBrushFromTexture(Icon); }
+		}
+	}
+
 	UpdateVisibility();
 	RefreshDisplay();
 }
@@ -138,9 +138,23 @@ void UPFOverclockWidget::RefreshDisplay()
 			RateText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "RateFmt", "{0} / min"), FText::AsNumber(Rate, &Options)));
 		}
 	}
+	// Icônes : pleines pour les shards posés, très pâles pour les emplacements libres.
+	const int32 Count = GetShardCount();
+	const int32 Capacity = GetShardCapacity();
+	for (int32 Index = 0; Index < 6 && WidgetTree; ++Index)
+	{
+		if (UImage* Image = Cast<UImage>(WidgetTree->FindWidget(FName(*FString::Printf(TEXT("ShardIcon_%d"), Index)))))
+		{
+			Image->SetVisibility(Index < Capacity ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+			Image->SetRenderOpacity(Index < Count ? 1.f : 0.2f);
+		}
+	}
+	if (AddShardButton) { AddShardButton->SetIsEnabled(Count < Capacity); }
+	if (RemoveShardButton) { RemoveShardButton->SetIsEnabled(Count > 0); }
+
 	if (ShardText)
 	{
-		ShardText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ShardFmt", "Shards : {0} / {1}"), GetShardCount(), GetShardCapacity()));
+		ShardText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ShardFmt", "Shards : {0} / {1}"), Count, Capacity));
 	}
 }
 
@@ -239,7 +253,7 @@ int32 UPFOverclockWidget::GetShardCount() const
 	if (!Inventory) { return 0; }
 
 	TArray<int32> Slots;
-	FPFOverclockSlotAccess::OverclockSlots(Machine, Slots);
+	PFShardUtils::OverclockSlots(Machine, Slots);
 	int32 Count = 0;
 	for (const int32 Index : Slots)
 	{
@@ -256,7 +270,7 @@ int32 UPFOverclockWidget::GetShardCapacity() const
 	if (!Inventory) { return 0; }
 
 	TArray<int32> Slots;
-	FPFOverclockSlotAccess::OverclockSlots(Machine, Slots);
+	PFShardUtils::OverclockSlots(Machine, Slots);
 	int32 Capacity = 0;
 	for (const int32 Index : Slots)
 	{
@@ -354,4 +368,40 @@ void UPFOverclockWidget::SetPercentFromText(const FText& Text)
 	Value.ReplaceInline(TEXT(" "), TEXT(""));
 	if (Value.IsEmpty() || !Value.IsNumeric()) { return; }
 	SetPercent(FCString::Atof(*Value));
+}
+
+// ------------------------------------------------------------------ Shards
+void UPFOverclockWidget::AddShard()
+{
+	AFGBuildableFactory* Machine = Factory.Get();
+	if (!IsValid(Machine)) { return; }
+	if (Machine->HasAuthority())
+	{
+		const AFGCharacterPlayer* Character = Cast<AFGCharacterPlayer>(GetOwningPlayerPawn());
+		PFShardUtils::AddShard(Machine, Character ? Character->GetInventory() : nullptr);
+		return;
+	}
+	if (AFGPlayerController* Controller = Cast<AFGPlayerController>(GetOwningPlayer()))
+	{
+		if (UPFRemoteCallObject* Remote = Controller->GetRemoteCallObjectOfClass<UPFRemoteCallObject>()) { Remote->Server_AddShard(Machine); }
+	}
+}
+
+void UPFOverclockWidget::RemoveShard()
+{
+	AFGBuildableFactory* Machine = Factory.Get();
+	if (!IsValid(Machine)) { return; }
+	if (Machine->HasAuthority())
+	{
+		const AFGCharacterPlayer* Character = Cast<AFGCharacterPlayer>(GetOwningPlayerPawn());
+		if (PFShardUtils::RemoveShard(Machine, Character ? Character->GetInventory() : nullptr))
+		{
+			UPFRemoteCallObject::ApplyPotential(Machine, Machine->GetPendingPotential());
+		}
+		return;
+	}
+	if (AFGPlayerController* Controller = Cast<AFGPlayerController>(GetOwningPlayer()))
+	{
+		if (UPFRemoteCallObject* Remote = Controller->GetRemoteCallObjectOfClass<UPFRemoteCallObject>()) { Remote->Server_RemoveShard(Machine); }
+	}
 }

@@ -19,6 +19,17 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SetPotential(AFGBuildableFactory* Factory, float Potential);
 
+	/** Pose un shard de l'inventaire du joueur dans la machine. */
+	UFUNCTION(Server, Reliable)
+	void Server_AddShard(AFGBuildableFactory* Factory);
+
+	/** Retire un shard de la machine et le rend au joueur. */
+	UFUNCTION(Server, Reliable)
+	void Server_RemoveShard(AFGBuildableFactory* Factory);
+
+	/** Inventaire du joueur propriétaire de cet objet (serveur). */
+	class UFGInventoryComponent* GetPlayerInventory() const;
+
 	/** Applique un réglage de vitesse avec les bornes de la machine. Doit être appelé sur le serveur. */
 	static void ApplyPotential(AFGBuildableFactory* Factory, float Potential);
 

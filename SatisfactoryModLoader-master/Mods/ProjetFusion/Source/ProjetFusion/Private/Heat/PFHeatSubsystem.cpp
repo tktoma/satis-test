@@ -1,6 +1,6 @@
 ﻿#include "Heat/PFHeatSubsystem.h"
 #include "FGInventoryComponent.h"
-#include "Resources/FGPowerShardDescriptor.h"
+#include "Heat/PFShardUtils.h"
 #include "PFBalance.h"
 #include "Content/PFRecipes.h"
 #include "Buildables/PFBuildables.h"
@@ -108,18 +108,6 @@ void APFHeatSubsystem::ApplyShardSlots()
 	UE_LOG(LogProjetFusion, Display, TEXT("Shards par emplacement d'overclock : %d"), bShardUpgrade ? PFBalance::UpgradedShardsPerSlot : 1);
 }
 
-namespace
-{
-	/** Accès à la fonction protégée qui donne les emplacements d'un type de shard. */
-	struct FPFShardSlotAccess : public AFGBuildableFactory
-	{
-		static void OverclockSlots(const AFGBuildableFactory* Factory, TArray<int32>& OutSlots)
-		{
-			(Factory->*(&FPFShardSlotAccess::GetSlotsForPowerShardType))(EPowerShardType::PST_Overclock, OutSlots);
-		}
-	};
-}
-
 void APFHeatSubsystem::UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllFactories)
 {
 	// Seulement après l'amélioration (jamais de retour en arrière : pas de shards éjectés).
@@ -127,12 +115,7 @@ void APFHeatSubsystem::UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllF
 
 	// La taille d'un emplacement se lit pour un objet donné : sans objet, le jeu renvoie
 	// une taille de pile par défaut et l'emplacement semblait déjà assez grand.
-	static TWeakObjectPtr<UClass> ShardClass;
-	if (!ShardClass.IsValid())
-	{
-		ShardClass = LoadClass<UFGPowerShardDescriptor>(nullptr, TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C"));
-	}
-	const TSubclassOf<UFGItemDescriptor> Shard = ShardClass.Get();
+	const TSubclassOf<UFGItemDescriptor> Shard = PFShardUtils::ShardClass();
 
 	TArray<int32> Slots;
 	for (AFGBuildableFactory* Factory : AllFactories)
@@ -141,8 +124,7 @@ void APFHeatSubsystem::UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllF
 		UFGInventoryComponent* Inventory = Factory->GetPotentialInventory();
 		if (!Inventory) { continue; }
 
-		Slots.Reset();
-		FPFShardSlotAccess::OverclockSlots(Factory, Slots);
+		PFShardUtils::OverclockSlots(Factory, Slots);
 		for (const int32 Index : Slots)
 		{
 			if (Inventory->IsValidIndex(Index) && Inventory->GetSlotSize(Index, Shard) != PFBalance::UpgradedShardsPerSlot)
