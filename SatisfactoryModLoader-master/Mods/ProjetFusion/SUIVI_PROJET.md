@@ -58,6 +58,8 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 
 ✅ **Validé en jeu (2026-12-03 16:32)** : câble Mk1 posé avec l'hologramme de tuyau du jeu, branché sur les ports automatiques. `/pf_chaleur` : 1 machine, 1 refroidisseur, 1 câble ; chaleur 118 °C, évacué 30 °C ; constructeur 250 % → 112 °C, 88 %. Supports = ceux du jeu en attendant les nôtres.
 
+✅ Affichage par spline meshes validé (2026-12-03 17:59) : le câble suit la courbe. Reste cosmétique : la surbrillance de démontage montre encore les anciens tronçons droits ; le mesh a un « pincement » aux bouts.
+
 À décider : position du port automatique (au sommet de la boîte englobante → assez haut sur le constructeur).
 
 ### Bâtiments (Blueprints à créer par tktoma)
