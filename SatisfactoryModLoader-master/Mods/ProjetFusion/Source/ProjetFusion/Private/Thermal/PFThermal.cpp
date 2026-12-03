@@ -75,11 +75,42 @@ APFThermalSupport::APFThermalSupport()
 
 void APFThermalSupport::BeginPlay()
 {
-	Super::BeginPlay();
+	// Le Blueprint (copie du support du jeu) peut encore pointer mSnapOnly0 vers l'ancien point
+	// d'accroche générique : on remet le nôtre AVANT le BeginPlay du jeu (qui le place en hauteur),
+	// et on met l'ancien hors d'usage. Sans ça, le support avait deux points d'accroche.
+	UPFThermalConnection* Thermal = nullptr;
 	TInlineComponentArray<UFGPipeConnectionComponentBase*> Connections(this);
 	for (UFGPipeConnectionComponentBase* Connection : Connections)
 	{
-		if (Connection && !Connection->IsA<UPFThermalConnection>()) { Connection->SetDisallowSnappingTo(true); }
+		if (UPFThermalConnection* AsThermal = Cast<UPFThermalConnection>(Connection)) { Thermal = AsThermal; }
+	}
+	UFGPipeConnectionComponentBase* Old = Cast<UFGPipeConnectionComponentBase>(mSnapOnly0);
+	// (Un composant « Static » déjà enregistré refuse d'être déplacé : on le passe en Movable.)
+	if (Thermal) { Thermal->SetMobility(EComponentMobility::Movable); }
+	if (Thermal && Old && Old != Thermal)
+	{
+		Thermal->SetRelativeTransform(Old->GetRelativeTransform());
+	}
+	if (Thermal)
+	{
+		Thermal->SetPipeConnectionType(EPipeConnectionType::PCT_SNAP_ONLY);
+		mSnapOnly0 = Thermal;
+	}
+
+	Super::BeginPlay();
+
+	for (UFGPipeConnectionComponentBase* Connection : Connections)
+	{
+		if (Connection && Connection != Thermal)
+		{
+			Connection->SetDisallowSnappingTo(true);
+			Connection->SetPipeConnectionType(EPipeConnectionType::PCT_SNAP_ONLY);
+			// Loin sous le support : plus aucun câble ne peut le viser.
+			Connection->SetMobility(EComponentMobility::Movable);
+			Connection->SetRelativeLocation(FVector(0.f, 0.f, -100000.f));
+		}
+	}
+}
 	}
 }
 
