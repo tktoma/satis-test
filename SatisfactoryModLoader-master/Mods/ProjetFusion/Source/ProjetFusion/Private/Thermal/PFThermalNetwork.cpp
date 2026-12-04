@@ -207,7 +207,12 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 			for (int32 End = 0; End < 2; ++End)
 			{
 				const UPFThermalConnection* Connection = Cable->GetThermalConnection(End);
-				if (Connection && !Connection->GetConnection()) { FreeEnds.Add({ Index, Connection->GetComponentLocation() }); }
+				// Libre, ou « branché » au point d'accroche d'un support (anciennes parties) : bout posé sur un support.
+				const UFGPipeConnectionComponentBase* Other = Connection ? Connection->GetConnection() : nullptr;
+				if (Connection && (!Other || Other->GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY))
+				{
+					FreeEnds.Add({ Index, Connection->GetComponentLocation() });
+				}
 			}
 		}
 		const float MergeSq = FMath::Square(PFBalance::CableEndMergeDistance);

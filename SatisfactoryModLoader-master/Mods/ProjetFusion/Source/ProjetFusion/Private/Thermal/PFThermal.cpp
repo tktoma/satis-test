@@ -70,20 +70,28 @@ void UPFThermalConnection::EndPlay(const EEndPlayReason::Type EndPlayReason)
 bool UPFThermalConnection::CanSnapTo(UFGPipeConnectionComponentBase* OtherConnection) const
 {
 	bool bResult = true;
-	if (!OtherConnection || OtherConnection == this || !OtherConnection->IsA<UPFThermalConnection>() || OtherConnection->IsConnected()) { bResult = false; }
+	if (!OtherConnection || OtherConnection == this || !OtherConnection->IsA<UPFThermalConnection>()) { bResult = false; }
 	// Un support n'est qu'un point de passage : 2 bouts de câble au maximum (pour faire
-	// une dérivation, il faut un fusionneur ou un répartiteur).
+	// une dérivation, il faut un fusionneur ou un répartiteur). Son point d'accroche peut être
+	// « branché » au 1ᵉʳ câble (anciennes parties) : on ne regarde donc que le nombre de bouts.
 	else if (OtherConnection->GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY)
 	{
 		bResult = APFThermalCable::CountEndsAt(OtherConnection, OtherConnection->GetComponentLocation()) < 2;
 	}
+	else if (OtherConnection->IsConnected()) { bResult = false; }
 	LogSnapTest(TEXT("CanSnapTo"), this, OtherConnection, bResult);
 	return bResult;
 }
 
 bool UPFThermalConnection::CanConnectTo(const UFGPipeConnectionComponentBase* OtherConnection) const
 {
-	const bool bResult = OtherConnection && OtherConnection != this && OtherConnection->IsA<UPFThermalConnection>() && !OtherConnection->IsConnected();
+	// Jamais de branchement sur le point d'accroche d'un support : il ne sert qu'à placer le câble.
+	// (Testé : le 1ᵉʳ câble s'y branchait, et le support refusait ensuite le 2ᵉ.) Les bouts de câble
+	// posés sur un même support sont reliés par le calcul du réseau.
+	const bool bResult = OtherConnection && OtherConnection != this && OtherConnection->IsA<UPFThermalConnection>()
+		&& !OtherConnection->IsConnected()
+		&& OtherConnection->GetPipeConnectionType() != EPipeConnectionType::PCT_SNAP_ONLY
+		&& GetPipeConnectionType() != EPipeConnectionType::PCT_SNAP_ONLY;
 	LogSnapTest(TEXT("CanConnectTo"), this, OtherConnection, bResult);
 	return bResult;
 }
@@ -292,6 +300,14 @@ void APFThermalCable::ServerMaintainLinks()
 
 		if (UFGPipeConnectionComponentBase* Other = Mine->GetConnection())
 		{
+			// Anciennes parties : bout de câble branché au point d'accroche d'un support → on le libère
+			// (le support ne sert qu'à placer ; le réseau relie les bouts posés dessus).
+			if (Other->GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY)
+			{
+				Mine->ClearConnection();
+				Linked = nullptr;
+				continue;
+			}
 			Linked = Other->GetOwner();
 			continue;
 		}
