@@ -13,6 +13,20 @@
 
 bool FPFContent::bApplied = false;
 TMap<FString, FPFByproduct> FPFContent::DrillByproducts;
+TMap<UClass*, UClass*> FPFContent::ConveyorLooks;
+
+void FPFContent::EnsureConveyorItemIndices()
+{
+	for (const TPair<UClass*, UClass*>& Look : ConveyorLooks)
+	{
+		UFGItemDescriptor* Mine = Look.Key ? Look.Key->GetDefaultObject<UFGItemDescriptor>() : nullptr;
+		const UFGItemDescriptor* Ref = Look.Value ? Look.Value->GetDefaultObject<UFGItemDescriptor>() : nullptr;
+		if (Mine && Ref && Ref->mItemIndex != INDEX_NONE && Mine->mItemIndex != Ref->mItemIndex)
+		{
+			Mine->mItemIndex = Ref->mItemIndex;
+		}
+	}
+}
 
 // ============================================================ Chemins du jeu
 namespace PFPaths
@@ -445,6 +459,53 @@ void FPFContent::Apply()
 				Recipe->PFSetMenuPriority(Recipe->CoolingCapacity); // du plus faible au plus fort
 			}
 		}
+	}
+
+	// ===================================================== Apparence sur les tapis
+	// Les objets solides du mod empruntent le numéro d'affichage d'un objet du jeu (voir EnsureConveyorItemIndices).
+	{
+		const TPair<UClass*, FString> Looks[] = {
+			{ UPFDesc_Glace::StaticClass(), PFPaths::Part(TEXT("QuartzCrystal")) },
+			{ UPFDesc_GlaceCarbonique::StaticClass(), PFPaths::Part(TEXT("Silica")) },
+			{ UPFDesc_Laitier::StaticClass(), PFPaths::RawRes(TEXT("Stone"), TEXT("Desc_Stone")) },
+			{ UPFDesc_BoueRouge::StaticClass(), PFPaths::RawRes(TEXT("OreBauxite"), TEXT("Desc_OreBauxite")) },
+			{ UPFDesc_Bore::StaticClass(), PFPaths::RawRes(TEXT("Sulfur"), TEXT("Desc_Sulfur")) },
+			{ UPFDesc_Thorium::StaticClass(), PFPaths::RawRes(TEXT("OreUranium"), TEXT("Desc_OreUranium")) },
+			{ UPFDesc_UraniumEnrichi::StaticClass(), PFPaths::RawRes(TEXT("OreUranium"), TEXT("Desc_OreUranium")) },
+			{ UPFDesc_AimantPermanent::StaticClass(), PFPaths::Part(TEXT("Rotor")) },
+			{ UPFDesc_AimantSupra::StaticClass(), PFPaths::Part(TEXT("Rotor")) },
+			{ UPFDesc_PastilleFusion::StaticClass(), PFPaths::Part(TEXT("NuclearWaste")) },
+			{ UPFDesc_Lithium::StaticClass(), PFPaths::RawRes(TEXT("RawQuartz"), TEXT("Desc_RawQuartz")) },
+			{ UPFDesc_TerresRares::StaticClass(), PFPaths::RawRes(TEXT("OreGold"), TEXT("Desc_OreGold")) },
+		};
+		UClass* Fallback = TSoftClassPtr<UFGItemDescriptor>(FSoftObjectPath(PFPaths::RawRes(TEXT("OreIron"), TEXT("Desc_OreIron")))).LoadSynchronous();
+		PFKeepAlive(Fallback);
+		for (const TPair<UClass*, FString>& Look : Looks)
+		{
+			UClass* Ref = TSoftClassPtr<UFGItemDescriptor>(FSoftObjectPath(Look.Value)).LoadSynchronous();
+			if (!Ref)
+			{
+				UE_LOG(LogProjetFusion, Warning, TEXT("Apparence tapis introuvable : %s (repli sur le minerai de fer)"), *Look.Value);
+				Ref = Fallback;
+			}
+			PFKeepAlive(Ref);
+			ConveyorLooks.Add(Look.Key, Ref);
+		}
+		// Tout autre objet solide du mod oublié ci-dessus : minerai de fer.
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+		{
+			TArray<UClass*> Classes;
+			GetDerivedClasses(Base, Classes);
+			for (UClass* Class : Classes)
+			{
+				if (Class->HasAnyClassFlags(CLASS_Abstract) || ConveyorLooks.Contains(Class)) { continue; }
+				if (Class->GetDefaultObject<UFGItemDescriptor>()->Form() == EResourceForm::RF_SOLID && Fallback)
+				{
+					ConveyorLooks.Add(Class, Fallback);
+				}
+			}
+		}
+		EnsureConveyorItemIndices();
 	}
 
 	// ============================================================== Icônes

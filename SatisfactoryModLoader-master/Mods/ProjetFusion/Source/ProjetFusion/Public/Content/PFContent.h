@@ -27,7 +27,17 @@ struct PROJETFUSION_API FPFContent
 	/** Chemin d'une classe Blueprint de bâtiment du mod. */
 	static FString BuildPath(const FString& AssetName);
 
+	/**
+	 * Donne aux objets solides du mod le numéro d'affichage sur tapis d'un objet du jeu qui leur ressemble.
+	 * Le rendu des tapis ne connaît que les objets du jeu : nos objets avaient le numéro -1 → plantage
+	 * (« Array index out of bounds: -1 » dans AFGConveyorItemSubsystem). À appeler régulièrement
+	 * sur le thread de jeu (le jeu peut renuméroter en changeant de partie).
+	 */
+	static void EnsureConveyorItemIndices();
+
 private:
+	/** Objet du mod -> objet du jeu dont il emprunte l'apparence sur les tapis. */
+	static TMap<UClass*, UClass*> ConveyorLooks;
 	static bool bApplied;
 	static TMap<FString, FPFByproduct> DrillByproducts;
 };

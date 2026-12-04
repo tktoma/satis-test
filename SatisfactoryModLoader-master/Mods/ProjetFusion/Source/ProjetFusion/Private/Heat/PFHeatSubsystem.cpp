@@ -1,4 +1,5 @@
 ﻿#include "Heat/PFHeatSubsystem.h"
+#include "Content/PFContent.h"
 #include "FGInventoryComponent.h"
 #include "Heat/PFShardUtils.h"
 #include "PFBalance.h"
@@ -265,6 +266,9 @@ bool APFHeatSubsystem::IsHeatedMachine(const AFGBuildableFactory* Factory)
 
 void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories)
 {
+	// Numéros d'affichage sur tapis des objets du mod (le jeu les attribue à son propre démarrage).
+	FPFContent::EnsureConveyorItemIndices();
+
 	// Ports thermiques (serveur et clients : l'hologramme du câble doit pouvoir s'y accrocher).
 	EnsureThermalPorts(AllFactories);
 
