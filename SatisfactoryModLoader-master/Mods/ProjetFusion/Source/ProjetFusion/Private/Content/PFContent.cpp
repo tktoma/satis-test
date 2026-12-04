@@ -425,6 +425,14 @@ void FPFContent::Apply()
 				if (Class->HasAnyClassFlags(CLASS_Abstract)) { continue; }
 				if (UPFItemBase* Item = Cast<UPFItemBase>(Class->GetDefaultObject())) { Item->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass()); }
 				else if (UPFResourceBase* Res = Cast<UPFResourceBase>(Class->GetDefaultObject())) { Res->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass()); }
+
+				// Taille de pile : le cache est calculé à la création du CDO, avant que les réglages du jeu
+				// soient chargés → 0, et aucune case n'accepte l'objet (raffinerie bloquée sur la glace).
+				// On vide le cache ici, en partie, et le jeu le recalcule depuis mStackSize.
+				UFGItemDescriptor* Desc = Class->GetDefaultObject<UFGItemDescriptor>();
+				Desc->mCachedStackSize = INDEX_NONE;
+				const int32 StackSize = UFGItemDescriptor::GetStackSize(Class);
+				UE_LOG(LogProjetFusion, Log, TEXT("Taille de pile %s : %d"), *Class->GetName(), StackSize);
 			}
 		}
 		TArray<UClass*> RecipeClasses;
