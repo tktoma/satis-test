@@ -109,7 +109,7 @@ namespace PFCat
 
 UPFDescB_Radiateur::UPFDescB_Radiateur() { PFSetup(TEXT("Radiateur"), LOCTEXT("B_Radiateur", "Radiateur"), LOCTEXT("B_Radiateur_D", "Refroidit les machines reliées par câble thermique, contre de l'électricité. Puissance réglable avec le curseur."), PFCat::Manufacturers()); }
 UPFDescB_Refroidisseur::UPFDescB_Refroidisseur() { PFSetup(TEXT("Refroidisseur"), LOCTEXT("B_Refroidisseur", "Refroidisseur à fluide"), LOCTEXT("B_Refroidisseur_D", "Refroidit les machines reliées par câble thermique, avec un fluide. Plus le fluide est froid, plus il refroidit."), PFCat::Manufacturers()); }
-UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("TourRefroidissement"), LOCTEXT("B_Tour", "Tour de refroidissement"), LOCTEXT("B_Tour_D", "Ramène l'eau chaude à froid. Une petite partie s'évapore."), PFCat::Manufacturers()); }
+UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("TourRefroidissement"), LOCTEXT("B_Tour", "Tour de refroidissement"), LOCTEXT("B_Tour_D", "Ramène l'eau chaude à froid, sans perte d'eau."), PFCat::Manufacturers()); }
 UPFDescB_TurbineVapeur::UPFDescB_TurbineVapeur() { PFSetup(TEXT("TurbineVapeur"), LOCTEXT("B_Turbine", "Turbine à vapeur"), LOCTEXT("B_Turbine_D", "Récupère l'énergie de l'eau chaude : produit de l'électricité, mais ne rend que la moitié de l'eau."), PFCat::Generators()); }
 UPFDescB_Congelateur::UPFDescB_Congelateur() { PFSetup(TEXT("Congelateur"), LOCTEXT("B_Congelateur", "Congélateur"), LOCTEXT("B_Congelateur_D", "Fabrique la glace et la glace carbonique."), PFCat::Manufacturers()); }
 UPFDescB_CollecteurGaz::UPFDescB_CollecteurGaz() { PFSetup(TEXT("CollecteurGaz"), LOCTEXT("B_Collecteur", "Collecteur de gaz"), LOCTEXT("B_Collecteur_D", "Aspire l'air ambiant. Près d'un pilier de gaz toxique ou d'une source d'hélium, il capte aussi ces gaz."), PFCat::Manufacturers()); }
@@ -257,8 +257,8 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_Electrolyse>()->PFSet(LOCTEXT("R_Electro", "Électrolyse de l'eau lourde"), { Amt(EauLourde, 2) }, { Amt(Deuterium, 2), Amt(Oxygene, 1) }, 6.f, M_Electro);
 	CDO<UPFRecipe_Glace>()->PFSet(LOCTEXT("R_Glace", "Glace"), { Amt(Water, 4) }, { Amt(Glace, 4) }, 4.f, M_Congel);
 	CDO<UPFRecipe_GlaceCarbonique>()->PFSet(LOCTEXT("R_GlaceC", "Glace carbonique"), { Amt(CO2, 6) }, { Amt(GlaceCarbo, 3) }, 4.f, M_Congel);
-	CDO<UPFRecipe_TourRefroidissement>()->PFSet(LOCTEXT("R_Tour", "Refroidissement de l'eau"), { Amt(EauChaude, 10) }, { Amt(Water, 9) }, 6.f, M_Tour);
-	CDO<UPFRecipe_TurbineVapeur>()->PFSet(LOCTEXT("R_Turbine", "Détente de la vapeur"), { Amt(EauChaude, 10) }, { Amt(Water, 5) }, 6.f, M_Turbine); // perd la moitié de l'eau : la tour reste utile pour recycler
+	CDO<UPFRecipe_TourRefroidissement>()->PFSet(LOCTEXT("R_Tour", "Refroidissement de l'eau"), { Amt(EauChaude, 10) }, { Amt(Water, 10) }, 6.f, M_Tour); // aucune perte (décision tktoma)
+	CDO<UPFRecipe_TurbineVapeur>()->PFSet(LOCTEXT("R_Turbine", "Détente de la vapeur"), { Amt(EauChaude, 10) }, { Amt(Water, 5) }, 6.f, M_Turbine); // perd la moitié de l'eau : la tour (10 → 10) reste utile pour recycler
 
 	// Refroidisseur à fluide (capacité en °C retirés aux machines proches)
 	CDO<UPFRecipe_Refroid_Eau>()->PFSet(LOCTEXT("R_RfEau", "Refroidissement à l'eau"), { Amt(Water, 6) }, { Amt(EauChaude, 6) }, 6.f, M_Refroid);

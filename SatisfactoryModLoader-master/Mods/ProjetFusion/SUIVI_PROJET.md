@@ -75,7 +75,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 |---|---|---|
 | Radiateur | PFRadiator | ✅ |
 | Refroidisseur | PFFluidCooler | ✅ Testé 2026-12-04 15:02 : recette eau, 40 °C, relié à une pompe à eau par 2 câbles + support ; eau chaude vers réservoir tampon. Catégories de recettes OK (f991fd3c) |
-| TourRefroidissement | **PFCoolingTower** (nouvelle classe, ne chauffe pas) | ✅ Blueprint fait, branché et fonctionne (2026-12-04 15:41). Leçon : ports à mettre sous Root Component, pas sous le mesh mis à l'échelle ; Is Useable + Interact Widget Class indispensables |
+| TourRefroidissement | **PFCoolingTower** (nouvelle classe, ne chauffe pas) | ✅ Recette 10 eau chaude → 10 eau, sans perte (décision 2026-12-04 15:59)... Blueprint fait, branché et fonctionne (2026-12-04 15:41). Leçon : ports à mettre sous Root Component, pas sous le mesh mis à l'échelle ; Is Useable + Interact Widget Class indispensables |
 | TurbineVapeur | PFSteamTurbine | ⬜ en cours. Équilibrage 2026-12-04 : 10 eau chaude → **5** eau (au lieu de 9), débloquée au jalon **Gaz** (au lieu de Thermodynamique) pour que la tour reste la solution de recyclage du début |
 | Congelateur | FGBuildableManufacturer | ⬜ |
 | CollecteurGaz | PFGasCollector | ⬜ |
