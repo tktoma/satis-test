@@ -100,4 +100,27 @@ namespace PFBalance
 	constexpr float CableEndMergeDistance = 50.f;
 	/** Hauteur du port ajouté sur le côté des machines du jeu (cm au-dessus du bas de la machine). */
 	constexpr float AutoPortHeight = 150.f;
+
+	// ---------------------------------------------------------- Consommation électrique
+	/**
+	 * Consommation (MW à 100 %) de chaque bâtiment du mod, imposée par le code au chargement
+	 * (la valeur du Blueprint est ignorée). Nom = AssetName du bâtiment (Build_<Nom>).
+	 * Renvoie -1 pour un bâtiment sans consommation imposée (générateurs, supports, câbles...).
+	 */
+	inline float GetBuildingPowerMW(const FString& AssetName)
+	{
+		static const TMap<FString, float> Table = {
+			{ TEXT("Radiateur"), RadiatorPowerMW },
+			{ TEXT("Refroidisseur"), FluidCoolerPowerMW },
+			{ TEXT("TourRefroidissement"), 10.f },
+			{ TEXT("TurbineVapeur"), 0.f },        // produit de l'électricité (SteamTurbinePowerMW)
+			{ TEXT("CollecteurGaz"), 15.f },
+			{ TEXT("MachineTri"), 30.f },
+			{ TEXT("Electrolyseur"), 40.f },
+			{ TEXT("ModuleForeuse"), 10.f },
+			{ TEXT("ChambreIrradiation"), 50.f },
+		};
+		const float* Found = Table.Find(AssetName);
+		return Found ? *Found : -1.f;
+	}
 }

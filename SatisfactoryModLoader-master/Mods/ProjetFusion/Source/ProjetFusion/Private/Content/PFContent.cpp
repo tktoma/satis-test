@@ -2,6 +2,7 @@
 #include "Content/PFItems.h"
 #include "Content/PFRecipes.h"
 #include "PFBalance.h"
+#include "Buildables/PFBuildables.h"
 #include "FGCategory.h"
 #include "Buildables/FGBuildable.h"
 #include "Buildables/FGBuildableGeneratorFuel.h"
@@ -113,11 +114,7 @@ UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("Tou
 UPFDescB_TurbineVapeur::UPFDescB_TurbineVapeur() { PFSetup(TEXT("TurbineVapeur"), LOCTEXT("B_Turbine", "Turbine à vapeur"), LOCTEXT("B_Turbine_D", "Récupère l'énergie de l'eau chaude : produit de l'électricité, mais ne rend que la moitié de l'eau."), PFCat::Generators()); }
 UPFDescB_CollecteurGaz::UPFDescB_CollecteurGaz() { PFSetup(TEXT("CollecteurGaz"), LOCTEXT("B_Collecteur", "Collecteur de gaz"), LOCTEXT("B_Collecteur_D", "Aspire l'air ambiant. Près d'un pilier de gaz toxique ou d'une source d'hélium, il capte aussi ces gaz."), PFCat::Manufacturers()); }
 UPFDescB_Cheminee::UPFDescB_Cheminee() { PFSetup(TEXT("Cheminee"), LOCTEXT("B_Cheminee", "Cheminée de dégazage"), LOCTEXT("B_Cheminee_D", "Relâche n'importe quel gaz dans la nature (600 m³/min). Refuse les liquides."), PFCat::Manufacturers()); }
-UPFDescB_ReservoirPetit::UPFDescB_ReservoirPetit() { PFSetup(TEXT("ReservoirPetit"), LOCTEXT("B_ResP", "Réservoir à gaz (petit)"), LOCTEXT("B_ResP_D", "Stocke 400 m³ de gaz."), PFCat::Storage()); }
-UPFDescB_ReservoirGros::UPFDescB_ReservoirGros() { PFSetup(TEXT("ReservoirGros"), LOCTEXT("B_ResG", "Réservoir à gaz (gros)"), LOCTEXT("B_ResG_D", "Stocke 2 400 m³ de gaz."), PFCat::Storage()); }
 UPFDescB_MachineTri::UPFDescB_MachineTri() { PFSetup(TEXT("MachineTri"), LOCTEXT("B_Tri", "Machine de tri"), LOCTEXT("B_Tri_D", "Sépare les gaz et l'eau lourde. Sert aussi de centrifugeuse pour enrichir l'uranium."), PFCat::Manufacturers()); }
-UPFDescB_Convertisseur::UPFDescB_Convertisseur() { PFSetup(TEXT("Convertisseur"), LOCTEXT("B_Conv", "Convertisseur gaz-liquide"), LOCTEXT("B_Conv_D", "Liquéfie et vaporise les gaz. Prépare l'UF6."), PFCat::Manufacturers()); }
-UPFDescB_Laveur::UPFDescB_Laveur() { PFSetup(TEXT("Laveur"), LOCTEXT("B_Laveur", "Laveur de gaz"), LOCTEXT("B_Laveur_D", "Transforme le gaz toxique en acide sulfurique."), PFCat::Manufacturers()); }
 UPFDescB_Electrolyseur::UPFDescB_Electrolyseur() { PFSetup(TEXT("Electrolyseur"), LOCTEXT("B_Electro", "Électrolyseur"), LOCTEXT("B_Electro_D", "Extrait le deutérium de l'eau lourde."), PFCat::Manufacturers()); }
 UPFDescB_ModuleForeuse::UPFDescB_ModuleForeuse() { PFSetup(TEXT("ModuleForeuse"), LOCTEXT("B_Module", "Module de foreuse Mk3"), LOCTEXT("B_Module_D", "À placer près d'une foreuse Mk3. Ajoute une 2e sortie (surplus de minerai + sous-produit) et un port de gaz."), PFCat::Miners()); }
 UPFDescB_ChambreIrradiation::UPFDescB_ChambreIrradiation() { PFSetup(TEXT("ChambreIrradiation"), LOCTEXT("B_Irr", "Chambre d'irradiation"), LOCTEXT("B_Irr_D", "Irradie le lithium pour produire du tritium. Doit être à moins de 50 m d'une centrale nucléaire en marche."), PFCat::Manufacturers()); }
@@ -214,8 +211,6 @@ void FPFContent::Apply()
 	// --------------------------------------------------------------- Machines
 	const TArray<TSoftClassPtr<UObject>> M_Collecteur = { In(BuildPath(TEXT("CollecteurGaz"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Tri = { In(BuildPath(TEXT("MachineTri"))) };
-	const TArray<TSoftClassPtr<UObject>> M_Conv = { In(BuildPath(TEXT("Convertisseur"))) };
-	const TArray<TSoftClassPtr<UObject>> M_Laveur = { In(BuildPath(TEXT("Laveur"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Electro = { In(BuildPath(TEXT("Electrolyseur"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Tour = { In(BuildPath(TEXT("TourRefroidissement"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Turbine = { In(BuildPath(TEXT("TurbineVapeur"))) };
@@ -245,13 +240,13 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_TriHelium>()->PFSet(LOCTEXT("R_TriHe", "Séparation de l'hélium"), { Amt(GazHelium, 10) }, { Amt(Helium, 3), Amt(Methane, 7) }, 6.f, M_Tri);
 	CDO<UPFRecipe_TriUF6>()->PFSet(LOCTEXT("R_TriUF6", "Centrifugation de l'UF6"), { Amt(UF6, 10) }, { Amt(UraniumEnrichi, 2) }, 12.f, M_Tri);
 
-	// Convertisseur
-	CDO<UPFRecipe_LiquefactionAzote>()->PFSet(LOCTEXT("R_LiqN", "Liquéfaction de l'azote"), { Amt(Nitrogen, 10) }, { Amt(AzoteLiquide, 5) }, 6.f, M_Conv);
-	CDO<UPFRecipe_VaporisationAzote>()->PFSet(LOCTEXT("R_VapN", "Vaporisation de l'azote"), { Amt(AzoteLiquide, 5) }, { Amt(Nitrogen, 10) }, 4.f, M_Conv);
-	CDO<UPFRecipe_UF6>()->PFSet(LOCTEXT("R_UF6", "Hexafluorure d'uranium"), { Amt(OreUranium, 5), Amt(SulfuricAcid, 2) }, { Amt(UF6, 5) }, 6.f, M_Conv);
+	// Raffinerie du jeu (ancien convertisseur)
+	CDO<UPFRecipe_LiquefactionAzote>()->PFSet(LOCTEXT("R_LiqN", "Liquéfaction de l'azote"), { Amt(Nitrogen, 10) }, { Amt(AzoteLiquide, 5) }, 6.f, M_Refinery);
+	CDO<UPFRecipe_VaporisationAzote>()->PFSet(LOCTEXT("R_VapN", "Vaporisation de l'azote"), { Amt(AzoteLiquide, 5) }, { Amt(Nitrogen, 10) }, 4.f, M_Refinery);
+	CDO<UPFRecipe_UF6>()->PFSet(LOCTEXT("R_UF6", "Hexafluorure d'uranium"), { Amt(OreUranium, 5), Amt(SulfuricAcid, 2) }, { Amt(UF6, 5) }, 6.f, M_Refinery);
 
-	// Laveur, électrolyse, congélateur, tour, turbine
-	CDO<UPFRecipe_Laveur>()->PFSet(LOCTEXT("R_Laveur", "Lavage du gaz toxique"), { Amt(GazToxique, 6), Amt(Water, 2) }, { Amt(SulfuricAcid, 2) }, 6.f, M_Laveur);
+	// Mélangeur du jeu (ancien laveur), électrolyse, tour, turbine
+	CDO<UPFRecipe_Laveur>()->PFSet(LOCTEXT("R_Laveur", "Lavage du gaz toxique"), { Amt(GazToxique, 6), Amt(Water, 2) }, { Amt(SulfuricAcid, 2) }, 6.f, M_Blender);
 	CDO<UPFRecipe_Electrolyse>()->PFSet(LOCTEXT("R_Electro", "Électrolyse de l'eau lourde"), { Amt(EauLourde, 2) }, { Amt(Deuterium, 2), Amt(Oxygene, 1) }, 6.f, M_Electro);
 	CDO<UPFRecipe_Glace>()->PFSet(LOCTEXT("R_Glace", "Glace"), { Amt(Water, 4) }, { Amt(Glace, 4) }, 4.f, M_Refinery); // raffinerie du jeu (plus de congélateur)
 	CDO<UPFRecipe_GlaceCarbonique>()->PFSet(LOCTEXT("R_GlaceC", "Glace carbonique"), { Amt(CO2, 6) }, { Amt(GlaceCarbo, 3) }, 4.f, M_Refinery); // raffinerie du jeu (plus de congélateur)
@@ -298,11 +293,7 @@ void FPFContent::Apply()
 		{ CDO<UPFDescB_TurbineVapeur>(), CDO<UPFBuild_TurbineVapeur>(), { Amt(HeavyFrame, 4), Amt(Motor, 8), Amt(Rotor, 20) } },
 		{ CDO<UPFDescB_CollecteurGaz>(), CDO<UPFBuild_CollecteurGaz>(), { Amt(SteelPipe, 10), Amt(Motor, 5), Amt(Rubber, 10) } },
 		{ CDO<UPFDescB_Cheminee>(), CDO<UPFBuild_Cheminee>(), { Amt(SteelPipe, 20), Amt(Concrete, 20) } },
-		{ CDO<UPFDescB_ReservoirPetit>(), CDO<UPFBuild_ReservoirPetit>(), { Amt(SteelBeam, 5), Amt(CopperSheet, 5) } },
-		{ CDO<UPFDescB_ReservoirGros>(), CDO<UPFBuild_ReservoirGros>(), { Amt(EncasedBeam, 10), Amt(AluminumPlate, 10) } },
 		{ CDO<UPFDescB_MachineTri>(), CDO<UPFBuild_MachineTri>(), { Amt(HeavyFrame, 4), Amt(Computer, 10), Amt(AluminumCasing, 10) } },
-		{ CDO<UPFDescB_Convertisseur>(), CDO<UPFBuild_Convertisseur>(), { Amt(HeavyFrame, 5), Amt(Motor, 10), Amt(AluminumPlate, 10) } },
-		{ CDO<UPFDescB_Laveur>(), CDO<UPFBuild_Laveur>(), { Amt(SteelPipe, 20), Amt(Rubber, 10), Amt(Motor, 5), Amt(AluminumCasing, 10) } },
 		{ CDO<UPFDescB_Electrolyseur>(), CDO<UPFBuild_Electrolyseur>(), { Amt(HeavyFrame, 4), Amt(Computer, 10), Amt(Cable, 50) } },
 		{ CDO<UPFDescB_ModuleForeuse>(), CDO<UPFBuild_ModuleForeuse>(), { Amt(HeavyFrame, 4), Amt(Motor, 8), Amt(Computer, 10) } },
 		{ CDO<UPFDescB_ChambreIrradiation>(), CDO<UPFBuild_ChambreIrradiation>(), { Amt(HeavyFrame, 10), Amt(EncasedBeam, 20), Amt(ControlRod, 5) } },
@@ -324,6 +315,12 @@ void FPFContent::Apply()
 		if (BuildClass)
 		{
 			Desc->PFSetBuildable(BuildClass);
+			// Consommation électrique imposée (équilibrage centralisé dans PFBalance).
+			const float PowerMW = PFBalance::GetBuildingPowerMW(Desc->AssetName);
+			if (PowerMW >= 0.f && BuildClass->IsChildOf(AFGBuildableFactory::StaticClass()))
+			{
+				PFSetFactoryPowerConsumption(BuildClass->GetDefaultObject<AFGBuildableFactory>(), PowerMW);
+			}
 		}
 		else
 		{
@@ -365,9 +362,9 @@ void FPFContent::Apply()
 		LOCTEXT("S_Gaz_D", "Collecte, tri, stockage et conversion des gaz. Module de foreuse et ses sous-produits."),
 		7,
 		{ Amt(Computer, 200), Amt(AluminumCasing, 500), Amt(HeavyFrame, 100) },
-		{ UPFBuild_CableThermiqueMk2::StaticClass(), UPFBuild_TurbineVapeur::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass(), UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(), UPFBuild_ReservoirPetit::StaticClass(),
-		  UPFBuild_ReservoirGros::StaticClass(), UPFBuild_MachineTri::StaticClass(), UPFBuild_Convertisseur::StaticClass(),
-		  UPFBuild_Laveur::StaticClass(), UPFBuild_Electrolyseur::StaticClass(), UPFBuild_ModuleForeuse::StaticClass(),
+		{ UPFBuild_CableThermiqueMk2::StaticClass(), UPFBuild_TurbineVapeur::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass(), UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(),
+		  UPFBuild_MachineTri::StaticClass(),
+		  UPFBuild_Electrolyseur::StaticClass(), UPFBuild_ModuleForeuse::StaticClass(),
 		  UPFRecipe_AirAmbiant::StaticClass(), UPFRecipe_GazToxique::StaticClass(), UPFRecipe_GazHelium::StaticClass(),
 		  UPFRecipe_TriAir::StaticClass(), UPFRecipe_TriEauLourde::StaticClass(), UPFRecipe_TriHelium::StaticClass(), UPFRecipe_TriUF6::StaticClass(),
 		  UPFRecipe_LiquefactionAzote::StaticClass(), UPFRecipe_VaporisationAzote::StaticClass(), UPFRecipe_UF6::StaticClass(),

@@ -80,10 +80,10 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 | ~~Congelateur~~ | — | ⛔ supprimé (2026-12-04 16:25) : glace et glace carbonique fabriquées dans la **raffinerie du jeu** (débloquée avant Thermodynamique, qui coûte plastique + caoutchouc) |
 | CollecteurGaz | PFGasCollector | ⬜ |
 | Cheminee | PFGasVent | ⬜ |
-| ReservoirPetit / ReservoirGros | FGBuildablePipeReservoir | ⬜ |
+| ~~ReservoirPetit / ReservoirGros~~ | — | ⛔ supprimés (2026-12-04 16:46) : doublons des réservoirs tampons du jeu (400 / 2 400 m³) |
 | MachineTri | FGBuildableManufacturer | ⬜ |
-| Convertisseur | FGBuildableManufacturer | ⬜ |
-| Laveur | FGBuildableManufacturer | ⬜ |
+| ~~Convertisseur~~ | — | ⛔ supprimé : liquéfaction/vaporisation azote et UF6 dans la **raffinerie** |
+| ~~Laveur~~ | — | ⛔ supprimé : lavage du gaz toxique dans le **mélangeur** |
 | Electrolyseur | FGBuildableManufacturer | ⬜ |
 | ModuleForeuse | PFDrillModule | ⬜ |
 | ChambreIrradiation | PFIrradiationChamber | ⬜ |
@@ -110,6 +110,8 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 ## Équilibrage décidé
 
 - 2026-12-04 16:05 : radiateur **15 MW** (au lieu de 4) pour 30 °C ; refroidisseur à fluide **10 MW** (au lieu de 20). Imposés dans `BeginPlay` (valeur du Blueprint ignorée), réglages dans `PFBalance`. ✅ Vérifié en jeu 16:16. Progression : radiateur (pratique, gourmand) → boucle eau refroidisseur + tour 10→10 (20 MW / 40 °C) → turbine (jalon Gaz, 10 eau chaude → 5 eau, 30 MW) → glace / azote.
+
+- 2026-12-04 16:46 : consommation électrique de **tous** les bâtiments du mod imposée par le code (`PFBalance::GetBuildingPowerMW`, appliquée au CDO du Blueprint au chargement) : radiateur 15, refroidisseur 10, tour 10, turbine 0, collecteur 15, tri 30, électrolyseur 40, module 10, chambre 50 MW.
 
 ## Décisions en attente (côté tktoma)
 

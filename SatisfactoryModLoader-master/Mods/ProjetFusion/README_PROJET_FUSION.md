@@ -16,7 +16,7 @@ Le mod s'appelle `ProjetFusion`. Tous les chemins ci-dessous sont relatifs au do
 
 ## 2. Les bâtiments à créer
 
-(La glace et la glace carbonique se fabriquent dans la **raffinerie du jeu** : pas de congélateur.)
+(Machines du jeu réutilisées : **raffinerie** pour la glace, la glace carbonique, l'UF6 et l'azote liquide ; **mélangeur** pour le lavage du gaz toxique ; **réservoirs tampons** du jeu pour stocker les gaz. Pas de congélateur, convertisseur, laveur ni réservoir du mod.)
 
 Pour chaque ligne : crée un **Blueprint Class** avec la **classe parente** indiquée, nomme-le **exactement** `Build_<Nom>`, et range-le dans `/ProjetFusion/Buildings/<Nom>/`.
 
@@ -30,11 +30,7 @@ Le code charge ces Blueprints par leur chemin. Un nom faux = bâtiment introuvab
 | `TurbineVapeur` | `PFSteamTurbine` | 1 tuyau entrée, 1 tuyau sortie, électricité |
 | `CollecteurGaz` | `PFGasCollector` | 1 tuyau sortie, électricité |
 | `Cheminee` | `PFGasVent` | 1 ou plusieurs tuyaux entrée |
-| `ReservoirPetit` | `FGBuildablePipeReservoir` | 2 tuyaux (capacité : 400 m³) |
-| `ReservoirGros` | `FGBuildablePipeReservoir` | 2 tuyaux (capacité : 2 400 m³) |
 | `MachineTri` | `FGBuildableManufacturer` | 1 tuyau entrée, 3 tuyaux sortie, 1 tapis sortie, électricité |
-| `Convertisseur` | `FGBuildableManufacturer` | 1 tapis entrée, 1 tuyau entrée, 1 tuyau sortie, électricité |
-| `Laveur` | `FGBuildableManufacturer` | 2 tuyaux entrée, 1 tuyau sortie, électricité |
 | `Electrolyseur` | `FGBuildableManufacturer` | 1 tuyau entrée, 2 tuyaux sortie, électricité |
 | `ModuleForeuse` | `PFDrillModule` | 1 tapis **sortie**, 1 tuyau **sortie**, électricité |
 | `ChambreIrradiation` | `PFIrradiationChamber` | 1 tapis entrée, 1 tuyau sortie, électricité |
@@ -47,11 +43,10 @@ Ouvre le Blueprint d'une machine du jeu qui ressemble (par exemple `Build_OilRef
 ### Réglages dans chaque Blueprint
 
 - **Display Name** et **Description** : le même texte que dans le menu de construction (le code les met sur le descripteur, mais certains écrans lisent ceux du Blueprint).
-- **Power Consumption** (machines à recettes) : environ 20 à 50 MW selon la machine. Le radiateur (15 MW), le refroidisseur (10 MW) et le module (10 MW) sont imposés par le code (la valeur du Blueprint est ignorée).
+- **Power Consumption** : **rien à régler**, la consommation de chaque bâtiment est imposée par le code (`PFBalance::GetBuildingPowerMW`), la valeur du Blueprint est ignorée.
 - **Can Change Potential** : coché sur les machines à recettes, sinon elles ne peuvent pas être overclockées.
 - Pour les tuyaux : **Pipe Connection Type** = `Producer` pour une sortie, `Consumer` pour une entrée.
 - Pour la **centrale à fusion** : règle **Supplemental To Power Ratio** (débit d'hélium). Prends la centrale nucléaire du jeu comme référence.
-- Pour les **réservoirs** : la capacité se règle dans `mStorageCapacity` (en m³).
 
 Tu n'as **rien** à créer pour les descripteurs, les recettes et les jalons : ils sont en C++.
 

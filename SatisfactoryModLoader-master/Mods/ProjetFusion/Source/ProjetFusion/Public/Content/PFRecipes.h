@@ -46,7 +46,7 @@ class PROJETFUSION_API UPFRecipe_TriUF6 : public UPFRecipeBase
 	GENERATED_BODY()
 };
 
-// ------------------------------------------------------------ Convertisseur
+// ------------------------------------------ Raffinerie (ancien convertisseur)
 UCLASS()
 class PROJETFUSION_API UPFRecipe_LiquefactionAzote : public UPFRecipeBase
 {
@@ -233,27 +233,7 @@ class PROJETFUSION_API UPFBuild_Cheminee : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
-class PROJETFUSION_API UPFBuild_ReservoirPetit : public UPFRecipeBase
-{
-	GENERATED_BODY()
-};
-UCLASS()
-class PROJETFUSION_API UPFBuild_ReservoirGros : public UPFRecipeBase
-{
-	GENERATED_BODY()
-};
-UCLASS()
 class PROJETFUSION_API UPFBuild_MachineTri : public UPFRecipeBase
-{
-	GENERATED_BODY()
-};
-UCLASS()
-class PROJETFUSION_API UPFBuild_Convertisseur : public UPFRecipeBase
-{
-	GENERATED_BODY()
-};
-UCLASS()
-class PROJETFUSION_API UPFBuild_Laveur : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
@@ -360,39 +340,11 @@ public:
 	UPFDescB_Cheminee();
 };
 UCLASS()
-class PROJETFUSION_API UPFDescB_ReservoirPetit : public UPFBuildingDescBase
-{
-	GENERATED_BODY()
-public:
-	UPFDescB_ReservoirPetit();
-};
-UCLASS()
-class PROJETFUSION_API UPFDescB_ReservoirGros : public UPFBuildingDescBase
-{
-	GENERATED_BODY()
-public:
-	UPFDescB_ReservoirGros();
-};
-UCLASS()
 class PROJETFUSION_API UPFDescB_MachineTri : public UPFBuildingDescBase
 {
 	GENERATED_BODY()
 public:
 	UPFDescB_MachineTri();
-};
-UCLASS()
-class PROJETFUSION_API UPFDescB_Convertisseur : public UPFBuildingDescBase
-{
-	GENERATED_BODY()
-public:
-	UPFDescB_Convertisseur();
-};
-UCLASS()
-class PROJETFUSION_API UPFDescB_Laveur : public UPFBuildingDescBase
-{
-	GENERATED_BODY()
-public:
-	UPFDescB_Laveur();
 };
 UCLASS()
 class PROJETFUSION_API UPFDescB_Electrolyseur : public UPFBuildingDescBase
