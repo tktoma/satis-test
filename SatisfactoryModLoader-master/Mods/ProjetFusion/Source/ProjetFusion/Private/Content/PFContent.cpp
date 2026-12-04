@@ -110,7 +110,7 @@ namespace PFCat
 UPFDescB_Radiateur::UPFDescB_Radiateur() { PFSetup(TEXT("Radiateur"), LOCTEXT("B_Radiateur", "Radiateur"), LOCTEXT("B_Radiateur_D", "Refroidit les machines reliées par câble thermique, contre de l'électricité. Puissance réglable avec le curseur."), PFCat::Manufacturers()); }
 UPFDescB_Refroidisseur::UPFDescB_Refroidisseur() { PFSetup(TEXT("Refroidisseur"), LOCTEXT("B_Refroidisseur", "Refroidisseur à fluide"), LOCTEXT("B_Refroidisseur_D", "Refroidit les machines reliées par câble thermique, avec un fluide. Plus le fluide est froid, plus il refroidit."), PFCat::Manufacturers()); }
 UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("TourRefroidissement"), LOCTEXT("B_Tour", "Tour de refroidissement"), LOCTEXT("B_Tour_D", "Ramène l'eau chaude à froid. Une petite partie s'évapore."), PFCat::Manufacturers()); }
-UPFDescB_TurbineVapeur::UPFDescB_TurbineVapeur() { PFSetup(TEXT("TurbineVapeur"), LOCTEXT("B_Turbine", "Turbine à vapeur"), LOCTEXT("B_Turbine_D", "Récupère l'énergie de l'eau chaude : produit de l'électricité et rend de l'eau froide."), PFCat::Generators()); }
+UPFDescB_TurbineVapeur::UPFDescB_TurbineVapeur() { PFSetup(TEXT("TurbineVapeur"), LOCTEXT("B_Turbine", "Turbine à vapeur"), LOCTEXT("B_Turbine_D", "Récupère l'énergie de l'eau chaude : produit de l'électricité, mais ne rend que la moitié de l'eau."), PFCat::Generators()); }
 UPFDescB_Congelateur::UPFDescB_Congelateur() { PFSetup(TEXT("Congelateur"), LOCTEXT("B_Congelateur", "Congélateur"), LOCTEXT("B_Congelateur_D", "Fabrique la glace et la glace carbonique."), PFCat::Manufacturers()); }
 UPFDescB_CollecteurGaz::UPFDescB_CollecteurGaz() { PFSetup(TEXT("CollecteurGaz"), LOCTEXT("B_Collecteur", "Collecteur de gaz"), LOCTEXT("B_Collecteur_D", "Aspire l'air ambiant. Près d'un pilier de gaz toxique ou d'une source d'hélium, il capte aussi ces gaz."), PFCat::Manufacturers()); }
 UPFDescB_Cheminee::UPFDescB_Cheminee() { PFSetup(TEXT("Cheminee"), LOCTEXT("B_Cheminee", "Cheminée de dégazage"), LOCTEXT("B_Cheminee_D", "Relâche n'importe quel gaz dans la nature (600 m³/min). Refuse les liquides."), PFCat::Manufacturers()); }
@@ -258,7 +258,7 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_Glace>()->PFSet(LOCTEXT("R_Glace", "Glace"), { Amt(Water, 4) }, { Amt(Glace, 4) }, 4.f, M_Congel);
 	CDO<UPFRecipe_GlaceCarbonique>()->PFSet(LOCTEXT("R_GlaceC", "Glace carbonique"), { Amt(CO2, 6) }, { Amt(GlaceCarbo, 3) }, 4.f, M_Congel);
 	CDO<UPFRecipe_TourRefroidissement>()->PFSet(LOCTEXT("R_Tour", "Refroidissement de l'eau"), { Amt(EauChaude, 10) }, { Amt(Water, 9) }, 6.f, M_Tour);
-	CDO<UPFRecipe_TurbineVapeur>()->PFSet(LOCTEXT("R_Turbine", "Détente de la vapeur"), { Amt(EauChaude, 10) }, { Amt(Water, 9) }, 6.f, M_Turbine);
+	CDO<UPFRecipe_TurbineVapeur>()->PFSet(LOCTEXT("R_Turbine", "Détente de la vapeur"), { Amt(EauChaude, 10) }, { Amt(Water, 5) }, 6.f, M_Turbine); // perd la moitié de l'eau : la tour reste utile pour recycler
 
 	// Refroidisseur à fluide (capacité en °C retirés aux machines proches)
 	CDO<UPFRecipe_Refroid_Eau>()->PFSet(LOCTEXT("R_RfEau", "Refroidissement à l'eau"), { Amt(Water, 6) }, { Amt(EauChaude, 6) }, 6.f, M_Refroid);
@@ -357,9 +357,9 @@ void FPFContent::Apply()
 		5,
 		{ Amt(Motor, 100), Amt(Plastic, 300), Amt(Rubber, 300) },
 		{ UPFBuild_Radiateur::StaticClass(), UPFBuild_Refroidisseur::StaticClass(), UPFBuild_TourRefroidissement::StaticClass(),
-		  UPFBuild_TurbineVapeur::StaticClass(), UPFBuild_Congelateur::StaticClass(),
+		  UPFBuild_Congelateur::StaticClass(),
 		  UPFRecipe_Glace::StaticClass(), UPFRecipe_Refroid_Eau::StaticClass(), UPFRecipe_Refroid_Glace::StaticClass(),
-		  UPFRecipe_TourRefroidissement::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass(),
+		  UPFRecipe_TourRefroidissement::StaticClass(),
 		  UPFBuild_CableThermiqueMk1::StaticClass(), UPFBuild_SupportCable::StaticClass(), UPFBuild_SupportCableMural::StaticClass(),
 		  UPFBuild_SupportCablePlafond::StaticClass(), UPFBuild_FusionneurThermique::StaticClass() },
 		300.f);
@@ -369,7 +369,7 @@ void FPFContent::Apply()
 		LOCTEXT("S_Gaz_D", "Collecte, tri, stockage et conversion des gaz. Module de foreuse et ses sous-produits."),
 		7,
 		{ Amt(Computer, 200), Amt(AluminumCasing, 500), Amt(HeavyFrame, 100) },
-		{ UPFBuild_CableThermiqueMk2::StaticClass(), UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(), UPFBuild_ReservoirPetit::StaticClass(),
+		{ UPFBuild_CableThermiqueMk2::StaticClass(), UPFBuild_TurbineVapeur::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass(), UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(), UPFBuild_ReservoirPetit::StaticClass(),
 		  UPFBuild_ReservoirGros::StaticClass(), UPFBuild_MachineTri::StaticClass(), UPFBuild_Convertisseur::StaticClass(),
 		  UPFBuild_Laveur::StaticClass(), UPFBuild_Electrolyseur::StaticClass(), UPFBuild_ModuleForeuse::StaticClass(),
 		  UPFRecipe_AirAmbiant::StaticClass(), UPFRecipe_GazToxique::StaticClass(), UPFRecipe_GazHelium::StaticClass(),
