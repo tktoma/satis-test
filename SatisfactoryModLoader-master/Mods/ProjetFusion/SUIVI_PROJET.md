@@ -113,7 +113,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 
 - 2026-12-04 16:46 : consommation électrique de **tous** les bâtiments du mod imposée par le code (`PFBalance::GetBuildingPowerMW`, appliquée au CDO du Blueprint au chargement) : radiateur 15, refroidisseur 10, tour 10, turbine 0, collecteur 15, tri 30, électrolyseur 40, module 10, chambre 50 MW.
 
-- 🔴→🟡 2026-12-04 17:13 : la raffinerie (recette Glace) restait bloquée en fin de cycle, aucune glace produite. Cause probable : `mCachedStackSize` = 0 pour les objets C++ du mod → corrigé (a46b174f), à retester. Touche tous les objets **solides** du mod (minerais, glace, aimants, pastilles…).
+- 🔴→🟡 2026-12-04 17:13 : la raffinerie (recette Glace) restait bloquée en fin de cycle, aucune glace produite. Cause confirmée par le log (« AddToIndex failed … not enough space at EMPTY index 0 ») : `mCachedStackSize` = 0. 1re correction dans le constructeur (a46b174f) insuffisante ou pas recompilée → remise à -1 + recalcul au démarrage de la partie dans `FPFContent::Apply`, trace « Taille de pile … » (f3b86a81), à retester. Touche tous les objets **solides** du mod (minerais, glace, aimants, pastilles…).
 
 ## Décisions en attente (côté tktoma)
 
