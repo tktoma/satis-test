@@ -216,6 +216,8 @@ void APFHeatSubsystem::UpdateModInputSlots(const TArray<AFGBuildableFactory*>& A
 			if (Input->GetSlotSize(Index) != Wanted) // sans objet : renvoie la taille arbitraire, ou rien si absente
 			{
 				Input->AddArbitrarySlotSize(Index, Wanted);
+				UE_LOG(LogTemp, Log, TEXT("Projet Fusion : case d'entrée %d de %s fixée à %d (%s)"),
+					Index, *Manufacturer->GetName(), Wanted, *GetNameSafe(Item));
 			}
 		}
 	}
