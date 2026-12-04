@@ -24,6 +24,8 @@ public:
 	void PFSetEnergy(float EnergyMJ) { mEnergyValue = EnergyMJ; }
 	void PFSetRadioactive(float Decay) { mRadioactiveDecay = Decay; }
 	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
+	/** Vide la taille de pile en cache (recalculée depuis mStackSize au prochain GetStackSize). */
+	void PFResetStackSizeCache() { mCachedStackSize = INDEX_NONE; }
 };
 
 UCLASS(Abstract)
@@ -36,6 +38,8 @@ public:
 	/** Copie l'apparence du gisement (mesh, matériau, décal) depuis une ressource du jeu. */
 	void PFCopyDepositLookFrom(const UFGResourceDescriptor* Source);
 	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
+	/** Vide la taille de pile en cache (recalculée depuis mStackSize au prochain GetStackSize). */
+	void PFResetStackSizeCache() { mCachedStackSize = INDEX_NONE; }
 };
 
 // ------------------------------------------------------------------ Minerais

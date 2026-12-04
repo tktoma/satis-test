@@ -423,14 +423,12 @@ void FPFContent::Apply()
 			for (UClass* Class : Classes)
 			{
 				if (Class->HasAnyClassFlags(CLASS_Abstract)) { continue; }
-				if (UPFItemBase* Item = Cast<UPFItemBase>(Class->GetDefaultObject())) { Item->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass()); }
-				else if (UPFResourceBase* Res = Cast<UPFResourceBase>(Class->GetDefaultObject())) { Res->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass()); }
+				if (UPFItemBase* Item = Cast<UPFItemBase>(Class->GetDefaultObject())) { Item->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass()); Item->PFResetStackSizeCache(); }
+				else if (UPFResourceBase* Res = Cast<UPFResourceBase>(Class->GetDefaultObject())) { Res->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass()); Res->PFResetStackSizeCache(); }
 
 				// Taille de pile : le cache est calculé à la création du CDO, avant que les réglages du jeu
 				// soient chargés → 0, et aucune case n'accepte l'objet (raffinerie bloquée sur la glace).
-				// On vide le cache ici, en partie, et le jeu le recalcule depuis mStackSize.
-				UFGItemDescriptor* Desc = Class->GetDefaultObject<UFGItemDescriptor>();
-				Desc->mCachedStackSize = INDEX_NONE;
+				// Le cache est vidé juste au-dessus (PFResetStackSizeCache) ; le jeu le recalcule depuis mStackSize.
 				const int32 StackSize = UFGItemDescriptor::GetStackSize(Class);
 				UE_LOG(LogProjetFusion, Log, TEXT("Taille de pile %s : %d"), *Class->GetName(), StackSize);
 			}
