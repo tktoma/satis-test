@@ -75,20 +75,22 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 			Port->SetRelativeLocation(ComputeLocalPos());
 			Port->SetRelativeRotation(LocalRot);
 		}
-		else if (Port->GetAttachParent() == Root && Port->IsRegistered())
+		else if (CheckedPorts.Contains(Port))
 		{
-			EnsurePortVisual(Factory, Port);
-			continue; // port en bon état
+			continue; // déjà vérifié depuis le chargement
 		}
 		else
 		{
 			// Port recréé par le chargement de la partie : la sauvegarde le restaure sans l'accrocher
 			// ni l'enregistrer, à un endroit quelconque → le câble ne pouvait plus s'y brancher
 			// correctement. On le remet en état comme un port neuf.
-			UE_LOG(LogTemp, Log, TEXT("Projet Fusion : port thermique de %s remis en état après chargement"), *Factory->GetName());
+			// Fait une fois par port, même s'il paraît accroché : seule sa position peut être fausse
+			// (le câble neuf partait alors d'un endroit inconnu).
+			UE_LOG(LogTemp, Log, TEXT("Projet Fusion : port thermique de %s remis en état après chargement (accroché=%d, enregistré=%d, position=%s)"),
+				*Factory->GetName(), Port->GetAttachParent() == Root ? 1 : 0, Port->IsRegistered() ? 1 : 0, *Port->GetComponentLocation().ToCompactString());
 			if (Port->IsRegistered()) { Port->UnregisterComponent(); }
 			Port->SetMobility(EComponentMobility::Movable);
-			Port->AttachToComponent(Root, FAttachmentTransformRules::KeepRelativeTransform);
+			if (Port->GetAttachParent() != Root) { Port->AttachToComponent(Root, FAttachmentTransformRules::KeepRelativeTransform); }
 			Port->SetRelativeLocationAndRotation(ComputeLocalPos(), LocalRot);
 		}
 		// Créé séparément sur le serveur et chaque client (jamais répliqué, sinon il existerait en double),
@@ -96,7 +98,9 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 		Port->SetIsReplicated(false);
 		Port->SetNetAddressable();
 		if (!Port->IsRegistered()) { Port->RegisterComponent(); }
+		Port->UpdateComponentToWorld();
 		EnsurePortVisual(Factory, Port);
+		CheckedPorts.Add(Port);
 	}
 }
 
