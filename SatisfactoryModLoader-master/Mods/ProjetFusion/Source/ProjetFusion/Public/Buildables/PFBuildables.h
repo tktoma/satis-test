@@ -90,6 +90,9 @@ public:
 
 protected:
 	virtual bool CanProduce_Implementation() const override;
+	/** Recettes sans ingrédient (captage de gaz) : rien à répartir sur les entrées. */
+	virtual bool AssignInputAccessIndices(TSubclassOf<UFGRecipe> Recipe) override;
+	virtual bool AssignOutputAccessIndices(TSubclassOf<UFGRecipe> Recipe) override;
 
 	UPROPERTY(Replicated) bool bNearToxicSite = false;
 	UPROPERTY(Replicated) bool bNearHeliumSite = false;

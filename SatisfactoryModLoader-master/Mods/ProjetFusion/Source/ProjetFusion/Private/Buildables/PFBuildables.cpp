@@ -96,6 +96,26 @@ bool APFGasCollector::CanProduce_Implementation() const
 	return true;
 }
 
+bool APFGasCollector::AssignInputAccessIndices(TSubclassOf<UFGRecipe> Recipe)
+{
+	if (Recipe && Recipe->GetDefaultObject<UFGRecipe>()->GetIngredients().Num() == 0)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Projet Fusion : collecteur %s, recette %s sans ingrédient -> entrées OK"), *GetName(), *GetNameSafe(Recipe));
+		return true;
+	}
+	const bool bOk = Super::AssignInputAccessIndices(Recipe);
+	UE_LOG(LogTemp, Log, TEXT("Projet Fusion : collecteur %s, entrées pour %s -> %s"), *GetName(), *GetNameSafe(Recipe), bOk ? TEXT("OK") : TEXT("REFUSÉ"));
+	return bOk;
+}
+
+bool APFGasCollector::AssignOutputAccessIndices(TSubclassOf<UFGRecipe> Recipe)
+{
+	const bool bOk = Super::AssignOutputAccessIndices(Recipe);
+	UE_LOG(LogTemp, Log, TEXT("Projet Fusion : collecteur %s, sorties pour %s -> %s (tuyaux de sortie : %d)"),
+		*GetName(), *GetNameSafe(Recipe), bOk ? TEXT("OK") : TEXT("REFUSÉ"), mPipeOutputConnections.Num());
+	return bOk;
+}
+
 // ===================================================== Chambre d'irradiation
 void APFIrradiationChamber::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
