@@ -74,7 +74,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 | Bâtiment | Classe parente | État |
 |---|---|---|
 | Radiateur | PFRadiator | ✅ |
-| Refroidisseur | PFFluidCooler | ⬜ (conseillé en suivant) |
+| Refroidisseur | PFFluidCooler | 🟡 Blueprint créé (2026-12-04 14:43), menu de recettes OK mais seulement glace + azote affichés → catégories ajoutées (f991fd3c), à retester |
 | TourRefroidissement | FGBuildableManufacturer | ⬜ |
 | TurbineVapeur | PFSteamTurbine | ⬜ |
 | Congelateur | FGBuildableManufacturer | ⬜ |
@@ -137,6 +137,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 | 3ba168df | Supports : plus de branchement sur les points Snap Only (2 bouts max) |
 | 64003af7 | Une seule « Jonction thermique », répartiteur supprimé |
 | d5f3ff7d, 55cb2f12 | Port thermique remis en état après chargement de la partie |
+| f991fd3c | Catégories « Projet Fusion » (objets) et « Refroidissement » (recettes du refroidisseur) |
 
 ## Leçons techniques (à ne pas refaire)
 
@@ -153,3 +154,4 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 - Le jeu ne retourne le point d'accroche d'un support que pour ses propres tuyaux : le sous-système oriente nos points « Snap Only » (registre dans `UPFThermalConnection`) à l'opposé du seul bout de câble posé (commits a6c8d03d, b7ec8c10).
 - Hypothèse forte (2026-12-03 20:37) : `AFGBuildablePipeBase` ne place pas les connexions aux bouts du tracé (c'est fait par les sous-classes du jeu) → les deux connexions du câble restaient au départ : support compté plein avec 1 câble, suite de câble à l'envers. Corrigé par `PlaceConnectionsAtEnds()` (commit 6afbca5e), à confirmer en jeu.
 - Le diagnostic `[Accroche]` (log du 2026-12-04 11:55) a montré que le jeu **branche** le 1ᵉʳ câble au point d'accroche du support (`CanConnectTo` = oui) ; le support, « déjà connecté », refusait ensuite le 2ᵉ câble. Correction : `CanConnectTo` refuse les points Snap Only, `CanSnapTo` ne compte que les bouts, anciens branchements libérés (commit suivant 668f853a). ✅ Validé en jeu (2026-12-04 13:04) : supports seuls, 2 bouts max, sol et mur. Traces `[Accroche]` retirées. Réseau à travers les supports ✅ (2026-12-04 13:08 : 1 machine, 1 refroidisseur, 6 câbles, évacué 30 °C). Interface du radiateur affichait « Refroidissement 0 / Par machine 0 » avec 1 machine refroidie → résolu : avec la jonction (13:31) l'interface affiche bien 30 °C / 1 / 60 °C.
+- Le menu de recettes des machines range chaque recette dans la catégorie (`mCategory`) de son **produit** ; si le produit n'a pas de catégorie, la recette **n'apparaît pas**. Tous les objets du mod ont donc la catégorie `UPFItemCategory_ProjetFusion`, et les recettes peuvent la forcer via `mOverriddenCategory` (commit f991fd3c).
