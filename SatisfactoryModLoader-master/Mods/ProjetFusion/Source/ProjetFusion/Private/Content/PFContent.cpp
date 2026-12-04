@@ -111,7 +111,6 @@ UPFDescB_Radiateur::UPFDescB_Radiateur() { PFSetup(TEXT("Radiateur"), LOCTEXT("B
 UPFDescB_Refroidisseur::UPFDescB_Refroidisseur() { PFSetup(TEXT("Refroidisseur"), LOCTEXT("B_Refroidisseur", "Refroidisseur à fluide"), LOCTEXT("B_Refroidisseur_D", "Refroidit les machines reliées par câble thermique, avec un fluide. Plus le fluide est froid, plus il refroidit."), PFCat::Manufacturers()); }
 UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("TourRefroidissement"), LOCTEXT("B_Tour", "Tour de refroidissement"), LOCTEXT("B_Tour_D", "Ramène l'eau chaude à froid, sans perte d'eau."), PFCat::Manufacturers()); }
 UPFDescB_TurbineVapeur::UPFDescB_TurbineVapeur() { PFSetup(TEXT("TurbineVapeur"), LOCTEXT("B_Turbine", "Turbine à vapeur"), LOCTEXT("B_Turbine_D", "Récupère l'énergie de l'eau chaude : produit de l'électricité, mais ne rend que la moitié de l'eau."), PFCat::Generators()); }
-UPFDescB_Congelateur::UPFDescB_Congelateur() { PFSetup(TEXT("Congelateur"), LOCTEXT("B_Congelateur", "Congélateur"), LOCTEXT("B_Congelateur_D", "Fabrique la glace et la glace carbonique."), PFCat::Manufacturers()); }
 UPFDescB_CollecteurGaz::UPFDescB_CollecteurGaz() { PFSetup(TEXT("CollecteurGaz"), LOCTEXT("B_Collecteur", "Collecteur de gaz"), LOCTEXT("B_Collecteur_D", "Aspire l'air ambiant. Près d'un pilier de gaz toxique ou d'une source d'hélium, il capte aussi ces gaz."), PFCat::Manufacturers()); }
 UPFDescB_Cheminee::UPFDescB_Cheminee() { PFSetup(TEXT("Cheminee"), LOCTEXT("B_Cheminee", "Cheminée de dégazage"), LOCTEXT("B_Cheminee_D", "Relâche n'importe quel gaz dans la nature (600 m³/min). Refuse les liquides."), PFCat::Manufacturers()); }
 UPFDescB_ReservoirPetit::UPFDescB_ReservoirPetit() { PFSetup(TEXT("ReservoirPetit"), LOCTEXT("B_ResP", "Réservoir à gaz (petit)"), LOCTEXT("B_ResP_D", "Stocke 400 m³ de gaz."), PFCat::Storage()); }
@@ -218,7 +217,6 @@ void FPFContent::Apply()
 	const TArray<TSoftClassPtr<UObject>> M_Conv = { In(BuildPath(TEXT("Convertisseur"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Laveur = { In(BuildPath(TEXT("Laveur"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Electro = { In(BuildPath(TEXT("Electrolyseur"))) };
-	const TArray<TSoftClassPtr<UObject>> M_Congel = { In(BuildPath(TEXT("Congelateur"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Tour = { In(BuildPath(TEXT("TourRefroidissement"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Turbine = { In(BuildPath(TEXT("TurbineVapeur"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Refroid = { In(BuildPath(TEXT("Refroidisseur"))) };
@@ -255,8 +253,8 @@ void FPFContent::Apply()
 	// Laveur, électrolyse, congélateur, tour, turbine
 	CDO<UPFRecipe_Laveur>()->PFSet(LOCTEXT("R_Laveur", "Lavage du gaz toxique"), { Amt(GazToxique, 6), Amt(Water, 2) }, { Amt(SulfuricAcid, 2) }, 6.f, M_Laveur);
 	CDO<UPFRecipe_Electrolyse>()->PFSet(LOCTEXT("R_Electro", "Électrolyse de l'eau lourde"), { Amt(EauLourde, 2) }, { Amt(Deuterium, 2), Amt(Oxygene, 1) }, 6.f, M_Electro);
-	CDO<UPFRecipe_Glace>()->PFSet(LOCTEXT("R_Glace", "Glace"), { Amt(Water, 4) }, { Amt(Glace, 4) }, 4.f, M_Congel);
-	CDO<UPFRecipe_GlaceCarbonique>()->PFSet(LOCTEXT("R_GlaceC", "Glace carbonique"), { Amt(CO2, 6) }, { Amt(GlaceCarbo, 3) }, 4.f, M_Congel);
+	CDO<UPFRecipe_Glace>()->PFSet(LOCTEXT("R_Glace", "Glace"), { Amt(Water, 4) }, { Amt(Glace, 4) }, 4.f, M_Refinery); // raffinerie du jeu (plus de congélateur)
+	CDO<UPFRecipe_GlaceCarbonique>()->PFSet(LOCTEXT("R_GlaceC", "Glace carbonique"), { Amt(CO2, 6) }, { Amt(GlaceCarbo, 3) }, 4.f, M_Refinery); // raffinerie du jeu (plus de congélateur)
 	CDO<UPFRecipe_TourRefroidissement>()->PFSet(LOCTEXT("R_Tour", "Refroidissement de l'eau"), { Amt(EauChaude, 10) }, { Amt(Water, 10) }, 6.f, M_Tour); // aucune perte (décision tktoma)
 	CDO<UPFRecipe_TurbineVapeur>()->PFSet(LOCTEXT("R_Turbine", "Détente de la vapeur"), { Amt(EauChaude, 10) }, { Amt(Water, 5) }, 6.f, M_Turbine); // perd la moitié de l'eau : la tour (10 → 10) reste utile pour recycler
 
@@ -298,7 +296,6 @@ void FPFContent::Apply()
 		{ CDO<UPFDescB_Refroidisseur>(), CDO<UPFBuild_Refroidisseur>(), { Amt(SteelPipe, 10), Amt(Motor, 4), Amt(CopperSheet, 10) } },
 		{ CDO<UPFDescB_TourRefroidissement>(), CDO<UPFBuild_TourRefroidissement>(), { Amt(Concrete, 30), Amt(SteelPipe, 10), Amt(Motor, 4) } },
 		{ CDO<UPFDescB_TurbineVapeur>(), CDO<UPFBuild_TurbineVapeur>(), { Amt(HeavyFrame, 4), Amt(Motor, 8), Amt(Rotor, 20) } },
-		{ CDO<UPFDescB_Congelateur>(), CDO<UPFBuild_Congelateur>(), { Amt(SteelPipe, 10), Amt(Motor, 4), Amt(Rubber, 10), Amt(Computer, 2) } },
 		{ CDO<UPFDescB_CollecteurGaz>(), CDO<UPFBuild_CollecteurGaz>(), { Amt(SteelPipe, 10), Amt(Motor, 5), Amt(Rubber, 10) } },
 		{ CDO<UPFDescB_Cheminee>(), CDO<UPFBuild_Cheminee>(), { Amt(SteelPipe, 20), Amt(Concrete, 20) } },
 		{ CDO<UPFDescB_ReservoirPetit>(), CDO<UPFBuild_ReservoirPetit>(), { Amt(SteelBeam, 5), Amt(CopperSheet, 5) } },
@@ -357,7 +354,6 @@ void FPFContent::Apply()
 		5,
 		{ Amt(Motor, 100), Amt(Plastic, 300), Amt(Rubber, 300) },
 		{ UPFBuild_Radiateur::StaticClass(), UPFBuild_Refroidisseur::StaticClass(), UPFBuild_TourRefroidissement::StaticClass(),
-		  UPFBuild_Congelateur::StaticClass(),
 		  UPFRecipe_Glace::StaticClass(), UPFRecipe_Refroid_Eau::StaticClass(), UPFRecipe_Refroid_Glace::StaticClass(),
 		  UPFRecipe_TourRefroidissement::StaticClass(),
 		  UPFBuild_CableThermiqueMk1::StaticClass(), UPFBuild_SupportCable::StaticClass(), UPFBuild_SupportCableMural::StaticClass(),

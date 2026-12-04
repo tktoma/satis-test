@@ -14,7 +14,9 @@ Le mod s'appelle `ProjetFusion`. Tous les chemins ci-dessous sont relatifs au do
 
 ---
 
-## 2. Les bâtiments à créer (16 Blueprints)
+## 2. Les bâtiments à créer
+
+(La glace et la glace carbonique se fabriquent dans la **raffinerie du jeu** : pas de congélateur.)
 
 Pour chaque ligne : crée un **Blueprint Class** avec la **classe parente** indiquée, nomme-le **exactement** `Build_<Nom>`, et range-le dans `/ProjetFusion/Buildings/<Nom>/`.
 
@@ -26,7 +28,6 @@ Le code charge ces Blueprints par leur chemin. Un nom faux = bâtiment introuvab
 | `Refroidisseur` | `PFFluidCooler` | 1 tapis entrée, 1 tuyau entrée, 1 tuyau sortie, électricité |
 | `TourRefroidissement` | `PFCoolingTower` | 1 tuyau entrée, 1 tuyau sortie, électricité |
 | `TurbineVapeur` | `PFSteamTurbine` | 1 tuyau entrée, 1 tuyau sortie, électricité |
-| `Congelateur` | `FGBuildableManufacturer` | 1 tuyau entrée, 1 tapis sortie, électricité |
 | `CollecteurGaz` | `PFGasCollector` | 1 tuyau sortie, électricité |
 | `Cheminee` | `PFGasVent` | 1 ou plusieurs tuyaux entrée |
 | `ReservoirPetit` | `FGBuildablePipeReservoir` | 2 tuyaux (capacité : 400 m³) |

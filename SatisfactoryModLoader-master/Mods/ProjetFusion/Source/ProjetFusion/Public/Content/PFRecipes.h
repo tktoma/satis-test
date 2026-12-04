@@ -223,11 +223,6 @@ class PROJETFUSION_API UPFBuild_TurbineVapeur : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
-class PROJETFUSION_API UPFBuild_Congelateur : public UPFRecipeBase
-{
-	GENERATED_BODY()
-};
-UCLASS()
 class PROJETFUSION_API UPFBuild_CollecteurGaz : public UPFRecipeBase
 {
 	GENERATED_BODY()
@@ -349,13 +344,6 @@ class PROJETFUSION_API UPFDescB_TurbineVapeur : public UPFBuildingDescBase
 	GENERATED_BODY()
 public:
 	UPFDescB_TurbineVapeur();
-};
-UCLASS()
-class PROJETFUSION_API UPFDescB_Congelateur : public UPFBuildingDescBase
-{
-	GENERATED_BODY()
-public:
-	UPFDescB_Congelateur();
 };
 UCLASS()
 class PROJETFUSION_API UPFDescB_CollecteurGaz : public UPFBuildingDescBase
