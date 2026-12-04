@@ -33,25 +33,6 @@ int32 APFThermalCable::CountEndsAt(const UObject* WorldContext, const FVector& L
 
 TSet<TWeakObjectPtr<UPFThermalConnection>> UPFThermalConnection::SnapPoints;
 
-namespace
-{
-	/** Diagnostic (temporaire) : trace les tests d'accroche qui concernent un support, 2 fois par seconde au plus. */
-	void LogSnapTest(const TCHAR* What, const UPFThermalConnection* Self, const UFGPipeConnectionComponentBase* Other, bool bResult)
-	{
-		const bool bSupportInvolved = (Self && Self->GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY)
-			|| (Other && Other->GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY);
-		if (!bSupportInvolved) { return; }
-		static double LastLog = 0.0;
-		const double Now = FPlatformTime::Seconds();
-		if (Now - LastLog < 0.5) { return; }
-		LastLog = Now;
-		UE_LOG(LogProjetFusion, Display, TEXT("[Accroche] %s : %s (%s, %s) -> %s (%s, %s) = %s"), What,
-			Self ? *Self->GetName() : TEXT("?"), Self && Self->GetOwner() ? *Self->GetOwner()->GetName() : TEXT("?"), Self ? *Self->GetClass()->GetName() : TEXT("?"),
-			Other ? *Other->GetName() : TEXT("?"), Other && Other->GetOwner() ? *Other->GetOwner()->GetName() : TEXT("?"), Other ? *Other->GetClass()->GetName() : TEXT("?"),
-			bResult ? TEXT("oui") : TEXT("non"));
-	}
-}
-
 void UPFThermalConnection::BeginPlay()
 {
 	Super::BeginPlay();
@@ -79,7 +60,6 @@ bool UPFThermalConnection::CanSnapTo(UFGPipeConnectionComponentBase* OtherConnec
 		bResult = APFThermalCable::CountEndsAt(OtherConnection, OtherConnection->GetComponentLocation()) < 2;
 	}
 	else if (OtherConnection->IsConnected()) { bResult = false; }
-	LogSnapTest(TEXT("CanSnapTo"), this, OtherConnection, bResult);
 	return bResult;
 }
 
@@ -92,14 +72,12 @@ bool UPFThermalConnection::CanConnectTo(const UFGPipeConnectionComponentBase* Ot
 		&& !OtherConnection->IsConnected()
 		&& OtherConnection->GetPipeConnectionType() != EPipeConnectionType::PCT_SNAP_ONLY
 		&& GetPipeConnectionType() != EPipeConnectionType::PCT_SNAP_ONLY;
-	LogSnapTest(TEXT("CanConnectTo"), this, OtherConnection, bResult);
 	return bResult;
 }
 
 bool UPFThermalConnection::CheckCompatibility(UFGPipeConnectionComponentBase* OtherConnection, AFGHologram* BuildStepOwner)
 {
 	const bool bResult = OtherConnection && OtherConnection->IsA<UPFThermalConnection>();
-	LogSnapTest(TEXT("CheckCompatibility"), this, OtherConnection, bResult);
 	return bResult;
 }
 
@@ -144,10 +122,6 @@ void APFThermalSupport::BeginPlay()
 	}
 
 	Super::BeginPlay();
-
-	UE_LOG(LogProjetFusion, Display, TEXT("[Accroche] Support %s : point thermique %s à %s, mSnapOnly0 = %s"),
-		*GetName(), Thermal ? *Thermal->GetName() : TEXT("aucun"), Thermal ? *Thermal->GetComponentLocation().ToString() : TEXT("-"),
-		mSnapOnly0 ? *mSnapOnly0->GetName() : TEXT("aucun"));
 
 	for (UFGPipeConnectionComponentBase* Connection : Connections)
 	{

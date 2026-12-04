@@ -52,7 +52,8 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | Câbles Mk1 / Mk2 / Mk3 (100 / 250 / 600 °C) | ✅ Mk1 testé / Mk2-3 à créer | Sous-classes de `AFGBuildablePipeBase` (comme les hypertubes) ; surcharge à 100 % de charge → coupé jusqu'à 50 % |
 | Calcul du réseau | ✅ (cas simple testé) | Composantes connexes, partage proportionnel, débit des câbles par arbre de parcours (une boucle ne double pas la capacité) |
 | Inertie machines + câbles | 🟡 C++ | Tau = base / (1 + écart / échelle) : machines 8 s / 25 °C, câbles 3 s / 0,5 ; mise à jour toutes les 0,5 s |
-| Supports (sol, mur, plafond), fusionneur, répartiteur | 🟡 | Recettes et descripteurs en C++, Blueprints à faire |
+| Supports sol et mur | ✅ | Validés le 2026-12-04. Support plafond : pas d'équivalent dans le jeu, mis de côté |
+| Fusionneur, répartiteur | 🟡 | Recettes et descripteurs en C++, Blueprints à faire |
 | `/pf_chaleur` | 🟡 | Affiche aussi le bilan du réseau thermique |
 | Blueprints : 3 câbles, 3 supports, 2 raccords | ⬜ | Voir README § 3 ter |
 
@@ -154,4 +155,4 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 - Pour s'accrocher à un support, l'hologramme de tuyau ne consulte pas `CanSnapTo` de nos ports : toute règle de placement doit être vérifiée dans l'hologramme (hook sur `CheckValidPlacement`).
 - Le jeu ne retourne le point d'accroche d'un support que pour ses propres tuyaux : le sous-système oriente nos points « Snap Only » (registre dans `UPFThermalConnection`) à l'opposé du seul bout de câble posé (commits a6c8d03d, b7ec8c10).
 - Hypothèse forte (2026-12-03 20:37) : `AFGBuildablePipeBase` ne place pas les connexions aux bouts du tracé (c'est fait par les sous-classes du jeu) → les deux connexions du câble restaient au départ : support compté plein avec 1 câble, suite de câble à l'envers. Corrigé par `PlaceConnectionsAtEnds()` (commit 6afbca5e), à confirmer en jeu.
-- Le diagnostic `[Accroche]` (log du 2026-12-04 11:55) a montré que le jeu **branche** le 1ᵉʳ câble au point d'accroche du support (`CanConnectTo` = oui) ; le support, « déjà connecté », refusait ensuite le 2ᵉ câble. Correction : `CanConnectTo` refuse les points Snap Only, `CanSnapTo` ne compte que les bouts, anciens branchements libérés (commit suivant 668f853a). Traces `[Accroche]` à retirer une fois validé.
+- Le diagnostic `[Accroche]` (log du 2026-12-04 11:55) a montré que le jeu **branche** le 1ᵉʳ câble au point d'accroche du support (`CanConnectTo` = oui) ; le support, « déjà connecté », refusait ensuite le 2ᵉ câble. Correction : `CanConnectTo` refuse les points Snap Only, `CanSnapTo` ne compte que les bouts, anciens branchements libérés (commit suivant 668f853a). ✅ Validé en jeu (2026-12-04 13:04) : supports seuls, 2 bouts max, sol et mur. Traces `[Accroche]` retirées.
