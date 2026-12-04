@@ -165,14 +165,13 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 	for (AFGBuildableFactory* Factory : Factories)
 	{
 		const float DistSq = FVector::DistSquared(Factory->GetActorLocation(), Pawn->GetActorLocation());
-		if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>())
+		// Mêmes règles que le calcul de chaleur (une seule source de vérité).
+		if (APFHeatSubsystem::IsCoolerDevice(Factory))
 		{
 			if (DistSq < BestCoolerSq) { BestCoolerSq = DistSq; NearestCooler = Factory; }
 			continue;
 		}
-		const bool bHeated = Factory->GetCanChangePotential() && !Factory->IsA<APFSteamTurbine>()
-			&& (Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>());
-		if (bHeated && DistSq < BestSq) { BestSq = DistSq; Nearest = Factory; }
+		if (APFHeatSubsystem::IsHeatedMachine(Factory) && DistSq < BestSq) { BestSq = DistSq; Nearest = Factory; }
 	}
 
 	Sender->SendChatMessage(FString::Printf(TEXT("Machines suivies : %d"), Heat->GetTrackedCount()));
@@ -206,7 +205,7 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 	}
 	else
 	{
-		Sender->SendChatMessage(TEXT("Réseau thermique : aucun (branche un câble thermique sur le port au-dessus de la machine)."), FLinearColor::Yellow);
+		Sender->SendChatMessage(TEXT("Réseau thermique : aucun (branche un câble thermique sur le port du côté droit de la machine)."), FLinearColor::Yellow);
 	}
 
 	// Emplacements de shards (diagnostic de l'amélioration « 2 shards par emplacement »).
