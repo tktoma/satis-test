@@ -12,6 +12,21 @@
  * (voir README_PROJET_FUSION.md, partie « Icônes »).
  */
 
+/** Valeurs standard de Satisfactory pour chaque taille de pile (fluides : 50 m³ = 50 000). */
+inline int32 PFStackSizeValue(EStackSize Size)
+{
+	switch (Size)
+	{
+	case EStackSize::SS_ONE: return 1;
+	case EStackSize::SS_SMALL: return 50;
+	case EStackSize::SS_MEDIUM: return 100;
+	case EStackSize::SS_BIG: return 200;
+	case EStackSize::SS_HUGE: return 500;
+	case EStackSize::SS_FLUID: return 50000;
+	default: return 100;
+	}
+}
+
 UCLASS(Abstract)
 class PROJETFUSION_API UPFItemBase : public UFGItemDescriptor
 {
@@ -24,8 +39,8 @@ public:
 	void PFSetEnergy(float EnergyMJ) { mEnergyValue = EnergyMJ; }
 	void PFSetRadioactive(float Decay) { mRadioactiveDecay = Decay; }
 	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
-	/** Vide la taille de pile en cache (recalculée depuis mStackSize au prochain GetStackSize). */
-	void PFResetStackSizeCache() { mCachedStackSize = INDEX_NONE; }
+	/** Fixe la taille de pile en cache d'après mStackSize (le jeu la laissait à 0 / -1 pour nos objets C++). */
+	void PFResetStackSizeCache() { mCachedStackSize = PFStackSizeValue(mStackSize); }
 };
 
 UCLASS(Abstract)
@@ -38,8 +53,8 @@ public:
 	/** Copie l'apparence du gisement (mesh, matériau, décal) depuis une ressource du jeu. */
 	void PFCopyDepositLookFrom(const UFGResourceDescriptor* Source);
 	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
-	/** Vide la taille de pile en cache (recalculée depuis mStackSize au prochain GetStackSize). */
-	void PFResetStackSizeCache() { mCachedStackSize = INDEX_NONE; }
+	/** Fixe la taille de pile en cache d'après mStackSize (le jeu la laissait à 0 / -1 pour nos objets C++). */
+	void PFResetStackSizeCache() { mCachedStackSize = PFStackSizeValue(mStackSize); }
 };
 
 // ------------------------------------------------------------------ Minerais

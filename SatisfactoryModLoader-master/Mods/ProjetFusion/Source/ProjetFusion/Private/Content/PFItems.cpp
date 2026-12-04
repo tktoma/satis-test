@@ -9,10 +9,8 @@ void UPFItemBase::PFSetup(const FText& Name, const FText& Desc, EResourceForm Fo
 	mDescription = Desc;
 	mForm = Form;
 	mStackSize = (Form == EResourceForm::RF_SOLID) ? Stack : EStackSize::SS_FLUID;
-	// Taille de pile en cache : -1 = « à recalculer » depuis mStackSize au premier usage.
-	// Sans ça elle restait à 0 pour nos objets créés en C++ : aucune case ne pouvait les recevoir
-	// (ex. la raffinerie bloquée en fin de cycle sur la glace).
-	mCachedStackSize = INDEX_NONE;
+	// Taille de pile en cache (refixée au démarrage de la partie, voir FPFContent::Apply).
+	mCachedStackSize = PFStackSizeValue(mStackSize);
 	mCanBeDiscarded = true;
 	if (Form == EResourceForm::RF_LIQUID) { mFluidColor = Color; }
 	if (Form == EResourceForm::RF_GAS) { mFluidColor = Color; mGasColor = Color; }
@@ -25,7 +23,7 @@ void UPFResourceBase::PFSetup(const FText& Name, const FText& Desc, const FLinea
 	mDescription = Desc;
 	mForm = EResourceForm::RF_SOLID;
 	mStackSize = EStackSize::SS_BIG;
-	mCachedStackSize = INDEX_NONE; // voir UPFItemBase::PFSetup
+	mCachedStackSize = PFStackSizeValue(mStackSize); // voir UPFItemBase::PFSetup
 	mCanBeDiscarded = true;
 	mPingColor = PingColor;
 	mCollectSpeedMultiplier = 1.f;

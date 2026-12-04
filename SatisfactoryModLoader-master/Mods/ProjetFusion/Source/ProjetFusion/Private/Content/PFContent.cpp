@@ -428,7 +428,8 @@ void FPFContent::Apply()
 
 				// Taille de pile : le cache est calculé à la création du CDO, avant que les réglages du jeu
 				// soient chargés → 0, et aucune case n'accepte l'objet (raffinerie bloquée sur la glace).
-				// Le cache est vidé juste au-dessus (PFResetStackSizeCache) ; le jeu le recalcule depuis mStackSize.
+				// PFResetStackSizeCache (juste au-dessus) fixe la valeur standard (200 pour SS_BIG, etc.) :
+				// le recalcul par le jeu échoue pour nos objets (renvoyait -1).
 				const int32 StackSize = UFGItemDescriptor::GetStackSize(Class);
 				UE_LOG(LogProjetFusion, Log, TEXT("Taille de pile %s : %d"), *Class->GetName(), StackSize);
 			}
