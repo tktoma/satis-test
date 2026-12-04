@@ -107,6 +107,10 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 
 - ⚪ Non reproduit : après rechargement, E sur un ancien refroidisseur ouvrait « Select Recipe » alors qu'une recette tournait. Avec un refroidisseur reposé puis rechargé, pas de souci (2026-12-04 15:44) → probablement lié à l'ancienne sauvegarde (avant les catégories). À surveiller.
 
+## Équilibrage décidé
+
+- 2026-12-04 16:05 : radiateur **15 MW** (au lieu de 4) pour 30 °C ; refroidisseur à fluide **10 MW** (au lieu de 20). Imposés dans `BeginPlay` (valeur du Blueprint ignorée), réglages dans `PFBalance`. Progression : radiateur (pratique, gourmand) → boucle eau refroidisseur + tour 10→10 (20 MW / 40 °C) → turbine (jalon Gaz, 10 eau chaude → 5 eau, 30 MW) → glace / azote.
+
 ## Décisions en attente (côté tktoma)
 
 - Overclock 400 % réservé aux machines qui chauffent (refroidisseur, tour, turbine, radiateur restent à 250 % du jeu). Voulu ; tktoma verra en test s'il faut l'étendre (attention : refroidisseur à 400 % = 4× le refroidissement sans contrepartie).

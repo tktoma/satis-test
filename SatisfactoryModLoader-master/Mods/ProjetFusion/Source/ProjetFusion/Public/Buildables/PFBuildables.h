@@ -19,16 +19,17 @@ class PROJETFUSION_API APFRadiator : public AFGBuildableFactory
 	GENERATED_BODY()
 public:
 	APFRadiator();
-	/** °C retirés, partagés entre les machines dans le rayon. */
+	/** °C retirés, partagés entre les machines de son réseau thermique. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetCoolingCapacity() const;
 protected:
+	virtual void BeginPlay() override;
 	virtual bool CanProduce_Implementation() const override;
 };
 
 /**
  * Refroidisseur à fluide : une machine à recettes (fluide froid -> fluide chaud).
- * Tant qu'une recette de refroidissement tourne, il refroidit les machines dans un rayon de 12 m.
+ * Tant qu'une recette de refroidissement tourne, il refroidit les machines de son réseau thermique.
  * Parent du Blueprint Build_Refroidisseur.
  */
 UCLASS()
@@ -36,9 +37,12 @@ class PROJETFUSION_API APFFluidCooler : public AFGBuildableManufacturer
 {
 	GENERATED_BODY()
 public:
-	/** °C retirés, partagés entre les machines dans le rayon (0 si aucune recette de refroidissement ne tourne). */
+	APFFluidCooler();
+	/** °C retirés, partagés entre les machines de son réseau thermique (0 si aucune recette de refroidissement ne tourne). */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetCoolingCapacity() const;
+protected:
+	virtual void BeginPlay() override;
 };
 
 /**

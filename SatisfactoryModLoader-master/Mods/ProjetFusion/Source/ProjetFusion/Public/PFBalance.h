@@ -37,6 +37,10 @@ namespace PFBalance
 	// ---------------------------------------------------------- Refroidissement
 	/** Radiateur : °C retirés à 100 % de réglage (partagés entre les machines de son réseau thermique). */
 	constexpr float RadiatorCooling = 30.f;
+	/** Consommation (MW à 100 %). Imposées par le code, quelle que soit la valeur du Blueprint.
+	 *  Radiateur : simple mais gourmand (2 °C/MW) ; refroidisseur à l'eau + tour : 20 MW pour 40 °C. */
+	constexpr float RadiatorPowerMW = 15.f;
+	constexpr float FluidCoolerPowerMW = 10.f;
 	/** Refroidisseur à fluide : la capacité dépend du fluide (voir les valeurs ci-dessous). */
 	constexpr float Cooling_Water = 40.f;
 	constexpr float Cooling_Ice = 70.f;

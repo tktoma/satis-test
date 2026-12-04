@@ -46,7 +46,7 @@ Ouvre le Blueprint d'une machine du jeu qui ressemble (par exemple `Build_OilRef
 ### Réglages dans chaque Blueprint
 
 - **Display Name** et **Description** : le même texte que dans le menu de construction (le code les met sur le descripteur, mais certains écrans lisent ceux du Blueprint).
-- **Power Consumption** (machines à recettes) : environ 20 à 50 MW selon la machine. Le radiateur (4 MW) et le module (10 MW) sont déjà réglés par le code.
+- **Power Consumption** (machines à recettes) : environ 20 à 50 MW selon la machine. Le radiateur (15 MW), le refroidisseur (10 MW) et le module (10 MW) sont imposés par le code (la valeur du Blueprint est ignorée).
 - **Can Change Potential** : coché sur les machines à recettes, sinon elles ne peuvent pas être overclockées.
 - Pour les tuyaux : **Pipe Connection Type** = `Producer` pour une sortie, `Consumer` pour une entrée.
 - Pour la **centrale à fusion** : règle **Supplemental To Power Ratio** (débit d'hélium). Prends la centrale nucléaire du jeu comme référence.

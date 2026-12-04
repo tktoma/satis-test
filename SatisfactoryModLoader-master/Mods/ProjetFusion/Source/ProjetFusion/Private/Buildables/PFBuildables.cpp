@@ -21,7 +21,14 @@ APFRadiator::APFRadiator()
 	mMinPotential = 0.01f;
 	mMaxPotential = 1.f;
 	mPowerConsumptionExponent = 1.321928f;
-	PFSetFactoryPowerConsumption(this, 4.f);
+	PFSetFactoryPowerConsumption(this, PFBalance::RadiatorPowerMW);
+}
+
+void APFRadiator::BeginPlay()
+{
+	// Valeur imposée même si le Blueprint en a une autre (équilibrage centralisé dans PFBalance).
+	PFSetFactoryPowerConsumption(this, PFBalance::RadiatorPowerMW);
+	Super::BeginPlay();
 }
 
 bool APFRadiator::CanProduce_Implementation() const
@@ -35,6 +42,18 @@ float APFRadiator::GetCoolingCapacity() const
 }
 
 // ===================================================== Refroidisseur à fluide
+APFFluidCooler::APFFluidCooler()
+{
+	PFSetFactoryPowerConsumption(this, PFBalance::FluidCoolerPowerMW);
+}
+
+void APFFluidCooler::BeginPlay()
+{
+	// Valeur imposée même si le Blueprint en a une autre (équilibrage centralisé dans PFBalance).
+	PFSetFactoryPowerConsumption(this, PFBalance::FluidCoolerPowerMW);
+	Super::BeginPlay();
+}
+
 float APFFluidCooler::GetCoolingCapacity() const
 {
 	if (!IsProducing()) { return 0.f; }
