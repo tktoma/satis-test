@@ -142,6 +142,8 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 | 703b2b7f | Le panneau laisse passer les clics vers les cases de shards |
 | 2bc39f1c | Chargement direct de WBH_Overclock, taille d'emplacement pour le shard, diagnostic |
 | 0f0f936d | Le panneau ne bloque plus les clics sur les shards |
+| 3ba168df | Supports : plus de branchement sur les points Snap Only (2 bouts max) |
+| 64003af7 | Une seule « Jonction thermique », répartiteur supprimé |
 
 ## Leçons techniques (à ne pas refaire)
 
@@ -157,4 +159,4 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 - Pour s'accrocher à un support, l'hologramme de tuyau ne consulte pas `CanSnapTo` de nos ports : toute règle de placement doit être vérifiée dans l'hologramme (hook sur `CheckValidPlacement`).
 - Le jeu ne retourne le point d'accroche d'un support que pour ses propres tuyaux : le sous-système oriente nos points « Snap Only » (registre dans `UPFThermalConnection`) à l'opposé du seul bout de câble posé (commits a6c8d03d, b7ec8c10).
 - Hypothèse forte (2026-12-03 20:37) : `AFGBuildablePipeBase` ne place pas les connexions aux bouts du tracé (c'est fait par les sous-classes du jeu) → les deux connexions du câble restaient au départ : support compté plein avec 1 câble, suite de câble à l'envers. Corrigé par `PlaceConnectionsAtEnds()` (commit 6afbca5e), à confirmer en jeu.
-- Le diagnostic `[Accroche]` (log du 2026-12-04 11:55) a montré que le jeu **branche** le 1ᵉʳ câble au point d'accroche du support (`CanConnectTo` = oui) ; le support, « déjà connecté », refusait ensuite le 2ᵉ câble. Correction : `CanConnectTo` refuse les points Snap Only, `CanSnapTo` ne compte que les bouts, anciens branchements libérés (commit suivant 668f853a). ✅ Validé en jeu (2026-12-04 13:04) : supports seuls, 2 bouts max, sol et mur. Traces `[Accroche]` retirées. Réseau à travers les supports ✅ (2026-12-04 13:08 : 1 machine, 1 refroidisseur, 6 câbles, évacué 30 °C). Interface du radiateur affichait « Refroidissement 0 / Par machine 0 » avec 1 machine refroidie → à vérifier (radiateur alimenté au moment de la capture ?).
+- Le diagnostic `[Accroche]` (log du 2026-12-04 11:55) a montré que le jeu **branche** le 1ᵉʳ câble au point d'accroche du support (`CanConnectTo` = oui) ; le support, « déjà connecté », refusait ensuite le 2ᵉ câble. Correction : `CanConnectTo` refuse les points Snap Only, `CanSnapTo` ne compte que les bouts, anciens branchements libérés (commit suivant 668f853a). ✅ Validé en jeu (2026-12-04 13:04) : supports seuls, 2 bouts max, sol et mur. Traces `[Accroche]` retirées. Réseau à travers les supports ✅ (2026-12-04 13:08 : 1 machine, 1 refroidisseur, 6 câbles, évacué 30 °C). Interface du radiateur affichait « Refroidissement 0 / Par machine 0 » avec 1 machine refroidie → résolu : avec la jonction (13:31) l'interface affiche bien 30 °C / 1 / 60 °C.
