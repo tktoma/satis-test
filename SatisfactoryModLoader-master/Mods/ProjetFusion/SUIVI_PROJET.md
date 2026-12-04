@@ -52,6 +52,7 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | Câbles Mk1 / Mk2 / Mk3 (100 / 250 / 600 °C) | ✅ Mk1 testé, Mk2-3 créés | Sous-classes de `AFGBuildablePipeBase` (comme les hypertubes) ; surcharge à 100 % de charge → coupé jusqu'à 50 % |
 | Calcul du réseau | ✅ (cas simple testé) | Composantes connexes, partage proportionnel, débit des câbles par arbre de parcours (une boucle ne double pas la capacité) |
 | Inertie machines + câbles | 🟡 C++ | Tau = base / (1 + écart / échelle) : machines 8 s / 25 °C, câbles 3 s / 0,5 ; mise à jour toutes les 0,5 s |
+| Ports après rechargement de la partie | 🟡 | Bug 2026-12-04 14:09 : après rechargement, plus moyen de brancher un câble sur une machine (OK si on la reconstruit). Hypothèse : la sauvegarde recrée le port sans l'accrocher ni l'enregistrer, et `EnsureThermalPorts` le croyait bon. Corrigé (d5f3ff7d) : port remis en état, log « port thermique de … remis en état après chargement ». À tester |
 | Supports sol et mur | ✅ | Validés le 2026-12-04. Support plafond : pas d'équivalent dans le jeu, mis de côté |
 | Jonction thermique (`Build_FusionneurThermique`) | ✅ | Testé 2026-12-04 13:31 : 1 machine + 2 radiateurs via la jonction → 2 refroidisseurs, 60 °C dispo et évacués. **Répartiteur supprimé** (décision tktoma) : la chaleur n'a pas de sens, fusionneur et répartiteur faisaient la même chose. Classe C++ gardée sous le nom « Fusionneur » pour ne pas casser le Blueprint, nom affiché « Jonction thermique ». Supprimer `Build_RepartiteurThermique` dans l'éditeur |
 | `/pf_chaleur` | ✅ | Affiche aussi le bilan du réseau thermique |
@@ -135,6 +136,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 | 0f0f936d | Le panneau ne bloque plus les clics sur les shards |
 | 3ba168df | Supports : plus de branchement sur les points Snap Only (2 bouts max) |
 | 64003af7 | Une seule « Jonction thermique », répartiteur supprimé |
+| d5f3ff7d | Port thermique remis en état après chargement de la partie |
 
 ## Leçons techniques (à ne pas refaire)
 
