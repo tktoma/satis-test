@@ -113,6 +113,8 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 
 - 2026-12-04 16:46 : consommation électrique de **tous** les bâtiments du mod imposée par le code (`PFBalance::GetBuildingPowerMW`, appliquée au CDO du Blueprint au chargement) : radiateur 15, refroidisseur 10, tour 10, turbine 0, collecteur 15, tri 30, électrolyseur 40, module 10, chambre 50 MW.
 
+- 🔴→🟡 2026-12-04 17:13 : la raffinerie (recette Glace) restait bloquée en fin de cycle, aucune glace produite. Cause probable : `mCachedStackSize` = 0 pour les objets C++ du mod → corrigé (a46b174f), à retester. Touche tous les objets **solides** du mod (minerais, glace, aimants, pastilles…).
+
 ## Décisions en attente (côté tktoma)
 
 - Overclock 400 % réservé aux machines qui chauffent (refroidisseur, tour, turbine, radiateur restent à 250 % du jeu). Voulu ; tktoma verra en test s'il faut l'étendre (attention : refroidisseur à 400 % = 4× le refroidissement sans contrepartie).
@@ -166,3 +168,4 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 - Hypothèse forte (2026-12-03 20:37) : `AFGBuildablePipeBase` ne place pas les connexions aux bouts du tracé (c'est fait par les sous-classes du jeu) → les deux connexions du câble restaient au départ : support compté plein avec 1 câble, suite de câble à l'envers. Corrigé par `PlaceConnectionsAtEnds()` (commit 6afbca5e), à confirmer en jeu.
 - Le diagnostic `[Accroche]` (log du 2026-12-04 11:55) a montré que le jeu **branche** le 1ᵉʳ câble au point d'accroche du support (`CanConnectTo` = oui) ; le support, « déjà connecté », refusait ensuite le 2ᵉ câble. Correction : `CanConnectTo` refuse les points Snap Only, `CanSnapTo` ne compte que les bouts, anciens branchements libérés (commit suivant 668f853a). ✅ Validé en jeu (2026-12-04 13:04) : supports seuls, 2 bouts max, sol et mur. Traces `[Accroche]` retirées. Réseau à travers les supports ✅ (2026-12-04 13:08 : 1 machine, 1 refroidisseur, 6 câbles, évacué 30 °C). Interface du radiateur affichait « Refroidissement 0 / Par machine 0 » avec 1 machine refroidie → résolu : avec la jonction (13:31) l'interface affiche bien 30 °C / 1 / 60 °C.
 - Le menu de recettes des machines range chaque recette dans la catégorie (`mCategory`) de son **produit** ; si le produit n'a pas de catégorie, la recette **n'apparaît pas**. Tous les objets du mod ont donc la catégorie `UPFItemCategory_ProjetFusion`, et les recettes peuvent la forcer via `mOverriddenCategory` (commit f991fd3c).
+- Objets créés en C++ : mettre `mCachedStackSize = INDEX_NONE` après avoir réglé `mStackSize`, sinon la taille de pile en cache reste à 0 et aucune case d'inventaire n'accepte l'objet (commit a46b174f).
