@@ -76,7 +76,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 | Radiateur | PFRadiator | ✅ |
 | Refroidisseur | PFFluidCooler | ✅ Testé 2026-12-04 15:02 : recette eau, 40 °C, relié à une pompe à eau par 2 câbles + support ; eau chaude vers réservoir tampon. Catégories de recettes OK (f991fd3c) |
 | TourRefroidissement | **PFCoolingTower** (nouvelle classe, ne chauffe pas) | ✅ Blueprint fait, branché et fonctionne (2026-12-04 15:41). Leçon : ports à mettre sous Root Component, pas sous le mesh mis à l'échelle ; Is Useable + Interact Widget Class indispensables |
-| TurbineVapeur | PFSteamTurbine | ⬜ |
+| TurbineVapeur | PFSteamTurbine | ⬜ en cours (2026-12-04 15:49) |
 | Congelateur | FGBuildableManufacturer | ⬜ |
 | CollecteurGaz | PFGasCollector | ⬜ |
 | Cheminee | PFGasVent | ⬜ |
@@ -108,6 +108,8 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 - ⚪ Non reproduit : après rechargement, E sur un ancien refroidisseur ouvrait « Select Recipe » alors qu'une recette tournait. Avec un refroidisseur reposé puis rechargé, pas de souci (2026-12-04 15:44) → probablement lié à l'ancienne sauvegarde (avant les catégories). À surveiller.
 
 ## Décisions en attente (côté tktoma)
+
+- Overclock 400 % réservé aux machines qui chauffent (refroidisseur, tour, turbine, radiateur restent à 250 % du jeu). Voulu ; tktoma verra en test s'il faut l'étendre (attention : refroidisseur à 400 % = 4× le refroidissement sans contrepartie).
 
 - **Arrêt de sécurité presque inatteignable** : comme une machine ralentie chauffe moins, même 400 % sans radiateur se stabilise juste sous 150 °C. Garder (tolérant) ou faire chauffer plus en mode Réaliste ?
 - Graduations du panneau overclock : textes répartis à parts égales, pas exactement sous 100/200/300 % → à placer précisément plus tard.
