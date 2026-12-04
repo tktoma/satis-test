@@ -38,7 +38,7 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 | Ralentissement au-dessus de 100 °C | ✅ | Testé (vitesse 59 % à 141 °C) |
 | Arrêt de sécurité (150 °C) puis redémarrage (110 °C) | 🟡 | Le blocage permanent est corrigé (la chaleur suit la vitesse réelle). L'arrêt n'est presque plus atteignable : voir « Décisions en attente » |
 | Arrêt de sécurité = machine vraiment arrêtée (animation, conso) | 🟡 | Hook CanProduce (fabricants, extracteurs, fracturation), pas encore vu en jeu |
-| Radiateur (`Build_Radiateur`) | ✅ → 🟡 | Construit et alimenté. Refroidissait dans un rayon de 8 m ; désormais uniquement par câble thermique (à retester) |
+| Radiateur (`Build_Radiateur`) | ✅ | Refroidit uniquement par câble thermique (validé 2026-12-04) |
 | Interface du radiateur (touche E) | ✅ | Affiche refroidissement / machines refroidies / par machine |
 | Amélioration « Thermodynamique avancée » : 6 shards = 400 % | ✅ | 3 cases × 2 shards : `/pf_chaleur` affiche `2, 2, 2, 1 — max 400 %` et la vitesse monte à 400 %. Limite : les cases du jeu affichent toujours « 1/1 » et ne montrent pas le 2ᵉ shard d'une case (on ne peut pas le retirer à la main) → remplacées par une zone shards du mod |
 | Panneau d'overclock 400 % (remplace la barre du jeu) | ✅ | S'affiche, réglage jusqu'à 400 %, clics vers les shards réparés. Textes un peu décentrés : à reprendre à la fin |
@@ -103,15 +103,6 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 ## En cours
 
 - Réseau thermique fonctionnel de bout en bout (2026-12-04). Interface radiateur validée avec la jonction : 30 °C / 1 machine / 60 °C par machine. Prochaine étape : Blueprints des autres bâtiments (Refroidisseur conseillé en premier) ou décision sur l'arrêt de sécurité.
-
-- **Réseau thermique** : C++ terminé, **compile et se charge sans erreur** (log du 2026-12-03 15:46 : 23 Blueprints manquants attendus = 15 anciens + 8 nouveaux). Blueprints à créer (câble Mk1 d'abord, pour tester l'hologramme et le branchement sur une machine).
-
-- Ajout de `ZoneShards` (icônes ShardIcon_0…5, AddShardButton, RemoveShardButton) dans BPW_Overclock, puis test. Ancien point (fait) — test du panneau d'overclock 400 % et des cases « x/2 ». Attendu :
-  - log : « panneau d'overclock ajouté au jeu » ;
-  - `/pf_chaleur` : « Emplacements shards (tailles) : 2, 2, 2, 1 — max … % » ;
-  - le panneau du mod remplace la partie gauche et la barre, les cases de shards du jeu restent visibles à droite.
-- Si l'asset est toujours introuvable : vérifier `Content/UI/WBH_Overclock` (nom et dossier exacts, sauvegardé).
-- Placement du panneau : proportions estimées (zone textes 0–0.40 × 0–0.68, zone barre 0–1 × 0.68–1), à ajuster sur capture.
 
 ## Décisions en attente (côté tktoma)
 
