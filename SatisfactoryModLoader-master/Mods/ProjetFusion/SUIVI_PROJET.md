@@ -105,7 +105,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 
 - Réseau thermique fonctionnel de bout en bout (2026-12-04). Interface radiateur validée avec la jonction : 30 °C / 1 machine / 60 °C par machine. Refroidisseur ✅. En cours : `Build_TourRefroidissement` (parent PFCoolingTower : machine à recettes exclue de la chaleur), 1 tuyau entrée, 1 tuyau sortie, électricité. Test : boucle eau → refroidisseur → tour → refroidisseur. Note : les extracteurs (pompe à eau) chauffent aussi.
 
-- 🔴 mineur : après rechargement, E sur le refroidisseur ouvre l'onglet « Select Recipe » alors qu'une recette tourne (la machine marche). À comparer avec une raffinerie du jeu ; cause inconnue.
+- ⚪ Non reproduit : après rechargement, E sur un ancien refroidisseur ouvrait « Select Recipe » alors qu'une recette tournait. Avec un refroidisseur reposé puis rechargé, pas de souci (2026-12-04 15:44) → probablement lié à l'ancienne sauvegarde (avant les catégories). À surveiller.
 
 ## Décisions en attente (côté tktoma)
 
@@ -139,6 +139,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 | 3ba168df | Supports : plus de branchement sur les points Snap Only (2 bouts max) |
 | 64003af7 | Une seule « Jonction thermique », répartiteur supprimé |
 | d5f3ff7d, 55cb2f12 | Port thermique remis en état après chargement de la partie |
+| a1c044a4 | `/pf_chaleur` utilise `IsHeatedMachine`/`IsCoolerDevice` du sous-système (la tour n'y apparaissait plus comme machine qui chauffe) |
 | f991fd3c | Catégories « Projet Fusion » (objets) et « Refroidissement » (recettes du refroidisseur) |
 
 ## Leçons techniques (à ne pas refaire)
