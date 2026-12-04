@@ -109,7 +109,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 
 ## Équilibrage décidé
 
-- 2026-12-04 16:05 : radiateur **15 MW** (au lieu de 4) pour 30 °C ; refroidisseur à fluide **10 MW** (au lieu de 20). Imposés dans `BeginPlay` (valeur du Blueprint ignorée), réglages dans `PFBalance`. Progression : radiateur (pratique, gourmand) → boucle eau refroidisseur + tour 10→10 (20 MW / 40 °C) → turbine (jalon Gaz, 10 eau chaude → 5 eau, 30 MW) → glace / azote.
+- 2026-12-04 16:05 : radiateur **15 MW** (au lieu de 4) pour 30 °C ; refroidisseur à fluide **10 MW** (au lieu de 20). Imposés dans `BeginPlay` (valeur du Blueprint ignorée), réglages dans `PFBalance`. ✅ Vérifié en jeu 16:16. Progression : radiateur (pratique, gourmand) → boucle eau refroidisseur + tour 10→10 (20 MW / 40 °C) → turbine (jalon Gaz, 10 eau chaude → 5 eau, 30 MW) → glace / azote.
 
 ## Décisions en attente (côté tktoma)
 
