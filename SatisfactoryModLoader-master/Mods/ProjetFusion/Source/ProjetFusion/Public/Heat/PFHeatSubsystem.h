@@ -119,6 +119,12 @@ protected:
 	void ApplyShardSlots();
 	/** Agrandit les emplacements d'overclock des machines (serveur, une fois par seconde). */
 	void UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllFactories);
+	/**
+	 * Machines dont la recette demande un objet solide du mod : fixe la taille des cases d'entrée.
+	 * Sinon l'inventaire d'entrée ne trouve aucune taille (« Can't find a slot size … InputInventory »)
+	 * et refuse l'objet qui arrive par tapis (glace bloquée devant le refroidisseur).
+	 */
+	void UpdateModInputSlots(const TArray<AFGBuildableFactory*>& AllFactories);
 
 	UFUNCTION()
 	void OnSchematicPurchased(TSubclassOf<class UFGSchematic> Schematic);

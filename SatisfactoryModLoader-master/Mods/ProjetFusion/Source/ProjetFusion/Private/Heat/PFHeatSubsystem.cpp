@@ -1,5 +1,6 @@
 ﻿#include "Heat/PFHeatSubsystem.h"
 #include "Content/PFContent.h"
+#include "Content/PFItems.h"
 #include "FGInventoryComponent.h"
 #include "Heat/PFShardUtils.h"
 #include "PFBalance.h"
@@ -189,8 +190,35 @@ void APFHeatSubsystem::Tick(float DeltaSeconds)
 		SiteAccumulator += Dt;
 		UpdateWorldServices(AllFactories);
 		UpdateShardSlots(AllFactories);
+		UpdateModInputSlots(AllFactories);
 	}
 	UpdateHeat(Dt, AllFactories);
+}
+
+void APFHeatSubsystem::UpdateModInputSlots(const TArray<AFGBuildableFactory*>& AllFactories)
+{
+	for (AFGBuildableFactory* Factory : AllFactories)
+	{
+		AFGBuildableManufacturer* Manufacturer = Cast<AFGBuildableManufacturer>(Factory);
+		if (!IsValid(Manufacturer)) { continue; }
+		const TSubclassOf<UFGRecipe> Recipe = Manufacturer->GetCurrentRecipe();
+		UFGInventoryComponent* Input = Manufacturer->GetInputInventory();
+		if (!Recipe || !Input) { continue; }
+
+		// Les cases d'entrée suivent l'ordre des ingrédients de la recette.
+		const TArray<FItemAmount>& Ingredients = Recipe->GetDefaultObject<UFGRecipe>()->GetIngredients();
+		for (int32 Index = 0; Index < Ingredients.Num() && Index < Input->GetSizeLinear(); ++Index)
+		{
+			const TSubclassOf<UFGItemDescriptor> Item = Ingredients[Index].ItemClass;
+			if (!Item || !(Item->IsChildOf(UPFItemBase::StaticClass()) || Item->IsChildOf(UPFResourceBase::StaticClass()))) { continue; }
+			if (Item->GetDefaultObject<UFGItemDescriptor>()->Form() != EResourceForm::RF_SOLID) { continue; }
+			const int32 Wanted = FMath::Max3(UFGItemDescriptor::GetStackSize(Item), Ingredients[Index].Amount * 2, 50);
+			if (Input->GetSlotSize(Index) != Wanted) // sans objet : renvoie la taille arbitraire, ou rien si absente
+			{
+				Input->AddArbitrarySlotSize(Index, Wanted);
+			}
+		}
+	}
 }
 
 // ------------------------------------------------ Services du monde (serveur)
