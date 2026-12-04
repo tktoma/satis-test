@@ -259,7 +259,7 @@ namespace
 bool APFHeatSubsystem::IsHeatedMachine(const AFGBuildableFactory* Factory)
 {
 	if (!IsValid(Factory) || !Factory->GetCanChangePotential()) { return false; }
-	if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>() || Factory->IsA<APFSteamTurbine>()) { return false; }
+	if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>() || Factory->IsA<APFSteamTurbine>() || Factory->IsA<APFCoolingTower>()) { return false; }
 	return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>();
 }
 

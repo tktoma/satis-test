@@ -24,7 +24,7 @@ Le code charge ces Blueprints par leur chemin. Un nom faux = bâtiment introuvab
 |---|---|---|
 | `Radiateur` | `PFRadiator` | 1 connexion électrique |
 | `Refroidisseur` | `PFFluidCooler` | 1 tapis entrée, 1 tuyau entrée, 1 tuyau sortie, électricité |
-| `TourRefroidissement` | `FGBuildableManufacturer` | 1 tuyau entrée, 1 tuyau sortie, électricité |
+| `TourRefroidissement` | `PFCoolingTower` | 1 tuyau entrée, 1 tuyau sortie, électricité |
 | `TurbineVapeur` | `PFSteamTurbine` | 1 tuyau entrée, 1 tuyau sortie, électricité |
 | `Congelateur` | `FGBuildableManufacturer` | 1 tuyau entrée, 1 tapis sortie, électricité |
 | `CollecteurGaz` | `PFGasCollector` | 1 tuyau sortie, électricité |

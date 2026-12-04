@@ -42,6 +42,16 @@ public:
 };
 
 /**
+ * Tour de refroidissement : machine à recettes (eau chaude -> eau) qui ne chauffe pas.
+ * Parent du Blueprint Build_TourRefroidissement.
+ */
+UCLASS()
+class PROJETFUSION_API APFCoolingTower : public AFGBuildableManufacturer
+{
+	GENERATED_BODY()
+};
+
+/**
  * Turbine à vapeur : machine à recettes (eau chaude -> eau) qui PRODUIT de l'électricité en marche.
  * Parent du Blueprint Build_TurbineVapeur (il lui faut une connexion électrique).
  */

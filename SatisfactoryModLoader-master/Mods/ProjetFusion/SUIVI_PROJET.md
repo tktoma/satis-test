@@ -74,8 +74,8 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 | Bâtiment | Classe parente | État |
 |---|---|---|
 | Radiateur | PFRadiator | ✅ |
-| Refroidisseur | PFFluidCooler | 🟡 Blueprint créé (2026-12-04 14:43), menu de recettes OK mais seulement glace + azote affichés → catégories ajoutées (f991fd3c), à retester |
-| TourRefroidissement | FGBuildableManufacturer | ⬜ |
+| Refroidisseur | PFFluidCooler | ✅ Testé 2026-12-04 15:02 : recette eau, 40 °C, relié à une pompe à eau par 2 câbles + support ; eau chaude vers réservoir tampon. Catégories de recettes OK (f991fd3c) |
+| TourRefroidissement | **PFCoolingTower** (nouvelle classe, ne chauffe pas) | ⬜ en cours |
 | TurbineVapeur | PFSteamTurbine | ⬜ |
 | Congelateur | FGBuildableManufacturer | ⬜ |
 | CollecteurGaz | PFGasCollector | ⬜ |
@@ -103,7 +103,7 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 
 ## En cours
 
-- Réseau thermique fonctionnel de bout en bout (2026-12-04). Interface radiateur validée avec la jonction : 30 °C / 1 machine / 60 °C par machine. En cours : Blueprint `Build_Refroidisseur` (parent PFFluidCooler, cube 4 m, tapis entrée -200/-100/100, tuyau entrée -200/100/175, tuyau sortie 200/0/175, électricité ; côté +Y libre pour le port thermique). Test : eau → refroidisseur → réservoir tampon, `/pf_chaleur` = 40 °C dispo.
+- Réseau thermique fonctionnel de bout en bout (2026-12-04). Interface radiateur validée avec la jonction : 30 °C / 1 machine / 60 °C par machine. Refroidisseur ✅. En cours : `Build_TourRefroidissement` (parent PFCoolingTower : machine à recettes exclue de la chaleur), 1 tuyau entrée, 1 tuyau sortie, électricité. Test : boucle eau → refroidisseur → tour → refroidisseur. Note : les extracteurs (pompe à eau) chauffent aussi.
 
 ## Décisions en attente (côté tktoma)
 
