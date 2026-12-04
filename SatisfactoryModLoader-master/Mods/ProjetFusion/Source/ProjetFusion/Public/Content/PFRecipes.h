@@ -314,13 +314,9 @@ class PROJETFUSION_API UPFBuild_SupportCablePlafond : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+// Jonction thermique (garde le nom de classe « Fusionneur » pour ne pas casser le Blueprint)
 UCLASS()
 class PROJETFUSION_API UPFBuild_FusionneurThermique : public UPFRecipeBase
-{
-	GENERATED_BODY()
-};
-UCLASS()
-class PROJETFUSION_API UPFBuild_RepartiteurThermique : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
@@ -488,13 +484,6 @@ class PROJETFUSION_API UPFDescB_FusionneurThermique : public UPFBuildingDescBase
 	GENERATED_BODY()
 public:
 	UPFDescB_FusionneurThermique();
-};
-UCLASS()
-class PROJETFUSION_API UPFDescB_RepartiteurThermique : public UPFBuildingDescBase
-{
-	GENERATED_BODY()
-public:
-	UPFDescB_RepartiteurThermique();
 };
 
 // ------------------------------------------------------------------ Jalons

@@ -132,8 +132,7 @@ UPFDescB_CableThermiqueMk3::UPFDescB_CableThermiqueMk3() { PFSetup(TEXT("CableTh
 UPFDescB_SupportCable::UPFDescB_SupportCable() { PFSetup(TEXT("SupportCable"), LOCTEXT("B_SupCab", "Support de câble thermique"), LOCTEXT("B_SupCab_D", "Support au sol pour câble thermique."), PFCat::PipeSupports()); }
 UPFDescB_SupportCableMural::UPFDescB_SupportCableMural() { PFSetup(TEXT("SupportCableMural"), LOCTEXT("B_SupCabM", "Support mural de câble thermique"), LOCTEXT("B_SupCabM_D", "Support à fixer au mur pour câble thermique."), PFCat::PipeSupports()); }
 UPFDescB_SupportCablePlafond::UPFDescB_SupportCablePlafond() { PFSetup(TEXT("SupportCablePlafond"), LOCTEXT("B_SupCabP", "Support de plafond de câble thermique"), LOCTEXT("B_SupCabP_D", "Support à fixer au plafond pour câble thermique."), PFCat::PipeSupports()); }
-UPFDescB_FusionneurThermique::UPFDescB_FusionneurThermique() { PFSetup(TEXT("FusionneurThermique"), LOCTEXT("B_FusTh", "Fusionneur thermique"), LOCTEXT("B_FusTh_D", "Réunit plusieurs câbles thermiques en un seul."), PFCat::Pipes()); }
-UPFDescB_RepartiteurThermique::UPFDescB_RepartiteurThermique() { PFSetup(TEXT("RepartiteurThermique"), LOCTEXT("B_RepTh", "Répartiteur thermique"), LOCTEXT("B_RepTh_D", "Répartit un câble thermique vers plusieurs."), PFCat::Pipes()); }
+UPFDescB_FusionneurThermique::UPFDescB_FusionneurThermique() { PFSetup(TEXT("FusionneurThermique"), LOCTEXT("B_FusTh", "Jonction thermique"), LOCTEXT("B_FusTh_D", "Relie jusqu'à 4 câbles thermiques. La chaleur circule librement entre tous les câbles branchés."), PFCat::Pipes()); }
 
 // ===================================================================== Apply
 void FPFContent::Apply()
@@ -319,7 +318,6 @@ void FPFContent::Apply()
 		{ CDO<UPFDescB_SupportCableMural>(), CDO<UPFBuild_SupportCableMural>(), { Amt(CopperSheet, 2) } },
 		{ CDO<UPFDescB_SupportCablePlafond>(), CDO<UPFBuild_SupportCablePlafond>(), { Amt(CopperSheet, 2) } },
 		{ CDO<UPFDescB_FusionneurThermique>(), CDO<UPFBuild_FusionneurThermique>(), { Amt(CopperSheet, 4), Amt(Rotor, 1) } },
-		{ CDO<UPFDescB_RepartiteurThermique>(), CDO<UPFBuild_RepartiteurThermique>(), { Amt(CopperSheet, 4), Amt(Rotor, 1) } },
 	};
 
 	for (const FBuildingDef& Def : Buildings)
@@ -363,7 +361,7 @@ void FPFContent::Apply()
 		  UPFRecipe_Glace::StaticClass(), UPFRecipe_Refroid_Eau::StaticClass(), UPFRecipe_Refroid_Glace::StaticClass(),
 		  UPFRecipe_TourRefroidissement::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass(),
 		  UPFBuild_CableThermiqueMk1::StaticClass(), UPFBuild_SupportCable::StaticClass(), UPFBuild_SupportCableMural::StaticClass(),
-		  UPFBuild_SupportCablePlafond::StaticClass(), UPFBuild_FusionneurThermique::StaticClass(), UPFBuild_RepartiteurThermique::StaticClass() },
+		  UPFBuild_SupportCablePlafond::StaticClass(), UPFBuild_FusionneurThermique::StaticClass() },
 		300.f);
 
 	CDO<UPFSchematic_Gaz>()->PFSet(

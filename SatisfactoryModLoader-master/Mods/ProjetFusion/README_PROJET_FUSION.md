@@ -118,7 +118,7 @@ un composant **PFThermalConnection** dans son Blueprint : le port automatique n'
 | `SupportCable` | même classe que `Build_PipelineSupport` | remplacer sa connexion par un **PFThermalConnection** (Snap Only) |
 | `SupportCableMural` | même classe que `Build_PipelineSupportWall` | idem |
 | `SupportCablePlafond` | à voir selon ce que propose le jeu | idem |
-| `FusionneurThermique` / `RepartiteurThermique` | `PFThermalJunction` | 3 ou 4 composants **PFThermalConnection**, hologramme `FGFactoryHologram` |
+| `FusionneurThermique` (affiché « Jonction thermique ») | `PFThermalJunction` | 4 composants **PFThermalConnection**, hologramme `FGFactoryHologram`. Pas de répartiteur : la chaleur n'a pas de sens, un seul nœud suffit |
 
 Dans l'hologramme du câble (copie de `Holo_Pipeline`), mets les recettes de support par défaut sur
 `PFBuild_SupportCable` et `PFBuild_SupportCableMural`.

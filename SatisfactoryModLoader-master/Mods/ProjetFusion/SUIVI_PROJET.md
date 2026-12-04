@@ -2,7 +2,7 @@
 
 > Journal de bord tenu par Claude pour garder le contexte d'une session à l'autre.
 > À mettre à jour à chaque étape : ce qui est fait, ce qui marche, ce qui ne marche pas, ce qui reste.
-> Dernière mise à jour : 2026-12-03 (après-midi).
+> Dernière mise à jour : 2026-12-04 (après-midi).
 
 ## Contexte
 
@@ -49,13 +49,13 @@ Légende : ✅ testé en jeu et OK · 🟡 codé, pas encore testé (ou partiell
 |---|---|---|
 | Rayon de refroidissement de 8 / 12 m | ⛔ supprimé | Décision tktoma : le refroidissement passe uniquement par câble |
 | Ports thermiques automatiques (machines qui chauffent, radiateurs, refroidisseurs) | ✅ | Créés au-dessus de la machine, non répliqués, adressables par nom ; rebranchement après chargement via `LinkedActor0/1` |
-| Câbles Mk1 / Mk2 / Mk3 (100 / 250 / 600 °C) | ✅ Mk1 testé / Mk2-3 à créer | Sous-classes de `AFGBuildablePipeBase` (comme les hypertubes) ; surcharge à 100 % de charge → coupé jusqu'à 50 % |
+| Câbles Mk1 / Mk2 / Mk3 (100 / 250 / 600 °C) | ✅ Mk1 testé, Mk2-3 créés | Sous-classes de `AFGBuildablePipeBase` (comme les hypertubes) ; surcharge à 100 % de charge → coupé jusqu'à 50 % |
 | Calcul du réseau | ✅ (cas simple testé) | Composantes connexes, partage proportionnel, débit des câbles par arbre de parcours (une boucle ne double pas la capacité) |
 | Inertie machines + câbles | 🟡 C++ | Tau = base / (1 + écart / échelle) : machines 8 s / 25 °C, câbles 3 s / 0,5 ; mise à jour toutes les 0,5 s |
 | Supports sol et mur | ✅ | Validés le 2026-12-04. Support plafond : pas d'équivalent dans le jeu, mis de côté |
-| Fusionneur, répartiteur | 🟡 | Recettes et descripteurs en C++, Blueprints à faire |
-| `/pf_chaleur` | 🟡 | Affiche aussi le bilan du réseau thermique |
-| Blueprints : 3 câbles, 3 supports, 2 raccords | ⬜ | Voir README § 3 ter |
+| Jonction thermique (`Build_FusionneurThermique`) | ✅ | Testé 2026-12-04 13:31 : 1 machine + 2 radiateurs via la jonction → 2 refroidisseurs, 60 °C dispo et évacués. **Répartiteur supprimé** (décision tktoma) : la chaleur n'a pas de sens, fusionneur et répartiteur faisaient la même chose. Classe C++ gardée sous le nom « Fusionneur » pour ne pas casser le Blueprint, nom affiché « Jonction thermique ». Supprimer `Build_RepartiteurThermique` dans l'éditeur |
+| `/pf_chaleur` | ✅ | Affiche aussi le bilan du réseau thermique |
+| Blueprints : 3 câbles, 2 supports, 1 jonction | ✅ | Support plafond mis de côté |
 
 ✅ **Validé en jeu (2026-12-03 16:32)** : câble Mk1 posé avec l'hologramme de tuyau du jeu, branché sur les ports automatiques. `/pf_chaleur` : 1 machine, 1 refroidisseur, 1 câble ; chaleur 118 °C, évacué 30 °C ; constructeur 250 % → 112 °C, 88 %. Supports = ceux du jeu en attendant les nôtres.
 
@@ -101,6 +101,8 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 ---
 
 ## En cours
+
+- Réseau thermique fonctionnel de bout en bout (2026-12-04). Interface radiateur validée avec la jonction : 30 °C / 1 machine / 60 °C par machine. Prochaine étape : Blueprints des autres bâtiments (Refroidisseur conseillé en premier) ou décision sur l'arrêt de sécurité.
 
 - **Réseau thermique** : C++ terminé, **compile et se charge sans erreur** (log du 2026-12-03 15:46 : 23 Blueprints manquants attendus = 15 anciens + 8 nouveaux). Blueprints à créer (câble Mk1 d'abord, pour tester l'hologramme et le branchement sur une machine).
 
