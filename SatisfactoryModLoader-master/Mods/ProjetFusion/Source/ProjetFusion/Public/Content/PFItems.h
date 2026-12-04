@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Resources/FGItemDescriptor.h"
 #include "Resources/FGResourceDescriptor.h"
+#include "FGCategory.h"
 #include "PFItems.generated.h"
 
 /**
@@ -22,6 +23,7 @@ public:
 	void PFSetup(const FText& Name, const FText& Desc, EResourceForm Form, EStackSize Stack, const FColor& Color = FColor::White);
 	void PFSetEnergy(float EnergyMJ) { mEnergyValue = EnergyMJ; }
 	void PFSetRadioactive(float Decay) { mRadioactiveDecay = Decay; }
+	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
 };
 
 UCLASS(Abstract)
@@ -33,6 +35,7 @@ public:
 	void PFSetup(const FText& Name, const FText& Desc, const FLinearColor& PingColor);
 	/** Copie l'apparence du gisement (mesh, matériau, décal) depuis une ressource du jeu. */
 	void PFCopyDepositLookFrom(const UFGResourceDescriptor* Source);
+	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
 };
 
 // ------------------------------------------------------------------ Minerais

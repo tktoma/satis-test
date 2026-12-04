@@ -5,6 +5,7 @@
 #include "FGSchematic.h"
 #include "Unlocks/FGUnlockRecipe.h"
 #include "Resources/FGBuildingDescriptor.h"
+#include "FGItemCategory.h"
 #include "PFContentBase.generated.h"
 
 class UFGCategory;
@@ -36,6 +37,28 @@ public:
 	bool bRequiresToxicSite = false;
 	/** La recette ne tourne que près d'une source d'hélium. */
 	bool bRequiresHeliumSite = false;
+
+	/** Catégorie dans le menu des machines (sinon celle du produit : un produit sans catégorie cache la recette). */
+	void PFSetCategory(TSubclassOf<UFGItemCategory> Category) { mOverriddenCategory = Category; }
+	void PFSetMenuPriority(float Priority) { mManufacturingMenuPriority = Priority; }
+};
+
+/** Catégorie des objets du mod (le menu des machines n'affiche pas les recettes dont le produit n'a pas de catégorie). */
+UCLASS()
+class PROJETFUSION_API UPFItemCategory_ProjetFusion : public UFGItemCategory
+{
+	GENERATED_BODY()
+public:
+	UPFItemCategory_ProjetFusion();
+};
+
+/** Catégorie des recettes du refroidisseur à fluide. */
+UCLASS()
+class PROJETFUSION_API UPFItemCategory_Refroidissement : public UFGItemCategory
+{
+	GENERATED_BODY()
+public:
+	UPFItemCategory_Refroidissement();
 };
 
 /** Débloque une liste de recettes (la classe du jeu est abstraite et sans setter hors éditeur). */

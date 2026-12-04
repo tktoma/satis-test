@@ -419,6 +419,34 @@ void FPFContent::Apply()
 		}
 	}
 
+	// ============================================================== Catégories
+	// Le menu de recettes des machines range chaque recette dans la catégorie de son produit ;
+	// une recette dont le produit n'a pas de catégorie n'y apparaît pas du tout.
+	{
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+		{
+			TArray<UClass*> Classes;
+			GetDerivedClasses(Base, Classes);
+			for (UClass* Class : Classes)
+			{
+				if (Class->HasAnyClassFlags(CLASS_Abstract)) { continue; }
+				if (UPFItemBase* Item = Cast<UPFItemBase>(Class->GetDefaultObject())) { Item->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass()); }
+				else if (UPFResourceBase* Res = Cast<UPFResourceBase>(Class->GetDefaultObject())) { Res->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass()); }
+			}
+		}
+		TArray<UClass*> RecipeClasses;
+		GetDerivedClasses(UPFRecipeBase::StaticClass(), RecipeClasses);
+		for (UClass* Class : RecipeClasses)
+		{
+			UPFRecipeBase* Recipe = Class->HasAnyClassFlags(CLASS_Abstract) ? nullptr : Cast<UPFRecipeBase>(Class->GetDefaultObject());
+			if (Recipe && Recipe->CoolingCapacity > 0.f)
+			{
+				Recipe->PFSetCategory(UPFItemCategory_Refroidissement::StaticClass());
+				Recipe->PFSetMenuPriority(Recipe->CoolingCapacity); // du plus faible au plus fort
+			}
+		}
+	}
+
 	// ============================================================== Icônes
 	TArray<UClass*> ItemClasses;
 	GetDerivedClasses(UPFItemBase::StaticClass(), ItemClasses);

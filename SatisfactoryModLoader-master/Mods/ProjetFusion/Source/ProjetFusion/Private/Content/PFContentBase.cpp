@@ -115,3 +115,17 @@ void UPFBuildingDescBase::PFSetCategories(TSubclassOf<UFGCategory> Category, TSu
 	mSubCategories.Reset();
 	if (SubCategory) { mSubCategories.Add(SubCategory); }
 }
+
+// ============================================================ Catégories d'objets
+#define LOCTEXT_NAMESPACE "ProjetFusion"
+UPFItemCategory_ProjetFusion::UPFItemCategory_ProjetFusion()
+{
+	mDisplayName = LOCTEXT("Cat_PF", "Projet Fusion");
+	mMenuPriority = 50.f;
+}
+UPFItemCategory_Refroidissement::UPFItemCategory_Refroidissement()
+{
+	mDisplayName = LOCTEXT("Cat_Refroid", "Refroidissement");
+	mMenuPriority = 49.f;
+}
+#undef LOCTEXT_NAMESPACE
