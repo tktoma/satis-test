@@ -9,9 +9,19 @@
 #include "FGConstructDisqualifier.h"
 #include "Components/SplineComponent.h"
 #include "Thermal/PFThermal.h"
+#include "Content/PFItems.h"
+#include "FGFactoryConnectionComponent.h"
+#include "FGInventoryComponent.h"
 
 namespace
 {
+	/** Objet solide créé par le mod (descripteur C++). */
+	bool IsModSolid(TSubclassOf<UFGItemDescriptor> Item)
+	{
+		return Item && (Item->IsChildOf(UPFItemBase::StaticClass()) || Item->IsChildOf(UPFResourceBase::StaticClass()))
+			&& Item->GetDefaultObject<UFGItemDescriptor>()->Form() == EResourceForm::RF_SOLID;
+	}
+
 	/** Vrai si la machine est en arrêt de sécurité (vitesse 0). Lu depuis les threads de production. */
 	bool IsShutdown(const AFGBuildableFactory* Factory)
 	{
@@ -28,9 +38,54 @@ namespace
 
 struct FPFManufacturerHook : public AFGBuildableManufacturer
 {
+	/**
+	 * Le ramassage sur tapis du jeu ignore les objets du mod (descripteurs C++) : la glace restait
+	 * au bout du tapis devant le refroidisseur, alors qu'un conteneur la prenait. Après le ramassage
+	 * du jeu, on prend nous-mêmes les ingrédients solides du mod qui manquent (1 objet par entrée et par passage).
+	 */
+	static void CollectModSolids(AFGBuildableManufacturer* Self)
+	{
+		const TSubclassOf<UFGRecipe> Recipe = Self ? Self->GetCurrentRecipe() : nullptr;
+		UFGInventoryComponent* Input = Self ? Self->GetInputInventory() : nullptr;
+		if (!Recipe || !Input) { return; }
+		const TArray<FItemAmount>& Ingredients = Recipe->GetDefaultObject<UFGRecipe>()->GetIngredients();
+		const TArray<TObjectPtr<UFGFactoryConnectionComponent>>& Connections = Self->*(&FPFManufacturerHook::mFactoryInputConnections);
+
+		for (int32 Index = 0; Index < Ingredients.Num() && Index < Input->GetSizeLinear(); ++Index)
+		{
+			const TSubclassOf<UFGItemDescriptor> Item = Ingredients[Index].ItemClass;
+			if (!IsModSolid(Item)) { continue; }
+
+			FInventoryStack Stack;
+			int32 Have = 0;
+			if (Input->GetStackFromIndex(Index, Stack) && Stack.HasItems())
+			{
+				if (Stack.Item.GetItemClass() != Item) { continue; }
+				Have = Stack.NumItems;
+			}
+			// Réserve : 2 cycles de recette, sans dépasser la taille de la case.
+			const int32 SlotSize = FMath::Max(Input->GetSlotSize(Index, Item), 1);
+			const int32 Wanted = FMath::Min(Ingredients[Index].Amount * 2, SlotSize);
+
+			for (UFGFactoryConnectionComponent* Connection : Connections)
+			{
+				if (Have >= Wanted) { break; }
+				if (!Connection || !Connection->IsConnected()) { continue; }
+				FInventoryItem Grabbed;
+				float OffsetBeyond = 0.f;
+				if (Connection->Factory_GrabOutput(Grabbed, OffsetBeyond, Item) && Grabbed.GetItemClass() == Item)
+				{
+					Have += Input->AddStackToIndex(Index, FInventoryStack(1, Grabbed.GetItemClass()), true);
+				}
+			}
+		}
+	}
+
 	static void Install()
 	{
 		AFGBuildableManufacturer* Sample = GetMutableDefault<AFGBuildableManufacturer>();
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFManufacturerHook::Factory_CollectInput_Implementation, Sample,
+			[](AFGBuildableManufacturer* Self) { CollectModSolids(Self); });
 		SUBSCRIBE_METHOD_VIRTUAL(FPFManufacturerHook::Factory_TickProducing, Sample,
 			[](auto& Scope, AFGBuildableManufacturer* Self, float Dt)
 			{
