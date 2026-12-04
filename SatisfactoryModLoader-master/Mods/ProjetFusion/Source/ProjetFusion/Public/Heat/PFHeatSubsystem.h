@@ -105,6 +105,7 @@ protected:
 	void UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories);
 	/** Ajoute un port thermique aux machines qui chauffent et aux refroidisseurs qui n'en ont pas. */
 	void EnsureThermalPorts(const TArray<AFGBuildableFactory*>& AllFactories);
+	void EnsurePortVisual(AFGBuildableFactory* Factory, class UPFThermalConnection* Port);
 	/**
 	 * Calcule les réseaux thermiques : refroidissement reçu par chaque machine, débit et charge des câbles.
 	 * @param HeatProduced chaleur produite par chaque machine (°C)

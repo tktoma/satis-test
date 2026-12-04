@@ -28,56 +28,103 @@ const FPFThermalNetwork* APFHeatSubsystem::GetNetworkOf(const AActor* Actor) con
 }
 
 // ------------------------------------------------------------ Ports automatiques
+static const FName AutoPortName(TEXT("PFThermalPort"));
+
 void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& AllFactories)
 {
 	for (AFGBuildableFactory* Factory : AllFactories)
 	{
 		if (!IsValid(Factory) || (!IsHeatedMachine(Factory) && !IsCoolerDevice(Factory))) { continue; }
 
-		TInlineComponentArray<UPFThermalConnection*> Existing(Factory);
-		if (Existing.Num() > 0) { continue; }
-
 		USceneComponent* Root = Factory->GetRootComponent();
 		if (!Root) { continue; }
+
+		// Port automatique déjà présent ? Les ports posés dans un Blueprint (autre nom) sont laissés tels quels.
+		UPFThermalConnection* Port = nullptr;
+		bool bHasBlueprintPort = false;
+		TInlineComponentArray<UPFThermalConnection*> Existing(Factory);
+		for (UPFThermalConnection* Connection : Existing)
+		{
+			if (!Connection) { continue; }
+			if (Connection->GetFName() == AutoPortName) { Port = Connection; }
+			else { bHasBlueprintPort = true; }
+		}
+		if (bHasBlueprintPort && !Port) { continue; }
 
 		// Sur le côté droit de la machine (+Y), à mi-longueur, à 1,5 m du sol, sortie horizontale
 		// (comme les ports de tuyau du jeu : l'hologramme du câble part à l'horizontale).
 		// Les côtés ne portent pas de tapis sur les machines du jeu (entrées/sorties à l'avant et l'arrière).
-		FVector LocalPos(0.f, 300.f, 150.f);
-		const FBox Box = Factory->CalculateComponentsBoundingBoxInLocalSpace(true, false);
-		if (Box.IsValid && Box.GetExtent().Y > 10.f)
+		auto ComputeLocalPos = [Factory]()
 		{
-			const float Height = FMath::Min(Box.Min.Z + PFBalance::AutoPortHeight, Box.Max.Z - 30.f);
-			LocalPos = FVector(Box.GetCenter().X, Box.Max.Y, Height);
-		}
+			FVector LocalPos(0.f, 300.f, 150.f);
+			const FBox Box = Factory->CalculateComponentsBoundingBoxInLocalSpace(true, false);
+			if (Box.IsValid && Box.GetExtent().Y > 10.f)
+			{
+				const float Height = FMath::Min(Box.Min.Z + PFBalance::AutoPortHeight, Box.Max.Z - 30.f);
+				LocalPos = FVector(Box.GetCenter().X, Box.Max.Y, Height);
+			}
+			return LocalPos;
+		};
 		const FRotator LocalRot(0.f, 90.f, 0.f); // sortie vers +Y
 
-		// Même nom sur le serveur et les clients : les câbles le retrouvent par ce nom.
-		UPFThermalConnection* Port = NewObject<UPFThermalConnection>(Factory, TEXT("PFThermalPort"));
-		Port->SetupAttachment(Root);
-		Port->SetRelativeLocation(LocalPos);
-		Port->SetRelativeRotation(LocalRot);
+		if (!Port)
+		{
+			// Même nom sur le serveur et les clients : les câbles le retrouvent par ce nom.
+			Port = NewObject<UPFThermalConnection>(Factory, AutoPortName);
+			Port->SetupAttachment(Root);
+			Port->SetRelativeLocation(ComputeLocalPos());
+			Port->SetRelativeRotation(LocalRot);
+		}
+		else if (Port->GetAttachParent() == Root && Port->IsRegistered())
+		{
+			EnsurePortVisual(Factory, Port);
+			continue; // port en bon état
+		}
+		else
+		{
+			// Port recréé par le chargement de la partie : la sauvegarde le restaure sans l'accrocher
+			// ni l'enregistrer, à un endroit quelconque → le câble ne pouvait plus s'y brancher
+			// correctement. On le remet en état comme un port neuf.
+			UE_LOG(LogTemp, Log, TEXT("Projet Fusion : port thermique de %s remis en état après chargement"), *Factory->GetName());
+			if (Port->IsRegistered()) { Port->UnregisterComponent(); }
+			Port->SetMobility(EComponentMobility::Movable);
+			Port->AttachToComponent(Root, FAttachmentTransformRules::KeepRelativeTransform);
+			Port->SetRelativeLocationAndRotation(ComputeLocalPos(), LocalRot);
+		}
 		// Créé séparément sur le serveur et chaque client (jamais répliqué, sinon il existerait en double),
 		// mais adressable par son nom : les câbles répliqués le retrouvent.
 		Port->SetIsReplicated(false);
 		Port->SetNetAddressable();
-		Port->RegisterComponent();
+		if (!Port->IsRegistered()) { Port->RegisterComponent(); }
+		EnsurePortVisual(Factory, Port);
+	}
+}
 
-		// Repère visuel (provisoire) pour voir où brancher le câble.
-		if (!IsNetMode(NM_DedicatedServer))
+// Repère visuel (provisoire) pour voir où brancher le câble.
+void APFHeatSubsystem::EnsurePortVisual(AFGBuildableFactory* Factory, UPFThermalConnection* Port)
+{
+	if (IsNetMode(NM_DedicatedServer) || !Factory || !Port) { return; }
+	static const FName VisualName(TEXT("PFThermalPortVisual"));
+	TInlineComponentArray<UStaticMeshComponent*> Meshes(Factory);
+	for (UStaticMeshComponent* Mesh : Meshes)
+	{
+		if (Mesh && Mesh->GetFName() == VisualName)
 		{
-			if (UStaticMesh* Marker = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
-			{
-				UStaticMeshComponent* Visual = NewObject<UStaticMeshComponent>(Factory, TEXT("PFThermalPortVisual"));
-				Visual->SetupAttachment(Port);
-				Visual->SetStaticMesh(Marker);
-				Visual->SetRelativeRotation(FRotator(90.f, 0.f, 0.f)); // axe du cylindre le long de la sortie
-				Visual->SetRelativeScale3D(FVector(0.4f, 0.4f, 0.3f));
-				Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				Visual->SetIsReplicated(false);
-				Visual->RegisterComponent();
-			}
+			if (Mesh->GetAttachParent() != Port) { Mesh->AttachToComponent(Port, FAttachmentTransformRules::KeepRelativeTransform); }
+			if (!Mesh->IsRegistered()) { Mesh->RegisterComponent(); }
+			return;
 		}
+	}
+	if (UStaticMesh* Marker = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
+	{
+		UStaticMeshComponent* Visual = NewObject<UStaticMeshComponent>(Factory, VisualName);
+		Visual->SetupAttachment(Port);
+		Visual->SetStaticMesh(Marker);
+		Visual->SetRelativeRotation(FRotator(90.f, 0.f, 0.f)); // axe du cylindre le long de la sortie
+		Visual->SetRelativeScale3D(FVector(0.4f, 0.4f, 0.3f));
+		Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Visual->SetIsReplicated(false);
+		Visual->RegisterComponent();
 	}
 }
 
