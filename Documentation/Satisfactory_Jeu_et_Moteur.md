@@ -1,7 +1,7 @@
 # Satisfactory — Fonctionnement complet du jeu et du moteur (document de référence pour IA)
 
 > **Objectif** : document unique décrivant, depuis le code source, comment fonctionne le jeu *Satisfactory*
-> (module `FactoryGame`, Unreal Engine 4), son moteur de mods **SML** (*Satisfactory Mod Loader*), et comment
+> (module `FactoryGame`, Unreal Engine 5.6 (CSS)), son moteur de mods **SML** (*Satisfactory Mod Loader*), et comment
 > le mod **ProjetFusion** s'appuie sur ces deux couches. Toutes les classes citées existent dans ce dépôt :
 > `Source/FactoryGame/Public` (~1037 en-têtes C++) pour le jeu, `Mods/SML/Source/SML/Public` pour le moteur de mods,
 > `Mods/ProjetFusion` pour le mod utilisateur.
@@ -40,7 +40,7 @@ Le projet Unreal (`FactoryGame.uproject`) est composé de plusieurs cibles (`.Ta
 
 ```mermaid
 flowchart TB
-    subgraph UE["Unreal Engine 4 (moteur de base)"]
+    subgraph UE["Unreal Engine 5.6 (CSS) (moteur de base)"]
         direction LR
         A1["World / Actors<br/>GameInstance / GameMode / GameState<br/>Subsystems / Components"]
         A2["Réseau : replication,<br/>RPC Server/Client,<br/>RemoteCallObjects"]
@@ -534,30 +534,30 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph Core["Cœur du mod"]
-        BAL["PFBalance.h<br/>Toutes les constantes d'équilibrage<br/>(puissances MW, températures, débits)"]
-        ITEMS["PFItems / PFRecipes<br/>~25 nouveaux items (hélium, deuterium,<br/>tritium, pastilles de fusion, laitier…)<br/>+ recettes gaz (réutilisent raffineries/mélangeurs du jeu)"]
+        BAL["PFBalance.h<br/>Toutes les constantes d'équilibrage<br/>(températures, débits, consommation MW de chaque bâtiment)"]
+        ITEMS["PFItems / PFRecipes / PFContent<br/>~25 objets C++ (hélium, deutérium, tritium, pastilles,<br/>glace, laitier…) + recettes ; machines du jeu réutilisées :<br/>raffinerie (glace, UF6, azote), mélangeur (lavage)"]
     end
 
     subgraph Chaleur["Système de chaleur"]
-        HS["UPFHeatSubsystem : température par machine,<br/>refroidissement ambiant, seuils<br/>arrêt sécurité à 110 °C"]
-        HH["PFHeatHooks : hook C++ sur Factory_TickProducing<br/>→ la production ralentit quand ça chauffe"]
-        TN["PFThermalNetwork + ports PFThermalConnection :<br/>câbles thermiques Mk1/2/3 (débits 100/250/600 °C),<br/>supports, jonctions — réseau topologique<br/>comme les circuits électriques du jeu"]
+        HS["APFHeatSubsystem (acteur, mise à jour toutes les 0,5 s) :<br/>température par machine avec inertie,<br/>ralentissement au-delà de 100 °C,<br/>arrêt de sécurité à 150 °C, redémarrage à 110 °C"]
+        HH["PFHeatHooks : hooks C++ sur Factory_TickProducing,<br/>CanProduce, Factory_CollectInput (objets du mod sur tapis)<br/>et l'hologramme de tuyau (2 câbles max par support)"]
+        TN["PFThermalNetwork + ports PFThermalConnection :<br/>câbles thermiques Mk1/2/3 (100/250/600 °C),<br/>supports sol/mur, jonction thermique — réseau topologique<br/>comme les circuits électriques du jeu"]
     end
 
-    subgraph Bats["Bâtiments nouveaux (Blueprints Build_*)"]
-        R["Radiateur / Refroidisseur / TourRefroidissement"]
-        ST["TurbineVapeur → générateur de puissance<br/>(composant électrique standard)"]
+    subgraph Bats["Bâtiments du mod (Blueprints Build_*)"]
+        R["Radiateur / Refroidisseur à fluide /<br/>Tour de refroidissement (10 eau chaude → 10 eau)"]
+        ST["TurbineVapeur (jalon Gaz) : eau chaude → électricité,<br/>rend la moitié de l'eau"]
         GZ["CollecteurGaz / Cheminée (gaz)"]
-        TRI["MachineTri + Electrolyseur<br/>(FGBuildableManufacturer du jeu, recettes gaz)"]
-        DRILL["ModuleForeuse : sous-produit laitier sur foreuses Mk3"]
-        IRRA["ChambreIrradiation (tapis → tuyau)"]
+        TRI["MachineTri + Electrolyseur<br/>(FGBuildableManufacturer du jeu, recettes du mod)"]
+        DRILL["ModuleForeuse : sous-produits sur foreuses Mk3"]
+        IRRA["ChambreIrradiation (près d'un réacteur)"]
         FUS["CentraleFusion : allumage 1500 MW × 60 s,<br/>consomme pastilles + hélium, gros générateur"]
     end
 
     subgraph Prog["Progression & monde"]
         SCH["4 jalons MAM aux paliers 5/7/7/9 :<br/>Thermodynamique → Gaz → ThermoAvancée → Fusion<br/>(UFGUnlock via le système natif)"]
-        OC["Overclock renforcé jusqu'à 400 %<br/>(shards doublés, x2 par case)<br/>widget BPW_Overclock branché sur l'UI du jeu<br/>via data asset WBH_Overclock (hook SML)"]
-        SITES["PFSitesSubsystem : gisements lithium / terres rares,<br/>sources d'hélium à positions fixes"]
+        OC["Overclock jusqu'à 400 % (ThermoAvancée,<br/>machines qui chauffent) : 2 shards par case, 6 au total ;<br/>widget BPW_Overclock branché sur l'UI du jeu<br/>via data asset WBH_Overclock (hook SML)"]
+        SITES["PFSitesSubsystem : gisements lithium / terres rares,<br/>sources de gaz toxique et d'hélium à positions fixes"]
     end
 
     CMD["Commandes chat /pf_* : /pf_chaleur, /pf_difficulte,<br/>/pf_position, /pf_ajouter (debug placement)"]
@@ -576,10 +576,19 @@ flowchart TB
 | Bâtiments avec ports items/fluides/électricité | Hérite `AFGBuildable` / `AFGBuildableFactory` / `FGBuildableManufacturer` (§D), Blueprints `Build_*` chargés par chemin (§H du README du mod) |
 | Turbine qui alimente le réseau | Composant électrique natif → rejoint un `UFGPowerCircuit` comme tout générateur du jeu (§D.5) |
 | Câbles thermiques Mk1/2/3 | Réseau topologique **à l'image des circuits électriques** : ports de connexion, regroupement en réseau unique par îlot, tick centralisé (`PFThermalNetwork.cpp`) |
-| Chaleur qui ralentit la production | Hook C++ SML sur `Factory_TickProducing` (§G.2) + sous-système sauvegardable du mod |
+| Chaleur qui ralentit la production | Hook C++ SML sur `Factory_TickProducing` (§G.2) + sous-système du mod (`APFHeatSubsystem`) |
 | Jalons de déblocage | Intégration dans le système natif de recherche/unlocks MAM (§E.4) |
 | Panneau overclock 400 % dans l'UI du jeu | Hook de widget SML via data asset `WBH_Overclock` (§G.2) |
 | Gisements sur la carte + commandes `/pf_*` | Acteurs de monde + framework de commandes chat SML (§G.3, §E.1) |
+
+**Particularités des objets créés en C++ (sans asset Blueprint)** — retours d'expérience :
+
+| Problème | Cause | Solution dans le mod |
+|---|---|---|
+| Recette invisible dans le menu des machines | Le menu range une recette dans la catégorie de son produit ; produit sans catégorie = recette masquée | Catégories C++ `UPFItemCategory_ProjetFusion` / `_Refroidissement` (`mCategory`, `mOverriddenCategory`) |
+| Machine bloquée en fin de cycle (« not enough space at EMPTY index ») | `mCachedStackSize` resté à 0 (calculé avant le chargement des réglages) | Valeur standard fixée (`PFStackSizeValue`) |
+| Plantage dès qu'un objet du mod passe sur un tapis (index -1) | `UFGConveyorItemSubsystem` ne numérote que les objets du jeu (`mItemIndex`) | L'objet emprunte le `mItemIndex` d'un objet du jeu (`EnsureConveyorItemIndices`) |
+| Objet du mod jamais pris sur le tapis par une machine (un conteneur le prend) | Ramassage `Factory_CollectInput` des machines | Hook après `Factory_CollectInput` qui fait `Factory_GrabOutput` avec le type d'ingrédient |
 
 ---
 
@@ -636,10 +645,11 @@ flowchart TB
 ### I.3 Pièges classiques (issus des retours d'expérience ProjetFusion)
 
 1. Un **nom de Blueprint** différent de celui attendu par le C++ = contenu introuvable silencieusement (avertissement log).
-2. La consommation électrique réglée dans le Blueprint est **ignorée** si le code impose sa valeur (`PFBalance`) — choisir une seule source de vérité.
+2. La consommation électrique réglée dans le Blueprint est **ignorée** : le mod impose celle de chaque bâtiment (`PFBalance::GetBuildingPowerMW`) — une seule source de vérité.
 3. Les **graduations fixes** du panneau d'overclock natif (100→250 %) : au-delà, afficher sa propre barre (comme `BPW_Overclock`).
 4. Tout état partagé multijoueur doit transiter par le **serveur** (RPC/RCO) — les infos de chaleur/réseau se mettent à jour avec un léger retard chez les clients, c'est normal.
 5. Un mod qui change des règles visibles côté serveur doit être marqué `bRequiredOnRemote` dans son `.uplugin`.
+6. Les **ports** (tapis, tuyaux, électricité) d'un Blueprint doivent être enfants directs de `Root Component`, pas d'un mesh mis à l'échelle : sinon leur position est multipliée par l'échelle.
 
 ---
 

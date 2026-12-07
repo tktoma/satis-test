@@ -41,11 +41,11 @@
 <div class="wrap">
 <header class="hero">
   <h1>Satisfactory — Fonctionnement complet du jeu et du moteur<span class="badge">DOCUMENT IA</span></h1>
-  <p>Référence issue du code source : module <b>FactoryGame</b> (Unreal Engine 4), moteur de mods <b>SML</b>, et mod local <b>ProjetFusion</b>.
+  <p>Référence issue du code source : module <b>FactoryGame</b> (Unreal Engine 5.6 (CSS)), moteur de mods <b>SML</b>, et mod local <b>ProjetFusion</b>.
      Schémas interactifs Mermaid — si un schéma s'affiche en texte brut, le CDN Mermaid est injoignable hors ligne.</p>
 </header>
 <h1 id="satisfactory--fonctionnement-complet-du-jeu-et-du-moteur-document-de-référence-pour-ia">Satisfactory — Fonctionnement complet du jeu et du moteur (document de référence pour IA)</h1>
-<blockquote><strong>Objectif</strong> : document unique décrivant, depuis le code source, comment fonctionne le jeu <em>Satisfactory</em><br>(module <code>FactoryGame</code>, Unreal Engine 4), son moteur de mods <strong>SML</strong> (<em>Satisfactory Mod Loader</em>), et comment<br>le mod <strong>ProjetFusion</strong> s'appuie sur ces deux couches. Toutes les classes citées existent dans ce dépôt :<br><code>Source/FactoryGame/Public</code> (~1037 en-têtes C++) pour le jeu, <code>Mods/SML/Source/SML/Public</code> pour le moteur de mods,<br><code>Mods/ProjetFusion</code> pour le mod utilisateur.</blockquote>
+<blockquote><strong>Objectif</strong> : document unique décrivant, depuis le code source, comment fonctionne le jeu <em>Satisfactory</em><br>(module <code>FactoryGame</code>, Unreal Engine 5.6 (CSS)), son moteur de mods <strong>SML</strong> (<em>Satisfactory Mod Loader</em>), et comment<br>le mod <strong>ProjetFusion</strong> s'appuie sur ces deux couches. Toutes les classes citées existent dans ce dépôt :<br><code>Source/FactoryGame/Public</code> (~1037 en-têtes C++) pour le jeu, <code>Mods/SML/Source/SML/Public</code> pour le moteur de mods,<br><code>Mods/ProjetFusion</code> pour le mod utilisateur.</blockquote>
 <hr>
 <div class="toc-card"><h2 id="table-des-matières" style="margin-top:10px">Table des matièresTable des matières</h2>
 <ul>
@@ -64,7 +64,7 @@
 <h2 id="a-vue-darchitecture-générale">A. Vue d'architecture générale</h2>
 <p>Le projet Unreal (<code>FactoryGame.uproject</code>) est composé de plusieurs cibles (<code>.Target.cs</code> : <code>FactoryClient</code>, <code>FactoryServer</code>, <code>FactoryEditor</code>, <code>FactoryDedicatedClient/Server</code>). Le code du jeu vit dans le module C++ <strong><code>FactoryGame</code></strong> ; les mods vivent dans le dossier <code>Mods/</code> et sont chargés par le plugin <strong>SML</strong>.</p>
 <pre class="mermaid">flowchart TB
-    subgraph UE["Unreal Engine 4 (moteur de base)"]
+    subgraph UE["Unreal Engine 5.6 (CSS) (moteur de base)"]
         direction LR
         A1["World / Actors&lt;br/&gt;GameInstance / GameMode / GameState&lt;br/&gt;Subsystems / Components"]
         A2["Réseau : replication,&lt;br/&gt;RPC Server/Client,&lt;br/&gt;RemoteCallObjects"]
@@ -452,36 +452,36 @@
 <blockquote>Mod local du projet (dossier <code>Mods/ProjetFusion</code>, auteur tktoma, dépend SML ^3.12.1) : **gaz, chaleur,<br>refroidissement et centrale à fusion**. Il illustre chaque couche documentée ci-dessus.</blockquote>
 <pre class="mermaid">flowchart TB
     subgraph Core["Cœur du mod"]
-        BAL["PFBalance.h&lt;br/&gt;Toutes les constantes d'équilibrage&lt;br/&gt;(puissances MW, températures, débits)"]
-        ITEMS["PFItems / PFRecipes&lt;br/&gt;~25 nouveaux items (hélium, deuterium,&lt;br/&gt;tritium, pastilles de fusion, laitier…)&lt;br/&gt;+ recettes gaz (réutilisent raffineries/mélangeurs du jeu)"]
+        BAL["PFBalance.h&lt;br/&gt;Toutes les constantes d'équilibrage&lt;br/&gt;(températures, débits, consommation MW de chaque bâtiment)"]
+        ITEMS["PFItems / PFRecipes / PFContent&lt;br/&gt;~25 objets C++ (hélium, deutérium, tritium, pastilles,&lt;br/&gt;glace, laitier…) + recettes ; machines du jeu réutilisées :&lt;br/&gt;raffinerie (glace, UF6, azote), mélangeur (lavage)"]
     end
 
     subgraph Chaleur["Système de chaleur"]
-        HS["UPFHeatSubsystem : température par machine,&lt;br/&gt;refroidissement ambiant, seuils&lt;br/&gt;arrêt sécurité à 110 °C"]
-        HH["PFHeatHooks : hook C++ sur Factory_TickProducing&lt;br/&gt;→ la production ralentit quand ça chauffe"]
-        TN["PFThermalNetwork + ports PFThermalConnection :&lt;br/&gt;câbles thermiques Mk1/2/3 (débits 100/250/600 °C),&lt;br/&gt;supports, jonctions — réseau topologique&lt;br/&gt;comme les circuits électriques du jeu"]
+        HS["APFHeatSubsystem (acteur, mise à jour toutes les 0,5 s) :&lt;br/&gt;température par machine avec inertie,&lt;br/&gt;ralentissement au-delà de 100 °C,&lt;br/&gt;arrêt de sécurité à 150 °C, redémarrage à 110 °C"]
+        HH["PFHeatHooks : hooks C++ sur Factory_TickProducing,&lt;br/&gt;CanProduce, Factory_CollectInput (objets du mod sur tapis)&lt;br/&gt;et l'hologramme de tuyau (2 câbles max par support)"]
+        TN["PFThermalNetwork + ports PFThermalConnection :&lt;br/&gt;câbles thermiques Mk1/2/3 (100/250/600 °C),&lt;br/&gt;supports sol/mur, jonction thermique — réseau topologique&lt;br/&gt;comme les circuits électriques du jeu"]
     end
 
-    subgraph Bats["Bâtiments nouveaux (Blueprints Build_*)"]
-        R["Radiateur / Refroidisseur / TourRefroidissement"]
-        ST["TurbineVapeur → générateur de puissance&lt;br/&gt;(composant électrique standard)"]
+    subgraph Bats["Bâtiments du mod (Blueprints Build_*)"]
+        R["Radiateur / Refroidisseur à fluide /&lt;br/&gt;Tour de refroidissement (10 eau chaude → 10 eau)"]
+        ST["TurbineVapeur (jalon Gaz) : eau chaude → électricité,&lt;br/&gt;rend la moitié de l'eau"]
         GZ["CollecteurGaz / Cheminée (gaz)"]
-        TRI["MachineTri + Electrolyseur&lt;br/&gt;(FGBuildableManufacturer du jeu, recettes gaz)"]
-        DRILL["ModuleForeuse : sous-produit laitier sur foreuses Mk3"]
-        IRRA["ChambreIrradiation (tapis → tuyau)"]
+        TRI["MachineTri + Electrolyseur&lt;br/&gt;(FGBuildableManufacturer du jeu, recettes du mod)"]
+        DRILL["ModuleForeuse : sous-produits sur foreuses Mk3"]
+        IRRA["ChambreIrradiation (près d'un réacteur)"]
         FUS["CentraleFusion : allumage 1500 MW × 60 s,&lt;br/&gt;consomme pastilles + hélium, gros générateur"]
     end
 
-    subgraph Prog["Progression &amp; monde"]
+    subgraph Prog["Progression & monde"]
         SCH["4 jalons MAM aux paliers 5/7/7/9 :&lt;br/&gt;Thermodynamique → Gaz → ThermoAvancée → Fusion&lt;br/&gt;(UFGUnlock via le système natif)"]
-        OC["Overclock renforcé jusqu'à 400 %&lt;br/&gt;(shards doublés, x2 par case)&lt;br/&gt;widget BPW_Overclock branché sur l'UI du jeu&lt;br/&gt;via data asset WBH_Overclock (hook SML)"]
-        SITES["PFSitesSubsystem : gisements lithium / terres rares,&lt;br/&gt;sources d'hélium à positions fixes"]
+        OC["Overclock jusqu'à 400 % (ThermoAvancée,&lt;br/&gt;machines qui chauffent) : 2 shards par case, 6 au total ;&lt;br/&gt;widget BPW_Overclock branché sur l'UI du jeu&lt;br/&gt;via data asset WBH_Overclock (hook SML)"]
+        SITES["PFSitesSubsystem : gisements lithium / terres rares,&lt;br/&gt;sources de gaz toxique et d'hélium à positions fixes"]
     end
 
     CMD["Commandes chat /pf_* : /pf_chaleur, /pf_difficulte,&lt;br/&gt;/pf_position, /pf_ajouter (debug placement)"]
 
-    BAL --&gt; HS &amp; TN &amp; FUS
-    ITEMS --&gt; TRI &amp; GZ &amp; FUS
+    BAL --&gt; HS & TN & FUS
+    ITEMS --&gt; TRI & GZ & FUS
     HH --&gt; HS --&gt; TN
     SCH --&gt; OC
     SITES --&gt; CMD</pre>
@@ -495,10 +495,20 @@
     <tr><td>Bâtiments avec ports items/fluides/électricité</td><td>Hérite <code>AFGBuildable</code> / <code>AFGBuildableFactory</code> / <code>FGBuildableManufacturer</code> (§D), Blueprints <code>Build_*</code> chargés par chemin (§H du README du mod)</td></tr>
     <tr><td>Turbine qui alimente le réseau</td><td>Composant électrique natif → rejoint un <code>UFGPowerCircuit</code> comme tout générateur du jeu (§D.5)</td></tr>
     <tr><td>Câbles thermiques Mk1/2/3</td><td>Réseau topologique <strong>à l'image des circuits électriques</strong> : ports de connexion, regroupement en réseau unique par îlot, tick centralisé (<code>PFThermalNetwork.cpp</code>)</td></tr>
-    <tr><td>Chaleur qui ralentit la production</td><td>Hook C++ SML sur <code>Factory_TickProducing</code> (§G.2) + sous-système sauvegardable du mod</td></tr>
+    <tr><td>Chaleur qui ralentit la production</td><td>Hook C++ SML sur <code>Factory_TickProducing</code> (§G.2) + sous-système du mod (<code>APFHeatSubsystem</code>)</td></tr>
     <tr><td>Jalons de déblocage</td><td>Intégration dans le système natif de recherche/unlocks MAM (§E.4)</td></tr>
     <tr><td>Panneau overclock 400 % dans l'UI du jeu</td><td>Hook de widget SML via data asset <code>WBH_Overclock</code> (§G.2)</td></tr>
     <tr><td>Gisements sur la carte + commandes <code>/pf_*</code></td><td>Acteurs de monde + framework de commandes chat SML (§G.3, §E.1)</td></tr>
+  </tbody>
+</table>
+<p><strong>Particularités des objets créés en C++ (sans asset Blueprint)</strong> — retours d'expérience :</p>
+<table>
+  <thead><tr><th>Problème</th><th>Cause</th><th>Solution dans le mod</th></tr></thead>
+  <tbody>
+    <tr><td>Recette invisible dans le menu des machines</td><td>Le menu range une recette dans la catégorie de son produit ; produit sans catégorie = recette masquée</td><td>Catégories C++ <code>UPFItemCategory_ProjetFusion</code> / <code>_Refroidissement</code></td></tr>
+    <tr><td>Machine bloquée en fin de cycle (« not enough space at EMPTY index »)</td><td><code>mCachedStackSize</code> resté à 0</td><td>Valeur standard fixée (<code>PFStackSizeValue</code>)</td></tr>
+    <tr><td>Plantage dès qu'un objet du mod passe sur un tapis (index -1)</td><td>Le rendu des tapis ne numérote que les objets du jeu (<code>mItemIndex</code>)</td><td>Emprunt du <code>mItemIndex</code> d'un objet du jeu (<code>EnsureConveyorItemIndices</code>)</td></tr>
+    <tr><td>Objet du mod jamais pris sur le tapis par une machine</td><td>Ramassage <code>Factory_CollectInput</code> des machines</td><td>Hook après <code>Factory_CollectInput</code> + <code>Factory_GrabOutput</code> typé</td></tr>
   </tbody>
 </table>
 <hr>
@@ -541,10 +551,11 @@
 <h3 id="i3-pièges-classiques-issus-des-retours-dexpérience-projetfusion">I.3 Pièges classiques (issus des retours d'expérience ProjetFusion)</h3>
 <ol>
   <li>Un <strong>nom de Blueprint</strong> différent de celui attendu par le C++ = contenu introuvable silencieusement (avertissement log).</li>
-  <li>La consommation électrique réglée dans le Blueprint est <strong>ignorée</strong> si le code impose sa valeur (<code>PFBalance</code>) — choisir une seule source de vérité.</li>
+  <li>La consommation électrique réglée dans le Blueprint est <strong>ignorée</strong> : le mod impose celle de chaque bâtiment (<code>PFBalance::GetBuildingPowerMW</code>) — une seule source de vérité.</li>
   <li>Les <strong>graduations fixes</strong> du panneau d'overclock natif (100→250 %) : au-delà, afficher sa propre barre (comme <code>BPW_Overclock</code>).</li>
   <li>Tout état partagé multijoueur doit transiter par le <strong>serveur</strong> (RPC/RCO) — les infos de chaleur/réseau se mettent à jour avec un léger retard chez les clients, c'est normal.</li>
   <li>Un mod qui change des règles visibles côté serveur doit être marqué <code>bRequiredOnRemote</code> dans son <code>.uplugin</code>.</li>
+  <li>Les <strong>ports</strong> (tapis, tuyaux, électricité) d'un Blueprint doivent être enfants directs de <code>Root Component</code>, pas d'un mesh mis à l'échelle : sinon leur position est multipliée par l'échelle.</li>
 </ol>
 <hr>
 <h2 id="j-trains-et-véhicules-à-roues-rails-autopilote-wagons">J. Trains et véhicules à roues (rails, autopilote, wagons)</h2>
