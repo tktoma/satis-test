@@ -190,37 +190,8 @@ void APFHeatSubsystem::Tick(float DeltaSeconds)
 		SiteAccumulator += Dt;
 		UpdateWorldServices(AllFactories);
 		UpdateShardSlots(AllFactories);
-		UpdateModInputSlots(AllFactories);
 	}
 	UpdateHeat(Dt, AllFactories);
-}
-
-void APFHeatSubsystem::UpdateModInputSlots(const TArray<AFGBuildableFactory*>& AllFactories)
-{
-	for (AFGBuildableFactory* Factory : AllFactories)
-	{
-		AFGBuildableManufacturer* Manufacturer = Cast<AFGBuildableManufacturer>(Factory);
-		if (!IsValid(Manufacturer)) { continue; }
-		const TSubclassOf<UFGRecipe> Recipe = Manufacturer->GetCurrentRecipe();
-		UFGInventoryComponent* Input = Manufacturer->GetInputInventory();
-		if (!Recipe || !Input) { continue; }
-
-		// Les cases d'entrée suivent l'ordre des ingrédients de la recette.
-		const TArray<FItemAmount>& Ingredients = Recipe->GetDefaultObject<UFGRecipe>()->GetIngredients();
-		for (int32 Index = 0; Index < Ingredients.Num() && Index < Input->GetSizeLinear(); ++Index)
-		{
-			const TSubclassOf<UFGItemDescriptor> Item = Ingredients[Index].ItemClass;
-			if (!Item || !(Item->IsChildOf(UPFItemBase::StaticClass()) || Item->IsChildOf(UPFResourceBase::StaticClass()))) { continue; }
-			if (Item->GetDefaultObject<UFGItemDescriptor>()->Form() != EResourceForm::RF_SOLID) { continue; }
-			const int32 Wanted = FMath::Max3(UFGItemDescriptor::GetStackSize(Item), Ingredients[Index].Amount * 2, 50);
-			if (Input->GetSlotSize(Index) != Wanted) // sans objet : renvoie la taille arbitraire, ou rien si absente
-			{
-				Input->AddArbitrarySlotSize(Index, Wanted);
-				UE_LOG(LogTemp, Log, TEXT("Projet Fusion : case d'entrée %d de %s fixée à %d (%s)"),
-					Index, *Manufacturer->GetName(), Wanted, *GetNameSafe(Item));
-			}
-		}
-	}
 }
 
 // ------------------------------------------------ Services du monde (serveur)
@@ -301,6 +272,11 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 
 	// Ports thermiques (serveur et clients : l'hologramme du câble doit pouvoir s'y accrocher).
 	EnsureThermalPorts(AllFactories);
+	// Ports de bâtiments démontés : on les oublie (sinon la liste grossit toute la partie).
+	for (auto It = CheckedPorts.CreateIterator(); It; ++It)
+	{
+		if (!It->IsValid()) { It.RemoveCurrent(); }
+	}
 
 	if (Difficulty == EPFHeatDifficulty::Off)
 	{
