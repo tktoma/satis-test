@@ -82,9 +82,10 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 				if (Stack.Item.GetItemClass() != Item) { OtherInSlot = GetNameSafe(Stack.Item.GetItemClass()); }
 				else { Have = Stack.NumItems; }
 			}
-			// Réserve : 2 cycles de recette, sans dépasser la taille de la case.
+			// Comme les machines du jeu : la case se remplit jusqu'à sa taille (pile entière).
+			// (Avant : 2 cycles seulement, le tapis attendait devant la machine et semblait bloqué.)
 			const int32 SlotSize = FMath::Max(Input->GetSlotSize(Index, Item), 1);
-			const int32 Wanted = FMath::Min(Ingredients[Index].Amount * 2, SlotSize);
+			const int32 Wanted = SlotSize;
 			const int32 HaveBefore = Have;
 
 			int32 Connected = 0;
@@ -97,10 +98,10 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 				{
 					if (!Connection || !Connection->IsConnected()) { continue; }
 					++Connected;
-					if (Have >= Wanted) { continue; }
 					TArray<FInventoryItem> Peeked;
 					if (!Connection->Factory_PeekOutput(Peeked, nullptr) || Peeked.Num() == 0) { continue; }
 					Front = GetNameSafe(Peeked[0].GetItemClass());
+					if (Have >= Wanted) { continue; }
 					if (Peeked[0].GetItemClass() != Item) { continue; }
 					FInventoryItem Grabbed;
 					float OffsetBeyond = 0.f;
@@ -120,9 +121,11 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 			if (ShouldTrace(Self))
 			{
 				UE_LOG(LogProjetFusion, Display,
-					TEXT("[Tapis] %s : ingrédient %s, case %d (%s), avant %d / voulu %d (taille %d), entrées %d dont %d branchées, en bout de tapis : %s, prise : %s, ajouté %d"),
+					TEXT("[Tapis] %s : ingrédient %s, case %d (%s), avant %d / voulu %d (taille %d), entrées %d dont %d branchées, en bout de tapis : %s, prise : %s, ajouté %d — production %s (%.0f %%), peut produire %s"),
 					*Self->GetName(), *GetNameSafe(Item), Index, OtherInSlot.IsEmpty() ? TEXT("libre") : *FString::Printf(TEXT("occupée par %s"), *OtherInSlot),
-					HaveBefore, Wanted, SlotSize, Connections.Num(), Connected, *Front, *GrabResult, Added);
+					HaveBefore, Wanted, SlotSize, Connections.Num(), Connected, *Front, *GrabResult, Added,
+					Self->IsProducing() ? TEXT("en cours") : TEXT("arrêtée"), Self->GetProductionProgress() * 100.f,
+					Self->CanProduce() ? TEXT("oui") : TEXT("non"));
 			}
 		}
 	}
