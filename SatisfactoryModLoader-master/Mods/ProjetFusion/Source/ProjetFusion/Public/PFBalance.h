@@ -119,7 +119,7 @@ namespace PFBalance
 			{ TEXT("Electrolyseur"), 40.f },
 			{ TEXT("ModuleForeuse"), 10.f },
 			{ TEXT("ChambreIrradiation"), 50.f },
-			{ TEXT("Cheminee"), 0.f },
+			{ TEXT("Cheminee"), 5.f },          // s'arrête sans électricité
 		};
 		const float* Found = Table.Find(AssetName);
 		return Found ? *Found : -1.f;

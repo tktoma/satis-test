@@ -144,9 +144,34 @@ public:
 	APFGasVent();
 	virtual void BeginPlay() override;
 	virtual void Factory_Tick(float dt) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	// ---- Interface (touche E) : BPW_Cheminee, Cast de mInteractObject vers PFGasVent
+	/** Gaz relâché, en m³/min (moyenne sur 2 s). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Cheminée")
+	float GetVentedPerMinute() const { return VentedPerMinute; }
+	/** Débit maximal de la cheminée, en m³/min. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Cheminée")
+	float GetMaxVentPerMinute() const;
+	/** Noms des gaz relâchés (« Aucun » si rien ne passe). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Cheminée")
+	FText GetVentedGasNames() const;
+	/** Vrai si la cheminée est alimentée en électricité (sans courant, elle ne relâche rien). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Cheminée")
+	bool IsVentPowered() const { return bVentPowered; }
 
 protected:
 	virtual bool CanProduce_Implementation() const override { return true; }
 
 	UPROPERTY() TArray<TObjectPtr<class UFGPipeConnectionComponent>> PipeInputs;
+
+	UPROPERTY(Replicated) float VentedPerMinute = 0.f;
+	UPROPERTY(Replicated) TArray<TSubclassOf<class UFGItemDescriptor>> VentedGases;
+	UPROPERTY(Replicated) bool bVentPowered = false;
+
+private:
+	/** Cumul serveur entre deux mises à jour de l'affichage. */
+	int64 PulledSinceUpdate = 0;
+	float TimeSinceUpdate = 0.f;
+	TArray<TSubclassOf<class UFGItemDescriptor>> GasesSinceUpdate;
 };

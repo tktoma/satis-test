@@ -177,11 +177,36 @@ bool APFIrradiationChamber::CanProduce_Implementation() const
 // =========================================================== Cheminée de dégazage
 APFGasVent::APFGasVent()
 {
-	PFSetFactoryPowerConsumption(this, 0.f);
+	PFSetFactoryPowerConsumption(this, PFBalance::GetBuildingPowerMW(TEXT("Cheminee")));
+}
+
+void APFGasVent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(APFGasVent, VentedPerMinute);
+	DOREPLIFETIME(APFGasVent, VentedGases);
+	DOREPLIFETIME(APFGasVent, bVentPowered);
+}
+
+float APFGasVent::GetMaxVentPerMinute() const
+{
+	return PFBalance::GasVentFlowPerMinute;
+}
+
+FText APFGasVent::GetVentedGasNames() const
+{
+	TArray<FString> Names;
+	for (const TSubclassOf<UFGItemDescriptor>& Gas : VentedGases)
+	{
+		if (Gas) { Names.Add(UFGItemDescriptor::GetItemName(Gas).ToString()); }
+	}
+	return Names.Num() > 0 ? FText::FromString(FString::Join(Names, TEXT(", "))) : NSLOCTEXT("ProjetFusion", "VentNone", "Aucun");
 }
 
 void APFGasVent::BeginPlay()
 {
+	// Valeur imposée même si le Blueprint en a une autre (équilibrage centralisé dans PFBalance).
+	PFSetFactoryPowerConsumption(this, PFBalance::GetBuildingPowerMW(TEXT("Cheminee")));
 	Super::BeginPlay();
 	TArray<UFGPipeConnectionComponent*> Found;
 	GetComponents<UFGPipeConnectionComponent>(Found);
@@ -192,18 +217,40 @@ void APFGasVent::BeginPlay()
 void APFGasVent::Factory_Tick(float dt)
 {
 	Super::Factory_Tick(dt);
-	if (!HasAuthority() || PipeInputs.Num() == 0) { return; }
+	if (!HasAuthority()) { return; }
 
-	// Débit maximal partagé entre les ports, en unités du jeu (1 m³ = 1000).
-	const int32 MaxPerPort = FMath::Max(1, FMath::RoundToInt(PFBalance::GasVentFlowPerMinute / 60.f * dt * 1000.f / PipeInputs.Num()));
-	for (UFGPipeConnectionComponent* Connection : PipeInputs)
+	// Sans électricité, la cheminée ne relâche rien.
+	const bool bPowered = HasPower();
+	if (bPowered && PipeInputs.Num() > 0)
 	{
-		if (!Connection || !Connection->IsConnected()) { continue; }
-		const TSubclassOf<UFGItemDescriptor> Fluid = Connection->GetFluidDescriptor();
-		if (!Fluid || UFGItemDescriptor::GetForm(Fluid) != EResourceForm::RF_GAS) { continue; }
+		// Débit maximal partagé entre les ports, en unités du jeu (1 m³ = 1000).
+		const int32 MaxPerPort = FMath::Max(1, FMath::RoundToInt(PFBalance::GasVentFlowPerMinute / 60.f * dt * 1000.f / PipeInputs.Num()));
+		for (UFGPipeConnectionComponent* Connection : PipeInputs)
+		{
+			if (!Connection || !Connection->IsConnected()) { continue; }
+			const TSubclassOf<UFGItemDescriptor> Fluid = Connection->GetFluidDescriptor();
+			if (!Fluid || UFGItemDescriptor::GetForm(Fluid) != EResourceForm::RF_GAS) { continue; }
 
-		FInventoryStack Pulled;
-		Connection->Factory_PullPipeInput(dt, Pulled, Fluid, MaxPerPort);
-		// Le gaz tiré est simplement détruit : il est relâché dans l'atmosphère.
+			FInventoryStack Pulled;
+			Connection->Factory_PullPipeInput(dt, Pulled, Fluid, MaxPerPort);
+			// Le gaz tiré est simplement détruit : il est relâché dans l'atmosphère.
+			if (Pulled.NumItems > 0)
+			{
+				PulledSinceUpdate += Pulled.NumItems;
+				GasesSinceUpdate.AddUnique(Fluid);
+			}
+		}
+	}
+
+	// Valeurs affichées par l'interface, mises à jour toutes les 2 s.
+	TimeSinceUpdate += dt;
+	if (TimeSinceUpdate >= 2.f)
+	{
+		VentedPerMinute = PulledSinceUpdate / 1000.f / TimeSinceUpdate * 60.f;
+		VentedGases = GasesSinceUpdate;
+		bVentPowered = bPowered;
+		PulledSinceUpdate = 0;
+		TimeSinceUpdate = 0.f;
+		GasesSinceUpdate.Reset();
 	}
 }
