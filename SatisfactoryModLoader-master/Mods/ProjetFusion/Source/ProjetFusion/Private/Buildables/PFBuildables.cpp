@@ -86,6 +86,23 @@ void APFGasCollector::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(APFGasCollector, bNearHeliumSite);
 }
 
+void APFGasCollector::PostInitializeComponents()
+{
+	// Le jeu ne compte comme sortie qu'une connexion de type « Producer ». Laissée en « Any » dans le Blueprint,
+	// elle était ignorée (log 2026-12-07 17:56 : « PipeConnectionComponent without PRODUCER or CONSUMER type »,
+	// « tuyaux de sortie : 0 », recette Air ambiant refusée). Fait avant Super, qui recense les connexions.
+	TInlineComponentArray<UFGPipeConnectionComponent*> Pipes(this);
+	for (UFGPipeConnectionComponent* Pipe : Pipes)
+	{
+		if (Pipe && Pipe->GetPipeConnectionType() == EPipeConnectionType::PCT_ANY)
+		{
+			Pipe->SetPipeConnectionType(EPipeConnectionType::PCT_PRODUCER);
+			UE_LOG(LogProjetFusion, Log, TEXT("Collecteur de gaz %s : connexion %s passée en sortie (Producer)"), *GetName(), *Pipe->GetName());
+		}
+	}
+	Super::PostInitializeComponents();
+}
+
 TSubclassOf<UFGRecipe> APFGasCollector::GetSiteRecipe() const
 {
 	if (bNearHeliumSite) { return UPFRecipe_GazHelium::StaticClass(); }

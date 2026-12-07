@@ -94,6 +94,8 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
+	/** Connexions de tuyau laissées en « Any » dans le Blueprint -> « Producer » (le collecteur n'a que des sorties). */
+	virtual void PostInitializeComponents() override;
 	virtual bool CanProduce_Implementation() const override;
 	/** Recettes sans ingrédient (captage de gaz) : rien à répartir sur les entrées. */
 	virtual bool AssignInputAccessIndices(TSubclassOf<UFGRecipe> Recipe) override;
