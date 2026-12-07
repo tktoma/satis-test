@@ -35,6 +35,46 @@ struct FPFMachineHeat
 	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") bool bShutdown = false;
 };
 
+/**
+ * État d'une machine envoyé par le serveur aux clients (valeurs compactes, ×10 pour les °C).
+ * Les clients n'ont pas de quoi le calculer eux-mêmes : le jeu ne leur réplique l'activité d'une machine
+ * que si son interface est ouverte (réplication conditionnelle, doc §N.3).
+ */
+USTRUCT()
+struct FPFReplicatedHeat
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<AFGBuildableFactory> Machine = nullptr;
+	UPROPERTY() uint16 Temperature10 = 250;
+	UPROPERTY() uint16 Target10 = 250;
+	UPROPERTY() uint16 Cooling10 = 0;
+	UPROPERTY() uint8 SpeedPercent = 100;
+	UPROPERTY() bool bShutdown = false;
+	/** Index dans ReplicatedNetworks, -1 si la machine n'est reliée à rien. */
+	UPROPERTY() int16 Network = -1;
+};
+
+/** Refroidisseur envoyé aux clients : réseau et capacité actuelle. */
+USTRUCT()
+struct FPFReplicatedCooler
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<AFGBuildableFactory> Cooler = nullptr;
+	UPROPERTY() uint16 Capacity10 = 0;
+	UPROPERTY() int16 Network = -1;
+};
+
+/** Bilan d'un réseau envoyé aux clients. */
+USTRUCT()
+struct FPFReplicatedNetwork
+{
+	GENERATED_BODY()
+	UPROPERTY() uint32 Demand10 = 0;
+	UPROPERTY() uint32 Supply10 = 0;
+	UPROPERTY() uint32 Flow10 = 0;
+	UPROPERTY() uint16 CableCount = 0;
+};
+
 /** Un réseau thermique : machines et refroidisseurs reliés par des câbles et raccords. */
 struct FPFThermalNetwork
 {
@@ -98,8 +138,10 @@ public:
 
 	/** Vrai pour un radiateur ou un refroidisseur à fluide. */
 	static bool IsCoolerDevice(const AFGBuildableFactory* Factory);
-	/** Refroidissement fourni par un appareil (°C), 0 sinon. */
+	/** Refroidissement fourni par un appareil (°C), 0 sinon. Calcul local (serveur). */
 	static float GetCoolerCapacity(const AFGBuildableFactory* Factory);
+	/** Refroidissement à afficher : calcul local sur le serveur, valeur envoyée par le serveur sur un client. */
+	float GetDisplayedCoolerCapacity(const AFGBuildableFactory* Factory) const;
 
 protected:
 	void UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories);
@@ -115,6 +157,12 @@ protected:
 	void SolveThermalNetworks(float Dt, const TArray<AFGBuildableFactory*>& AllFactories,
 		const TMap<AFGBuildableFactory*, float>& HeatProduced, TMap<AFGBuildableFactory*, float>& OutCooling);
 	void UpdateWorldServices(const TArray<AFGBuildableFactory*>& AllFactories);
+	/** Supports : point d'accroche tourné dans le prolongement du seul câble posé dessus (serveur et clients). */
+	void OrientSnapPoints(const TArray<class APFThermalCable*>& Cables);
+	/** Serveur : prépare les tableaux répliqués à partir de la dernière simulation. */
+	void BuildReplicatedHeat();
+	/** Client : reconstruit l'affichage (machines, réseaux) à partir des tableaux reçus. */
+	void ApplyReplicatedHeat();
 	void TryInitSchematics();
 	void ApplyShardSlots();
 	/** Agrandit les emplacements d'overclock des machines (serveur, une fois par seconde). */
@@ -125,6 +173,10 @@ protected:
 
 	UPROPERTY(Replicated)
 	EPFHeatDifficulty Difficulty = EPFHeatDifficulty::Realistic;
+
+	UPROPERTY(Replicated) TArray<FPFReplicatedHeat> ReplicatedHeat;
+	UPROPERTY(Replicated) TArray<FPFReplicatedCooler> ReplicatedCoolers;
+	UPROPERTY(Replicated) TArray<FPFReplicatedNetwork> ReplicatedNetworks;
 
 private:
 	static void PublishSpeeds(TMap<const AFGBuildableFactory*, float>&& NewSpeeds);
@@ -143,6 +195,9 @@ private:
 	/** Réseaux thermiques de la dernière mise à jour. */
 	TArray<FPFThermalNetwork> Networks;
 	TMap<TWeakObjectPtr<const AActor>, int32> NetworkIndex;
+
+	/** Client : capacité des refroidisseurs reçue du serveur. */
+	TMap<TWeakObjectPtr<const AFGBuildableFactory>, float> ClientCoolerCapacity;
 
 	/** Modules de foreuse, mis à jour à chaque image (transferts d'inventaire sur le thread de jeu). */
 	TArray<TWeakObjectPtr<APFDrillModule>> DrillModules;

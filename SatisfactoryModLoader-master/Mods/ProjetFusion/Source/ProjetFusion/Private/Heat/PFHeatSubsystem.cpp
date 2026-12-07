@@ -7,6 +7,7 @@
 #include "Content/PFRecipes.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFDrillModule.h"
+#include "Thermal/PFThermal.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
@@ -41,6 +42,9 @@ void APFHeatSubsystem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(APFHeatSubsystem, Difficulty);
+	DOREPLIFETIME(APFHeatSubsystem, ReplicatedHeat);
+	DOREPLIFETIME(APFHeatSubsystem, ReplicatedCoolers);
+	DOREPLIFETIME(APFHeatSubsystem, ReplicatedNetworks);
 }
 
 APFHeatSubsystem* APFHeatSubsystem::Get(const UObject* WorldContext)
@@ -278,12 +282,29 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		if (!It->IsValid()) { It.RemoveCurrent(); }
 	}
 
+	// Client : pas de simulation (il n'a pas l'activité des machines, voir FPFReplicatedHeat).
+	// Il oriente les supports pour son hologramme et affiche ce que le serveur envoie.
+	if (!HasAuthority())
+	{
+		if (AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld()))
+		{
+			TArray<APFThermalCable*> Cables;
+			Buildables->GetTypedBuildable<APFThermalCable>(Cables);
+			OrientSnapPoints(Cables);
+		}
+		ApplyReplicatedHeat();
+		return;
+	}
+
 	if (Difficulty == EPFHeatDifficulty::Off)
 	{
 		HeatStates.Reset();
 		Networks.Reset();
 		NetworkIndex.Reset();
-		if (HasAuthority()) { PublishSpeeds(TMap<const AFGBuildableFactory*, float>()); }
+		PublishSpeeds(TMap<const AFGBuildableFactory*, float>());
+		ReplicatedHeat.Reset();
+		ReplicatedCoolers.Reset();
+		ReplicatedNetworks.Reset();
 		return;
 	}
 	const float HeatPerLoad = (Difficulty == EPFHeatDifficulty::Easy) ? PFBalance::HeatPerLoad_Easy : PFBalance::HeatPerLoad_Realistic;
@@ -351,7 +372,141 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 	}
 
 	HeatStates = MoveTemp(NewStates);
+	PublishSpeeds(MoveTemp(NewSpeeds));
 
-	// Seul le serveur applique la pénalité (les clients ne font que l'affichage).
-	if (HasAuthority()) { PublishSpeeds(MoveTemp(NewSpeeds)); }
+	// Partie à plusieurs : envoi de l'état aux clients.
+	if (GetNetMode() != NM_Standalone) { BuildReplicatedHeat(); }
+}
+
+// ------------------------------------------------------------- Réplication
+namespace
+{
+	uint16 Pack10(float Value) { return static_cast<uint16>(FMath::Clamp(FMath::RoundToInt(Value * 10.f), 0, 65535)); }
+	uint32 Pack10Big(float Value) { return static_cast<uint32>(FMath::Clamp(FMath::RoundToInt64(Value * 10.0), int64(0), int64(MAX_uint32))); }
+}
+
+void APFHeatSubsystem::BuildReplicatedHeat()
+{
+	// Seuls les réseaux qui contiennent une machine ou un refroidisseur intéressent les clients.
+	TMap<int32, int16> Remap;
+	TArray<FPFReplicatedNetwork> NewNetworks;
+	for (int32 Index = 0; Index < Networks.Num() && NewNetworks.Num() < MAX_int16; ++Index)
+	{
+		const FPFThermalNetwork& Net = Networks[Index];
+		if (Net.Machines.Num() == 0 && Net.Coolers.Num() == 0) { continue; }
+		Remap.Add(Index, static_cast<int16>(NewNetworks.Num()));
+		FPFReplicatedNetwork& Out = NewNetworks.AddDefaulted_GetRef();
+		Out.Demand10 = Pack10Big(Net.Demand);
+		Out.Supply10 = Pack10Big(Net.Supply);
+		Out.Flow10 = Pack10Big(Net.Flow);
+		Out.CableCount = static_cast<uint16>(FMath::Min(Net.CableCount, 65535));
+	}
+	auto NetworkFor = [this, &Remap](const AActor* Actor) -> int16
+	{
+		const int32* Index = NetworkIndex.Find(TWeakObjectPtr<const AActor>(Actor));
+		const int16* Mapped = Index ? Remap.Find(*Index) : nullptr;
+		return Mapped ? *Mapped : int16(-1);
+	};
+
+	TArray<FPFReplicatedHeat> NewHeat;
+	NewHeat.Reserve(HeatStates.Num());
+	for (const TPair<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat>& Pair : HeatStates)
+	{
+		AFGBuildableFactory* Machine = Pair.Key.Get();
+		if (!Machine) { continue; }
+		FPFReplicatedHeat& Out = NewHeat.AddDefaulted_GetRef();
+		Out.Machine = Machine;
+		Out.Temperature10 = Pack10(Pair.Value.Temperature);
+		Out.Target10 = Pack10(Pair.Value.TargetTemperature);
+		Out.Cooling10 = Pack10(Pair.Value.Cooling);
+		Out.SpeedPercent = static_cast<uint8>(FMath::Clamp(FMath::RoundToInt(Pair.Value.SpeedMultiplier * 100.f), 0, 100));
+		Out.bShutdown = Pair.Value.bShutdown;
+		Out.Network = NetworkFor(Machine);
+	}
+
+	TArray<FPFReplicatedCooler> NewCoolers;
+	for (const FPFThermalNetwork& Net : Networks)
+	{
+		for (const TWeakObjectPtr<AFGBuildableFactory>& CoolerPtr : Net.Coolers)
+		{
+			if (AFGBuildableFactory* Cooler = CoolerPtr.Get())
+			{
+				FPFReplicatedCooler& Out = NewCoolers.AddDefaulted_GetRef();
+				Out.Cooler = Cooler;
+				Out.Capacity10 = Pack10(GetCoolerCapacity(Cooler));
+				Out.Network = NetworkFor(Cooler);
+			}
+		}
+	}
+
+	// Réaffecter seulement si quelque chose a changé (évite de marquer la propriété à renvoyer).
+	auto SameHeat = [](const FPFReplicatedHeat& A, const FPFReplicatedHeat& B)
+	{
+		return A.Machine == B.Machine && A.Temperature10 == B.Temperature10 && A.Target10 == B.Target10 && A.Cooling10 == B.Cooling10
+			&& A.SpeedPercent == B.SpeedPercent && A.bShutdown == B.bShutdown && A.Network == B.Network;
+	};
+	auto SameCooler = [](const FPFReplicatedCooler& A, const FPFReplicatedCooler& B)
+	{
+		return A.Cooler == B.Cooler && A.Capacity10 == B.Capacity10 && A.Network == B.Network;
+	};
+	auto SameNetwork = [](const FPFReplicatedNetwork& A, const FPFReplicatedNetwork& B)
+	{
+		return A.Demand10 == B.Demand10 && A.Supply10 == B.Supply10 && A.Flow10 == B.Flow10 && A.CableCount == B.CableCount;
+	};
+	auto Differs = [](const auto& Old, const auto& New, const auto& Same)
+	{
+		if (Old.Num() != New.Num()) { return true; }
+		for (int32 i = 0; i < Old.Num(); ++i) { if (!Same(Old[i], New[i])) { return true; } }
+		return false;
+	};
+	if (Differs(ReplicatedHeat, NewHeat, SameHeat)) { ReplicatedHeat = MoveTemp(NewHeat); }
+	if (Differs(ReplicatedCoolers, NewCoolers, SameCooler)) { ReplicatedCoolers = MoveTemp(NewCoolers); }
+	if (Differs(ReplicatedNetworks, NewNetworks, SameNetwork)) { ReplicatedNetworks = MoveTemp(NewNetworks); }
+}
+
+void APFHeatSubsystem::ApplyReplicatedHeat()
+{
+	HeatStates.Reset();
+	Networks.Reset();
+	NetworkIndex.Reset();
+	ClientCoolerCapacity.Reset();
+
+	Networks.SetNum(ReplicatedNetworks.Num());
+	for (int32 Index = 0; Index < ReplicatedNetworks.Num(); ++Index)
+	{
+		const FPFReplicatedNetwork& In = ReplicatedNetworks[Index];
+		FPFThermalNetwork& Net = Networks[Index];
+		Net.Demand = In.Demand10 / 10.f;
+		Net.Supply = In.Supply10 / 10.f;
+		Net.Flow = In.Flow10 / 10.f;
+		Net.CableCount = In.CableCount;
+	}
+	for (const FPFReplicatedHeat& In : ReplicatedHeat)
+	{
+		AFGBuildableFactory* Machine = In.Machine.Get(); // nul si le bâtiment n'est pas connu de ce client
+		if (!Machine) { continue; }
+		FPFMachineHeat State;
+		State.Temperature = In.Temperature10 / 10.f;
+		State.TargetTemperature = In.Target10 / 10.f;
+		State.Cooling = In.Cooling10 / 10.f;
+		State.SpeedMultiplier = In.SpeedPercent / 100.f;
+		State.bShutdown = In.bShutdown;
+		HeatStates.Add(TWeakObjectPtr<AFGBuildableFactory>(Machine), State);
+		if (Networks.IsValidIndex(In.Network))
+		{
+			Networks[In.Network].Machines.Add(Machine);
+			NetworkIndex.Add(TWeakObjectPtr<const AActor>(Machine), In.Network);
+		}
+	}
+	for (const FPFReplicatedCooler& In : ReplicatedCoolers)
+	{
+		AFGBuildableFactory* Cooler = In.Cooler.Get();
+		if (!Cooler) { continue; }
+		ClientCoolerCapacity.Add(TWeakObjectPtr<const AFGBuildableFactory>(Cooler), In.Capacity10 / 10.f);
+		if (Networks.IsValidIndex(In.Network))
+		{
+			Networks[In.Network].Coolers.Add(Cooler);
+			NetworkIndex.Add(TWeakObjectPtr<const AActor>(Cooler), In.Network);
+		}
+	}
 }

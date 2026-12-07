@@ -35,6 +35,9 @@ struct PROJETFUSION_API FPFContent
 	 */
 	static void EnsureConveyorItemIndices();
 
+	/** Table de points du puits AWESOME pour les objets solides du mod (créée en C++, gardée en vie). */
+	static class UDataTable* GetSinkPointsTable();
+
 private:
 	/** Objet du mod -> objet du jeu dont il emprunte l'apparence sur les tapis. */
 	static TMap<UClass*, UClass*> ConveyorLooks;

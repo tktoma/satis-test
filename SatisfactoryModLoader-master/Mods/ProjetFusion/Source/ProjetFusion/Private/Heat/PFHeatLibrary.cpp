@@ -42,7 +42,9 @@ bool UPFHeatLibrary::IsCoolingDevice(AFGBuildableFactory* Device)
 
 float UPFHeatLibrary::GetCoolingCapacity(AFGBuildableFactory* Device)
 {
-	return APFHeatSubsystem::GetCoolerCapacity(Device);
+	// Sur un client, la valeur vient du serveur (le client ne sait pas si l'appareil tourne).
+	const APFHeatSubsystem* Heat = Device ? APFHeatSubsystem::Get(Device) : nullptr;
+	return Heat ? Heat->GetDisplayedCoolerCapacity(Device) : APFHeatSubsystem::GetCoolerCapacity(Device);
 }
 
 float UPFHeatLibrary::GetCoolingRadiusMeters(AFGBuildableFactory* Device)

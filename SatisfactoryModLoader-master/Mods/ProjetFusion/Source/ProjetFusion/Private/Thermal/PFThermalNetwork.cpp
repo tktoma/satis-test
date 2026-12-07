@@ -27,6 +27,70 @@ const FPFThermalNetwork* APFHeatSubsystem::GetNetworkOf(const AActor* Actor) con
 	return (Index && Networks.IsValidIndex(*Index)) ? &Networks[*Index] : nullptr;
 }
 
+float APFHeatSubsystem::GetDisplayedCoolerCapacity(const AFGBuildableFactory* Factory) const
+{
+	if (HasAuthority()) { return GetCoolerCapacity(Factory); }
+	return ClientCoolerCapacity.FindRef(TWeakObjectPtr<const AFGBuildableFactory>(Factory));
+}
+
+// ------------------------------------------------------------ Supports
+void APFHeatSubsystem::OrientSnapPoints(const TArray<APFThermalCable*>& Cables)
+{
+	// Avec un seul bout de câble posé sur un support, son point d'accroche est tourné dans le
+	// prolongement de ce câble, pour que le câble suivant reparte de l'autre côté (le jeu ne fait
+	// ce retournement que pour ses propres tuyaux). Serveur et clients (l'hologramme est local).
+	// Bouts de câble rangés dans une grille : chaque support ne regarde que les cases voisines.
+	const float MergeDist = PFBalance::CableEndMergeDistance;
+	const float MergeSq = FMath::Square(MergeDist);
+	auto CellOf = [MergeDist](const FVector& Location)
+	{
+		return FIntVector(FMath::FloorToInt(Location.X / MergeDist), FMath::FloorToInt(Location.Y / MergeDist), FMath::FloorToInt(Location.Z / MergeDist));
+	};
+	TMap<FIntVector, TArray<const UPFThermalConnection*, TInlineAllocator<4>>> Grid;
+	for (const APFThermalCable* Cable : Cables)
+	{
+		if (!IsValid(Cable)) { continue; }
+		for (int32 End = 0; End < 2; ++End)
+		{
+			if (const UPFThermalConnection* Connection = Cable->GetThermalConnection(End))
+			{
+				Grid.FindOrAdd(CellOf(Connection->GetComponentLocation())).Add(Connection);
+			}
+		}
+	}
+
+	for (const TWeakObjectPtr<UPFThermalConnection>& SnapPtr : UPFThermalConnection::GetSnapPoints())
+	{
+		UPFThermalConnection* Snap = SnapPtr.Get();
+		if (!Snap || Snap->GetWorld() != GetWorld()) { continue; }
+		const FVector Here = Snap->GetComponentLocation();
+		const FIntVector Cell = CellOf(Here);
+		const UPFThermalConnection* OnlyEnd = nullptr;
+		int32 Count = 0;
+		for (int32 X = -1; X <= 1; ++X) for (int32 Y = -1; Y <= 1; ++Y) for (int32 Z = -1; Z <= 1; ++Z)
+		{
+			if (const auto* Ends = Grid.Find(Cell + FIntVector(X, Y, Z)))
+			{
+				for (const UPFThermalConnection* Connection : *Ends)
+				{
+					if (FVector::DistSquared(Connection->GetComponentLocation(), Here) < MergeSq) { OnlyEnd = Connection; ++Count; }
+				}
+			}
+		}
+		if (Count == 1 && OnlyEnd)
+		{
+			// La connexion d'un bout de câble pointe vers l'extérieur du câble : c'est la sortie
+			// pour le câble suivant (dans le prolongement).
+			const FRotator Wanted = OnlyEnd->GetComponentRotation();
+			if (!Snap->GetComponentRotation().Equals(Wanted, 1.f))
+			{
+				Snap->SetMobility(EComponentMobility::Movable);
+				Snap->SetWorldRotation(Wanted);
+			}
+		}
+	}
+}
+
 // ------------------------------------------------------------ Ports automatiques
 static const FName AutoPortName(TEXT("PFThermalPort"));
 
@@ -147,41 +211,7 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 	TArray<APFThermalJunction*> Junctions;
 	Buildables->GetTypedBuildable<APFThermalJunction>(Junctions);
 
-	// Supports : avec un seul bout de câble posé dessus, le point d'accroche est tourné dans le
-	// prolongement de ce câble, pour que le câble suivant reparte de l'autre côté (le jeu ne fait
-	// ce retournement que pour ses propres tuyaux). Serveur et clients (l'hologramme est local).
-	{
-		// Tous les points d'accroche thermiques « Snap Only » : supports au sol (APFThermalSupport)
-		// et supports muraux (port ajouté dans le Blueprint).
-		const float MergeSq = FMath::Square(PFBalance::CableEndMergeDistance);
-		for (const TWeakObjectPtr<UPFThermalConnection>& SnapPtr : UPFThermalConnection::GetSnapPoints())
-		{
-			UPFThermalConnection* Snap = SnapPtr.Get();
-			if (!Snap || Snap->GetWorld() != GetWorld()) { continue; }
-			const FVector Here = Snap->GetComponentLocation();
-			const UPFThermalConnection* OnlyEnd = nullptr;
-			int32 Count = 0;
-			for (const APFThermalCable* Cable : Cables)
-			{
-				for (int32 End = 0; End < 2 && IsValid(Cable); ++End)
-				{
-					const UPFThermalConnection* Connection = Cable->GetThermalConnection(End);
-					if (Connection && FVector::DistSquared(Connection->GetComponentLocation(), Here) < MergeSq) { OnlyEnd = Connection; ++Count; }
-				}
-			}
-			if (Count == 1 && OnlyEnd)
-			{
-				// La connexion d'un bout de câble pointe vers l'extérieur du câble : c'est la sortie
-				// pour le câble suivant (dans le prolongement).
-				const FRotator Wanted = OnlyEnd->GetComponentRotation();
-				if (!Snap->GetComponentRotation().Equals(Wanted, 1.f))
-				{
-					Snap->SetMobility(EComponentMobility::Movable);
-					Snap->SetWorldRotation(Wanted);
-				}
-			}
-		}
-	}
+	OrientSnapPoints(Cables);
 
 	// ---- 1. Nœuds : machines, refroidisseurs, câbles (hors surcharge), raccords
 	enum class EKind : uint8 { Machine, Cooler, Cable, Junction };
@@ -266,13 +296,29 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 				}
 			}
 		}
-		const float MergeSq = FMath::Square(PFBalance::CableEndMergeDistance);
+		// Grille de cases de la taille de la distance de fusion : on ne compare que les voisins proches
+		// (au lieu de tous les bouts entre eux).
+		const float MergeDist = PFBalance::CableEndMergeDistance;
+		const float MergeSq = FMath::Square(MergeDist);
+		TMap<FIntVector, TArray<int32, TInlineAllocator<4>>> Grid;
+		auto CellOf = [MergeDist](const FVector& Location)
+		{
+			return FIntVector(FMath::FloorToInt(Location.X / MergeDist), FMath::FloorToInt(Location.Y / MergeDist), FMath::FloorToInt(Location.Z / MergeDist));
+		};
 		for (int32 A = 0; A < FreeEnds.Num(); ++A)
 		{
-			for (int32 B = A + 1; B < FreeEnds.Num(); ++B)
+			const FIntVector Cell = CellOf(FreeEnds[A].Location);
+			for (int32 X = -1; X <= 1; ++X) for (int32 Y = -1; Y <= 1; ++Y) for (int32 Z = -1; Z <= 1; ++Z)
 			{
-				if (FVector::DistSquared(FreeEnds[A].Location, FreeEnds[B].Location) < MergeSq) { Link(FreeEnds[A].Node, FreeEnds[B].Node); }
+				if (const auto* Others = Grid.Find(Cell + FIntVector(X, Y, Z)))
+				{
+					for (const int32 B : *Others)
+					{
+						if (FVector::DistSquared(FreeEnds[A].Location, FreeEnds[B].Location) < MergeSq) { Link(FreeEnds[A].Node, FreeEnds[B].Node); }
+					}
+				}
 			}
+			Grid.FindOrAdd(Cell).Add(A);
 		}
 	}
 

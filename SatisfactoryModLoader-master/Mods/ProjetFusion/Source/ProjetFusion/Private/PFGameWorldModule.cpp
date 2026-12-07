@@ -1,5 +1,6 @@
 ﻿#include "PFGameWorldModule.h"
 #include "Content/PFContent.h"
+#include "Engine/DataTable.h"
 #include "Content/PFRecipes.h"
 #include "Heat/PFHeatSubsystem.h"
 #include "World/PFSitesSubsystem.h"
@@ -29,6 +30,11 @@ void UPFGameWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 	if (Phase == ELifecyclePhase::CONSTRUCTION)
 	{
 		FPFContent::Apply();
+		// Points du puits AWESOME : SML enregistre cette table pour nous.
+		if (UDataTable* SinkPoints = FPFContent::GetSinkPointsTable())
+		{
+			mResourceSinkItemPointsTable = SinkPoints;
+		}
 	}
 	Super::DispatchLifecycleEvent(Phase);
 }

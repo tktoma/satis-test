@@ -123,4 +123,26 @@ namespace PFBalance
 		const float* Found = Table.Find(AssetName);
 		return Found ? *Found : -1.f;
 	}
+
+	// ---------------------------------------------------------- Puits AWESOME
+	/** Points par objet solide du mod (les fluides ne vont pas au puits). 0 = pas de points. */
+	inline int32 GetSinkPoints(const FString& ItemName)
+	{
+		static const TMap<FString, int32> Table = {
+			{ TEXT("Laitier"), 2 },
+			{ TEXT("BoueRouge"), 2 },
+			{ TEXT("Glace"), 3 },
+			{ TEXT("GlaceCarbonique"), 8 },
+			{ TEXT("Lithium"), 8 },
+			{ TEXT("TerresRares"), 12 },
+			{ TEXT("Bore"), 20 },
+			{ TEXT("Thorium"), 40 },
+			{ TEXT("UraniumEnrichi"), 120 },
+			{ TEXT("AimantPermanent"), 300 },
+			{ TEXT("AimantSupra"), 4000 },
+			{ TEXT("PastilleFusion"), 6000 },
+		};
+		const int32* Found = Table.Find(ItemName);
+		return Found ? *Found : 0;
+	}
 }

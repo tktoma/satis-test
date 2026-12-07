@@ -2,6 +2,8 @@
 #include "Content/PFItems.h"
 #include "Content/PFRecipes.h"
 #include "PFBalance.h"
+#include "FGResourceSinkSettings.h"
+#include "Engine/DataTable.h"
 #include "Buildables/PFBuildables.h"
 #include "FGCategory.h"
 #include "Buildables/FGBuildable.h"
@@ -14,6 +16,45 @@
 bool FPFContent::bApplied = false;
 TMap<FString, FPFByproduct> FPFContent::DrillByproducts;
 TMap<UClass*, UClass*> FPFContent::ConveyorLooks;
+
+UDataTable* FPFContent::GetSinkPointsTable()
+{
+	static UDataTable* Table = nullptr;
+	if (Table) { return Table; }
+
+	// Structure des lignes : FResourceSinkPointsData (trouvée par son nom, elle n'est pas exportée par le jeu).
+	UScriptStruct* RowStruct = FindObject<UScriptStruct>(nullptr, TEXT("/Script/FactoryGame.ResourceSinkPointsData"));
+	if (!RowStruct)
+	{
+		UE_LOG(LogProjetFusion, Warning, TEXT("Puits AWESOME : structure ResourceSinkPointsData introuvable, pas de points pour le mod"));
+		return nullptr;
+	}
+	Table = NewObject<UDataTable>(GetTransientPackage(), TEXT("PF_SinkPoints"));
+	Table->RowStruct = RowStruct;
+	PFKeepAlive(Table);
+
+	int32 Count = 0;
+	for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+	{
+		TArray<UClass*> Classes;
+		GetDerivedClasses(Base, Classes);
+		for (UClass* Class : Classes)
+		{
+			if (Class->HasAnyClassFlags(CLASS_Abstract)) { continue; }
+			FString Name = Class->GetName();
+			Name.RemoveFromStart(TEXT("PFDesc_"));
+			const int32 Points = PFBalance::GetSinkPoints(Name);
+			if (Points <= 0) { continue; }
+			FResourceSinkPointsData Row;
+			Row.ItemClass = Class;
+			Row.Points = Points;
+			Table->AddRow(FName(*Name), Row);
+			++Count;
+		}
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("Puits AWESOME : %d objet(s) du mod avec des points"), Count);
+	return Table;
+}
 
 void FPFContent::EnsureConveyorItemIndices()
 {
