@@ -119,9 +119,35 @@ namespace PFBalance
 			{ TEXT("Electrolyseur"), 40.f },
 			{ TEXT("ModuleForeuse"), 10.f },
 			{ TEXT("ChambreIrradiation"), 50.f },
+			{ TEXT("Cheminee"), 0.f },
 		};
 		const float* Found = Table.Find(AssetName);
 		return Found ? *Found : -1.f;
+	}
+
+	// ---------------------------------------------------------- Cases de fluide
+	/**
+	 * Taille des cases de fluide de chaque bâtiment du mod, imposée par le code au chargement comme la
+	 * consommation (la valeur du Blueprint est ignorée) : multiplicateur de 50 m³ (1 = 50 m³, 2 = 100 m³).
+	 * Règle des recettes : quantité par cycle <= taille de la case (sinon la machine ne démarre jamais),
+	 * idéalement <= moitié (2 cycles de réserve). Vérifié au démarrage, voir le log « Recettes du mod ».
+	 * Renvoie -1 pour garder la valeur du Blueprint.
+	 */
+	inline int32 GetBuildingFluidMultiplier(const FString& AssetName)
+	{
+		static const TMap<FString, int32> Table = {
+			{ TEXT("Refroidisseur"), 1 },
+			{ TEXT("TourRefroidissement"), 1 },
+			{ TEXT("TurbineVapeur"), 1 },
+			{ TEXT("CollecteurGaz"), 1 },
+			{ TEXT("MachineTri"), 2 },          // 40 m³ d'eau par cycle pour l'eau lourde
+			{ TEXT("Electrolyseur"), 1 },
+			{ TEXT("Cheminee"), 1 },
+			{ TEXT("ModuleForeuse"), 1 },
+			{ TEXT("ChambreIrradiation"), 1 },
+		};
+		const int32* Found = Table.Find(AssetName);
+		return Found ? *Found : -1;
 	}
 
 	// ---------------------------------------------------------- Puits AWESOME

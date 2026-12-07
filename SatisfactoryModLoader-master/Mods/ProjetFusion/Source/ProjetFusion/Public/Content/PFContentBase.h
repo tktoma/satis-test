@@ -41,6 +41,8 @@ public:
 	/** Catégorie dans le menu des machines (sinon celle du produit : un produit sans catégorie cache la recette). */
 	void PFSetCategory(TSubclassOf<UFGItemCategory> Category) { mOverriddenCategory = Category; }
 	void PFSetMenuPriority(float Priority) { mManufacturingMenuPriority = Priority; }
+	/** Bâtiments qui fabriquent cette recette (pour vérifier la capacité de leurs cases). */
+	const TArray<TSoftClassPtr<UObject>>& PFGetProducedIn() const { return mProducedIn; }
 };
 
 /** Catégorie des objets du mod (le menu des machines n'affiche pas les recettes dont le produit n'a pas de catégorie). */

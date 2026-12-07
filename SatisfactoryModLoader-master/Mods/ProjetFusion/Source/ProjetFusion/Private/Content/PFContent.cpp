@@ -185,6 +185,82 @@ UPFDescB_SupportCableMural::UPFDescB_SupportCableMural() { PFSetup(TEXT("Support
 UPFDescB_SupportCablePlafond::UPFDescB_SupportCablePlafond() { PFSetup(TEXT("SupportCablePlafond"), LOCTEXT("B_SupCabP", "Support de plafond de câble thermique"), LOCTEXT("B_SupCabP_D", "Support à fixer au plafond pour câble thermique."), PFCat::PipeSupports()); }
 UPFDescB_FusionneurThermique::UPFDescB_FusionneurThermique() { PFSetup(TEXT("FusionneurThermique"), LOCTEXT("B_FusTh", "Jonction thermique"), LOCTEXT("B_FusTh_D", "Relie jusqu'à 4 câbles thermiques. La chaleur circule librement entre tous les câbles branchés."), PFCat::Pipes()); }
 
+// ============================================================ Cases de fluide
+namespace PFFluid
+{
+	FProperty* FluidDefaultProp() { static FProperty* Prop = FindFProperty<FProperty>(AFGBuildableFactory::StaticClass(), TEXT("mFluidStackSizeDefault")); return Prop; }
+	FIntProperty* FluidMultiplierProp() { static FIntProperty* Prop = FindFProperty<FIntProperty>(AFGBuildableFactory::StaticClass(), TEXT("mFluidStackSizeMultiplier")); return Prop; }
+
+	/** Case de fluide = 50 m³ x Multiplier. */
+	void SetFactoryFluidStack(AFGBuildableFactory* Factory, int32 Multiplier)
+	{
+		if (!Factory) { return; }
+		if (FProperty* Prop = FluidDefaultProp()) { *Prop->ContainerPtrToValuePtr<uint8>(Factory) = static_cast<uint8>(EStackSize::SS_FLUID); }
+		if (FIntProperty* Prop = FluidMultiplierProp()) { Prop->SetPropertyValue_InContainer(Factory, Multiplier); }
+	}
+
+	/** Capacité d'une case de fluide de la machine, en unités du jeu (1 m³ = 1000). */
+	int32 GetFactoryFluidCapacity(const AFGBuildableFactory* Factory)
+	{
+		const FProperty* DefaultProp = FluidDefaultProp();
+		const FIntProperty* MultProp = FluidMultiplierProp();
+		const EStackSize Size = DefaultProp ? static_cast<EStackSize>(*DefaultProp->ContainerPtrToValuePtr<uint8>(Factory)) : EStackSize::SS_FLUID;
+		const int32 Multiplier = MultProp ? FMath::Max(1, MultProp->GetPropertyValue_InContainer(Factory)) : 1;
+		return PFStackSizeValue(Size) * Multiplier;
+	}
+
+	/**
+	 * Vérifie que chaque recette du mod tient dans les cases des machines qui la fabriquent :
+	 * quantité par cycle > case -> la machine ne démarre jamais (avertissement) ;
+	 * > moitié de la case -> moins de 2 cycles de réserve (simple information).
+	 */
+	void CheckRecipeCapacities()
+	{
+		TArray<UClass*> Classes;
+		GetDerivedClasses(UPFRecipeBase::StaticClass(), Classes);
+		int32 Problems = 0;
+		for (UClass* Class : Classes)
+		{
+			if (Class->HasAnyClassFlags(CLASS_Abstract)) { continue; }
+			const UPFRecipeBase* Recipe = Class->GetDefaultObject<UPFRecipeBase>();
+			for (const TSoftClassPtr<UObject>& ProducerPtr : Recipe->PFGetProducedIn())
+			{
+				UClass* Producer = ProducerPtr.LoadSynchronous();
+				if (!Producer || !Producer->IsChildOf(AFGBuildableFactory::StaticClass())) { continue; }
+				const int32 FluidCapacity = GetFactoryFluidCapacity(Producer->GetDefaultObject<AFGBuildableFactory>());
+
+				auto Check = [&](const TArray<FItemAmount>& Amounts, const TCHAR* Side)
+				{
+					for (const FItemAmount& Amount : Amounts)
+					{
+						if (!Amount.ItemClass) { continue; }
+						const EResourceForm Form = UFGItemDescriptor::GetForm(Amount.ItemClass);
+						const bool bFluid = Form == EResourceForm::RF_LIQUID || Form == EResourceForm::RF_GAS;
+						const int32 Capacity = bFluid ? FluidCapacity : UFGItemDescriptor::GetStackSize(Amount.ItemClass);
+						if (Capacity <= 0) { continue; }
+						const float Shown = bFluid ? Amount.Amount / 1000.f : Amount.Amount;
+						const float ShownCapacity = bFluid ? Capacity / 1000.f : Capacity;
+						if (Amount.Amount > Capacity)
+						{
+							++Problems;
+							UE_LOG(LogProjetFusion, Warning, TEXT("Recette %s (%s) : %s %.1f par cycle > case de %.0f -> la machine ne démarrera jamais"),
+								*Class->GetName(), *Producer->GetName(), Side, Shown, ShownCapacity);
+						}
+						else if (Amount.Amount * 2 > Capacity)
+						{
+							UE_LOG(LogProjetFusion, Log, TEXT("Recette %s (%s) : %s %.1f par cycle, case de %.0f (moins de 2 cycles de réserve)"),
+								*Class->GetName(), *Producer->GetName(), Side, Shown, ShownCapacity);
+						}
+					}
+				};
+				Check(Recipe->GetIngredients(), TEXT("entrée"));
+				Check(Recipe->GetProducts(), TEXT("sortie"));
+			}
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("Recettes du mod : %d dépassement(s) de capacité des machines"), Problems);
+	}
+}
+
 // ===================================================================== Apply
 void FPFContent::Apply()
 {
@@ -291,7 +367,9 @@ void FPFContent::Apply()
 
 	// Machine de tri
 	CDO<UPFRecipe_TriAir>()->PFSet(LOCTEXT("R_TriAir", "Séparation de l'air"), { Amt(Air, 10) }, { Amt(Nitrogen, 7.8f), Amt(Oxygene, 2.1f), Amt(Argon, 0.1f) }, 6.f, M_Tri);
-	CDO<UPFRecipe_TriEauLourde>()->PFSet(LOCTEXT("R_TriEL", "Séparation de l'eau lourde"), { Amt(Water, 240) }, { Amt(EauLourde, 3) }, 60.f, M_Tri);
+	// Même débit qu'avant (240 m³/min d'eau -> 3 m³/min d'eau lourde), mais 40 m³ par cycle au lieu de 240 :
+	// 240 m³ ne tenaient dans aucune case de fluide (50 m³, 100 m³ pour la machine de tri), la machine ne démarrait jamais.
+	CDO<UPFRecipe_TriEauLourde>()->PFSet(LOCTEXT("R_TriEL", "Séparation de l'eau lourde"), { Amt(Water, 40) }, { Amt(EauLourde, 0.5f) }, 10.f, M_Tri);
 	CDO<UPFRecipe_TriHelium>()->PFSet(LOCTEXT("R_TriHe", "Séparation de l'hélium"), { Amt(GazHelium, 10) }, { Amt(Helium, 3), Amt(Methane, 7) }, 6.f, M_Tri);
 	CDO<UPFRecipe_TriUF6>()->PFSet(LOCTEXT("R_TriUF6", "Centrifugation de l'UF6"), { Amt(UF6, 10) }, { Amt(UraniumEnrichi, 2) }, 12.f, M_Tri);
 
@@ -375,6 +453,12 @@ void FPFContent::Apply()
 			if (PowerMW >= 0.f && BuildClass->IsChildOf(AFGBuildableFactory::StaticClass()))
 			{
 				PFSetFactoryPowerConsumption(BuildClass->GetDefaultObject<AFGBuildableFactory>(), PowerMW);
+			}
+			// Taille des cases de fluide imposée (même principe).
+			const int32 FluidMultiplier = PFBalance::GetBuildingFluidMultiplier(Desc->AssetName);
+			if (FluidMultiplier > 0 && BuildClass->IsChildOf(AFGBuildableFactory::StaticClass()))
+			{
+				PFFluid::SetFactoryFluidStack(BuildClass->GetDefaultObject<AFGBuildableFactory>(), FluidMultiplier);
 			}
 		}
 		else
@@ -604,6 +688,7 @@ void FPFContent::Apply()
 	AddByproduct(TerresRares, Thorium, false);
 	// SAM : aucun sous-produit.
 
+	PFFluid::CheckRecipeCapacities();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : données appliquées"));
 }
 
