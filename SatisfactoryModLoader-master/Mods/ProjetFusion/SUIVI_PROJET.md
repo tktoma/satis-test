@@ -119,11 +119,11 @@ Supports : copie de Build_PipelineSupport OK, mais impossible d'accrocher un câ
 ## Revue de code du 2026-12-07 (avec la doc du jeu)
 
 - Corrigé : `UpdateModInputSlots` retiré ; `CheckedPorts` élagué (fuite lente).
-- Proposé, pas fait :
-  - **Multijoueur** : les clients recalculent la chaleur eux-mêmes à partir de `IsProducing` / consommation, que le jeu ne réplique qu'aux joueurs qui ont l'interface de la machine ouverte (§N.3 de la doc) → températures et réseau faux chez un client. Solution : répliquer les états depuis le serveur.
-  - **Puits AWESOME** : objets du mod sans points → refusés. Solution : `UModContentRegistry::RegisterResourceSinkItemPointTable` avec une table créée en C++.
-  - **Performance** : orientation des points d'accroche = boucle supports × câbles toutes les 0,5 s (OK jusqu'à quelques centaines).
-  - `CollectModSolids` s'exécute sur les threads de production et appelle `AddStackToIndex` (comme le jeu, a priori) : à surveiller si plantage avec l'écran d'une machine ouvert.
+- Fait ensuite (commit suivant, à tester) :
+  - **Multijoueur** : le serveur envoie l'état thermique (`ReplicatedHeat`, `ReplicatedCoolers`, `ReplicatedNetworks` sur `APFHeatSubsystem`) ; les clients ne simulent plus, ils reconstruisent l'affichage (`ApplyReplicatedHeat`) et orientent seulement les supports. `UPFHeatLibrary::GetCoolingCapacity` lit la valeur du serveur sur un client. À tester à deux joueurs.
+  - **Puits AWESOME** : table de points en C++ (`FPFContent::GetSinkPointsTable`, ligne `FResourceSinkPointsData` trouvée par nom), donnée à SML via `mResourceSinkItemPointsTable` du module monde. Log attendu : « Puits AWESOME : 12 objet(s) du mod avec des points ».
+  - **Performance** : supports et bouts libres cherchés par grille spatiale.
+- Reste à surveiller : `CollectModSolids` (threads de production, `AddStackToIndex`) si plantage avec l'écran d'une machine ouvert.
 
 ## Décisions en attente (côté tktoma)
 
