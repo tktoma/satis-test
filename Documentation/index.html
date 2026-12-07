@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satisfactory — Fonctionnement complet du jeu et du moteur</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #1e293b; --muted: #64748b;
+    --accent: #4f46e5; --accent-soft: #eef2ff; --line: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.65; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 28px 80px; }
+  header.hero { background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #7c3aed 100%); color: #fff; border-radius: 14px; padding: 34px 38px; margin-bottom: 28px; }
+  header.hero h1 { margin: 0 0 10px; font-size: 1.7em; line-height: 1.25; }
+  header.hero p { margin: 6px 0 0; opacity: .92; max-width: 850px; }
+  h2 { margin-top: 48px; padding-bottom: 8px; border-bottom: 2px solid var(--accent-soft); font-size: 1.35em; color: #312e81; scroll-margin-top: 20px; }
+  h3 { margin-top: 32px; font-size: 1.1em; color: #3730a3; scroll-margin-top: 20px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 18px 0; font-size: .93em; display: block; overflow-x: auto; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  thead th { background: var(--accent-soft); color: #312e81; position: sticky; top: 0; }
+  tbody tr:last-child td { border-bottom: none; }
+  code { background: #f1f5f9; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: .88em; font-family: "Cascadia Code", Consolas, monospace; color: #0f172a; }
+  pre { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 16px; overflow-x: auto; font-size: .9em; line-height: 1.5; }
+  pre code { background: none; border: none; color: inherit; padding: 0; }
+  pre.mermaid { background: var(--card); border: 1px solid var(--line); color: #334155; text-align: center; min-height: 60px; font-family: "Cascadia Code", Consolas, monospace; }
+  blockquote { margin: 18px 0; padding: 12px 18px; background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px; color: #3730a3; }
+  ul, ol { padding-left: 26px; }
+  li { margin: 5px 0; }
+  hr { border: none; border-top: 1px solid var(--line); margin: 40px 0; }
+  .toc-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 26px; margin: 22px 0; }
+  .badge { display: inline-block; font-size: .75em; font-weight: 600; letter-spacing: .4px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; vertical-align: middle; margin-left: 8px; }
+  footer { margin-top: 60px; color: var(--muted); font-size: .85em; border-top: 1px solid var(--line); padding-top: 14px; }
+  @media print { body { background: #fff; } pre.mermaid { page-break-inside: avoid; } header.hero { -webkit-print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>Satisfactory — Fonctionnement complet du jeu et du moteur<span class="badge">DOCUMENT IA</span></h1>
+  <p>Référence issue du code source : module <b>FactoryGame</b> (Unreal Engine 4), moteur de mods <b>SML</b>, et mod local <b>ProjetFusion</b>.
+     Schémas interactifs Mermaid — si un schéma s'affiche en texte brut, le CDN Mermaid est injoignable hors ligne.</p>
+</header>
+<h1 id="satisfactory--fonctionnement-complet-du-jeu-et-du-moteur-document-de-référence-pour-ia">Satisfactory — Fonctionnement complet du jeu et du moteur (document de référence pour IA)</h1>
+<blockquote><strong>Objectif</strong> : document unique décrivant, depuis le code source, comment fonctionne le jeu <em>Satisfactory</em><br>(module <code>FactoryGame</code>, Unreal Engine 4), son moteur de mods <strong>SML</strong> (<em>Satisfactory Mod Loader</em>), et comment<br>le mod <strong>ProjetFusion</strong> s'appuie sur ces deux couches. Toutes les classes citées existent dans ce dépôt :<br><code>Source/FactoryGame/Public</code> (~1037 en-têtes C++) pour le jeu, <code>Mods/SML/Source/SML/Public</code> pour le moteur de mods,<br><code>Mods/ProjetFusion</code> pour le mod utilisateur.</blockquote>
+<hr>
+<div class="toc-card"><h2 id="table-des-matières" style="margin-top:10px">Table des matièresTable des matières</h2>
+<ul>
+  <li><a href="#a-vue-darchitecture-générale">A. Vue d'architecture générale</a></li>
+  <li><a href="#b-cycle-de-vie-dune-session-et-sauvegardes">B. Cycle de vie d'une session et sauvegardes</a></li>
+  <li><a href="#c-joueur--personnage-inventaire-équipement">C. Joueur : personnage, inventaire, équipement</a></li>
+  <li><a href="#d-usine--construction-tick-de-production-convoyeurs-fluides-électricité">D. Usine : construction, tick de production, convoyeurs, fluides, électricité</a></li>
+  <li><a href="#e-monde-et-progression--ressources-créatures-drones-recherche">E. Monde et progression : ressources, créatures, drones, recherche</a></li>
+  <li><a href="#f-interface-utilisateur-entrées-audio">F. Interface utilisateur, entrées, audio</a></li>
+  <li><a href="#g-moteur-de-mods-sml--chargement-hooks-registres-configuration">G. Moteur de mods SML : chargement, hooks, registres, configuration</a></li>
+  <li><a href="#h-le-mod-projetfusion--cas-concret-dutilisation-du-moteur">H. Le mod ProjetFusion : cas concret d'utilisation du moteur</a></li>
+  <li><a href="#i-annexe--tables-de-référence-et-guide-pour-créer-un-mod">I. Annexe — Tables de référence et guide pour créer un mod</a></li>
+  <li><a href="#j-trains-et-véhicules-à-roues-rails-autopilote-wagons">J. Trains et véhicules à roues (rails, autopilote, wagons)</a></li>
+</ul></div>
+<hr>
+<h2 id="a-vue-darchitecture-générale">A. Vue d'architecture générale</h2>
+<p>Le projet Unreal (<code>FactoryGame.uproject</code>) est composé de plusieurs cibles (<code>.Target.cs</code> : <code>FactoryClient</code>, <code>FactoryServer</code>, <code>FactoryEditor</code>, <code>FactoryDedicatedClient/Server</code>). Le code du jeu vit dans le module C++ <strong><code>FactoryGame</code></strong> ; les mods vivent dans le dossier <code>Mods/</code> et sont chargés par le plugin <strong>SML</strong>.</p>
+<pre class="mermaid">flowchart TB
+    subgraph UE["Unreal Engine 4 (moteur de base)"]
+        direction LR
+        A1["World / Actors&lt;br/&gt;GameInstance / GameMode / GameState&lt;br/&gt;Subsystems / Components"]
+        A2["Réseau : replication,&lt;br/&gt;RPC Server/Client,&lt;br/&gt;RemoteCallObjects"]
+        A3["Assets : Blueprints,&lt;br/&gt;Data Assets, Widgets UMG"]
+    end
+
+    subgraph FG["Module FactoryGame (le jeu)"]
+        direction TB
+        B1["AFGGameMode / AFGGameState&lt;br/&gt;AFGGameInstance / AFGPlayerController"]
+        B2["Joueur : AFGCharacterPlayer,&lt;br/&gt;UFGInventoryComponent, équipement, santé"]
+        B3["Usine : AFGBuildable + 105 classes de bâtiments,&lt;br/&gt;convoyeurs, pipelines, circuits électriques, recettes"]
+        B4["Monde : nœuds de ressources, créatures IA,&lt;br/&gt;drones, foliage, météo/atmosphère"]
+        B5["Progression : UFGRecipeManager, recherche,&lt;br/&gt;schematics (MAM), unlocks, disponibilité du contenu"]
+        B6["Sauvegarde : UFGSaveSystem / FGSaveSession&lt;br/&gt;(TOC + blobs par niveau)"]
+        B7["UI/HUD, input, musique, notifications"]
+    end
+
+    subgraph SML["Plugin SML (moteur de mods)"]
+        direction TB
+        C1["UModLoadingLibrary : parse .uplugin → FModInfo,&lt;br/&gt;vérifie dépendances et versions"]
+        C2["Modules de lifecycle : UGameInstanceModule,&lt;br/&gt;UWorldModule → Menu / GameWorld"]
+        C3["Hooks : NativeHookManager (C++ trampolines),&lt;br/&gt;BlueprintHookManager (graphes K2)"]
+        C4["Registres : contenu, tags, maps, RCO, settings"]
+        C5["Configuration générée par code (UConfigManager)&lt;br/&gt;+ commandes chat + réseau de mod"]
+    end
+
+    subgraph MODS["Mods actifs (dossier Mods/)"]
+        D1["ProjetFusion : gaz, chaleur,&lt;br/&gt;réseau thermique, centrale à fusion"]
+        D2["Alpakit (build), GameFeatures, AccessTransformers…"]
+    end
+
+    UE --&gt; FG
+    SML -. "injecte du code dans le jeu" .-&gt; FG
+    MODS -- "héritent des bases SML" --&gt; C2</pre>
+<h3 id="rles-clés-en-une-ligne-chacun">Rôles clés en une ligne chacun</h3>
+<table>
+  <thead><tr>
+    <th>Classe / fichier</th>
+    <th>Rôle</th>
+  </tr></thead>
+  <tbody>
+    <tr><td><code>FGGameMode.h</code> → <code>AFGGameMode</code></td><td>Orchestre la partie : création de l'état, login des joueurs, spawn, commandes d'admin (<code>exec</code>), intégration sauvegarde</td></tr>
+    <tr><td><code>FGGameState.h</code> → <code>AFGGameState</code></td><td>Données partagées/replicquées (joueurs, paramètres de session, progression globale)</td></tr>
+    <tr><td><code>FGGameInstance.h</code> → <code>AFGGameInstance</code></td><td>Survit aux changements de monde : possède le système de sauvegarde et la musique, queue d'erreurs, machine à états de recherche de session</td></tr>
+    <tr><td><code>FGSaveSystem.h</code> / <code>FGSaveSession.h</code></td><td>Lister/valider/sauver/charger les parties (dossiers, sessions, en-têtes <code>.sav</code>)</td></tr>
+    <tr><td><code>Buildables/FGBuildable.h</code> → <code>AFGBuildable</code></td><td>Classe racine de <strong>tous</strong> les bâtiments placés dans le monde</td></tr>
+    <tr><td><code>FGPowerCircuit.h</code> / <code>FGCircuit.h</code></td><td>Réseaux électriques (circuits) et leur simulation</td></tr>
+    <tr><td><code>Unlocks/</code> + <code>AvailabilityDependencies/</code></td><td>Déverrouillage du contenu (arborescence MAM + conditions du monde)</td></tr>
+    <tr><td><code>Mods/SML/.../ModLoadingLibrary.h</code></td><td>Cœur du chargement des mods (<code>FModInfo</code>)</td></tr>
+  </tbody>
+</table>
+<hr>
+<h2 id="b-cycle-de-vie-dune-session-et-sauvegardes">B. Cycle de vie d'une session et sauvegardes</h2>
+<h3 id="b1-séquence-de-démarrage-menu--partie--joueurs-dans-le-monde">B.1 Séquence de démarrage (menu → partie → joueurs dans le monde)</h3>
+<pre class="mermaid">sequenceDiagram
+    participant UI as Menu principal&lt;br/&gt;(monde "main menu")
+    participant GI as AFGGameInstance
+    participant GS as UFGSaveSystem
+    participant GM as AFGGameMode
+    participant ST as AFGGameState
+    participant PC as AFGPlayerController /&lt;br/&gt;AFGCharacterPlayer
+
+    UI-&gt;&gt;GI: Rejoindre/créer session (EJoinSessionState)
+    Note over GI,GS: Si chargement : UFGSaveSystem localise le .sav,&lt;br/&gt;lit FSaveHeader (nom de carte, options, mods installés)
+    GS--&gt;&gt;UI: Validation OK / erreur mod (CheckModdedSaveCompatibility)
+    UI-&gt;&gt;GM: Transition vers la carte jouable&lt;br/&gt;(FGameModeLoadData : LoadName si chargement)
+    GM-&gt;&gt;ST: InitGameState() — crée AFGGameState (+ composants DS le cas échéant)
+    Note over GM: InitGame(map, options) — vérifications,&lt;br/&gt;composants dédié serveur (PreLogin/PostLogin…)
+    ST--&gt;&gt;GM: Si load : PreLoadGame sur tous les objets sauvegardés&lt;br/&gt;(ordre topologique via GatherDependencies)
+    UI-&gt;&gt;PC: Login de chaque joueur
+    GM-&gt;&gt;PC: RestartPlayer → ChoosePlayerStart_Implementation
+    Note over PC: Priorité du point d'apparition (EFGSpawnPointPriority)&lt;br/&gt;PIE &lt; Debug &lt; RespawnPoint &lt; TradingPost &lt; StartingPoint &lt; Fallback
+    PC-&gt;&gt;PC: Spawn AFGCharacterPlayer, hotbar, équipement
+    GM--&gt;&gt;UI: Partie jouable ; autosave périodique activé</pre>
+<p>Points d'implementation à connaître :</p>
+<ul>
+  <li><code>AFGGameMode</code> implémente <strong><code>IFGSaveInterface</code></strong> (<code>Pre/PostSaveGame</code>, <code>Pre/PostLoadGame</code>, <code>ShouldSave</code>, <code>GatherDependencies</code>) — le mode de jeu participe lui-même au processus de sauvegarde.</li>
+  <li>Commandes console : <code>TriggerWorldSave(nom)</code>, <code>RebootSession()</code> (restart du serveur), etc. (<code>UFUNCTION(exec)</code>).</li>
+  <li>Le <strong>serveur dédié</strong> s'accroche via <code>UFGDedicatedServerGameModeComponentInterface</code> : <code>PreLogin</code> (validation), <code>PostLogin</code>, <code>NotifyPlayerLogout</code>, <code>ShouldSkipOnboarding</code>, <code>IsPaused</code>, <code>AllowCheats</code>, <code>OverrideGameSessionClass</code>.</li>
+  <li>Les phases de jeu (intro, onboarding…) sont gérées par <code>FGGamePhaseManager</code> / <code>EFGGamePhase</code>.</li>
+</ul>
+<h3 id="b2-format-et-flux-des-sauvegardes">B.2 Format et flux des sauvegardes</h3>
+<p>Une partie est un fichier <strong><code>.sav</code></strong> dans le dossier des sauvegardes (<code>UFGSaveSystem::GetSaveDirectoryPath()</code>), avec un backup <code>_BACK</code>. Le fichier commence par un en-tête puis contient, <strong>par niveau streamé</strong>, une table de contenu (TOC) et les données :</p>
+<table>
+  <thead><tr>
+    <th>Champ du <code>FSaveHeader</code></th>
+    <th>Contenu</th>
+  </tr></thead>
+  <tbody>
+    <tr><td><code>SaveVersion</code>, <code>BuildVersion</code></td><td>Version du format + version binaire du jeu qui a écrit le fichier</td></tr>
+    <tr><td><code>MapName</code>, <code>MapOptions</code></td><td>Carte jouée et options de session (difficulté, seed…)</td></tr>
+    <tr><td><code>SaveName</code>, <code>SessionID/SessionName</code></td><td>Nom affiché et identifiant de <strong>session</strong> (les sauvegardes d'une même partie sont groupées)</td></tr>
+    <tr><td><code>PlayDurationSeconds</code>, <code>SaveDateTime</code></td><td>Statistiques du fichier</td></tr>
+    <tr><td><code>ModMetadata</code></td><td>Liste des mods actifs à la sauvegarde → vérification de compatibilité au chargement</td></tr>
+  </tbody>
+</table>
+<pre class="mermaid">flowchart LR
+    subgraph Fichier .sav
+        H["FSaveHeader&lt;br/&gt;(versions, carte, session, mods)"]
+        L1["Niveau principal :&lt;br/&gt;TOCBlob64 (table des acteurs + en-têtes)&lt;br/&gt;DataBlob64 (données sérialisées)"]
+        L2["Niveaux streamés :&lt;br/&gt;même structure par niveau"]
+        DA["DestroyedActors&lt;br/&gt;(références aux objets supprimés)"]
+    end
+    H --&gt; L1 --&gt; L2
+    L1 -. "acteurs marqués détruits" .-&gt; DA
+
+    subgraph Chargement
+        V["Vérifier BuildVersion + mods (ModMetadata)&lt;br/&gt;→ avertissement si mod manquant/surplus"]
+        T["Créer les acteurs depuis le TOC&lt;br/&gt;(ArchiveObjectDataProxy / FGArchives64)"]
+        P["PreLoadGame sur chaque IFGSaveInterface&lt;br/&gt;(ordre topologique des dépendances)"]
+        D["Remplir les blobs : inventaires, bâtiments,&lt;br/&gt;circuits électriques, nœuds de ressources…"]
+        Q["PostLoadGame + migrations si besoin&lt;br/&gt;(FWPSaveDataMigrationContext)"]
+    end
+
+    V --&gt; T --&gt; P --&gt; D --&gt; Q</pre>
+<ul>
+  <li>Chaque objet sauvegardable implémente <strong><code>IFGSaveInterface</code></strong> : <code>ShouldSave()</code>, <code>Pre/PostSaveGame(saveVersion, gameVersion)</code>, <code>Pre/PostLoadGame(...)</code>, <code>Serialize(FArchive&amp;)</code>. L'ordre d'exécution est déduit de <code>GatherDependencies()</code> (dépendances topologiques entre objets).</li>
+  <li>Les <strong>plans d'usine</strong> du joueur sont sauvegardés à part en fichiers <code>.sbp</code> / <code>.sbpcfg</code> (<code>BlueprintArchiveObjectDataProxy/TOCProxy</code>, dossier <code>blueprints/</code> de la session).</li>
+  <li>L'autosave est cadencé par un intervalle (cvar) — <code>FGSaveSession::OnAutosaveIntervalUpdated</code>.</li>
+</ul>
+<hr>
+<h2 id="c-joueur--personnage-inventaire-équipement">C. Joueur : personnage, inventaire, équipement</h2>
+<h3 id="c1-structure-du-joueur">C.1 Structure du joueur</h3>
+<pre class="mermaid">classDiagram
+    class AFGCharacterBase {
+        +UFGHealthComponent* Santé / dégâts (DamageTypes)
+    }
+    class AFGCharacterPlayer {
+        +UFGInventoryComponent mMainInventory
+        +Composant de déplacement FGCharacterMovementComponent
+        +Équipement actif : FGEquipmentChild (acteurs enfants)
+        +Raccourcis hotbar : FGHotbarShortcut
+        +Interaction : UseState (regard → OnUse_Implementation)
+    }
+    class AFGPlayerController {
+        +HUD, input mapping, console/cheats
+        +RPC vers le personnage et les objets du monde
+    }
+    AFGPlayerController --&gt; AFGCharacterPlayer : possède
+    AFGCharacterBase &lt;|-- AFGCharacterPlayer
+
+    class FInventoryItem {
+        +TSubclassOf~UFGItemDescriptor~ ItemClass
+        +FFGDynamicStruct ItemState (état dynamique optionnel)
+    }
+    class FInventoryStack {
+        +FInventoryItem Item
+        +int32 NumItems
+        +int32 CachedMaxStackSize
+    }
+    class UFGInventoryComponent {
+        +TArray~FInventoryStack~ mItems  (répliqué)
+        +AddItem / AddStack(allowPartial)
+        +AddStackToIndex(_Unsafe)
+        +FindEmptyIndex / GetFirstIndexWithItem
+        +SortInventory() → Server_SortInventory RPC
+        +Resize(newSize) — débloqué par les unlocks de rangs
+    }
+    AFGCharacterPlayer --&gt; UFGInventoryComponent : inventaire principal
+    FInventoryStack *-- FInventoryItem</pre>
+<h3 id="c2-comment-un-item-entre-dans-linventaire-flux-type">C.2 Comment un item entre dans l'inventaire (flux type)</h3>
+<ol>
+  <li>Une source produit des <code>FInventoryStack</code> (piquage de ressource, drop de créature, sortie d'une machine…).</li>
+  <li><code>UFGInventoryComponent::AddStack(stack)</code> : cherche une case compatible (<code>IsItemAllowed</code>, stack existant compatible), sinon la première case vide (<code>FindEmptyIndex</code>) ; le reste est retourné ou posé au sol (<code>FGItemPickup</code>).</li>
+  <li>Le tableau <code>mItems</code> est <strong>répliqué en bloc</strong> vers les clients via <code>GetLifetimeReplicatedProps</code> (une seule propriété répliquée = tout l'inventaire), avec replication conditionnelle par connexion (<code>IsPropertyRelevantForConnection</code>) pour ne pas envoyer à tous.</li>
+  <li>L'<strong>état dynamique</strong> d'un item (ex. niveau de charge, usure) vit dans <code>FFGDynamicStruct ItemState</code>, sérialisé avec le stack — c'est ainsi que les objets "intelligents" gardent leur état entre inventaires et sauvegardes.</li>
+</ol>
+<p>Les <strong>descripteurs</strong> (<code>Resources/FGItemDescriptor.h</code> et dérivés : <code>FGBuildDescriptor</code>, <code>FGEquipmentDescriptor</code>, <code>UFGItemDescriptorBiomass/NuclearFuel/PowerShard…</code>) sont les "classes d'items" du jeu — tout item est une classe de descripteur + un compteur (+ état optionnel). L'équipement (jetpack, foreuse, drone…) est un <strong>acteur enfant</strong> (<code>FGEquipmentChild</code>) qui a son propre inventaire (<code>UFGInventoryComponentEquipment</code>).</p>
+<hr>
+<h2 id="d-usine--construction-tick-de-production-convoyeurs-fluides-électricité">D. Usine : construction, tick de production, convoyeurs, fluides, électricité</h2>
+<h3 id="d1-hiérarchie-des-btiments-extraits">D.1 Hiérarchie des bâtiments (extraits)</h3>
+<pre class="mermaid">flowchart TB
+    B["AFGBuildable&lt;br/&gt;(FGBuildable.h)&lt;br/&gt;racine de tous les bâtiments"]
+
+    subgraph Production["Machines de production"]
+        F["AFGBuildableFactory&lt;br/&gt;(FGBuildableFactory.h)&lt;br/&gt;puissance + cycle de production&lt;br/&gt;overclock, pause, significance"]
+        M["AFGBuildableManufacturer&lt;br/&gt;: AFGBuildableFactory&lt;br/&gt;+ IFGRecipeProducerInterface&lt;br/&gt;= machine à recettes (mélangeur,&lt;br/&gt;raffinerie, fonderie…)"]
+    end
+
+    subgraph Convoyage["Transport d'items"]
+        CB["AFGBuildableConveyorBase"] --&gt; Bt["AFGBuildableConveyorBelt&lt;br/&gt;(spline + items en vol)"]
+        CB --&gt; Lt["AFGBuildableConveyorLift"]
+        PB["AFGBuildablePassthroughBase&lt;br/&gt;segments droits (murs, poutres…)"]
+    end
+
+    subgraph Fluides["Transport de fluides"]
+        P["AFGBuildablePipeBase"] --&gt; PJ["FGBuildablePipelineJunction"]
+        P --&gt; PP["FGBuildablePipelinePump"]
+        P --&gt; PR["FGBuildablePipeReservoir"]
+        PH["FGBuildablePipeHyper (réseau haute pression)"]
+    end
+
+    subgraph Energie["Énergie"]
+        G["AFGBuildableGenerator&lt;br/&gt;(générateurs, éolienne,&lt;br/&gt;nucléaire, géothermie)"]
+        PS["AFGBuildablePowerStorage (batteries)"]
+        PW["FGBuildablePowerPole / PowerTower"]
+    end
+
+    subgraph Divers["Autres"]
+        S["AFGBuildableStorage (silo/tampon)"]
+        X["AFGBuildableResourceExtractorBase&lt;br/&gt;(foreuses, extracteurs géants, fracking)"]
+        MAM["AFGBuildableMAM (arbre de recherche)"]
+    end
+
+    B --&gt; F --&gt; M
+    B --&gt; CB
+    B --&gt; PB
+    B --&gt; P
+    B --&gt; PH
+    B --&gt; G
+    B --&gt; PS
+    B --&gt; PW
+    B --&gt; S
+    B --&gt; X
+    B --&gt; MAM</pre>
+<h3 id="d2-le-factory-tick--comment-les-machines-sont-mises-à-jour">D.2 Le "factory tick" : comment les machines sont mises à jour</h3>
+<p>Les bâtiments ne tickent pas individuellement en permanence ; ils s'enregistrent dans des <strong>groupes de tick</strong> gérés par <code>UFGBuildableSubsystem</code> (ex. <code>FConveyorTickGroup</code>). Chaque groupe avance avec une cadence, et le système de <strong>significance</strong> (<code>IFGSignificanceInterface</code>, <code>UpdateSignificanceTickRate</code>) réduit la cadence des bâtiments loin du joueur ou inactifs — c'est l'optimisation clé qui permet des usines de plusieurs milliers de machines.</p>
+<pre class="mermaid">sequenceDiagram
+    participant T as World Tick (frame)
+    participant S as UFGBuildableSubsystem&lt;br/&gt;(groupes de tick)
+    participant M as AFGBuildableFactory
+    participant C as UFGPowerCircuit
+    participant P as Pipeline / Convoyeur
+
+    T-&gt;&gt;S: tick des groupes (cadences configurables)
+    S-&gt;&gt;M: TickFactory(dt) → Factory_Tick(dt)
+    Note over M: 1. A-t-on du courant ? (mHasPower via circuit)&lt;br/&gt;2. Entrées suffisantes ? (items + fluides)&lt;br/&gt;3. Progression += dt × vitesse&lt;br/&gt;(overclock, chaleur…) jusqu'à fin de cycle
+    S-&gt;&gt;C: TickCircuit(dt) — recalcule équilibre production/conso,&lt;br/&gt;fusibles, stats 1 Hz pour les graphiques UI
+    Note over P: Les convoyeurs/pipelines avancent leurs flux&lt;br/&gt;au travers des connexions (pas à pas le long des splines/segments)
+    M--&gt;&gt;S: À fin de cycle : consomme inputs, sort outputs,&lt;br/&gt;transfère vers sorties (convoyeur/pipeline/tampon voisins)</pre>
+<h3 id="d3-déplacement-dun-item-sur-convoyeur">D.3 Déplacement d'un item sur convoyeur</h3>
+<ul>
+  <li>Les items <strong>en mouvement</strong> ne sont pas des acteurs : <code>UFGConveyorItemSubSystem</code> maintient une liste de <code>FConveyorBeltItem</code> (item + position le long de la spline du tapis). Le tick déplace chaque item vers sa sortie ; à l'arrivée, il est transféré dans le buffer de l'acteur suivant (<code>Server_OnUse</code> permet aussi au joueur de poser un item directement sur le tapis : RPC avec offset et classe d'item).</li>
+  <li>Rendu optimisé : les items en vol sont dessinés via des <strong>bacs de meshes instanciées</strong> par type d'item (<code>FGConveyorInstanceMeshBucket</code>) — pas d'acteurs par item.</li>
+  <li>Les <strong>convoyeur-chains</strong> (<code>AFGConveyorChainActor</code> + <code>UFGConveyorChainSubsystem</code>) fusionnent les tapis alignés en un seul acteur logique : moins de ticks, moins de replication.</li>
+</ul>
+<h3 id="d4-fluides-pipelines">D.4 Fluides (pipelines)</h3>
+<p>Chaque segment de tuyau est un buildable (<code>AFGBuildablePipeBase</code> et dérivés : jonctions, pompes, réservoirs, réseau hyper). Les ports de connexion (<code>FGPipeConnectionFactory</code>) sont typés <strong>Producer/Consumer</strong> ; le flux est calculé chaque tick entre segments connectés (débit limité par la section du tuyau, les pompes ajoutent de la pression), et les machines s'abonnent via <code>IFGFluidIntegrantInterface</code> / <code>FGExternalFluidActorInterface</code>. Les réservoirs servent de tampons ; le refroidissement/eau chaude du mod ProjetFusion réutilise exactement ce système.</p>
+<h3 id="d5-réseau-électrique--circuits-fusibles-stats">D.5 Réseau électrique — circuits, fusibles, stats</h3>
+<p>L'électricité n'est pas un fluide continu : elle est <strong>topologique</strong>. Chaque bâtiment avec une prise (<code>UFGPowerConnectionComponent</code>) détecte ses voisins à <code>BeginPlay</code> ; les composants connectés forment un <strong>circuit</strong> (<code>UFGCircuit</code>, base UObject sauvegardable et répliquée conditionnellement, tickée par <code>TickCircuit(dt)</code>).</p>
+<pre class="mermaid">flowchart TB
+    subgraph Monde["Bâtiments"]
+        G1["Générateurs&lt;br/&gt;(production)"]
+        B1["Batteries&lt;br/&gt;(stockage)"]
+        M1["Machines / lumières&lt;br/&gt;(consommation)"]
+    end
+
+    G1 -- "UFGPowerConnectionComponent" --&gt; CIR
+    B1 -- "id." --&gt; CIR
+    M1 -- "id." --&gt; CIR
+
+    subgraph CIR["UFGPowerCircuit (un par îlot connecté)"]
+        CALC["TickCircuit(dt) :&lt;br/&gt;Σ capacité de production&lt;br/&gt;vs Σ consommation max"]
+        HAS{"production ≥ conso ?"}
+        FP["mHasPower = true&lt;br/&gt;→ machines en marche"]
+        FN["mHasPower = false&lt;br/&gt;→ machines à l'arrêt (pas d'usure)"]
+        FUSE["Surcharge prolongée →&lt;br/&gt;fusible déclenché (mIsFuseTriggered)&lt;br/&gt;ResetFuse() pour réarmer"]
+        STATS["FPowerCircuitStats : buffer circulaire 1 Hz&lt;br/&gt;(Produced, Consumed, Capacité, Batterie…)&lt;br/&gt;répliqué → graphique du panneau UI"]
+    end
+
+    CALC --&gt; HAS
+    HAS -- oui --&gt; FP
+    HAS -- non --&gt; FN
+    FN --&gt; FUSE
+    CIR --&gt; STATS</pre>
+<ul>
+  <li>Les machines lisent <code>HasPower()</code> (via leur <code>UFGPowerInfoComponent</code>) avant de produire ; l'événement <code>FOnHasPowerChanged</code> permet aux UI/anim d'y réagir.</li>
+  <li>La consommation de production est <strong>fonction de l'overclock</strong> : <code>CalcOverclockPowerConsumption(puissance, clock, exponente)</code> — plus c'est rapide, plus ça consomme (exposant). L'<strong>overclock alien</strong> double la vitesse pour le même coût (shards aliens).</li>
+</ul>
+<h3 id="d6-construction-dun-btiment-hologramme--acteur">D.6 Construction d'un bâtiment (hologramme → acteur)</h3>
+<ol>
+  <li>Le joueur ouvre le menu de construction : chaque entrée est un <strong>descripteur</strong> (<code>FGBuildDescriptor</code>) qui pointe vers une recette de construction et sa classe hologramme.</li>
+  <li><code>AFGBuildableHologram</code> (dossier <code>Hologram/</code>, ~80 classes spécialisées) suit la souris, valide le placement (clearance via <code>FGClearanceData</code>, snapping sur fondations/pipes/tuyaux, règles spécifiques par type), et affiche le coût.</li>
+  <li>À la confirmation : les items de construction sont retirés de l'inventaire du joueur (RPC serveur), puis l'acteur final est créé avec ses données de personnalisation (<code>FFactoryCustomizationData</code> : couleurs, motifs).</li>
+  <li>Mise à niveau MAM = <strong>remplacement</strong> : <code>Upgrade_Implementation(newActor)</code> crée le nouveau bâtiment (Mk2/Mk3) et supprime l'ancien ; démantèlement = refund via <code>GetDismantleRefund_Implementation</code>.</li>
+</ol>
+<hr>
+<h2 id="e-monde-et-progression--ressources-créatures-drones-recherche">E. Monde et progression : ressources, créatures, drones, recherche</h2>
+<h3 id="e1-ressources-et-minage">E.1 Ressources et minage</h3>
+<ul>
+  <li>Les gisements sont des acteurs suivis par <code>AFGResourceNodeManager</code> : nœuds de surface, geyser (<code>FGResourceDescriptorGeyser</code>), nœuds de <strong>fracking</strong> (cœur + satellites). La qualité/pureté détermine le taux d'extraction et les sous-produits.</li>
+  <li>Les forêts/rochers coupables sont du <strong>foliage</strong> avec <code>FGFoliagePickup</code> ; la repousse est gérée par <code>UFGItemRegrowSubsystem</code>. Les foreuses (<code>AFGBuildableResourceExtractorBase</code>) convertissent ressource → items au taux défini, et les extracteurs géants débloqués plus tard accélèrent tout.</li>
+</ul>
+<h3 id="e2-créatures-et-ia">E.2 Créatures et IA</h3>
+<pre class="mermaid">flowchart LR
+    subgraph Spawning["Apparition"]
+        SP["AFGCreatureSpawner&lt;br/&gt;(zones + densité par famille FGCreatureFamily)"]
+    end
+    subgraph Creature["Acteur AFGCreature"]
+        DESC["FGCreatureDescriptor&lt;br/&gt;(stats, loot : FGAttachedLootComponent)"]
+        ACT["Machine à actions (FGAction / dossier Actions)&lt;br/&gt;+ composant de déplacement spécifique"]
+        AI["AFGCreatureController&lt;br/&gt;perception UFGAIPerceptionComponent&lt;br/&gt;tests EnvQuery (nourriture, items)&lt;br/&gt;aires de navigation : Factory / HardNature / Water"]
+    end
+    SP --&gt; Creature
+    DESC --&gt; ACT
+    ACT --&gt; AI</pre>
+<p>Les dégâts s'accumulent (<code>FGDamageTypeAccumulator</code>) ; à la mort le loot est généré selon <code>FGLootSettings</code> et tombe en items au sol. Les créatures peuvent <strong>consommer</strong> des items du joueur (détection via query d'items).</p>
+<h3 id="e3-drones">E.3 Drones</h3>
+<p><code>AFGDroneVehicle</code> (pawn piloté) + stations (<code>AFGBuildableDroneStation</code>) : un item posé sur une station est transporté vers la destination choisie — le transport vit dans <code>FGDroneTransport</code> et file via <code>UFGDroneSubsystem</code> (file d'attente, coût en temps/énergie). Le drone peut porter un item pendant son vol (inventaire de l'équipement).</p>
+<h3 id="e4-progression--recherche-mam--système-de-disponibilité">E.4 Progression : recherche MAM + système de disponibilité</h3>
+<p>Deux couches complémentaires :</p>
+<pre class="mermaid">flowchart TB
+    subgraph MAM["Arbre de recherche (AFGBuildableMAM)"]
+        XP["Points de recherche gagnés&lt;br/&gt;(missions, créatures, calibration…)"]
+        SC["Schematics (UFGResearchTree / UFGSchematic)&lt;br/&gt;temps de recherche par nœud"]
+        RM["AFGResearchManager&lt;br/&gt;(subsystem sauvegardable)&lt;br/&gt;Server_InitiateResearch /&lt;br/&gt;Server_ClaimResearchResults&lt;br/&gt;(RemoteCallObject multijoueur)"]
+        RW["Récompenses : UFGUnlock* — slots d'inventaire,&lt;br/&gt;blueprints de bâtiments, overclock max,&lt;br/&gt;production boost, recettes, zones de carte…"]
+        HD["Disques durs (MAM avancé) :&lt;br/&gt;récompenses à ré-rouler / choisir&lt;br/&gt;(FHardDriveData + Server_Reroll…)"]
+    end
+
+    subgraph DISP["Disponibilité du contenu en monde"]
+        DEP["Graph de dépendances : FGCircuit? NON →&lt;br/&gt;FGAvailabilityDependency et ~30 sous-classes&lt;br/&gt;(créatures tuées, items ramassés/sink,&lt;br/&gt;calendrier ouvert, onboarding atteint,&lt;br/&gt;phase de jeu, progression recherche,&lt;br/&gt;livraison tour spatiale…)&lt;br/&gt;→ décide ce qui est visible/jouable"]
+    end
+
+    XP --&gt; SC --&gt; RM
+    RM -- "récompense obtenue" --&gt; RW
+    RM --&gt; HD
+    DEP -. "conditionne aussi les unlocks et le spawn" .-&gt; MAM</pre>
+<ul>
+  <li>Chaque effet débloqué est une classe <code>UFGUnlock*</code> (dossier <code>Unlocks/</code>, 23 fichiers) appliquée au joueur.</li>
+  <li>Le <strong>système de disponibilité</strong> (<code>AvailabilityDependencies/</code>) est le moteur qui "révèle progressivement" le monde : un contenu n'existe pour le joueur que si toutes ses dépendances sont remplies — c'est ce qui produit la sensation de découverte (nœuds cachés jusqu'à la bonne techno, etc.).</li>
+</ul>
+<hr>
+<h2 id="f-interface-utilisateur-entrées-audio">F. Interface utilisateur, entrées, audio</h2>
+<ul>
+  <li><strong>HUD</strong> : <code>FGHUDBase</code> → <code>AFGHUD</code> en jeu ; <code>FGMainMenuHUD</code> pour le menu ; les panneaux (inventaire, machine, overclock, carte) sont des <strong>Widget Blueprints UMG</strong> pilotés par des contrôleurs C++ du dossier <code>UI/</code>.</li>
+  <li><strong>Input</strong> : <code>UFGInputSettings</code> + mappings data-driven ; chaque action (construire, démanteler, utiliser…) est un point d'entrée standardisé vers les systèmes ci-dessus. Le système d'<strong>interaction</strong> (<code>UseState</code>) centralise "le joueur regarde une machine" → prévisualisation de l'action possible → <code>OnUse_Implementation</code>.</li>
+  <li><strong>Audio</strong> : plugin <strong>Wwise</strong> (SoundEngine, Motion, Niagara) — événements/RTPC déclenchés depuis le C++ et les animations (<code>FGAnimNotify_AkEvent*</code>), ambiance par volumes (<code>FGAmbientVolume</code>, splines sonores), musique via <code>UFGMusicManager</code>. Notifications in-game : sous-système de notifications + queue d'erreurs du GameInstance.</li>
+</ul>
+<hr>
+<h2 id="g-moteur-de-mods-sml--chargement-hooks-registres-configuration">G. Moteur de mods SML — chargement, hooks, registres, configuration</h2>
+<h3 id="g1-pipeline-complet--du-uplugin-au-mod-actif-en-jeu">G.1 Pipeline complet : du <code>.uplugin</code> au mod actif en jeu</h3>
+<pre class="mermaid">flowchart TB
+    subgraph Disque["Dossier Mods/&lt;MonMod&gt;/"]
+        UP["&lt;MonMod&gt;.uplugin&lt;br/&gt;section 'Mods' : nom, description,&lt;br/&gt;dépendances + plages de versions,&lt;br/&gt;classes de modules à instancier"]
+        CODE["Module C++ (Runtime)&lt;br/&gt;+ contenu UAsset (Blueprints, Data Assets)"]
+    end
+
+    subgraph Chargement["Démarrage du jeu"]
+        P1["UE détecte les plugins activés&lt;br/&gt;(Plugins: SML requis par le mod)"]
+        P2["UModLoadingLibrary (subsystem de SML)&lt;br/&gt;parce chaque .uplugin → FModInfo"]
+        P3["Vérification du graphe de dépendances&lt;br/&gt;(versions : FVersionRange, bRequiredOnRemote)"]
+    end
+
+    subgraph Lifecycle["Phases de lifecycle (ELifecyclePhase)"]
+        L1["Module C++ SML démarre&lt;br/&gt;(FSMLModule::StartupModule)"]
+        L2["UGameInstanceModuleManager crée les&lt;br/&gt;UGameInstanceModule du mod&lt;br/&gt;(persistent entre mondes)"]
+        L3["UWorldModuleManager : au chargement d'un monde,&lt;br/&gt;créé UMenuWorldModule (menu) ou UIGameWorldModule (partie)&lt;br/&gt;→ RegisterConstructionPhaseContent / RegisterDefaultContent"]
+    end
+
+    subgraph Runtime["En jeu"]
+        R1["Le mod enregistre ses hooks&lt;br/&gt;(C++ et/ou Blueprints), commandes chat,&lt;br/&gt;RCO réseau, entrées de config, registres de contenu"]
+        R2["K2_OnLifecycleEvent(Phase) appelé&lt;br/&gt;dans les modules du mod à chaque transition"]
+    end
+
+    UP --&gt; P1 --&gt; P2 --&gt; P3
+    CODE --&gt; L1
+    P3 --&gt; L1 --&gt; L2 --&gt; L3
+    L3 --&gt; R1 --&gt; R2</pre>
+<p><strong><code>FModInfo</code></strong> (d'après <code>ModLoadingLibrary.h</code>) : <code>Name</code>, <code>FriendlyName</code>, <code>Description</code>, <code>CreatedBy</code>, <code>DocsURL</code>, <code>SupportURL</code>, <code>bRequiredOnRemote</code> (le mod doit être installé côté serveur <strong>et</strong> clients), <code>DependenciesVersions: TMap&lt;FString, FVersionRange&gt;</code>.</p>
+<h3 id="g2-les-hooks--comment-un-mod-modifie-le-jeu">G.2 Les hooks — comment un mod modifie le jeu</h3>
+<table>
+  <thead><tr>
+    <th>Mécanisme</th>
+    <th>Classe SML</th>
+    <th>Principe</th>
+    <th>Usage typique</th>
+  </tr></thead>
+  <tbody>
+    <tr><td>Hook C++ natif</td><td><code>FNativeHookManager</code> (<code>Patching/NativeHookManager.h</code>)</td><td>Trampolines sur des fonctions natives pointées par <em>member function pointer</em> ; liste de handlers par adresse cible (plusieurs mods peuvent hooker la même fonction)</td><td>Modifier un comportement interne : ex. ProjetFusion hooke <code>Factory_TickProducing</code> pour ralentir les machines qui chauffent</td></tr>
+    <tr><td>Hook Blueprint</td><td><code>BlueprintHookManager</code> + data asset <code>WidgetBlueprintHookData</code> / équivalents K2</td><td>Ajoute des nœuds dans le graphe K2 existant à l'exécution (sans recompiler l'asset)</td><td>Remplacer/augmenter un widget du jeu : ex. <code>WBH_Overclock</code> branche <code>BPW_Overclock</code> sur le panneau d'overclock natif</td></tr>
+    <tr><td>Widgets</td><td><code>WidgetBlueprintHookManager</code></td><td>Variante spécialisée pour les widgets UMG</td><td>Panneaux de mod dans l'UI du jeu</td></tr>
+  </tbody>
+</table>
+<h3 id="g3-services-sml-réutilisés-par-tous-les-mods">G.3 Services SML réutilisés par tous les mods</h3>
+<ul>
+  <li><strong>Registres</strong> (<code>Registry/</code>) : <code>ModContentRegistry</code> (contenu déclaré), <code>ContentTagRegistry</code>, <code>GameMapRegistry</code> (nouvelles cartes jouables), <code>RemoteCallObjectRegistry</code> (objets réseau de mod), <code>SessionSettingsRegistry</code>.</li>
+  <li><strong>Configuration</strong> (<code>Configuration/ConfigManager.h</code>) : <code>UConfigManager</code> (subsystem du GameInstance) — les classes de configuration sont <strong>générées par code</strong> depuis les propriétés C++ des mods (<code>CodeGeneration/</code>, <code>Properties/</code>, <code>RawFileFormat/</code>) ; les réglages sont persistés sur disque et l'UI de paramètres in-game est auto-construite.</li>
+  <li><strong>Réseau</strong> : chaque mod peut déclarer ses propres <code>RemoteCallObject</code> (pattern du jeu : objet répliqué + RPC) — indispensable pour synchroniser l'état d'un mod en multijoueur ; le serveur doit avoir les mods marqués <code>bRequiredOnRemote</code>.</li>
+  <li><strong>Commandes chat</strong> (<code>Command/</code>) : framework de commandes <code>/…</code> avec instances par joueur (ex. <code>/pf_chaleur</code>).</li>
+  <li><strong>Modules par contexte</strong> : un mod sépare clairement ce qui vit toute la session (<code>UGameInstanceModule</code>) et ce qui se recharge à chaque monde (<code>UWorldModule</code> → menu / partie) ; le contenu à charger "avant" la construction du monde passe par <code>RegisterConstructionPhaseContent</code>.</li>
+</ul>
+<hr>
+<h2 id="h-le-mod-projetfusion--cas-concret-dutilisation-du-moteur">H. Le mod ProjetFusion — cas concret d'utilisation du moteur</h2>
+<blockquote>Mod local du projet (dossier <code>Mods/ProjetFusion</code>, auteur tktoma, dépend SML ^3.12.1) : **gaz, chaleur,<br>refroidissement et centrale à fusion**. Il illustre chaque couche documentée ci-dessus.</blockquote>
+<pre class="mermaid">flowchart TB
+    subgraph Core["Cœur du mod"]
+        BAL["PFBalance.h&lt;br/&gt;Toutes les constantes d'équilibrage&lt;br/&gt;(puissances MW, températures, débits)"]
+        ITEMS["PFItems / PFRecipes&lt;br/&gt;~25 nouveaux items (hélium, deuterium,&lt;br/&gt;tritium, pastilles de fusion, laitier…)&lt;br/&gt;+ recettes gaz (réutilisent raffineries/mélangeurs du jeu)"]
+    end
+
+    subgraph Chaleur["Système de chaleur"]
+        HS["UPFHeatSubsystem : température par machine,&lt;br/&gt;refroidissement ambiant, seuils&lt;br/&gt;arrêt sécurité à 110 °C"]
+        HH["PFHeatHooks : hook C++ sur Factory_TickProducing&lt;br/&gt;→ la production ralentit quand ça chauffe"]
+        TN["PFThermalNetwork + ports PFThermalConnection :&lt;br/&gt;câbles thermiques Mk1/2/3 (débits 100/250/600 °C),&lt;br/&gt;supports, jonctions — réseau topologique&lt;br/&gt;comme les circuits électriques du jeu"]
+    end
+
+    subgraph Bats["Bâtiments nouveaux (Blueprints Build_*)"]
+        R["Radiateur / Refroidisseur / TourRefroidissement"]
+        ST["TurbineVapeur → générateur de puissance&lt;br/&gt;(composant électrique standard)"]
+        GZ["CollecteurGaz / Cheminée (gaz)"]
+        TRI["MachineTri + Electrolyseur&lt;br/&gt;(FGBuildableManufacturer du jeu, recettes gaz)"]
+        DRILL["ModuleForeuse : sous-produit laitier sur foreuses Mk3"]
+        IRRA["ChambreIrradiation (tapis → tuyau)"]
+        FUS["CentraleFusion : allumage 1500 MW × 60 s,&lt;br/&gt;consomme pastilles + hélium, gros générateur"]
+    end
+
+    subgraph Prog["Progression &amp; monde"]
+        SCH["4 jalons MAM aux paliers 5/7/7/9 :&lt;br/&gt;Thermodynamique → Gaz → ThermoAvancée → Fusion&lt;br/&gt;(UFGUnlock via le système natif)"]
+        OC["Overclock renforcé jusqu'à 400 %&lt;br/&gt;(shards doublés, x2 par case)&lt;br/&gt;widget BPW_Overclock branché sur l'UI du jeu&lt;br/&gt;via data asset WBH_Overclock (hook SML)"]
+        SITES["PFSitesSubsystem : gisements lithium / terres rares,&lt;br/&gt;sources d'hélium à positions fixes"]
+    end
+
+    CMD["Commandes chat /pf_* : /pf_chaleur, /pf_difficulte,&lt;br/&gt;/pf_position, /pf_ajouter (debug placement)"]
+
+    BAL --&gt; HS &amp; TN &amp; FUS
+    ITEMS --&gt; TRI &amp; GZ &amp; FUS
+    HH --&gt; HS --&gt; TN
+    SCH --&gt; OC
+    SITES --&gt; CMD</pre>
+<p><strong>Correspondance mod → couches du jeu/moteur :</strong></p>
+<table>
+  <thead><tr>
+    <th>Fonctionnalité ProjetFusion</th>
+    <th>Mécanisme utilisé (ce document)</th>
+  </tr></thead>
+  <tbody>
+    <tr><td>Bâtiments avec ports items/fluides/électricité</td><td>Hérite <code>AFGBuildable</code> / <code>AFGBuildableFactory</code> / <code>FGBuildableManufacturer</code> (§D), Blueprints <code>Build_*</code> chargés par chemin (§H du README du mod)</td></tr>
+    <tr><td>Turbine qui alimente le réseau</td><td>Composant électrique natif → rejoint un <code>UFGPowerCircuit</code> comme tout générateur du jeu (§D.5)</td></tr>
+    <tr><td>Câbles thermiques Mk1/2/3</td><td>Réseau topologique <strong>à l'image des circuits électriques</strong> : ports de connexion, regroupement en réseau unique par îlot, tick centralisé (<code>PFThermalNetwork.cpp</code>)</td></tr>
+    <tr><td>Chaleur qui ralentit la production</td><td>Hook C++ SML sur <code>Factory_TickProducing</code> (§G.2) + sous-système sauvegardable du mod</td></tr>
+    <tr><td>Jalons de déblocage</td><td>Intégration dans le système natif de recherche/unlocks MAM (§E.4)</td></tr>
+    <tr><td>Panneau overclock 400 % dans l'UI du jeu</td><td>Hook de widget SML via data asset <code>WBH_Overclock</code> (§G.2)</td></tr>
+    <tr><td>Gisements sur la carte + commandes <code>/pf_*</code></td><td>Acteurs de monde + framework de commandes chat SML (§G.3, §E.1)</td></tr>
+  </tbody>
+</table>
+<hr>
+<h2 id="i-annexe--tables-de-référence-et-guide-pour-créer-un-mod">I. Annexe — Tables de référence et guide pour créer un mod</h2>
+<h3 id="i1-classes-à-connatre-par-cœur-fichier--rle">I.1 Classes à connaître par cœur (fichier → rôle)</h3>
+<table>
+  <thead><tr>
+    <th>Fichier (<code>Source/FactoryGame/Public/</code>)</th>
+    <th>Classe</th>
+    <th>Rôle</th>
+  </tr></thead>
+  <tbody>
+    <tr><td><code>FGGameMode.h</code></td><td><code>AFGGameMode</code></td><td>Orchestration de partie, spawn, commandes exec</td></tr>
+    <tr><td><code>FGGameState.h</code></td><td><code>AFGGameState</code></td><td>État partagé répliqué (joueurs, session)</td></tr>
+    <tr><td><code>FGGameInstance.h</code></td><td><code>AFGGameInstance</code></td><td>Persistance inter-mondes : saves, musique, erreurs</td></tr>
+    <tr><td><code>FGSaveSystem.h</code> / <code>FGSaveSession.h</code></td><td><code>UFGSaveSystem</code>, en-têtes <code>.sav</code></td><td>Gestion fichiers/sessions de sauvegarde</td></tr>
+    <tr><td><code>FGCharacterPlayer.h</code></td><td><code>AFGCharacterPlayer</code></td><td>Le personnage joueur</td></tr>
+    <tr><td><code>FGInventoryComponent.h</code></td><td><code>UFGInventoryComponent</code></td><td>Inventaire (stacks répliqués, add/move/sort)</td></tr>
+    <tr><td><code>Buildables/FGBuildable.h</code></td><td><code>AFGBuildable</code></td><td>Racine des bâtiments : save, tick factory, personnalisation, hologramme</td></tr>
+    <tr><td><code>Buildables/FGBuildableFactory.h</code></td><td><code>AFGBuildableFactory</code></td><td>Base machines : puissance, overclock, pause, production</td></tr>
+    <tr><td><code>FGPowerCircuit.h</code> / <code>FGCircuit.h</code></td><td><code>UFGPowerCircuit</code> / <code>UFGCircuit</code></td><td>Circuits électriques + fusibles + stats 1 Hz</td></tr>
+    <tr><td><code>FGConveyorItemSubSystem.h</code>, <code>Buildables/FGBuildableConveyorBelt.h</code></td><td>—</td><td>Items en vol sur tapis, rendu instancié</td></tr>
+    <tr><td><code>FGRecipe.h</code> / <code>FGRecipeManager.h</code></td><td><code>UFGRecipe(M)anager</code></td><td>Registre global des recettes du jeu</td></tr>
+    <tr><td><code>Resources/FGResourceNode*.h</code>, <code>FGBuildableResourceExtractorBase.h</code></td><td>—</td><td>Gisements + foreuses</td></tr>
+    <tr><td><code>Creature/FGCreature.h</code>, <code>AI/FGCreatureController.h</code></td><td>—</td><td>Créatures + IA (perception, actions, queries)</td></tr>
+    <tr><td><code>Unlocks/*.h</code>, <code>AvailabilityDependencies/*.h</code></td><td><code>UFGUnlock*</code>, dépendances de disponibilité</td><td>Débloquages et révélation progressive du monde</td></tr>
+    <tr><td><code>Mods/SML/.../ModLoadingLibrary.h</code></td><td><code>UModLoadingLibrary</code>, <code>FModInfo</code></td><td>Parsing <code>.uplugin</code>, dépendances, versionnage des mods</td></tr>
+    <tr><td><code>Mods/SML/.../Module/*.h</code></td><td><code>UGameInstanceModule</code>, <code>UWorldModule</code>, <code>UIGameWorldModule</code></td><td>Cycle de vie des modules de mod</td></tr>
+    <tr><td><code>Mods/SML/.../Patching/*HookManager*.h</code></td><td>Hooks C++ / Blueprint / Widget</td><td>Injection du code de mod dans le jeu</td></tr>
+  </tbody>
+</table>
+<h3 id="i2-recettes-dapi-les-plus-utiles-pour-un-mod">I.2 Recettes d'API les plus utiles pour un mod</h3>
+<ul>
+  <li><strong>Ajouter un item à l'inventaire</strong> : <code>inventory-&gt;AddStack({ItemClass, count})</code> — gère stacking et débordement.</li>
+  <li><strong>Créer un bâtiment custom</strong> : hériter <code>AFGBuildableFactory</code> (si machine) ou <code>FGBuildableManufacturer</code> (recettes), ajouter les composants de connexion (<code>FGFactoryConnectionComponent</code> items, <code>FGPipeConnectionFactory</code> fluides avec type Producer/Consumer, <code>UFGPowerConnectionComponent</code> électricité), créer le descripteur + recette de construction.</li>
+  <li><strong>Réagir à la production</strong> : surcharger <code>Factory_Tick(dt)</code> / hooks SML sur les méthodes de tick — toujours vérifier l'autorité (<code>HasAuthority()</code>) et penser multijoueur (RCO + replication conditionnelle).</li>
+  <li><strong>Nouvelles données persistées</strong> : implémenter <code>IFGSaveInterface</code> (ou stocker dans un RCO/struct sauvegardable du mod) ; versionner via les numéros de version de sauvegarde.</li>
+  <li><strong>UI in-game</strong> : Widget Blueprint + hook SML (<code>WidgetBlueprintHookData</code>) pour s'insérer dans l'interface du jeu sans toucher aux assets originaux.</li>
+</ul>
+<h3 id="i3-pièges-classiques-issus-des-retours-dexpérience-projetfusion">I.3 Pièges classiques (issus des retours d'expérience ProjetFusion)</h3>
+<ol>
+  <li>Un <strong>nom de Blueprint</strong> différent de celui attendu par le C++ = contenu introuvable silencieusement (avertissement log).</li>
+  <li>La consommation électrique réglée dans le Blueprint est <strong>ignorée</strong> si le code impose sa valeur (<code>PFBalance</code>) — choisir une seule source de vérité.</li>
+  <li>Les <strong>graduations fixes</strong> du panneau d'overclock natif (100→250 %) : au-delà, afficher sa propre barre (comme <code>BPW_Overclock</code>).</li>
+  <li>Tout état partagé multijoueur doit transiter par le <strong>serveur</strong> (RPC/RCO) — les infos de chaleur/réseau se mettent à jour avec un léger retard chez les clients, c'est normal.</li>
+  <li>Un mod qui change des règles visibles côté serveur doit être marqué <code>bRequiredOnRemote</code> dans son <code>.uplugin</code>.</li>
+</ol>
+<hr>
+<h2 id="j-trains-et-véhicules-à-roues-rails-autopilote-wagons">J. Trains et véhicules à roues (rails, autopilote, wagons)</h2>
+<blockquote>Complément d'analyse — système ferroviaire complet (<code>WheeledVehicles/</code>, <code>FGRailroadVehicle.h</code>,<br><code>Buildables/FGBuildableRailroad*.h</code>, <code>FFreightWagon.h</code>...). Un train n'est <strong>jamais</strong> un objet libre dans le<br>monde : il est toujours ancré sur le réseau de rails.</blockquote>
+<h3 id="j1-le-principe-fondamental--la-position-sur-rail">J.1 Le principe fondamental — la position sur rail</h3>
+<p>La primitive du système est <strong><code>FRailroadTrackPosition { track, offset, forward }</code></strong> (défini dans <code>Buildables/FGBuildableRailroadTrack.h</code>) : un train se situe toujours <em>sur</em> un tronçon de rail (<code>AFGBuildableRailroadTrack</code>, buildable spline) à un <em>offset</em> précis. La structure a une <strong>sérialisation custom</strong> (<code>TStructOpsTypeTraits</code> avec <code>WithNetSerializer</code>) — elle est sauvegardée et répliquée natively.</p>
+<pre class="mermaid">flowchart TB
+    subgraph Rail["Réseau de rails (buildables)"]
+        T1["AFGBuildableRailroadTrack&lt;br/&gt;spline + longueur + position la plus proche&lt;br/&gt;(FindTrackPositionClosestToWorldLocation)"]
+        SB["FGRailroadSignalBlock : les tronçons sont découpés en&lt;br/&gt;blocs de signal = zones d'occupation (un train par bloc)"]
+        SIG["AFGBuildableRailroadSignal&lt;br/&gt;+ UFGBuildableRailroadSignalSparseData : état répliqué&lt;br/&gt;(sparse) uniquement vers les connexions intéressées"]
+    end
+
+    subgraph Veh["Véhicules = buildables (FGRailroadVehicle.h)"]
+        RV["AFGRailroadVehicle : AFGBuildable&lt;br/&gt;→ démontable, disqualifieurs de démantèlement,&lt;br/&gt;couplages avant/arrière (ERailroadVehicleCoupler),&lt;br/&gt;IsDocked / IsDerailed + OnDerail(velocity) → physique libre"]
+        LOCO["AFGLocomotive&lt;br/&gt;+ UFGLocomotiveMovementComponent :&lt;br/&gt;UFGRailroadVehicleMovementComponent&lt;br/&gt;(mouvement le long du réseau, pas de physique libre)"]
+        WAGON["AFGFreightWagon&lt;br/&gt;inventaire de fret propre (mStorageInventory),&lt;br/&gt;événements OnItemAddedToFreint… / retirés,&lt;br/&gt;rendu cargo = StaticMesh"]
+    end
+
+    subgraph Nav["Navigation du réseau"]
+        NET["UFGVehiclePathNetwork (UObject SAUVÉ)&lt;br/&gt;nœuds (Guid + splines) et segments avec&lt;br/&gt;LONGUEUR VIRTUELLE par type de véhicule&lt;br/&gt;(UFGVehiclePathPreset : taille du train, restrictions)"]
+        SUB["UFGVehicleSubsystem (subsystem monde, sauvegardable)&lt;br/&gt;- A* : FindVehiclePath(depuis, vers, preset)&lt;br/&gt;- CanVehicleTraverseSegment(segment, preset)&lt;br/&gt;- octree de boîtes de déclenchement (docking…)&lt;br/&gt;- InvalidateVehiclePathsInVolume(boîte) quand des rails&lt;br/&gt;  sont démontés / modifiés&lt;br/&gt;- visualisation debug du graphe et des chemins"]
+    end
+
+    T1 --&gt; SB --&gt; SIG
+    RV --&gt; LOCO
+    RV --&gt; WAGON
+    T1 -. "topologie (Guid des nœuds)" .-&gt; NET
+    NET --&gt; SUB</pre>
+<p>Points clés à retenir :</p>
+<ul>
+  <li><strong>Tout est buildable</strong> : rails, signaux, stations (<code>AFGBuildableRailroadStation : AFGBuildableTrainPlatform</code>), aiguilles (<code>FGBuildableRailroadSwitchControl</code>) — placement via hologrammes dédiés, démantèlement avec refund.</li>
+  <li>Le <strong>changement de topologie</strong> (rail posé/démantelé) notifie le sous-système (<code>NotifyNodeTopologyChanged</code>, <code>NotifyPathTraversabilityChanged</code>) → régénération du graphe de navigation ; les chemins existants dans un volume donné sont invalidés.</li>
+  <li>Le <strong>dé rail</strong> est un état : <code>OnDerail(velocity)</code> bascule le train en simulation physique ; une hologramme dédiée (<code>FGRailroadVehicleRerailHologram</code>) permet de le remettre sur les rails.</li>
+</ul>
+<h3 id="j2-lautopilote--la-conduite-simulée-cté-serveur">J.2 L'autopilote — la conduite simulée côté serveur</h3>
+<p><code>UFGVehicleAutopilotComponent</code> (composant <strong>sauvegardé + répliqué</strong>) porte toute la logique de conduite automatique, exécutée par le <strong>serveur</strong> avec tick parallélisé (<code>TickAutopilotComponent_Parallel</code>) :</p>
+<pre class="mermaid">sequenceDiagram
+    participant P as Joueur (dans la locomotive)
+    participant A as UFGVehicleAutopilotComponent&lt;br/&gt;(serveur, sauvegardé)
+    participant V as UFGVehiclePathNetwork +&lt;br/&gt;UFGVehicleSubsystem
+    participant T as Tronçons / blocs de signal
+    participant W as Wagons accouplés
+
+    P-&gt;&gt;A: Choisir une destination (point cible ou station)&lt;br/&gt;(clic sur la carte / UI du train)
+    A-&gt;&gt;V: FindVehiclePath(nœud actuel, nœud cible, preset du train)
+    V--&gt;&gt;A: Chemin de segments valides pour CE type de véhicule
+    Note over A: Simulation bloc par bloc :&lt;br/&gt;références FVehicleAutopilotBlockReference&lt;br/&gt;(blocs occupés à surveiller), erreurs d'autopilote,&lt;br/&gt;arrêt progressif : déverrouillage freins → décélération&lt;br/&gt;→ ajustement vitesse pour s'arrêter pile
+    A-&gt;&gt;T: Vérifier l'occupation des blocs de signal&lt;br/&gt;sur le trajet (un train par bloc)
+    T--&gt;&gt;A: Feux verts / rouges
+    Note over A,W: Le train avance : chaque wagon suit via son&lt;br/&gt;couplage (SetTrackPosition le long du rail)&lt;br/&gt;— la longueur virtuelle du preset tient compte de l'ensemble
+    A-&gt;&gt;P: Arrivée → dock à la station (bIsCurrentlyDockingStation),&lt;br/&gt;état répliqué vers les clients (signaux sparse)</pre>
+<h3 id="j3-multijoueur-et-sauvegarde-des-trains">J.3 Multijoueur et sauvegarde des trains</h3>
+<table>
+  <thead><tr>
+    <th>Aspect</th>
+    <th>Mécanisme</th>
+  </tr></thead>
+  <tbody>
+    <tr><td>Autorité</td><td>Le serveur simule tout (autopilote, occupation) ; les clients reçoivent positions/états répliqués</td></tr>
+    <tr><td>Sauvegarde</td><td>Trains = buildables → <code>IFGSaveInterface</code> classique + position <code>FRailroadTrackPosition</code> sérialisée custom + état d'autopilote sauvegardé</td></tr>
+    <tr><td>Signaux</td><td>Réplication <strong>sparse</strong> : chaque client ne reçoit que l'état des signaux proches (optimisation)</td></tr>
+    <tr><td>Destruction du réseau</td><td>Démanteler un rail sous un train → invalidation des chemins ; le train reste ancré (sa position pointe vers le tronçon sauvegardé)</td></tr>
+  </tbody>
+</table>
+<hr>
+<p><em>Document généré le 2026-12-05 d'après une analyse statique du dépôt <code>SatisfactoryModLoader-master</code> (Source/FactoryGame : ~1037 en-têtes ; Mods/SML ; Mods/ProjetFusion). Chemins relatifs à la racine du dépôt.</em></p>
+<footer>Document généré le 2026-12-05 d'après une analyse statique du dépôt SatisfactoryModLoader-master (Source/FactoryGame : ~1037 en-têtes ; Mods/SML ; Mods/ProjetFusion). Source Markdown : <b>Satisfactory_Jeu_et_Moteur.md</b>.</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose', flowchart: { htmlLabels: true } });
+  } else {
+    document.querySelectorAll('pre.mermaid').forEach(function(p){ p.style.borderLeft = '4px solid #f59e0b'; });
+  }
+</script>
+</body>
+</html>
