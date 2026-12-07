@@ -55,8 +55,8 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 
 	/**
 	 * Le ramassage sur tapis du jeu ignore les objets du mod (descripteurs C++) : la glace restait
-	 * au bout du tapis devant le refroidisseur, alors qu'un conteneur la prenait. Après le ramassage
-	 * du jeu, on prend nous-mêmes les ingrédients solides du mod qui manquent.
+	 * au bout du tapis devant le refroidisseur, alors qu'un conteneur la prenait. À chaque Factory_Tick
+	 * de la machine, on prend nous-mêmes les ingrédients solides du mod qui manquent.
 	 * Le conteneur prend « n'importe quel objet » (sans filtre) : on fait pareil. On regarde l'objet
 	 * en bout de tapis (Peek sans filtre) et on ne le prend (Grab sans filtre) que si c'est le bon.
 	 * Le filtre par type du tapis ne reconnaît sans doute pas nos objets (numéro d'affichage emprunté).
@@ -130,8 +130,17 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 	static void Install()
 	{
 		AFGBuildableManufacturer* Sample = GetMutableDefault<AFGBuildableManufacturer>();
-		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFManufacturerHook::Factory_CollectInput_Implementation, Sample,
-			[](AFGBuildableManufacturer* Self) { CollectModSolids(Self); });
+		// Ramassage des solides du mod APRÈS Factory_Tick, et non après Factory_CollectInput : le jeu n'appelle
+		// Factory_CollectInput que si mHasSolidInput est vrai, ce qui n'est pas le cas du refroidisseur
+		// (log du 2026-12-07 16:38 : hook installé mais jamais appelé). Factory_Tick tourne pour toutes les machines.
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFManufacturerHook::Factory_Tick, Sample,
+			[](AFGBuildableFactory* Self, float /*Dt*/)
+			{
+				if (AFGBuildableManufacturer* Manufacturer = Cast<AFGBuildableManufacturer>(Self))
+				{
+					CollectModSolids(Manufacturer);
+				}
+			});
 		SUBSCRIBE_METHOD_VIRTUAL(FPFManufacturerHook::Factory_TickProducing, Sample,
 			[](auto& Scope, AFGBuildableManufacturer* Self, float Dt)
 			{
