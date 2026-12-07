@@ -86,6 +86,11 @@ public:
 	/** Appelé par le sous-système sur le thread de jeu (toutes les 5 s). */
 	void SetSites(bool bToxic, bool bHelium) { bNearToxicSite = bToxic; bNearHeliumSite = bHelium; }
 
+	/** Ressource captée selon l'endroit : hélium près d'une source d'hélium, gaz toxique près d'un pilier de gaz, sinon air ambiant. */
+	TSubclassOf<UFGRecipe> GetSiteRecipe() const;
+	/** Serveur : impose la recette de l'endroit (le joueur ne choisit pas). Appelé après SetSites. */
+	void UpdateAutoRecipe();
+
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
@@ -96,6 +101,10 @@ protected:
 
 	UPROPERTY(Replicated) bool bNearToxicSite = false;
 	UPROPERTY(Replicated) bool bNearHeliumSite = false;
+
+private:
+	/** Dernière recette refusée par le jeu (pour ne l'écrire qu'une fois dans le log). */
+	TSubclassOf<UFGRecipe> LastRefusedRecipe;
 };
 
 /**

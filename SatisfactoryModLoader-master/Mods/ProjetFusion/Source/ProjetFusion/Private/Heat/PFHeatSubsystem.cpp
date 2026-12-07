@@ -238,6 +238,7 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 		{
 			const FVector Here = Collector->GetActorLocation();
 			Collector->SetSites(AnyWithin(ToxicSites, Here, PFBalance::GasSiteRadius), AnyWithin(HeliumSites, Here, PFBalance::GasSiteRadius));
+			Collector->UpdateAutoRecipe();
 		}
 		else if (APFIrradiationChamber* Chamber = Cast<APFIrradiationChamber>(Factory))
 		{

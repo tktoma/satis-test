@@ -10,6 +10,7 @@
 #include "Components/SplineComponent.h"
 #include "Thermal/PFThermal.h"
 #include "Content/PFItems.h"
+#include "Buildables/PFBuildables.h"
 #include "FGFactoryConnectionComponent.h"
 #include "FGInventoryComponent.h"
 #include "Misc/ScopeLock.h"
@@ -120,7 +121,8 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 
 			if (ShouldTrace(Self))
 			{
-				UE_LOG(LogProjetFusion, Display,
+				// Masqué par défaut (Verbose). Pour le revoir : commande console « Log LogProjetFusion Verbose ».
+				UE_LOG(LogProjetFusion, Verbose,
 					TEXT("[Tapis] %s : ingrédient %s, case %d (%s), avant %d / voulu %d (taille %d), entrées %d dont %d branchées, en bout de tapis : %s, prise : %s, ajouté %d — production %s (%.0f %%), peut produire %s"),
 					*Self->GetName(), *GetNameSafe(Item), Index, OtherInSlot.IsEmpty() ? TEXT("libre") : *FString::Printf(TEXT("occupée par %s"), *OtherInSlot),
 					HaveBefore, Wanted, SlotSize, Connections.Num(), Connected, *Front, *GrabResult, Added,
@@ -142,6 +144,16 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 				if (AFGBuildableManufacturer* Manufacturer = Cast<AFGBuildableManufacturer>(Self))
 				{
 					CollectModSolids(Manufacturer);
+				}
+			});
+		// Collecteur de gaz : pas de choix de recette, le menu ne propose que la ressource de l'endroit.
+		SUBSCRIBE_METHOD_AFTER(AFGBuildableManufacturer::GetAvailableRecipes,
+			[](const AFGBuildableManufacturer* Self, TArray<TSubclassOf<UFGRecipe>>& OutRecipes)
+			{
+				if (const APFGasCollector* Collector = Cast<APFGasCollector>(Self))
+				{
+					OutRecipes.Reset();
+					OutRecipes.Add(Collector->GetSiteRecipe());
 				}
 			});
 		SUBSCRIBE_METHOD_VIRTUAL(FPFManufacturerHook::Factory_TickProducing, Sample,

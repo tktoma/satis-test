@@ -1,6 +1,7 @@
 ﻿#include "Buildables/PFBuildables.h"
 #include "Content/PFContentBase.h"
 #include "PFBalance.h"
+#include "Content/PFRecipes.h"
 #include "FGPipeConnectionComponent.h"
 #include "FGPowerInfoComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -85,6 +86,34 @@ void APFGasCollector::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(APFGasCollector, bNearHeliumSite);
 }
 
+TSubclassOf<UFGRecipe> APFGasCollector::GetSiteRecipe() const
+{
+	if (bNearHeliumSite) { return UPFRecipe_GazHelium::StaticClass(); }
+	if (bNearToxicSite) { return UPFRecipe_GazToxique::StaticClass(); }
+	return UPFRecipe_AirAmbiant::StaticClass();
+}
+
+void APFGasCollector::UpdateAutoRecipe()
+{
+	if (!HasAuthority()) { return; }
+	const TSubclassOf<UFGRecipe> Wanted = GetSiteRecipe();
+	if (GetCurrentRecipe() == Wanted) { LastRefusedRecipe = nullptr; return; }
+
+	const FString Previous = GetNameSafe(GetCurrentRecipe());
+	// Le gaz de l'ancienne ressource ne correspond plus à la nouvelle : la sortie est vidée avant le changement.
+	ClearOutputInventoryItems();
+	SetRecipe(Wanted);
+
+	const bool bApplied = GetCurrentRecipe() == Wanted;
+	if (bApplied || LastRefusedRecipe != Wanted)
+	{
+		UE_LOG(LogProjetFusion, Display, TEXT("Collecteur de gaz %s : endroit (hélium=%s, toxique=%s) -> %s, ancienne recette %s : %s"),
+			*GetName(), bNearHeliumSite ? TEXT("oui") : TEXT("non"), bNearToxicSite ? TEXT("oui") : TEXT("non"),
+			*GetNameSafe(Wanted), *Previous, bApplied ? TEXT("appliquée") : TEXT("REFUSÉE par le jeu"));
+	}
+	LastRefusedRecipe = bApplied ? nullptr : Wanted;
+}
+
 bool APFGasCollector::CanProduce_Implementation() const
 {
 	if (!Super::CanProduce_Implementation()) { return false; }
@@ -100,18 +129,18 @@ bool APFGasCollector::AssignInputAccessIndices(TSubclassOf<UFGRecipe> Recipe)
 {
 	if (Recipe && Recipe->GetDefaultObject<UFGRecipe>()->GetIngredients().Num() == 0)
 	{
-		UE_LOG(LogTemp, Log, TEXT("Projet Fusion : collecteur %s, recette %s sans ingrédient -> entrées OK"), *GetName(), *GetNameSafe(Recipe));
+		UE_LOG(LogProjetFusion, Log, TEXT("Projet Fusion : collecteur %s, recette %s sans ingrédient -> entrées OK"), *GetName(), *GetNameSafe(Recipe));
 		return true;
 	}
 	const bool bOk = Super::AssignInputAccessIndices(Recipe);
-	UE_LOG(LogTemp, Log, TEXT("Projet Fusion : collecteur %s, entrées pour %s -> %s"), *GetName(), *GetNameSafe(Recipe), bOk ? TEXT("OK") : TEXT("REFUSÉ"));
+	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : collecteur %s, entrées pour %s -> %s"), *GetName(), *GetNameSafe(Recipe), bOk ? TEXT("OK") : TEXT("REFUSÉ"));
 	return bOk;
 }
 
 bool APFGasCollector::AssignOutputAccessIndices(TSubclassOf<UFGRecipe> Recipe)
 {
 	const bool bOk = Super::AssignOutputAccessIndices(Recipe);
-	UE_LOG(LogTemp, Log, TEXT("Projet Fusion : collecteur %s, sorties pour %s -> %s (tuyaux de sortie : %d)"),
+	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : collecteur %s, sorties pour %s -> %s (tuyaux de sortie : %d)"),
 		*GetName(), *GetNameSafe(Recipe), bOk ? TEXT("OK") : TEXT("REFUSÉ"), mPipeOutputConnections.Num());
 	return bOk;
 }
