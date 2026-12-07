@@ -1,5 +1,6 @@
 #include "PFGameInstanceModule.h"
 #include "PFBalance.h"
+#include "Content/PFContent.h"
 #include "UI/PFRemoteCallObject.h"
 #include "Patching/WidgetBlueprintHookManager.h"
 
@@ -19,6 +20,12 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 	// Le hook doit être dans la liste avant que SML l'enregistre (phase INITIALIZATION, dans Super).
 	if (Phase == ELifecyclePhase::INITIALIZATION)
 	{
+		// Données du mod (recettes, machines qui les fabriquent, objets) appliquées dès le démarrage du jeu.
+		// Avant : au module monde (phase CONSTRUCTION), donc APRÈS la lecture de la sauvegarde. Le jeu
+		// voyait alors nos recettes sans machine et les effaçait (« Clearing the recipe » sur le refroidisseur
+		// et la raffinerie à chaque chargement). Rien ici ne dépend du monde.
+		FPFContent::Apply();
+
 		// Chargement direct (DoesPackageExist ne voit pas toujours les paks de mods à ce moment-là).
 		UObject* Loaded = StaticLoadObject(UObject::StaticClass(), nullptr, OverclockHookObject, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (UWidgetBlueprintHookData* Hook = Cast<UWidgetBlueprintHookData>(Loaded))
