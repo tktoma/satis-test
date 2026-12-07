@@ -12,6 +12,8 @@
 #include "Content/PFItems.h"
 #include "FGFactoryConnectionComponent.h"
 #include "FGInventoryComponent.h"
+#include "Misc/ScopeLock.h"
+#include "HAL/PlatformTime.h"
 
 namespace
 {
@@ -38,10 +40,26 @@ namespace
 
 struct FPFManufacturerHook : public AFGBuildableManufacturer
 {
+	/** Trace limitée à une ligne toutes les 5 s par machine (appelée depuis les threads de production). */
+	static bool ShouldTrace(const AActor* Machine)
+	{
+		static FCriticalSection Lock;
+		static TMap<const AActor*, double> LastTrace;
+		const double Now = FPlatformTime::Seconds();
+		FScopeLock ScopeLock(&Lock);
+		double& Last = LastTrace.FindOrAdd(Machine, -100.0);
+		if (Now - Last < 5.0) { return false; }
+		Last = Now;
+		return true;
+	}
+
 	/**
 	 * Le ramassage sur tapis du jeu ignore les objets du mod (descripteurs C++) : la glace restait
 	 * au bout du tapis devant le refroidisseur, alors qu'un conteneur la prenait. Après le ramassage
-	 * du jeu, on prend nous-mêmes les ingrédients solides du mod qui manquent (1 objet par entrée et par passage).
+	 * du jeu, on prend nous-mêmes les ingrédients solides du mod qui manquent.
+	 * Le conteneur prend « n'importe quel objet » (sans filtre) : on fait pareil. On regarde l'objet
+	 * en bout de tapis (Peek sans filtre) et on ne le prend (Grab sans filtre) que si c'est le bon.
+	 * Le filtre par type du tapis ne reconnaît sans doute pas nos objets (numéro d'affichage emprunté).
 	 */
 	static void CollectModSolids(AFGBuildableManufacturer* Self)
 	{
@@ -58,25 +76,53 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 
 			FInventoryStack Stack;
 			int32 Have = 0;
+			FString OtherInSlot;
 			if (Input->GetStackFromIndex(Index, Stack) && Stack.HasItems())
 			{
-				if (Stack.Item.GetItemClass() != Item) { continue; }
-				Have = Stack.NumItems;
+				if (Stack.Item.GetItemClass() != Item) { OtherInSlot = GetNameSafe(Stack.Item.GetItemClass()); }
+				else { Have = Stack.NumItems; }
 			}
 			// Réserve : 2 cycles de recette, sans dépasser la taille de la case.
 			const int32 SlotSize = FMath::Max(Input->GetSlotSize(Index, Item), 1);
 			const int32 Wanted = FMath::Min(Ingredients[Index].Amount * 2, SlotSize);
+			const int32 HaveBefore = Have;
 
-			for (UFGFactoryConnectionComponent* Connection : Connections)
+			int32 Connected = 0;
+			int32 Added = 0;
+			FString Front = TEXT("rien");
+			FString GrabResult = TEXT("-");
+			if (OtherInSlot.IsEmpty())
 			{
-				if (Have >= Wanted) { break; }
-				if (!Connection || !Connection->IsConnected()) { continue; }
-				FInventoryItem Grabbed;
-				float OffsetBeyond = 0.f;
-				if (Connection->Factory_GrabOutput(Grabbed, OffsetBeyond, Item) && Grabbed.GetItemClass() == Item)
+				for (UFGFactoryConnectionComponent* Connection : Connections)
 				{
-					Have += Input->AddStackToIndex(Index, FInventoryStack(1, Grabbed.GetItemClass()), true);
+					if (!Connection || !Connection->IsConnected()) { continue; }
+					++Connected;
+					if (Have >= Wanted) { continue; }
+					TArray<FInventoryItem> Peeked;
+					if (!Connection->Factory_PeekOutput(Peeked, nullptr) || Peeked.Num() == 0) { continue; }
+					Front = GetNameSafe(Peeked[0].GetItemClass());
+					if (Peeked[0].GetItemClass() != Item) { continue; }
+					FInventoryItem Grabbed;
+					float OffsetBeyond = 0.f;
+					if (!Connection->Factory_GrabOutput(Grabbed, OffsetBeyond, nullptr)) { GrabResult = TEXT("échec"); continue; }
+					GrabResult = GetNameSafe(Grabbed.GetItemClass());
+					const int32 Num = Input->AddStackToIndex(Index, FInventoryStack(1, Grabbed.GetItemClass()), true);
+					Have += Num;
+					Added += Num;
 				}
+			}
+			// Le jeu garde en cache « peut produire » : on le prévient qu'un ingrédient est arrivé.
+			if (Added > 0)
+			{
+				(Self->*(&FPFManufacturerHook::InvalidateCacheCanProduce_InputItemAdded))(Item, Added, nullptr);
+			}
+
+			if (ShouldTrace(Self))
+			{
+				UE_LOG(LogProjetFusion, Display,
+					TEXT("[Tapis] %s : ingrédient %s, case %d (%s), avant %d / voulu %d (taille %d), entrées %d dont %d branchées, en bout de tapis : %s, prise : %s, ajouté %d"),
+					*Self->GetName(), *GetNameSafe(Item), Index, OtherInSlot.IsEmpty() ? TEXT("libre") : *FString::Printf(TEXT("occupée par %s"), *OtherInSlot),
+					HaveBefore, Wanted, SlotSize, Connections.Num(), Connected, *Front, *GrabResult, Added);
 			}
 		}
 	}
