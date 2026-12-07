@@ -10,6 +10,7 @@
 - Dépôt : `tktoma/satis-test`, branche `projet-fusion`, mod dans `SatisfactoryModLoader-master/Mods/ProjetFusion`.
 - Répartition : **Claude** écrit tout le C++ et pousse sur GitHub ; **tktoma** fait les Blueprints (bâtiments, widgets, assets) dans l'éditeur et teste en jeu.
 - Guide de l'utilisateur : `README_PROJET_FUSION.md` (bâtiments à créer, icônes, commandes, tests).
+- Doc de référence du jeu + SML écrite par tktoma (2026-12-07) : `Documentation/Satisfactory_Jeu_et_Moteur.md` (+ `index.html`) à la racine du dépôt. Utile : §D (tick, tapis, fluides, électricité), §G (hooks SML), §Q (buildables légères). Sa section H (le mod) contient quelques approximations (voir message du 2026-12-07).
 - Installation en jeu : **uniquement** `Mods/ProjetFusion` via Alpakit Dev (le dossier `ProjetFusion-Windows` casse le chargement du contenu).
 
 ### Recompiler après un `git pull`
