@@ -46,6 +46,25 @@ void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog)
 
 	// Une connexion électrique doit pointer vers l'info électrique de la machine, sinon le courant n'arrive pas.
 	UFGPowerInfoComponent* Info = Factory->GetPowerInfo();
+
+	// Demande maximale au réseau : calculée par la machine quand elle est posée ou chargée. Une machine posée
+	// pendant que sa consommation valait 0 gardait un maximum de 0 -> demande 0, jamais de courant, jamais de
+	// production pour relancer le calcul (log 2026-12-08 17:32 : même circuit, « demande 0.0 MW, courant non »).
+	bool bWoken = false;
+	if (Info && *Found > 0.f)
+	{
+		const float Producing = Factory->GetProducingPowerConsumption();
+		if (Info->GetMaximumTargetConsumption() + 0.01f < Producing)
+		{
+			Info->SetMaximumTargetConsumption(Producing);
+			bWoken = true;
+		}
+		if (Info->IsConnected() && !Info->HasPower() && Info->GetTargetConsumption() <= 0.f)
+		{
+			Info->SetTargetConsumption(FMath::Max(Factory->GetIdlePowerConsumption(), 0.1f));
+			bWoken = true;
+		}
+	}
 	TInlineComponentArray<UFGPowerConnectionComponent*> Connections(Factory);
 	int32 Repaired = 0;
 	FString ConnectionText;
@@ -63,13 +82,14 @@ void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog)
 			!ConnectionInfo ? TEXT("AUCUNE") : (ConnectionInfo == Info ? TEXT("celle de la machine") : TEXT("une autre")));
 	}
 
-	if (bLog || Repaired > 0)
+	if (bLog || Repaired > 0 || bWoken)
 	{
 		UE_LOG(LogProjetFusion, Display,
-			TEXT("[Courant] %s : conso %.1f MW (imposée %.1f), info électrique %s, sur un circuit %s, courant %s, demande %.1f MW, la machine a du courant %s, %d connexion(s)%s%s"),
+			TEXT("[Courant] %s : conso %.1f MW (imposée %.1f), info électrique %s, sur un circuit %s, courant %s, demande %.1f MW (max %.1f)%s, la machine a du courant %s, %d connexion(s)%s%s"),
 			*Factory->GetName(), Before, *Found, Info ? TEXT("oui") : TEXT("NON"),
 			(Info && Info->IsConnected()) ? TEXT("oui") : TEXT("non"), (Info && Info->HasPower()) ? TEXT("oui") : TEXT("non"),
-			Info ? Info->GetTargetConsumption() : 0.f, Factory->HasPower() ? TEXT("oui") : TEXT("non"),
+			Info ? Info->GetTargetConsumption() : 0.f, Info ? Info->GetMaximumTargetConsumption() : 0.f,
+			bWoken ? TEXT(" -> demande recalée") : TEXT(""), Factory->HasPower() ? TEXT("oui") : TEXT("non"),
 			Connections.Num(), *ConnectionText,
 			Repaired > 0 ? *FString::Printf(TEXT(" -> %d connexion(s) reliée(s) à l'info électrique"), Repaired) : TEXT(""));
 	}
