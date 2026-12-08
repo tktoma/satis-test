@@ -208,6 +208,13 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 		if (APFDrillModule* Module = Cast<APFDrillModule>(Factory)) { DrillModules.Add(Module); }
 	}
 
+	// Électricité des bâtiments du mod : consommation imposée, connexions reliées, trace [Courant] toutes les 10 s.
+	static double LastPowerLog = 0.0;
+	const double Now = FPlatformTime::Seconds();
+	const bool bLogPower = Now - LastPowerLog >= 10.0;
+	if (bLogPower) { LastPowerLog = Now; }
+	for (AFGBuildableFactory* Factory : AllFactories) { PFCheckBuildingPower(Factory, bLogPower); }
+
 	if (SiteAccumulator < PFSiteScanInterval) { return; }
 	SiteAccumulator = 0.f;
 

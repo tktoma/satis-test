@@ -4,6 +4,7 @@
 #include "Content/PFRecipes.h"
 #include "FGPipeConnectionComponent.h"
 #include "FGPowerInfoComponent.h"
+#include "FGPowerConnectionComponent.h"
 #include "Net/UnrealNetwork.h"
 
 void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory, float MW)
@@ -12,6 +13,65 @@ void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory, float MW)
 	if (Prop && Factory)
 	{
 		Prop->SetPropertyValue_InContainer(Factory, MW);
+	}
+}
+
+void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog)
+{
+	if (!Factory) { return; }
+	// Consommation attendue par classe (-1 = pas un bâtiment du mod, -2 = bâtiment du mod sans valeur imposée).
+	static TMap<const UClass*, float> Expected;
+	UClass* Class = Factory->GetClass();
+	const float* Found = Expected.Find(Class);
+	if (!Found)
+	{
+		float MW = -1.f;
+		if (Class->GetPathName().StartsWith(TEXT("/ProjetFusion/")))
+		{
+			FString Name = Class->GetName();
+			MW = (Name.RemoveFromStart(TEXT("Build_")) && Name.RemoveFromEnd(TEXT("_C"))) ? PFBalance::GetBuildingPowerMW(Name) : -1.f;
+			if (MW < 0.f) { MW = -2.f; }
+		}
+		Found = &Expected.Add(Class, MW);
+	}
+	if (*Found == -1.f) { return; }
+
+	// Consommation imposée sur le bâtiment posé (pas seulement sur le Blueprint).
+	static FFloatProperty* Prop = FindFProperty<FFloatProperty>(AFGBuildableFactory::StaticClass(), TEXT("mPowerConsumption"));
+	const float Before = Prop ? Prop->GetPropertyValue_InContainer(Factory) : -1.f;
+	if (*Found >= 0.f && Prop && !FMath::IsNearlyEqual(Before, *Found))
+	{
+		Prop->SetPropertyValue_InContainer(Factory, *Found);
+	}
+
+	// Une connexion électrique doit pointer vers l'info électrique de la machine, sinon le courant n'arrive pas.
+	UFGPowerInfoComponent* Info = Factory->GetPowerInfo();
+	TInlineComponentArray<UFGPowerConnectionComponent*> Connections(Factory);
+	int32 Repaired = 0;
+	FString ConnectionText;
+	for (UFGPowerConnectionComponent* Connection : Connections)
+	{
+		if (!Connection) { continue; }
+		if (Info && !Connection->GetPowerInfo())
+		{
+			Connection->SetPowerInfo(Info);
+			++Repaired;
+		}
+		const UFGPowerInfoComponent* ConnectionInfo = Connection->GetPowerInfo();
+		ConnectionText += FString::Printf(TEXT(" [%s : câbles %d, cachés %d, circuit %d, info %s]"),
+			*Connection->GetName(), Connection->GetNumConnections(), Connection->GetNumHiddenConnections(), Connection->GetCircuitID(),
+			!ConnectionInfo ? TEXT("AUCUNE") : (ConnectionInfo == Info ? TEXT("celle de la machine") : TEXT("une autre")));
+	}
+
+	if (bLog || Repaired > 0)
+	{
+		UE_LOG(LogProjetFusion, Display,
+			TEXT("[Courant] %s : conso %.1f MW (imposée %.1f), info électrique %s, sur un circuit %s, courant %s, demande %.1f MW, la machine a du courant %s, %d connexion(s)%s%s"),
+			*Factory->GetName(), Before, *Found, Info ? TEXT("oui") : TEXT("NON"),
+			(Info && Info->IsConnected()) ? TEXT("oui") : TEXT("non"), (Info && Info->HasPower()) ? TEXT("oui") : TEXT("non"),
+			Info ? Info->GetTargetConsumption() : 0.f, Factory->HasPower() ? TEXT("oui") : TEXT("non"),
+			Connections.Num(), *ConnectionText,
+			Repaired > 0 ? *FString::Printf(TEXT(" -> %d connexion(s) reliée(s) à l'info électrique"), Repaired) : TEXT(""));
 	}
 }
 

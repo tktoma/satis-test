@@ -7,6 +7,11 @@
 
 /** Fixe la consommation électrique d'une machine (le champ du jeu est privé). */
 PROJETFUSION_API void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory, float MW);
+/**
+ * Bâtiment du mod posé (serveur, toutes les secondes) : réapplique la consommation de PFBalance, relie les
+ * connexions électriques sans info électrique, et écrit l'état électrique dans le log si bLog (trace [Courant]).
+ */
+PROJETFUSION_API void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog);
 
 /**
  * Radiateur : refroidit les machines dans un rayon de 8 m contre de l'électricité.
