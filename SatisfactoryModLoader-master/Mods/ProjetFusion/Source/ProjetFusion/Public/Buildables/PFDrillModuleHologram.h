@@ -1,0 +1,50 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "Hologram/FGFactoryHologram.h"
+#include "FGConstructDisqualifier.h"
+#include "PFDrillModuleHologram.generated.h"
+
+class AFGBuildableResourceExtractor;
+
+/**
+ * Hologramme du module de foreuse : on vise une foreuse Mk3 et le module se colle à un emplacement fixe,
+ * contre son flanc (côté et décalage dans PFBalance). Ailleurs, la construction est refusée.
+ * À régler dans Build_ModuleForeuse : Class Defaults > Hologram Class = PFDrillModuleHologram.
+ */
+UCLASS()
+class PROJETFUSION_API APFDrillModuleHologram : public AFGFactoryHologram
+{
+	GENERATED_BODY()
+public:
+	virtual bool IsValidHitResult(const FHitResult& HitResult) const override;
+	virtual bool TrySnapToActor(const FHitResult& HitResult) override;
+	virtual void CheckValidPlacement() override;
+
+	/** Vrai pour une foreuse Mk3 (la seule qui accepte le module). */
+	static bool IsMinerMk3(const AActor* Actor);
+	/** Position et orientation du module accroché à cette foreuse. */
+	static FTransform GetAttachTransform(const AFGBuildableResourceExtractor* Miner);
+
+protected:
+	/** Foreuse visée (nulle si on ne vise pas une foreuse Mk3). */
+	TWeakObjectPtr<AFGBuildableResourceExtractor> SnappedMiner;
+};
+
+/** Refus : il faut viser une foreuse Mk3. */
+UCLASS()
+class PROJETFUSION_API UPFCDRequiresMinerMk3 : public UFGConstructDisqualifier
+{
+	GENERATED_BODY()
+public:
+	UPFCDRequiresMinerMk3() { mDisqfualifyingText = NSLOCTEXT("ProjetFusion", "CDMinerMk3", "Visez une foreuse Mk3 pour y fixer le module"); }
+};
+
+/** Refus : cette foreuse a déjà son module. */
+UCLASS()
+class PROJETFUSION_API UPFCDMinerHasModule : public UFGConstructDisqualifier
+{
+	GENERATED_BODY()
+public:
+	UPFCDMinerHasModule() { mDisqfualifyingText = NSLOCTEXT("ProjetFusion", "CDMinerHasModule", "Cette foreuse a déjà un module"); }
+};

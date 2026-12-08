@@ -66,6 +66,10 @@ namespace PFBalance
 	constexpr float DrillModuleLinkRadius = 1500.f;
 	/** Consommation ajoutée à la foreuse par module rattaché (le module n'a pas de prise électrique). */
 	constexpr float DrillModulePowerMW = 10.f;
+	/** Accroche du module sur la foreuse Mk3 : côté (-1 = gauche/-Y, +1 = droite/+Y), demi-largeur du module (cm), décalage (cm, repère de la foreuse). */
+	constexpr float DrillModuleAttachSide = -1.f;
+	constexpr float DrillModuleHalfSize = 200.f;
+	inline const FVector DrillModuleAttachOffset(0.f, 0.f, 0.f);
 	/** Au-delà de cette part du stock de la foreuse, le surplus part par le module. */
 	constexpr float DrillOverflowThreshold = 0.75f;
 
