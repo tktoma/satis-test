@@ -82,9 +82,14 @@ void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog)
 			!ConnectionInfo ? TEXT("AUCUNE") : (ConnectionInfo == Info ? TEXT("celle de la machine") : TEXT("une autre")));
 	}
 
+	// Réparations : toujours écrites. État périodique : masqué (Verbose ; console « Log LogProjetFusion Verbose »).
+	if (Repaired > 0 || bWoken)
+	{
+		UE_LOG(LogProjetFusion, Display, TEXT("[Courant] réparation sur %s (détail ci-dessous)"), *Factory->GetName());
+	}
 	if (bLog || Repaired > 0 || bWoken)
 	{
-		UE_LOG(LogProjetFusion, Display,
+		UE_LOG(LogProjetFusion, Verbose,
 			TEXT("[Courant] %s : conso %.1f MW (imposée %.1f), info électrique %s, sur un circuit %s, courant %s, demande %.1f MW (max %.1f)%s, la machine a du courant %s, %d connexion(s)%s%s"),
 			*Factory->GetName(), Before, *Found, Info ? TEXT("oui") : TEXT("NON"),
 			(Info && Info->IsConnected()) ? TEXT("oui") : TEXT("non"), (Info && Info->HasPower()) ? TEXT("oui") : TEXT("non"),
