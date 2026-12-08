@@ -208,6 +208,28 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 		if (APFDrillModule* Module = Cast<APFDrillModule>(Factory)) { DrillModules.Add(Module); }
 	}
 
+	// Électricité des modules : +10 MW par module sur la foreuse rattachée, valeur d'origine rendue sinon.
+	{
+		static TSet<TWeakObjectPtr<AFGBuildableFactory>> BoostedMiners;
+		TMap<AFGBuildableFactory*, int32> ModulesPerMiner;
+		for (const TWeakObjectPtr<APFDrillModule>& ModulePtr : DrillModules)
+		{
+			const APFDrillModule* Module = ModulePtr.Get();
+			if (AFGBuildableFactory* Miner = Module ? Module->GetLinkedMiner() : nullptr) { ++ModulesPerMiner.FindOrAdd(Miner); }
+		}
+		for (auto It = BoostedMiners.CreateIterator(); It; ++It)
+		{
+			AFGBuildableFactory* Miner = It->Get();
+			if (!Miner) { It.RemoveCurrent(); continue; }
+			if (!ModulesPerMiner.Contains(Miner)) { PFSetFactoryExtraPower(Miner, 0.f); It.RemoveCurrent(); }
+		}
+		for (const TPair<AFGBuildableFactory*, int32>& Pair : ModulesPerMiner)
+		{
+			PFSetFactoryExtraPower(Pair.Key, Pair.Value * PFBalance::DrillModulePowerMW);
+			BoostedMiners.Add(Pair.Key);
+		}
+	}
+
 	// Électricité des bâtiments du mod : consommation imposée, connexions reliées, trace [Courant] toutes les 10 s.
 	static double LastPowerLog = 0.0;
 	const double Now = FPlatformTime::Seconds();

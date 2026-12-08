@@ -16,7 +16,8 @@ APFDrillModule::APFDrillModule()
 {
 	OutputInventory = CreateDefaultSubobject<UFGInventoryComponent>(TEXT("OutputInventory"));
 	GasInventory = CreateDefaultSubobject<UFGInventoryComponent>(TEXT("GasInventory"));
-	PFSetFactoryPowerConsumption(this, 10.f);
+	// Pas de prise : ses 10 MW s'ajoutent à la foreuse rattachée (APFHeatSubsystem, PFSetFactoryExtraPower).
+	PFSetFactoryPowerConsumption(this, 0.f);
 }
 
 void APFDrillModule::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -105,7 +106,7 @@ void APFDrillModule::GameThreadUpdate(float Dt)
 	const FPFByproduct Byproduct = FPFContent::GetDrillByproduct(ResourceClass);
 	CurrentByproduct = Byproduct.Item;
 
-	if (bMinerProducing && Byproduct.Item && HasPower())
+	if (bMinerProducing && Byproduct.Item)
 	{
 		const float CycleTime = FMath::Max(Miner->GetProductionCycleTime(), 0.01f);
 		const float ActualPerMinute = 60.f / CycleTime * Miner->GetNumExtractedItemsPerCycle() * APFHeatSubsystem::GetSpeedMultiplier(Miner);

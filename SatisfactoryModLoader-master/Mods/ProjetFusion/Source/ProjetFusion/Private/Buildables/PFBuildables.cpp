@@ -100,6 +100,39 @@ void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog)
 	}
 }
 
+namespace
+{
+	/** Accès à RecalculateProducingPowerConsumption (protégée dans AFGBuildableFactory). Jamais instanciée. */
+	struct FPFFactoryAccess : public AFGBuildableFactory
+	{
+		static void RecalculatePower(AFGBuildableFactory* Factory)
+		{
+			(Factory->*(&FPFFactoryAccess::RecalculateProducingPowerConsumption))();
+		}
+	};
+}
+
+void PFSetFactoryExtraPower(AFGBuildableFactory* Factory, float ExtraMW)
+{
+	static FFloatProperty* Prop = FindFProperty<FFloatProperty>(AFGBuildableFactory::StaticClass(), TEXT("mPowerConsumption"));
+	if (!Factory || !Prop) { return; }
+	const float Base = Prop->GetPropertyValue_InContainer(Factory->GetClass()->GetDefaultObject());
+	const float Wanted = Base + ExtraMW;
+	if (FMath::IsNearlyEqual(Prop->GetPropertyValue_InContainer(Factory), Wanted)) { return; }
+
+	Prop->SetPropertyValue_InContainer(Factory, Wanted);
+	// Changer la consommation ne suffit pas : la machine garde sa demande au réseau tant qu'on ne la recalcule pas.
+	FPFFactoryAccess::RecalculatePower(Factory);
+	if (UFGPowerInfoComponent* Info = Factory->GetPowerInfo())
+	{
+		const float Producing = Factory->GetProducingPowerConsumption();
+		Info->SetMaximumTargetConsumption(Producing);
+		if (Factory->IsProducing()) { Info->SetTargetConsumption(Producing); }
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("Module de foreuse : %s consomme %.0f MW à 100 %% (%.0f de base + %.0f de module(s))"),
+		*Factory->GetName(), Wanted, Base, ExtraMW);
+}
+
 // ================================================================= Radiateur
 APFRadiator::APFRadiator()
 {

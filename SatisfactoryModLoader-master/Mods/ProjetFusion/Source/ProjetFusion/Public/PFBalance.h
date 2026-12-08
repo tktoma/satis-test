@@ -64,6 +64,8 @@ namespace PFBalance
 	constexpr float ByproductExponent = 1.44f;
 	/** Rayon de recherche de la foreuse Mk3 à laquelle le module se rattache (cm). */
 	constexpr float DrillModuleLinkRadius = 1500.f;
+	/** Consommation ajoutée à la foreuse par module rattaché (le module n'a pas de prise électrique). */
+	constexpr float DrillModulePowerMW = 10.f;
 	/** Au-delà de cette part du stock de la foreuse, le surplus part par le module. */
 	constexpr float DrillOverflowThreshold = 0.75f;
 
@@ -117,7 +119,7 @@ namespace PFBalance
 			{ TEXT("CollecteurGaz"), 15.f },
 			{ TEXT("MachineTri"), 30.f },
 			{ TEXT("Electrolyseur"), 40.f },
-			{ TEXT("ModuleForeuse"), 10.f },
+			{ TEXT("ModuleForeuse"), 0.f },     // ses 10 MW passent par la foreuse (DrillModulePowerMW)
 			{ TEXT("ChambreIrradiation"), 50.f },
 			{ TEXT("Cheminee"), 5.f },          // s'arrête sans électricité
 		};

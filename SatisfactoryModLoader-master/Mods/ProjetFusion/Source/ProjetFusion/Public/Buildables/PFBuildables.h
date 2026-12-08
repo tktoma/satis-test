@@ -12,6 +12,8 @@ PROJETFUSION_API void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory,
  * connexions électriques sans info électrique, et écrit l'état électrique dans le log si bLog (trace [Courant]).
  */
 PROJETFUSION_API void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog);
+/** Consommation = valeur d'origine de la classe + ExtraMW (modules de foreuse), demande au réseau recalculée. Serveur. */
+PROJETFUSION_API void PFSetFactoryExtraPower(AFGBuildableFactory* Factory, float ExtraMW);
 
 /**
  * Radiateur : refroidit les machines dans un rayon de 8 m contre de l'électricité.
