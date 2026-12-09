@@ -7,6 +7,8 @@
 namespace
 {
 	const TCHAR* const OverclockHookObject = TEXT("/ProjetFusion/UI/WBH_Overclock.WBH_Overclock");
+	/** Panneau de la centrale à fusion dans l'écran de générateur du jeu (facultatif). */
+	const TCHAR* const FusionHookObject = TEXT("/ProjetFusion/UI/WBH_Fusion.WBH_Fusion");
 }
 
 UPFGameInstanceModule::UPFGameInstanceModule()
@@ -40,6 +42,17 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 		else
 		{
 			UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : %s introuvable, panneau d'overclock du jeu conservé"), OverclockHookObject);
+		}
+
+		UObject* FusionLoaded = StaticLoadObject(UObject::StaticClass(), nullptr, FusionHookObject, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (UWidgetBlueprintHookData* Hook = Cast<UWidgetBlueprintHookData>(FusionLoaded))
+		{
+			WidgetBlueprintHooks.AddUnique(Hook);
+			UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : panneau de la centrale à fusion ajouté à l'écran des générateurs"));
+		}
+		else
+		{
+			UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : %s introuvable ou invalide, pas de panneau de centrale"), FusionHookObject);
 		}
 	}
 	Super::DispatchLifecycleEvent(Phase);
