@@ -23,7 +23,7 @@ const TArray<FPFSite>& APFSitesSubsystem::GetBuiltInSites()
 		// Positions données par tktoma le 2026-12-10 (carte de Satisfactory Calculator, X / Y seulement : hauteur trouvée en jeu).
 		{ EPFSiteKind::Lithium, FVector(-183739.f, 284738.f, PFSiteAutoZ), RP_Normal },
 		{ EPFSiteKind::Lithium, FVector(309261.f, 114492.f, -637.f), RP_Normal }, // déplacé par tktoma le 2026-12-10 (ancien : 302030, 118390)
-		{ EPFSiteKind::Lithium, FVector(145938.f, -342375.f, PFSiteAutoZ), RP_Normal },
+		{ EPFSiteKind::Lithium, FVector(141364.f, -355060.f, -305.f), RP_Normal }, // déplacé par tktoma le 2026-12-10 (ancien : 145938, -342375)
 
 		// --- Terres rares (un seul)
 		// Position donnée par tktoma le 2026-12-10 (relevée sur la carte de Satisfactory Calculator). Posé au sol tout seul.
@@ -43,6 +43,7 @@ const TArray<FPFSite>& APFSitesSubsystem::GetRetiredSites()
 {
 	static const TArray<FPFSite> Sites = {
 		{ EPFSiteKind::Lithium, FVector(302030.f, 118390.f, PFSiteAutoZ), RP_Normal },
+		{ EPFSiteKind::Lithium, FVector(145938.f, -342375.f, PFSiteAutoZ), RP_Normal },
 	};
 	return Sites;
 }
