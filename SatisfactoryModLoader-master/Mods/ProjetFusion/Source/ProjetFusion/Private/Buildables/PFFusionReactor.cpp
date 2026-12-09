@@ -93,7 +93,8 @@ int32 APFFusionReactor::GetPelletCount() const
 
 float APFFusionReactor::GetCurrentPowerMW() const
 {
-	return IsProducing() ? GetPowerProductionCapacity() * GetLoadPercentage() / 100.f : 0.f;
+	// GetLoadPercentage est une fraction (0 à 1), malgré son nom (2026-12-09 : 101 MW affichés « 1 MW »).
+	return IsProducing() ? GetPowerProductionCapacity() * GetLoadPercentage() : 0.f;
 }
 
 bool APFFusionReactor::CanStartPowerProduction_Implementation() const
@@ -173,7 +174,7 @@ void APFFusionReactor::Factory_Tick(float dt)
 			UE_LOG(LogProjetFusion, Display,
 				TEXT("[Fusion] %s : plasma %s (allumage %.0f %%), produit %s, charge %.0f %%, pastilles %.0f, hélium chargé %.1f m³, case hélium %s, conso hélium %.1f m³/min (max %.1f), %d tuyau(x)%s"),
 				*GetName(), bPlasmaLit ? TEXT("allumé") : TEXT("éteint"), GetIgnitionProgress() * 100.f, IsProducing() ? TEXT("oui") : TEXT("non"),
-				GetLoadPercentage(), GetFuelAmount(), mCurrentSupplementalAmount / 1000.f, *HeliumSlot,
+				GetLoadPercentage() * 100.f, GetFuelAmount(), mCurrentSupplementalAmount / 1000.f, *HeliumSlot,
 				GetSupplementalConsumptionRateCurrent() * 60.f, GetSupplementalConsumptionRateMaximum() * 60.f, mCachedPipeInputConnections.Num(), *Pipes);
 			// État électrique : la centrale doit apparaître comme une source (capacité) sur son circuit.
 			const UFGPowerInfoComponent* Info = GetPowerInfo();
