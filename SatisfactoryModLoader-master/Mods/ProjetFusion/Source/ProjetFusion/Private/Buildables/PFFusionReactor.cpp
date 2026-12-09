@@ -35,6 +35,17 @@ void APFFusionReactor::BeginPlay()
 	ApplyFusionSettings(this, mPowerProduction, mDefaultFuelClasses, mRequiresSupplementalResource, mSupplementalResourceClass,
 		mSupplementalToPowerRatio, mSupplementalLoadAmount);
 	Super::BeginPlay();
+
+	// Plasma déjà allumé (sauvegarde) : aucune demande au réseau. Sinon le circuit peut garder la centrale pour
+	// une machine qui consomme et ne pas compter sa capacité (elle restait à 0 % dès qu'une autre source produisait).
+	if (bPlasmaLit)
+	{
+		if (UFGPowerInfoComponent* Power = GetPowerInfo())
+		{
+			Power->SetTargetConsumption(0.f);
+			Power->SetMaximumTargetConsumption(0.f);
+		}
+	}
 }
 
 void APFFusionReactor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
