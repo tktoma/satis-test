@@ -222,4 +222,22 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 	return EExecutionStatus::COMPLETED;
 }
 
+// ---------------------------------------------------------- /pf_test_reacteur
+APFCommand_TestReacteur::APFCommand_TestReacteur()
+{
+	CommandName = TEXT("pf_test_reacteur");
+	Usage = LOCTEXT("Usage_TestReacteur", "/pf_test_reacteur : chambre d'irradiation sans centrale nucléaire (test, bascule)");
+	MinNumberOfArguments = 0;
+}
+
+EExecutionStatus APFCommand_TestReacteur::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	GPFIrradiationIgnoreReactor = !GPFIrradiationIgnoreReactor;
+	Sender->SendChatMessage(GPFIrradiationIgnoreReactor
+		? TEXT("Test : la chambre d'irradiation tourne SANS centrale nucléaire.")
+		: TEXT("Test terminé : la chambre d'irradiation exige à nouveau une centrale nucléaire à moins de 50 m."));
+	UE_LOG(LogProjetFusion, Display, TEXT("[pf_test_reacteur] condition du réacteur %s"), GPFIrradiationIgnoreReactor ? TEXT("ignorée") : TEXT("active"));
+	return EExecutionStatus::COMPLETED;
+}
+
 #undef LOCTEXT_NAMESPACE

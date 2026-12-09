@@ -22,6 +22,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mChatCommands.Add(APFCommand_Ajouter::StaticClass());
 	mChatCommands.Add(APFCommand_Difficulte::StaticClass());
 	mChatCommands.Add(APFCommand_Chaleur::StaticClass());
+	mChatCommands.Add(APFCommand_TestReacteur::StaticClass());
 }
 
 void UPFGameWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)

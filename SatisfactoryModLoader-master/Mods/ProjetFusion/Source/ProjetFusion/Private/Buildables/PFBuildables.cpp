@@ -287,9 +287,11 @@ void APFIrradiationChamber::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 	DOREPLIFETIME(APFIrradiationChamber, bNearReactor);
 }
 
+bool GPFIrradiationIgnoreReactor = false;
+
 bool APFIrradiationChamber::CanProduce_Implementation() const
 {
-	return Super::CanProduce_Implementation() && bNearReactor;
+	return Super::CanProduce_Implementation() && (bNearReactor || GPFIrradiationIgnoreReactor);
 }
 
 // =========================================================== Cheminée de dégazage
