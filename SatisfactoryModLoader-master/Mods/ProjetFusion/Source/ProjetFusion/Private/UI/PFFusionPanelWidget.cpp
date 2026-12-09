@@ -9,6 +9,7 @@
 #include "Components/OverlaySlot.h"
 #include "Components/CanvasPanelSlot.h"
 #include "PFBalance.h"
+#include "Blueprint/WidgetTree.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -21,13 +22,35 @@ namespace
 	 */
 	void MoveNextToGraph(UUserWidget* Panel)
 	{
+		// Une seule fois : tant que le panneau est encore dans mSmokeContainers (point d'entrée du hook).
+		if (!Panel->GetParent() || Panel->GetParent()->GetFName() != FName(TEXT("mSmokeContainers"))) { return; }
+
 		// Écran du jeu qui contient le panneau.
-		const UUserWidget* Screen = nullptr;
-		for (const UObject* Outer = Panel->GetOuter(); Outer && !Screen; Outer = Outer->GetOuter())
+		UUserWidget* Screen = nullptr;
+		for (UObject* Outer = Panel->GetOuter(); Outer && !Screen; Outer = Outer->GetOuter())
 		{
-			if (const UFGInteractWidget* Interact = Cast<UFGInteractWidget>(Outer)) { Screen = Interact; }
+			if (UFGInteractWidget* Interact = Cast<UFGInteractWidget>(Outer)) { Screen = Interact; }
 		}
 		if (!Screen) { return; }
+
+		// 1er choix (demande de tktoma) : remplacer le bloc « FLUID STORAGE » du jeu (BPW_FluidModule), qui affiche
+		// 0/50 m³ pour l'hélium du mod. Le panneau prend sa case (même place, même taille).
+		UWidget* FluidModule = nullptr;
+		if (Screen->WidgetTree)
+		{
+			Screen->WidgetTree->ForEachWidget([&FluidModule](UWidget* Widget)
+			{
+				if (!FluidModule && Widget && Widget->GetClass()->GetName().StartsWith(TEXT("BPW_FluidModule"))) { FluidModule = Widget; }
+			});
+		}
+		if (UPanelWidget* FluidBox = FluidModule ? FluidModule->GetParent() : nullptr)
+		{
+			const int32 Index = FluidBox->GetChildIndex(FluidModule);
+			Panel->RemoveFromParent();
+			FluidBox->ReplaceChildAt(Index, Panel);
+			UE_LOG(LogProjetFusion, Display, TEXT("Panneau de la centrale à la place du bloc FLUID STORAGE (%s)"), *FluidBox->GetClass()->GetName());
+			return;
+		}
 
 		const FObjectPropertyBase* GraphProp = FindFProperty<FObjectPropertyBase>(Screen->GetClass(), TEXT("mPowerCircuitGraph"));
 		const UWidget* Graph = GraphProp ? Cast<UWidget>(GraphProp->GetObjectPropertyValue_InContainer(Screen)) : nullptr;
