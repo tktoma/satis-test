@@ -8,6 +8,8 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Resources/FGResourceNodeBase.h"
 
 namespace
 {
@@ -24,46 +26,73 @@ namespace
 		return Text;
 	}
 
-	/**
-	 * Un gisement créé en jeu n'a pas la roche du décor de la carte : invisible et sans prise pour la foreuse.
-	 * On copie les meshes (forme, matériaux, collision) d'un vrai gisement de la carte.
-	 */
-	void CopyNodeLook(UWorld* World, AFGResourceNode* Node)
+	/** Accès aux membres protégés des gisements du jeu. Jamais instanciée. */
+	struct FPFNodeAccess : public AFGResourceNode
 	{
-		AFGResourceNode* Template = nullptr;
-		for (TActorIterator<AFGResourceNode> It(World); It && !Template; ++It)
+		static void SetupComponents(AFGResourceNode* Node, UMaterial* DecalMaterial)
 		{
-			if (*It == Node) { continue; }
-			TInlineComponentArray<UStaticMeshComponent*> Meshes(*It);
-			for (const UStaticMeshComponent* Mesh : Meshes)
+			Node->*(&FPFNodeAccess::mAllowDecal) = true;
+			(Node->*(&FPFNodeAccess::ConditionallySetupComponents))(true, DecalMaterial);
+		}
+		static bool HasBox(const AFGResourceNode* Node) { return Node->*(&FPFNodeAccess::mBoxComponent) != nullptr; }
+	};
+
+	static const FName PFNodeVisualTag(TEXT("PFNodeVisual"));
+
+	/**
+	 * Un gisement du jeu n'a pas de forme : sa roche est un objet séparé du décor (AFGNodeMeshActor), et sans roche le jeu
+	 * lui donne une marque au sol + une boîte de collision (visée par la foreuse) au moment de la mise en place.
+	 * Créé en cours de partie, il n'avait ni l'un ni l'autre (log 2026-12-09 16:22) : on appelle la fonction du jeu,
+	 * puis on pose une copie de la roche d'un vrai gisement, sans collision, pour qu'on le voie.
+	 */
+	void SetupNode(UWorld* World, AFGResourceNode* Node)
+	{
+		if (!World || !Node) { return; }
+
+		// 1. Marque au sol + boîte de collision (fonction du jeu). Matériau de marque : le sien, sinon celui d'un vrai gisement.
+		if (!FPFNodeAccess::HasBox(Node))
+		{
+			UMaterial* Decal = Node->GetDecalMaterial();
+			for (TActorIterator<AFGResourceNode> It(World); It && !Decal; ++It)
 			{
-				if (Mesh && Mesh->GetStaticMesh()) { Template = *It; break; }
+				if (*It != Node) { Decal = It->GetDecalMaterial(); }
+			}
+			FPFNodeAccess::SetupComponents(Node, Decal);
+		}
+
+		// 2. Roche visible (sans collision), une seule par gisement.
+		const FVector Here = Node->GetActorLocation();
+		for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(PFNodeVisualTag) && FVector::DistSquared(It->GetActorLocation(), Here) < FMath::Square(100.f))
+			{
+				UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s :%s (roche déjà là)"), *Node->GetName(), *DescribeMeshes(Node));
+				return;
 			}
 		}
-		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] créé %s :%s"), *Node->GetName(), *DescribeMeshes(Node));
-		if (!Template)
+		const UStaticMeshComponent* Source = nullptr;
+		for (TActorIterator<AFGNodeMeshActor> It(World); It && !Source; ++It)
 		{
-			UE_LOG(LogProjetFusion, Warning, TEXT("[Gisement] aucun gisement de la carte avec un mesh à copier : le nouveau gisement reste invisible"));
-			return;
+			const UStaticMeshComponent* Mesh = It->GetStaticMeshComponent();
+			if (Mesh && Mesh->GetStaticMesh()) { Source = Mesh; }
 		}
-		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] modèle %s :%s"), *Template->GetName(), *DescribeMeshes(Template));
-
-		TInlineComponentArray<UStaticMeshComponent*> TemplateMeshes(Template);
-		int32 Copied = 0;
-		for (const UStaticMeshComponent* Source : TemplateMeshes)
+		if (Source)
 		{
-			if (!Source || !Source->GetStaticMesh()) { continue; }
-			UStaticMeshComponent* Copy = NewObject<UStaticMeshComponent>(Node);
-			Copy->SetStaticMesh(Source->GetStaticMesh());
-			for (int32 Index = 0; Index < Source->GetNumMaterials(); ++Index) { Copy->SetMaterial(Index, Source->GetMaterial(Index)); }
-			Copy->SetCollisionProfileName(Source->GetCollisionProfileName());
-			Copy->SetupAttachment(Node->GetRootComponent());
-			Copy->SetRelativeTransform(Source->GetRelativeTransform());
-			Copy->RegisterComponent();
-			Node->AddInstanceComponent(Copy);
-			++Copied;
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			const FTransform Transform(FRotator::ZeroRotator, Here, Source->GetComponentScale());
+			if (AStaticMeshActor* Visual = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Transform, Params))
+			{
+				Visual->Tags.Add(PFNodeVisualTag);
+				UStaticMeshComponent* Mesh = Visual->GetStaticMeshComponent();
+				Mesh->SetMobility(EComponentMobility::Movable);
+				Mesh->SetStaticMesh(Source->GetStaticMesh());
+				for (int32 Index = 0; Index < Source->GetNumMaterials(); ++Index) { Mesh->SetMaterial(Index, Source->GetMaterial(Index)); }
+				Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			}
 		}
-		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %d mesh(es) copié(s) de %s"), Copied, *Template->GetName());
+		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s :%s, roche %s"), *Node->GetName(), *DescribeMeshes(Node),
+			Source ? *GetNameSafe(Source->GetStaticMesh()) : TEXT("AUCUNE (pas de gisement de la carte à copier)"));
 	}
 }
 
@@ -133,7 +162,13 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 
 	for (TActorIterator<AFGResourceNode> It(World); It; ++It)
 	{
-		if (FVector::DistSquared(It->GetActorLocation(), Site.Location) <= SameSq) { return false; }
+		if (FVector::DistSquared(It->GetActorLocation(), Site.Location) <= SameSq)
+		{
+			// Gisement déjà là (sauvegardé avec la partie) : on lui redonne sa boîte et sa roche.
+			const TSubclassOf<UFGResourceDescriptor> Existing = It->GetResourceClass();
+			if (Existing == UPFDesc_Lithium::StaticClass() || Existing == UPFDesc_TerresRares::StaticClass()) { SetupNode(World, *It); }
+			return false;
+		}
 	}
 
 	UClass* NodeClass = LoadClass<AFGResourceNode>(nullptr, PFResourceNodeClass);
@@ -151,7 +186,7 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 	if (!Node) { return false; }
 	Node->InitResource(Resource, RA_Infinite, Site.Purity);
 	Node->FinishSpawning(Transform);
-	CopyNodeLook(World, Node);
+	SetupNode(World, Node);
 	return true;
 }
 
