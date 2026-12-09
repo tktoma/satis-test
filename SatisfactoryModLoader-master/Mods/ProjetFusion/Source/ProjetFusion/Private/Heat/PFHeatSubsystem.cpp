@@ -458,7 +458,7 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 							Cooler->IsProducing() ? TEXT("en marche") : TEXT("ARRÊT"), GetCoolerCapacity(Cooler), Cooler->GetCurrentPotential() * 100.f);
 					}
 				}
-				UE_LOG(LogProjetFusion, Display, TEXT("[Fusion-froid] %s : aimants %s, chaleur %.0f, refroidissement reçu %.0f, %.0f °C (cible %.0f)%s, réseau %s (chaleur %.0f, froid %.0f, %d câble(s))%s"),
+				UE_LOG(LogProjetFusion, Verbose, TEXT("[Fusion-froid] %s : aimants %s, chaleur %.0f, refroidissement reçu %.0f, %.0f °C (cible %.0f)%s, réseau %s (chaleur %.0f, froid %.0f, %d câble(s))%s"),
 					*Machine->GetName(), Reactor->AreMagnetsEnergized() ? TEXT("alimentés") : TEXT("au repos"), HeatProduced.FindRef(Machine),
 					State ? State->Cooling : 0.f, State ? State->Temperature : 0.f, State ? State->TargetTemperature : 0.f,
 					(State && State->bShutdown) ? TEXT(" SURCHAUFFE") : TEXT(""), Net ? TEXT("oui") : TEXT("AUCUN"),

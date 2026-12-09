@@ -260,7 +260,7 @@ void APFThermalCable::ServerUpdateCharge(float Flow, float Dt)
 		if (bNewOverloaded != bOverloaded)
 		{
 			// Trace [Câble] : un câble en surcharge coupe le réseau thermique (2026-12-09 : centrale privée de froid par à-coups).
-			UE_LOG(LogProjetFusion, Display, TEXT("[Câble] %s (%s, max %.0f °C) : %s (débit demandé %.0f °C)"), *GetName(), *GetClass()->GetName(),
+			UE_LOG(LogProjetFusion, Verbose, TEXT("[Câble] %s (%s, max %.0f °C) : %s (débit demandé %.0f °C)"), *GetName(), *GetClass()->GetName(),
 				MaxHeatFlow, bNewOverloaded ? TEXT("SURCHARGE, coupé") : TEXT("rebranché"), Flow);
 		}
 		bOverloaded = bNewOverloaded;

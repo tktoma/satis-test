@@ -15,6 +15,8 @@
 #include "FGCharacterPlayer.h"
 #include "Content/PFItems.h"
 #include "UObject/UObjectHash.h"
+#include "Engine/World.h"
+#include "Engine/HitResult.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -293,6 +295,50 @@ EExecutionStatus APFCommand_Donner::ExecuteCommand_Implementation(UCommandSender
 	Sender->SendChatMessage(FString::Printf(TEXT("%d x %s ajouté(s)%s"), Added, *UFGItemDescriptor::GetItemName(Item).ToString(),
 		Added < Wanted ? TEXT(" (inventaire plein)") : TEXT("")));
 	return Added > 0 ? EExecutionStatus::COMPLETED : EExecutionStatus::UNCOMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_viser
+APFCommand_Viser::APFCommand_Viser()
+{
+	CommandName = TEXT("pf_viser");
+	Usage = LOCTEXT("Usage_Viser", "/pf_viser : vise un endroit d'un bâtiment, donne Location / Rotation pour son Blueprint");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Viser::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGPlayerController* Controller = Sender ? Sender->GetPlayer() : nullptr;
+	APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+	if (!Controller || !Pawn) { return EExecutionStatus::UNCOMPLETED; }
+
+	// Rayon depuis la caméra, sur 50 m, dans la direction du regard (le réticule).
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
+	FCollisionQueryParams Params(TEXT("PFViser"), true, Pawn);
+	FHitResult Hit;
+	if (!Pawn->GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, ViewLocation + ViewRotation.Vector() * 5000.f, ECC_Visibility, Params) || !Hit.GetActor())
+	{
+		Sender->SendChatMessage(TEXT("Rien de visé à moins de 50 m."), FLinearColor::Yellow);
+		return EExecutionStatus::UNCOMPLETED;
+	}
+
+	const AActor* Target = Hit.GetActor();
+	const FTransform& Frame = Target->GetActorTransform();
+	// Repère du bâtiment : pivot au sol au centre, +X = avant (mêmes axes que dans son Blueprint).
+	const FVector Local = Frame.InverseTransformPosition(Hit.ImpactPoint);
+	const FVector Normal = Frame.InverseTransformVectorNoScale(Hit.ImpactNormal);
+	const float Yaw = FMath::RoundToFloat(FMath::RadiansToDegrees(FMath::Atan2(Normal.Y, Normal.X)) / 5.f) * 5.f;
+	auto Round10 = [](float V) { return FMath::RoundToFloat(V / 10.f) * 10.f; };
+
+	Sender->SendChatMessage(FString::Printf(TEXT("%s (pièce %s)"), *Target->GetClass()->GetName().LeftChop(2), *GetNameSafe(Hit.GetComponent())));
+	Sender->SendChatMessage(FString::Printf(TEXT("Location (%.0f, %.0f, %.0f)  — Rotation (0, 0, %.0f) pour une connexion tournée vers l'extérieur"),
+		Round10(Local.X), Round10(Local.Y), Round10(Local.Z), Yaw));
+	Sender->SendChatMessage(FString::Printf(TEXT("Monde : (%.0f, %.0f, %.0f)"), Hit.ImpactPoint.X, Hit.ImpactPoint.Y, Hit.ImpactPoint.Z));
+	UE_LOG(LogProjetFusion, Display, TEXT("[pf_viser] %s %s : local (%.1f, %.1f, %.1f), normale locale (%.2f, %.2f, %.2f), monde %s"),
+		*Target->GetName(), *GetNameSafe(Hit.GetComponent()), Local.X, Local.Y, Local.Z, Normal.X, Normal.Y, Normal.Z, *Hit.ImpactPoint.ToString());
+	return EExecutionStatus::COMPLETED;
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -54,3 +54,12 @@ public:
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
 
+/** /pf_viser : coordonnées du point visé dans le repère du bâtiment visé (Location / Rotation pour son Blueprint). */
+UCLASS()
+class PROJETFUSION_API APFCommand_Viser : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Viser();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};

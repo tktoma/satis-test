@@ -227,17 +227,17 @@ void APFFusionReactor::Factory_Tick(float dt)
 				Pipes += FString::Printf(TEXT(" [%s : %s, fluide %s]"), *Pipe->GetName(), Pipe->IsConnected() ? TEXT("branché") : TEXT("libre"),
 					*GetNameSafe(Pipe->GetFluidDescriptor()));
 			}
-			UE_LOG(LogProjetFusion, Display, TEXT("[Fusion] %s aimants : %d en réserve, vie %.0f %%, température %.0f °C, refroidissement libre %.0f / %.0f °C requis%s"),
+			UE_LOG(LogProjetFusion, Verbose, TEXT("[Fusion] %s aimants : %d en réserve, vie %.0f %%, température %.0f °C, refroidissement libre %.0f / %.0f °C requis%s"),
 				*GetName(), MagnetCount, GetMagnetLife() * 100.f, GetMagnetTemperature(), GetFreeCooling(), GetRequiredCooling(),
 				IsOverheated() ? TEXT(", SURCHAUFFE") : TEXT(""));
-			UE_LOG(LogProjetFusion, Display,
+			UE_LOG(LogProjetFusion, Verbose,
 				TEXT("[Fusion] %s : plasma %s (allumage %.0f %%), produit %s, charge %.0f %%, pastilles %.0f, hélium chargé %.1f m³, case hélium %s, conso hélium %.1f m³/min (max %.1f), %d tuyau(x)%s"),
 				*GetName(), bPlasmaLit ? TEXT("allumé") : TEXT("éteint"), GetIgnitionProgress() * 100.f, IsProducing() ? TEXT("oui") : TEXT("non"),
 				GetLoadPercentage() * 100.f, GetFuelAmount(), mCurrentSupplementalAmount / 1000.f, *HeliumSlot,
 				GetSupplementalConsumptionRateCurrent() * 60.f, GetSupplementalConsumptionRateMaximum() * 60.f, mCachedPipeInputConnections.Num(), *Pipes);
 			// État électrique : la centrale doit apparaître comme une source (capacité) sur son circuit.
 			const UFGPowerInfoComponent* Info = GetPowerInfo();
-			UE_LOG(LogProjetFusion, Display,
+			UE_LOG(LogProjetFusion, Verbose,
 				TEXT("[Fusion] %s électricité : capacité %.0f MW, combustible %s (reste %.0f MWs), hélium %s, info %s, circuit %s, courant %s, fusible %s, demande %.1f (max %.1f, réelle %.1f), production de base %.1f, capacité dynamique %.1f, facteur %.2f, production régulée %.1f, plein régime %s"),
 				*GetName(), GetPowerProductionCapacity(), HasFuel() ? TEXT("oui") : TEXT("non"), mCurrentFuelAmount,
 				HasSupplementalResource() ? TEXT("oui") : TEXT("non"), Info ? TEXT("oui") : TEXT("NON"),
