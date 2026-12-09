@@ -1,4 +1,4 @@
-// Réseaux thermiques : ports automatiques, graphe, partage du refroidissement, débit des câbles.
+﻿// Réseaux thermiques : ports automatiques, graphe, partage du refroidissement, débit des câbles.
 #include "Heat/PFHeatSubsystem.h"
 #include "Thermal/PFThermal.h"
 #include "Buildables/PFBuildables.h"
@@ -98,7 +98,7 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 {
 	for (AFGBuildableFactory* Factory : AllFactories)
 	{
-		if (!IsValid(Factory) || (!IsHeatedMachine(Factory) && !IsCoolerDevice(Factory))) { continue; }
+		if (!IsValid(Factory) || (!IsThermalLoad(Factory) && !IsCoolerDevice(Factory))) { continue; }
 
 		USceneComponent* Root = Factory->GetRootComponent();
 		if (!Root) { continue; }
@@ -238,7 +238,7 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 	for (AFGBuildableFactory* Factory : AllFactories)
 	{
 		if (!IsValid(Factory)) { continue; }
-		if (IsHeatedMachine(Factory)) { AddNode(Factory, EKind::Machine, HeatProduced.FindRef(Factory)); }
+		if (IsThermalLoad(Factory)) { AddNode(Factory, EKind::Machine, HeatProduced.FindRef(Factory)); }
 		else if (IsCoolerDevice(Factory)) { AddNode(Factory, EKind::Cooler, FMath::Max(GetCoolerCapacity(Factory), 0.f)); }
 	}
 	for (APFThermalCable* Cable : Cables)

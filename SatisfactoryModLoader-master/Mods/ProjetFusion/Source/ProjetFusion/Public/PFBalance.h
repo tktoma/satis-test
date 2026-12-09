@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 
@@ -82,13 +82,31 @@ namespace PFBalance
 	constexpr float IrradiationRadius = 5000.f;
 
 	// ----------------------------------------------------------------- Fusion
-	constexpr float FusionPowerMW = 2500.f;
+	/** Option C (2026-12-09) : machine de fin de partie exigeante mais très rentable (3 centrales nucléaires). */
+	constexpr float FusionPowerMW = 7500.f;
 	/** Durée d'allumage du plasma (secondes). */
 	constexpr float FusionIgnitionTime = 60.f;
 	/** Consommation pendant l'allumage (MW). */
 	constexpr float FusionIgnitionPowerMW = 1500.f;
 	/** Hélium consommé à pleine puissance (m³/min), pour refroidir les aimants. */
 	constexpr float FusionHeliumPerMinute = 30.f;
+	/** Énergie d'une pastille (MJ) : 450 000 MJ à 7 500 MW = 1 pastille par minute. */
+	constexpr float FusionPelletEnergyMJ = 450000.f;
+	/**
+	 * Chaleur des aimants (°C, difficulté « réaliste » ; « facile » = × 25/40) tant que le plasma est allumé ou
+	 * en allumage. Cryogénie par le réseau thermique : il faut au moins Chaleur - 75 °C de refroidissement libre
+	 * pour lancer l'allumage (réaliste : 325 °C = 3 refroidisseurs à azote liquide ; facile : 175 °C = 2).
+	 * Au-dessus de 150 °C : extinction brutale (« quench ») et un aimant détruit.
+	 */
+	constexpr float FusionHeat = 400.f;
+	/** Durée de vie d'un aimant supraconducteur en marche (minutes) : 1 aimant toutes les 10 min. */
+	constexpr float FusionMagnetLifeMinutes = 10.f;
+	/** Aimants en réserve dans la centrale (pris sur les tapis). */
+	constexpr int32 FusionMagnetStock = 5;
+	/** Entre 100 et 150 °C, les aimants s'usent jusqu'à ce facteur plus vite. */
+	constexpr float FusionOverheatWearFactor = 3.f;
+	/** Aimants détruits par un quench (surchauffe plasma allumé). */
+	constexpr int32 FusionQuenchMagnetLoss = 1;
 
 	// ---------------------------------------------------------- Cheminée
 	/** Débit maximal de dégazage (m³/min). */

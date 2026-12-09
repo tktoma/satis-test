@@ -1,4 +1,5 @@
 ﻿#include "Content/PFItems.h"
+#include "PFBalance.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -115,7 +116,7 @@ UPFDesc_PastilleFusion::UPFDesc_PastilleFusion()
 	IconName = TEXT("PastilleFusion");
 	PFSetup(LOCTEXT("PastilleFusion", "Pastille de fusion D-T"), LOCTEXT("PastilleFusion_D", "Deutérium et tritium gelés dans une coque de bore. Combustible de la centrale à fusion."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
 	// 2500 MW pendant 60 s = 150 000 MJ par pastille.
-	PFSetEnergy(150000.f);
+	PFSetEnergy(PFBalance::FusionPelletEnergyMJ);
 }
 
 UPFDesc_UraniumEnrichi::UPFDesc_UraniumEnrichi()

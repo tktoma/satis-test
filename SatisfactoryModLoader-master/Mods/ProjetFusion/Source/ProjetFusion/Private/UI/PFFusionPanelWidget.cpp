@@ -196,14 +196,22 @@ void UPFFusionPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 			? LOCTEXT("FusionLit", "Plasma : allumé")
 			: FText::Format(LOCTEXT("FusionIgniting", "Plasma : allumage {0} % (1 500 MW pendant 60 s)"),
 				FText::AsNumber(Reactor->GetIgnitionProgress() * 100.f, &NoDecimal));
+		FFormatNamedArguments Args;
+		Args.Add(TEXT("Plasma"), Plasma);
+		Args.Add(TEXT("He"), FText::AsNumber(Reactor->GetHeliumInBuilding(), &OneDecimal));
+		Args.Add(TEXT("HeMax"), FText::AsNumber(Reactor->GetHeliumCapacity(), &NoDecimal));
+		Args.Add(TEXT("Pellets"), FText::AsNumber(Reactor->GetPelletCount()));
+		Args.Add(TEXT("Magnets"), FText::AsNumber(Reactor->GetMagnetCount()));
+		Args.Add(TEXT("MagnetsMax"), FText::AsNumber(PFBalance::FusionMagnetStock));
+		Args.Add(TEXT("Life"), FText::AsNumber(Reactor->GetMagnetLife() * 100.f, &NoDecimal));
+		Args.Add(TEXT("Temp"), FText::AsNumber(Reactor->GetMagnetTemperature(), &NoDecimal));
+		Args.Add(TEXT("Cool"), FText::AsNumber(Reactor->GetFreeCooling(), &NoDecimal));
+		Args.Add(TEXT("CoolNeed"), FText::AsNumber(Reactor->GetRequiredCooling(), &NoDecimal));
+		Args.Add(TEXT("Power"), FText::AsNumber(Reactor->GetCurrentPowerMW(), &NoDecimal));
+		Args.Add(TEXT("PowerMax"), FText::AsNumber(Reactor->GetMaxPowerMW(), &NoDecimal));
 		InfoText->SetText(FText::Format(
-			LOCTEXT("FusionInfo", "{0}\nHélium : {1} / {2} m³\nPastilles : {3}\nProduction : {4} / {5} MW"),
-			Plasma,
-			FText::AsNumber(Reactor->GetHeliumInBuilding(), &OneDecimal),
-			FText::AsNumber(Reactor->GetHeliumCapacity(), &NoDecimal),
-			FText::AsNumber(Reactor->GetPelletCount()),
-			FText::AsNumber(Reactor->GetCurrentPowerMW(), &NoDecimal),
-			FText::AsNumber(Reactor->GetMaxPowerMW(), &NoDecimal)));
+			LOCTEXT("FusionInfoC", "{Plasma}\nHélium : {He} / {HeMax} m³\nPastilles : {Pellets}\nAimants : {Magnets} / {MagnetsMax} (vie {Life} %)\nAimants : {Temp} °C (arrêt à 150 °C)\nRefroidissement : {Cool} / {CoolNeed} °C requis\nProduction : {Power} / {PowerMax} MW"),
+			Args));
 	}
 	if (IgnitionBar)
 	{

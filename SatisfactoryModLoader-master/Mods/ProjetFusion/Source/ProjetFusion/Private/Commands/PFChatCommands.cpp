@@ -174,7 +174,7 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 			if (DistSq < BestCoolerSq) { BestCoolerSq = DistSq; NearestCooler = Factory; }
 			continue;
 		}
-		if (APFHeatSubsystem::IsHeatedMachine(Factory) && DistSq < BestSq) { BestSq = DistSq; Nearest = Factory; }
+		if (APFHeatSubsystem::IsThermalLoad(Factory) && DistSq < BestSq) { BestSq = DistSq; Nearest = Factory; }
 	}
 
 	Sender->SendChatMessage(FString::Printf(TEXT("Machines suivies : %d"), Heat->GetTrackedCount()));

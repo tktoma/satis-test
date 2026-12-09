@@ -7,6 +7,7 @@
 #include "Content/PFRecipes.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFDrillModule.h"
+#include "Buildables/PFFusionReactor.h"
 #include "Thermal/PFThermal.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturer.h"
@@ -290,6 +291,27 @@ bool APFHeatSubsystem::IsHeatedMachine(const AFGBuildableFactory* Factory)
 	return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>();
 }
 
+bool APFHeatSubsystem::IsThermalLoad(const AFGBuildableFactory* Factory)
+{
+	return IsValid(Factory) && (Factory->IsA<APFFusionReactor>() || IsHeatedMachine(Factory));
+}
+
+float APFHeatSubsystem::GetFusionHeat() const
+{
+	switch (Difficulty)
+	{
+	case EPFHeatDifficulty::Off: return 0.f;
+	case EPFHeatDifficulty::Easy: return PFBalance::FusionHeat * PFBalance::HeatPerLoad_Easy / PFBalance::HeatPerLoad_Realistic;
+	default: return PFBalance::FusionHeat;
+	}
+}
+
+float APFHeatSubsystem::GetFreeCooling(const AFGBuildableFactory* Factory, float OwnHeat) const
+{
+	const FPFThermalNetwork* Net = GetNetworkOf(Factory);
+	return Net ? FMath::Max(Net->Supply - FMath::Max(Net->Demand - OwnHeat, 0.f), 0.f) : 0.f;
+}
+
 void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& AllFactories)
 {
 	// Numéros d'affichage sur tapis des objets du mod (le jeu les attribue à son propre démarrage).
@@ -335,7 +357,7 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 	Machines.Reserve(AllFactories.Num());
 	for (AFGBuildableFactory* Factory : AllFactories)
 	{
-		if (IsHeatedMachine(Factory)) { Machines.Add(Factory); }
+		if (IsThermalLoad(Factory)) { Machines.Add(Factory); }
 	}
 
 	// 2. Chaleur produite par chaque machine. Elle suit le travail réellement fait : une machine
@@ -344,6 +366,12 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 	HeatProduced.Reserve(Machines.Num());
 	for (AFGBuildableFactory* Machine : Machines)
 	{
+		// Centrale à fusion : chaleur fixe des aimants tant qu'ils sont alimentés (allumage ou plasma), quelle que soit la charge.
+		if (const APFFusionReactor* Reactor = Cast<APFFusionReactor>(Machine))
+		{
+			HeatProduced.Add(Machine, Reactor->AreMagnetsEnergized() ? GetFusionHeat() : 0.f);
+			continue;
+		}
 		const FPFMachineHeat* Previous = HeatStates.Find(TWeakObjectPtr<AFGBuildableFactory>(Machine));
 		const float PreviousSpeed = Previous ? Previous->SpeedMultiplier : 1.f;
 		HeatProduced.Add(Machine, HeatPerLoad * ComputeLoad(Machine) * FMath::Clamp(PreviousSpeed, 0.f, 1.f));

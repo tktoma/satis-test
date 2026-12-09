@@ -1,6 +1,7 @@
 ﻿#include "Buildables/PFFusionReactor.h"
 #include "Content/PFItems.h"
 #include "PFBalance.h"
+#include "Heat/PFHeatSubsystem.h"
 #include "FGPowerInfoComponent.h"
 #include "FGInventoryComponent.h"
 #include "FGFactoryConnectionComponent.h"
@@ -53,6 +54,49 @@ void APFFusionReactor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(APFFusionReactor, bPlasmaLit);
 	DOREPLIFETIME(APFFusionReactor, IgnitionTime);
+	DOREPLIFETIME(APFFusionReactor, MagnetCount);
+	DOREPLIFETIME(APFFusionReactor, MagnetWear);
+}
+
+float APFFusionReactor::GetMagnetTemperature() const
+{
+	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
+	return Heat ? Heat->GetHeat(this).Temperature : PFBalance::AmbientTemp;
+}
+
+float APFFusionReactor::GetFreeCooling() const
+{
+	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
+	return Heat ? Heat->GetFreeCooling(this, AreMagnetsEnergized() ? Heat->GetFusionHeat() : 0.f) : 0.f;
+}
+
+float APFFusionReactor::GetRequiredCooling() const
+{
+	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
+	const float FusionHeat = Heat ? Heat->GetFusionHeat() : 0.f;
+	return FusionHeat > 0.f ? FMath::Max(FusionHeat - (PFBalance::PenaltyStartTemp - PFBalance::AmbientTemp), 0.f) : 0.f;
+}
+
+bool APFFusionReactor::IsOverheated() const
+{
+	return APFHeatSubsystem::GetSpeedMultiplier(this) <= 0.001f;
+}
+
+void APFFusionReactor::Quench(const TCHAR* Reason, int32 MagnetsLost)
+{
+	bPlasmaLit = false;
+	IgnitionTime = 0.f;
+	if (MagnetsLost > 0 && MagnetCount > 0)
+	{
+		MagnetCount = FMath::Max(MagnetCount - MagnetsLost, 0);
+		MagnetWear = 0.f;
+	}
+	if (UFGPowerInfoComponent* Power = GetPowerInfo())
+	{
+		Power->SetTargetConsumption(0.f);
+		Power->SetMaximumTargetConsumption(0.f);
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("[Fusion] %s : QUENCH (%s), %d aimant(s) détruit(s), %d en réserve"), *GetName(), Reason, MagnetsLost, MagnetCount);
 }
 
 float APFFusionReactor::GetIgnitionProgress() const
@@ -99,7 +143,7 @@ float APFFusionReactor::GetCurrentPowerMW() const
 
 bool APFFusionReactor::CanStartPowerProduction_Implementation() const
 {
-	return bPlasmaLit && Super::CanStartPowerProduction_Implementation();
+	return bPlasmaLit && MagnetCount > 0 && Super::CanStartPowerProduction_Implementation();
 }
 
 void APFFusionReactor::Factory_StopPowerProduction_Implementation()
@@ -115,11 +159,13 @@ void APFFusionReactor::Factory_Tick(float dt)
 	Super::Factory_Tick(dt);
 	if (!HasAuthority()) { return; }
 
-	// Pastilles par tapis : le jeu ignore les objets du mod sur les tapis (comme la glace). On les prend nous-mêmes,
-	// sans filtre de type (Peek puis Grab), jusqu'à remplir la case de combustible.
+	// Pastilles et aimants par tapis : le jeu ignore les objets du mod sur les tapis (comme la glace). On les prend
+	// nous-mêmes, sans filtre de type (Peek puis Grab). Un objet dont la réserve est pleine reste sur le tapis :
+	// mieux vaut un tapis pour les pastilles et un autre pour les aimants.
 	if (mFuelInventory && mFuelInventory->IsValidIndex(mFuelInventoryIndex))
 	{
 		const TSubclassOf<UFGItemDescriptor> Pellet = UPFDesc_PastilleFusion::StaticClass();
+		const TSubclassOf<UFGItemDescriptor> Magnet = UPFDesc_AimantSupra::StaticClass();
 		const int32 SlotSize = FMath::Max(mFuelInventory->GetSlotSize(mFuelInventoryIndex, Pellet), 1);
 		FInventoryStack Stack;
 		int32 Have = 0;
@@ -129,16 +175,18 @@ void APFFusionReactor::Factory_Tick(float dt)
 		}
 		for (UFGFactoryConnectionComponent* Connection : mCachedInputConnections)
 		{
-			if (Have >= SlotSize) { break; }
 			if (!Connection || !Connection->IsConnected()) { continue; }
 			TArray<FInventoryItem> Peeked;
-			if (!Connection->Factory_PeekOutput(Peeked, nullptr) || Peeked.Num() == 0 || Peeked[0].GetItemClass() != Pellet) { continue; }
+			if (!Connection->Factory_PeekOutput(Peeked, nullptr) || Peeked.Num() == 0) { continue; }
+			const TSubclassOf<UFGItemDescriptor> Front = Peeked[0].GetItemClass();
+			const bool bTakePellet = Front == Pellet && Have < SlotSize;
+			const bool bTakeMagnet = Front == Magnet && MagnetCount < PFBalance::FusionMagnetStock;
+			if (!bTakePellet && !bTakeMagnet) { continue; }
 			FInventoryItem Grabbed;
 			float OffsetBeyond = 0.f;
-			if (Connection->Factory_GrabOutput(Grabbed, OffsetBeyond, nullptr))
-			{
-				Have += mFuelInventory->AddStackToIndex(mFuelInventoryIndex, FInventoryStack(1, Grabbed.GetItemClass()), true);
-			}
+			if (!Connection->Factory_GrabOutput(Grabbed, OffsetBeyond, nullptr)) { continue; }
+			if (bTakeMagnet) { ++MagnetCount; }
+			else { Have += mFuelInventory->AddStackToIndex(mFuelInventoryIndex, FInventoryStack(1, Grabbed.GetItemClass()), true); }
 		}
 	}
 
@@ -171,6 +219,9 @@ void APFFusionReactor::Factory_Tick(float dt)
 				Pipes += FString::Printf(TEXT(" [%s : %s, fluide %s]"), *Pipe->GetName(), Pipe->IsConnected() ? TEXT("branché") : TEXT("libre"),
 					*GetNameSafe(Pipe->GetFluidDescriptor()));
 			}
+			UE_LOG(LogProjetFusion, Display, TEXT("[Fusion] %s aimants : %d en réserve, vie %.0f %%, température %.0f °C, refroidissement libre %.0f / %.0f °C requis%s"),
+				*GetName(), MagnetCount, GetMagnetLife() * 100.f, GetMagnetTemperature(), GetFreeCooling(), GetRequiredCooling(),
+				IsOverheated() ? TEXT(", SURCHAUFFE") : TEXT(""));
 			UE_LOG(LogProjetFusion, Display,
 				TEXT("[Fusion] %s : plasma %s (allumage %.0f %%), produit %s, charge %.0f %%, pastilles %.0f, hélium chargé %.1f m³, case hélium %s, conso hélium %.1f m³/min (max %.1f), %d tuyau(x)%s"),
 				*GetName(), bPlasmaLit ? TEXT("allumé") : TEXT("éteint"), GetIgnitionProgress() * 100.f, IsProducing() ? TEXT("oui") : TEXT("non"),
@@ -191,11 +242,28 @@ void APFFusionReactor::Factory_Tick(float dt)
 		}
 	}
 
-	if (bPlasmaLit) { return; }
+	if (bPlasmaLit)
+	{
+		// Surchauffe (150 °C) : quench, l'aimant en service est détruit.
+		if (IsOverheated()) { Quench(TEXT("surchauffe des aimants"), PFBalance::FusionQuenchMagnetLoss); return; }
+		if (MagnetCount <= 0) { Quench(TEXT("plus d'aimant supraconducteur"), 0); return; }
+		// Usure : 1 aimant par FusionMagnetLifeMinutes, plus vite entre 100 et 150 °C.
+		const float Alpha = FMath::Clamp((GetMagnetTemperature() - PFBalance::PenaltyStartTemp) / (PFBalance::ShutdownTemp - PFBalance::PenaltyStartTemp), 0.f, 1.f);
+		MagnetWear += dt / (PFBalance::FusionMagnetLifeMinutes * 60.f) * FMath::Lerp(1.f, PFBalance::FusionOverheatWearFactor, Alpha);
+		while (MagnetWear >= 1.f && MagnetCount > 0)
+		{
+			MagnetWear -= 1.f;
+			--MagnetCount;
+			UE_LOG(LogProjetFusion, Display, TEXT("[Fusion] %s : un aimant supraconducteur usé, %d en réserve"), *GetName(), MagnetCount);
+		}
+		return;
+	}
 
 	UFGPowerInfoComponent* Power = GetPowerInfo();
-	// L'allumage ne démarre que si la centrale a de quoi tourner (pastilles + hélium).
-	const bool bReady = Super::CanStartPowerProduction_Implementation();
+	// L'allumage ne démarre que si la centrale a de quoi tourner (pastilles + hélium), au moins un aimant,
+	// des aimants froids et assez de refroidissement libre sur son réseau thermique.
+	const bool bReady = Super::CanStartPowerProduction_Implementation() && MagnetCount > 0 && !IsOverheated()
+		&& GetFreeCooling() >= GetRequiredCooling();
 	if (!bReady)
 	{
 		IgnitionTime = 0.f;

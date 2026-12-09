@@ -130,6 +130,16 @@ public:
 	/** Vrai si la machine est soumise à la chaleur (fabricant ou extracteur overclockable, hors appareils du mod). */
 	static bool IsHeatedMachine(const AFGBuildableFactory* Factory);
 
+	/** Vrai si le bâtiment chauffe et se branche au réseau thermique : machines ci-dessus + centrale à fusion
+	 *  (qui, elle, n'a ni shards supplémentaires ni panneau d'overclock). */
+	static bool IsThermalLoad(const AFGBuildableFactory* Factory);
+
+	/** Chaleur des aimants de la centrale à fusion selon la difficulté (0 si chaleur désactivée). */
+	float GetFusionHeat() const;
+
+	/** Refroidissement libre pour un bâtiment : refroidissement de son réseau moins la chaleur des autres (°C). */
+	float GetFreeCooling(const AFGBuildableFactory* Factory, float OwnHeat) const;
+
 	/** Nombre de machines suivies, pour la commande de diagnostic. */
 	int32 GetTrackedCount() const { return HeatStates.Num(); }
 
