@@ -17,6 +17,7 @@ class PROJETFUSION_API APFFusionReactor : public AFGBuildableGeneratorFuel
 	GENERATED_BODY()
 public:
 	APFFusionReactor();
+	virtual void BeginPlay() override;
 	virtual void Factory_Tick(float dt) override;
 
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")

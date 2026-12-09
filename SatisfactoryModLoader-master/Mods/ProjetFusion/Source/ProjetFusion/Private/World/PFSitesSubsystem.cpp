@@ -66,7 +66,7 @@ namespace
 		{
 			if (It->ActorHasTag(PFNodeVisualTag) && FVector::DistSquared(It->GetActorLocation(), Here) < FMath::Square(100.f))
 			{
-				UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s :%s (roche déjà là)"), *Node->GetName(), *DescribeMeshes(Node));
+				UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] %s :%s (roche déjà là)"), *Node->GetName(), *DescribeMeshes(Node));
 				return;
 			}
 		}
@@ -91,7 +91,7 @@ namespace
 				Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			}
 		}
-		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s :%s, roche %s"), *Node->GetName(), *DescribeMeshes(Node),
+		UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] %s :%s, roche %s"), *Node->GetName(), *DescribeMeshes(Node),
 			Source ? *GetNameSafe(Source->GetStaticMesh()) : TEXT("AUCUNE (pas de gisement de la carte à copier)"));
 	}
 }

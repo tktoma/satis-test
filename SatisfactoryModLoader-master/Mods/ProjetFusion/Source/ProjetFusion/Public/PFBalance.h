@@ -87,6 +87,8 @@ namespace PFBalance
 	constexpr float FusionIgnitionTime = 60.f;
 	/** Consommation pendant l'allumage (MW). */
 	constexpr float FusionIgnitionPowerMW = 1500.f;
+	/** Hélium consommé à pleine puissance (m³/min), pour refroidir les aimants. */
+	constexpr float FusionHeliumPerMinute = 30.f;
 
 	// ---------------------------------------------------------- Cheminée
 	/** Débit maximal de dégazage (m³/min). */

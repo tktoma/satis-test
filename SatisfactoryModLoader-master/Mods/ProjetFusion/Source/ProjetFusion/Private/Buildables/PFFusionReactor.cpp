@@ -2,15 +2,37 @@
 #include "Content/PFItems.h"
 #include "PFBalance.h"
 #include "FGPowerInfoComponent.h"
+#include "FGInventoryComponent.h"
+#include "FGFactoryConnectionComponent.h"
 #include "Net/UnrealNetwork.h"
+
+namespace
+{
+	/** Réglages imposés par le code (les valeurs du Blueprint sont ignorées, comme pour les autres bâtiments). */
+	void ApplyFusionSettings(APFFusionReactor* Reactor, float& PowerProduction, TArray<TSoftClassPtr<UFGItemDescriptor>>& FuelClasses,
+		bool& bRequiresSupplemental, TSubclassOf<UFGItemDescriptor>& Supplemental, float& SupplementalRatio, int32& SupplementalLoad)
+	{
+		PowerProduction = PFBalance::FusionPowerMW;
+		FuelClasses = { TSoftClassPtr<UFGItemDescriptor>(UPFDesc_PastilleFusion::StaticClass()) };
+		bRequiresSupplemental = true;
+		Supplemental = UPFDesc_Helium::StaticClass();
+		// Litres par MW et par seconde : 30 m³/min à 2 500 MW = 30000 / 60 / 2500 = 0,2.
+		SupplementalRatio = PFBalance::FusionHeliumPerMinute * 1000.f / 60.f / PFBalance::FusionPowerMW;
+		SupplementalLoad = 1000; // 1 m³ chargé à la fois
+	}
+}
 
 APFFusionReactor::APFFusionReactor()
 {
-	mPowerProduction = PFBalance::FusionPowerMW;
-	mDefaultFuelClasses = { TSoftClassPtr<UFGItemDescriptor>(UPFDesc_PastilleFusion::StaticClass()) };
-	mRequiresSupplementalResource = true;
-	mSupplementalResourceClass = UPFDesc_Helium::StaticClass();
-	// Débit d'hélium : à ajuster dans le Blueprint (mSupplementalToPowerRatio), voir le README.
+	ApplyFusionSettings(this, mPowerProduction, mDefaultFuelClasses, mRequiresSupplementalResource, mSupplementalResourceClass,
+		mSupplementalToPowerRatio, mSupplementalLoadAmount);
+}
+
+void APFFusionReactor::BeginPlay()
+{
+	ApplyFusionSettings(this, mPowerProduction, mDefaultFuelClasses, mRequiresSupplementalResource, mSupplementalResourceClass,
+		mSupplementalToPowerRatio, mSupplementalLoadAmount);
+	Super::BeginPlay();
 }
 
 void APFFusionReactor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -41,7 +63,36 @@ void APFFusionReactor::Factory_StopPowerProduction_Implementation()
 void APFFusionReactor::Factory_Tick(float dt)
 {
 	Super::Factory_Tick(dt);
-	if (!HasAuthority() || bPlasmaLit) { return; }
+	if (!HasAuthority()) { return; }
+
+	// Pastilles par tapis : le jeu ignore les objets du mod sur les tapis (comme la glace). On les prend nous-mêmes,
+	// sans filtre de type (Peek puis Grab), jusqu'à remplir la case de combustible.
+	if (mFuelInventory && mFuelInventory->IsValidIndex(mFuelInventoryIndex))
+	{
+		const TSubclassOf<UFGItemDescriptor> Pellet = UPFDesc_PastilleFusion::StaticClass();
+		const int32 SlotSize = FMath::Max(mFuelInventory->GetSlotSize(mFuelInventoryIndex, Pellet), 1);
+		FInventoryStack Stack;
+		int32 Have = 0;
+		if (mFuelInventory->GetStackFromIndex(mFuelInventoryIndex, Stack) && Stack.HasItems())
+		{
+			Have = Stack.Item.GetItemClass() == Pellet ? Stack.NumItems : SlotSize;
+		}
+		for (UFGFactoryConnectionComponent* Connection : mCachedInputConnections)
+		{
+			if (Have >= SlotSize) { break; }
+			if (!Connection || !Connection->IsConnected()) { continue; }
+			TArray<FInventoryItem> Peeked;
+			if (!Connection->Factory_PeekOutput(Peeked, nullptr) || Peeked.Num() == 0 || Peeked[0].GetItemClass() != Pellet) { continue; }
+			FInventoryItem Grabbed;
+			float OffsetBeyond = 0.f;
+			if (Connection->Factory_GrabOutput(Grabbed, OffsetBeyond, nullptr))
+			{
+				Have += mFuelInventory->AddStackToIndex(mFuelInventoryIndex, FInventoryStack(1, Grabbed.GetItemClass()), true);
+			}
+		}
+	}
+
+	if (bPlasmaLit) { return; }
 
 	UFGPowerInfoComponent* Power = GetPowerInfo();
 	// L'allumage ne démarre que si la centrale a de quoi tourner (pastilles + hélium).
@@ -49,19 +100,29 @@ void APFFusionReactor::Factory_Tick(float dt)
 	if (!bReady)
 	{
 		IgnitionTime = 0.f;
-		if (Power) { Power->SetTargetConsumption(0.f); }
+		if (Power) { Power->SetTargetConsumption(0.f); Power->SetMaximumTargetConsumption(0.f); }
 		return;
 	}
 
 	// Pendant l'allumage, la centrale demande 1 500 MW au réseau.
 	// L'allumage progresse dans tous les cas : si le réseau est trop faible, ses fusibles sauteront,
 	// ce qui reste la punition prévue, sans risque de bloquer la centrale pour toujours.
-	if (Power) { Power->SetTargetConsumption(PFBalance::FusionIgnitionPowerMW); }
+	// Un générateur a une demande maximale de 0 : sans la relever, les 1 500 MW seraient plafonnés à 0 (allumage gratuit).
+	if (Power)
+	{
+		Power->SetMaximumTargetConsumption(PFBalance::FusionIgnitionPowerMW);
+		Power->SetTargetConsumption(PFBalance::FusionIgnitionPowerMW);
+	}
 	IgnitionTime += dt;
 
 	if (IgnitionTime >= PFBalance::FusionIgnitionTime)
 	{
 		bPlasmaLit = true;
-		if (Power) { Power->SetTargetConsumption(0.f); }
+		if (Power)
+		{
+			Power->SetTargetConsumption(0.f);
+			Power->SetMaximumTargetConsumption(0.f);
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("Centrale à fusion %s : plasma allumé"), *GetName());
 	}
 }
