@@ -79,17 +79,26 @@ namespace
 		}
 		if (Source)
 		{
-			FActorSpawnParameters Params;
-			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			// Roche du jeu (AFGNodeMeshActor) reliée au gisement, avec la même collision qu'une vraie roche : comme sur un
+			// gisement de la carte, on marche dessus, on la vise pour miner à la main et la foreuse s'y accroche
+			// (2026-12-10 : sans collision, on traversait la roche, la récolte à la main ratait selon l'angle et la foreuse ne se posait pas).
 			const FTransform Transform(FRotator::ZeroRotator, Here, Source->GetComponentScale());
-			if (AStaticMeshActor* Visual = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Transform, Params))
+			AFGNodeMeshActor* Visual = World->SpawnActorDeferred<AFGNodeMeshActor>(AFGNodeMeshActor::StaticClass(), Transform, nullptr, nullptr,
+				ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+			if (Visual)
 			{
+				Visual->mNodeActor = Node;
 				Visual->Tags.Add(PFNodeVisualTag);
 				UStaticMeshComponent* Mesh = Visual->GetStaticMeshComponent();
 				Mesh->SetMobility(EComponentMobility::Movable);
+				Visual->FinishSpawning(Transform);
 				Mesh->SetStaticMesh(Source->GetStaticMesh());
 				for (int32 Index = 0; Index < Source->GetNumMaterials(); ++Index) { Mesh->SetMaterial(Index, Source->GetMaterial(Index)); }
-				Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Mesh->SetCollisionProfileName(Source->GetCollisionProfileName());
+				Mesh->SetCollisionEnabled(Source->GetCollisionEnabled());
+				Visual->SetNodeActor(Node);
+				UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s : roche %s posée (collision %s)"), *Node->GetName(),
+					*GetNameSafe(Source->GetStaticMesh()), *Source->GetCollisionProfileName().ToString());
 			}
 		}
 		UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] %s :%s, roche %s"), *Node->GetName(), *DescribeMeshes(Node),
