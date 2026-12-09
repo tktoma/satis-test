@@ -45,6 +45,8 @@ public:
 
 	/** Liste intégrée (PFSites.cpp). */
 	static const TArray<FPFSite>& GetBuiltInSites();
+	/** Anciennes positions de sites intégrés, à retirer des parties existantes (PFSites.cpp). */
+	static const TArray<FPFSite>& GetRetiredSites();
 
 	static FString KindToString(EPFSiteKind Kind);
 	static bool KindFromString(const FString& Text, EPFSiteKind& OutKind);

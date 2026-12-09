@@ -22,7 +22,7 @@ const TArray<FPFSite>& APFSitesSubsystem::GetBuiltInSites()
 		// --- Lithium
 		// Positions données par tktoma le 2026-12-10 (carte de Satisfactory Calculator, X / Y seulement : hauteur trouvée en jeu).
 		{ EPFSiteKind::Lithium, FVector(-183739.f, 284738.f, PFSiteAutoZ), RP_Normal },
-		{ EPFSiteKind::Lithium, FVector(302030.f, 118390.f, PFSiteAutoZ), RP_Normal },
+		{ EPFSiteKind::Lithium, FVector(309261.f, 114492.f, -637.f), RP_Normal }, // déplacé par tktoma le 2026-12-10 (ancien : 302030, 118390)
 		{ EPFSiteKind::Lithium, FVector(145938.f, -342375.f, PFSiteAutoZ), RP_Normal },
 
 		// --- Terres rares (un seul)
@@ -31,6 +31,18 @@ const TArray<FPFSite>& APFSitesSubsystem::GetBuiltInSites()
 
 		// --- Sources d'hélium
 		// { EPFSiteKind::Helium, FVector(0.f, 0.f, 0.f), RP_Normal },
+	};
+	return Sites;
+}
+
+/*
+ * Anciennes positions de sites intégrés, déplacés depuis : le gisement déjà posé dans une partie (sauvegardé avec elle)
+ * y est retiré au chargement, sauf s'il porte une foreuse.
+ */
+const TArray<FPFSite>& APFSitesSubsystem::GetRetiredSites()
+{
+	static const TArray<FPFSite> Sites = {
+		{ EPFSiteKind::Lithium, FVector(302030.f, 118390.f, PFSiteAutoZ), RP_Normal },
 	};
 	return Sites;
 }

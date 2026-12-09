@@ -215,6 +215,26 @@ void APFSitesSubsystem::BeginPlay()
 
 void APFSitesSubsystem::SpawnAll()
 {
+	// Sites intégrés déplacés : on retire le gisement resté à l'ancienne place (sans foreuse dessus).
+	if (UWorld* World = GetWorld())
+	{
+		for (const FPFSite& Old : GetRetiredSites())
+		{
+			for (TActorIterator<AFGResourceNode> It(World); It; ++It)
+			{
+				AFGResourceNode* Node = *It;
+				if (FVector::DistSquared2D(Node->GetActorLocation(), Old.Location) > FMath::Square(PFSameSiteDistance)) { continue; }
+				const TSubclassOf<UFGResourceDescriptor> Resource = Node->GetResourceClass();
+				if (Resource != UPFDesc_Lithium::StaticClass() && Resource != UPFDesc_TerresRares::StaticClass()) { continue; }
+				if (HasMinerOn(World, Node)) { continue; }
+				if (AActor* Visual = FindNodeVisual(World, Node)) { Visual->Destroy(); }
+				UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s retiré de son ancienne place (%.0f, %.0f)"), *Node->GetName(), Old.Location.X, Old.Location.Y);
+				Node->Destroy();
+				break;
+			}
+		}
+	}
+
 	int32 Spawned = 0;
 	for (const FPFSite& Site : GetBuiltInSites()) { Spawned += SpawnSite(Site) ? 1 : 0; }
 	for (const FPFSite& Site : LoadRememberedSites()) { Spawned += SpawnSite(Site) ? 1 : 0; }
