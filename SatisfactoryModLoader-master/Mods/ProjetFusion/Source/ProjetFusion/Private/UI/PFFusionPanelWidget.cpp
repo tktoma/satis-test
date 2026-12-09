@@ -4,8 +4,65 @@
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
 #include "Components/PanelWidget.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/OverlaySlot.h"
+#include "Components/CanvasPanelSlot.h"
+#include "PFBalance.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
+
+namespace
+{
+	/**
+	 * Le hook de SML ne peut insérer le panneau que dans mSmokeContainers (seul conteneur variable de Widget_Generator),
+	 * en haut à gauche, par-dessus la case des pastilles. Le panneau se range donc lui-même dans la boîte du graphique
+	 * (variable mPowerCircuitGraph de l'écran), dans le coin haut gauche, là où la courbe laisse de la place.
+	 */
+	void MoveNextToGraph(UUserWidget* Panel)
+	{
+		// Écran du jeu qui contient le panneau.
+		const UUserWidget* Screen = nullptr;
+		for (const UObject* Outer = Panel->GetOuter(); Outer && !Screen; Outer = Outer->GetOuter())
+		{
+			if (const UFGInteractWidget* Interact = Cast<UFGInteractWidget>(Outer)) { Screen = Interact; }
+		}
+		if (!Screen) { return; }
+
+		const FObjectPropertyBase* GraphProp = FindFProperty<FObjectPropertyBase>(Screen->GetClass(), TEXT("mPowerCircuitGraph"));
+		const UWidget* Graph = GraphProp ? Cast<UWidget>(GraphProp->GetObjectPropertyValue_InContainer(Screen)) : nullptr;
+		UPanelWidget* Box = Graph ? Graph->GetParent() : nullptr;
+		if (!Box || Panel->GetParent() == Box) { return; }
+
+		Panel->RemoveFromParent();
+		UPanelSlot* Slot = Box->AddChild(Panel);
+		if (UOverlaySlot* Overlay = Cast<UOverlaySlot>(Slot))
+		{
+			Overlay->SetHorizontalAlignment(HAlign_Left);
+			Overlay->SetVerticalAlignment(VAlign_Top);
+			Overlay->SetPadding(FMargin(12.f, 12.f, 0.f, 0.f));
+		}
+		else if (UVerticalBoxSlot* Vertical = Cast<UVerticalBoxSlot>(Slot))
+		{
+			Vertical->SetHorizontalAlignment(HAlign_Left);
+			Vertical->SetPadding(FMargin(8.f, 4.f, 0.f, 0.f));
+		}
+		else if (UHorizontalBoxSlot* Horizontal = Cast<UHorizontalBoxSlot>(Slot))
+		{
+			Horizontal->SetVerticalAlignment(VAlign_Top);
+			Horizontal->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
+		}
+		else if (UCanvasPanelSlot* Canvas = Cast<UCanvasPanelSlot>(Slot))
+		{
+			const UCanvasPanelSlot* GraphSlot = Cast<UCanvasPanelSlot>(Graph->Slot);
+			Canvas->SetAutoSize(true);
+			Canvas->SetPosition((GraphSlot ? GraphSlot->GetPosition() : FVector2D::ZeroVector) + FVector2D(12.f, 12.f));
+			Canvas->SetZOrder(100);
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("Panneau de la centrale rangé près du graphique (%s, case %s)"),
+			*Box->GetClass()->GetName(), Slot ? *Slot->GetClass()->GetName() : TEXT("aucune"));
+	}
+}
 
 APFFusionReactor* UPFFusionPanelWidget::GetReactor() const
 {
@@ -56,6 +113,7 @@ void UPFFusionPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	const ESlateVisibility Wanted = Reactor ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed;
 	if (GetVisibility() != Wanted) { SetVisibility(Wanted); }
 	if (!Reactor) { return; }
+	MoveNextToGraph(this);
 
 	const bool bLit = Reactor->IsPlasmaLit();
 	if (InfoText)
