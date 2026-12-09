@@ -46,6 +46,13 @@ public:
 	static FString KindToString(EPFSiteKind Kind);
 	static bool KindFromString(const FString& Text, EPFSiteKind& OutKind);
 
+	/**
+	 * Gisement du mod revenu d'une sauvegarde sans ressource (la sauvegarde ne garde pas mResourceClass) :
+	 * lui rend sa ressource d'après les sites mémorisés (lithium par défaut). Appelé avant le démarrage d'une
+	 * foreuse, qui plantait sinon (« Assertion failed: GetResourceClass() », 2026-12-09).
+	 */
+	static void RepairNodeResource(class AFGResourceNode* Node);
+
 private:
 	void SpawnAll();
 	bool SpawnSite(const FPFSite& Site);

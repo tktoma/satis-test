@@ -10,6 +10,8 @@
 #include "Components/SplineComponent.h"
 #include "Thermal/PFThermal.h"
 #include "Content/PFItems.h"
+#include "World/PFSitesSubsystem.h"
+#include "Resources/FGResourceNode.h"
 #include "Buildables/PFBuildables.h"
 #include "FGFactoryConnectionComponent.h"
 #include "FGInventoryComponent.h"
@@ -181,6 +183,15 @@ struct FPFExtractorHook : public AFGBuildableResourceExtractor
 	static void Install()
 	{
 		AFGBuildableResourceExtractor* Sample = GetMutableDefault<AFGBuildableResourceExtractor>();
+		// Avant le démarrage d'une foreuse : un gisement du mod revenu de la sauvegarde sans ressource la fait planter.
+		SUBSCRIBE_METHOD_VIRTUAL(FPFExtractorHook::BeginPlay, Sample,
+			[](auto& Scope, AFGBuildableResourceExtractor* Self)
+			{
+				if (AFGResourceNode* Node = Cast<AFGResourceNode>(Self->GetExtractableResource().GetObject()))
+				{
+					APFSitesSubsystem::RepairNodeResource(Node);
+				}
+			});
 		SUBSCRIBE_METHOD_VIRTUAL(FPFExtractorHook::Factory_TickProducing, Sample,
 			[](auto& Scope, AFGBuildableResourceExtractor* Self, float Dt)
 			{

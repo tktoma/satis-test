@@ -164,7 +164,8 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 	{
 		if (FVector::DistSquared(It->GetActorLocation(), Site.Location) <= SameSq)
 		{
-			// Gisement déjà là (sauvegardé avec la partie) : on lui redonne sa boîte et sa roche.
+			// Gisement déjà là (sauvegardé avec la partie) : on lui redonne sa ressource, sa boîte et sa roche.
+			if (!It->GetResourceClass()) { RepairNodeResource(*It); }
 			const TSubclassOf<UFGResourceDescriptor> Existing = It->GetResourceClass();
 			if (Existing == UPFDesc_Lithium::StaticClass() || Existing == UPFDesc_TerresRares::StaticClass()) { SetupNode(World, *It); }
 			return false;
@@ -185,9 +186,29 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 	AFGResourceNode* Node = World->SpawnActorDeferred<AFGResourceNode>(NodeClass, Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (!Node) { return false; }
 	Node->InitResource(Resource, RA_Infinite, Site.Purity);
+	// La sauvegarde ne garde que la ressource « de remplacement » : sans elle, le gisement revient vide au chargement.
+	Node->SetResourceClassOverride(Resource);
 	Node->FinishSpawning(Transform);
 	SetupNode(World, Node);
 	return true;
+}
+
+void APFSitesSubsystem::RepairNodeResource(AFGResourceNode* Node)
+{
+	if (!Node || Node->GetResourceClass()) { return; }
+	EPFSiteKind Kind = EPFSiteKind::Lithium;
+	float BestSq = FMath::Square(PFSameSiteDistance);
+	for (const FPFSite& Site : GetDefault<APFSitesSubsystem>()->LoadRememberedSites())
+	{
+		const float DistSq = FVector::DistSquared(Site.Location, Node->GetActorLocation());
+		if (Site.Kind != EPFSiteKind::Helium && DistSq <= BestSq) { BestSq = DistSq; Kind = Site.Kind; }
+	}
+	const TSubclassOf<UFGResourceDescriptor> Resource = (Kind == EPFSiteKind::TerresRares)
+		? TSubclassOf<UFGResourceDescriptor>(UPFDesc_TerresRares::StaticClass())
+		: TSubclassOf<UFGResourceDescriptor>(UPFDesc_Lithium::StaticClass());
+	Node->SetResourceClass(Resource);
+	Node->SetResourceClassOverride(Resource);
+	UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s revenu de la sauvegarde sans ressource : %s rendu"), *Node->GetName(), *GetNameSafe(Resource));
 }
 
 // -------------------------------------------------------- Sites mémorisés
