@@ -145,13 +145,26 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 	UWorld* World = GetWorld();
 	if (!World) { return false; }
 	const float SameSq = FMath::Square(PFSameSiteDistance);
-	const FTransform Transform(FRotator::ZeroRotator, Site.Location);
+
+	// Posé au sol : une position relevée sur une carte (ou celle du joueur) peut être un peu au-dessus ou en dessous.
+	// Les comparaisons « même site » se font à plat (X, Y) pour ne pas dépendre de cette hauteur.
+	// On cherche le sol de 3 m au-dessus à 20 m en dessous ; sans sol trouvé (terrain pas encore chargé), on garde la hauteur donnée.
+	FVector Location = Site.Location;
+	{
+		FHitResult Ground;
+		FCollisionQueryParams GroundParams(TEXT("PFSiteGround"), false);
+		if (World->LineTraceSingleByChannel(Ground, Location + FVector(0.f, 0.f, 300.f), Location - FVector(0.f, 0.f, 2000.f), ECC_WorldStatic, GroundParams))
+		{
+			Location = Ground.ImpactPoint;
+		}
+	}
+	const FTransform Transform(FRotator::ZeroRotator, Location);
 
 	if (Site.Kind == EPFSiteKind::Helium)
 	{
 		for (TActorIterator<APFHeliumVent> It(World); It; ++It)
 		{
-			if (FVector::DistSquared(It->GetActorLocation(), Site.Location) <= SameSq) { return false; }
+			if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { return false; }
 		}
 		UClass* VentClass = LoadClass<APFHeliumVent>(nullptr, PFHeliumVentBP, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (!VentClass) { VentClass = APFHeliumVent::StaticClass(); }
@@ -162,7 +175,7 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 
 	for (TActorIterator<AFGResourceNode> It(World); It; ++It)
 	{
-		if (FVector::DistSquared(It->GetActorLocation(), Site.Location) <= SameSq)
+		if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq)
 		{
 			// Gisement déjà là (sauvegardé avec la partie) : on lui redonne sa ressource, sa boîte et sa roche.
 			if (!It->GetResourceClass()) { RepairNodeResource(*It); }
@@ -200,7 +213,7 @@ void APFSitesSubsystem::RepairNodeResource(AFGResourceNode* Node)
 	float BestSq = FMath::Square(PFSameSiteDistance);
 	for (const FPFSite& Site : GetDefault<APFSitesSubsystem>()->LoadRememberedSites())
 	{
-		const float DistSq = FVector::DistSquared(Site.Location, Node->GetActorLocation());
+		const float DistSq = FVector::DistSquared2D(Site.Location, Node->GetActorLocation()); // à plat : le gisement est posé au sol
 		if (Site.Kind != EPFSiteKind::Helium && DistSq <= BestSq) { BestSq = DistSq; Kind = Site.Kind; }
 	}
 	const TSubclassOf<UFGResourceDescriptor> Resource = (Kind == EPFSiteKind::TerresRares)

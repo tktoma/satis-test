@@ -23,7 +23,8 @@ const TArray<FPFSite>& APFSitesSubsystem::GetBuiltInSites()
 		// { EPFSiteKind::Lithium, FVector(0.f, 0.f, 0.f), RP_Normal },
 
 		// --- Terres rares (un seul)
-		// { EPFSiteKind::TerresRares, FVector(0.f, 0.f, 0.f), RP_Normal },
+		// Position donnée par tktoma le 2026-12-10 (relevée sur la carte de Satisfactory Calculator). Posé au sol tout seul.
+		{ EPFSiteKind::TerresRares, FVector(-34094.f, 120012.f, -24070.f), RP_Pure },
 
 		// --- Sources d'hélium
 		// { EPFSiteKind::Helium, FVector(0.f, 0.f, 0.f), RP_Normal },
