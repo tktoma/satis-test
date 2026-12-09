@@ -65,6 +65,9 @@ public:
 	/** Vrai pendant l'allumage et tant que le plasma est allumé : les aimants chauffent. */
 	bool AreMagnetsEnergized() const { return bPlasmaLit || IgnitionTime > 0.f; }
 
+	/** Appelé par le sous-système de chaleur (thread de jeu, toutes les 0,5 s). Lu ensuite par Factory_Tick. */
+	void SetThermalState(float InFreeCooling, float InRequiredCooling, bool bInOverheated, float InTemperature);
+
 protected:
 	virtual bool CanStartPowerProduction_Implementation() const override;
 	virtual void Factory_StopPowerProduction_Implementation() override;
@@ -74,6 +77,14 @@ protected:
 	UPROPERTY(SaveGame, Replicated) int32 MagnetCount = 0;
 	/** Usure de l'aimant en service (0 à 1). */
 	UPROPERTY(SaveGame, Replicated) float MagnetWear = 0.f;
+
+	// État thermique reçu du sous-système (pas de UPROPERTY : recalculé toutes les 0,5 s).
+	float CachedFreeCooling = 0.f;
+	float CachedRequiredCooling = 0.f;
+	float CachedTemperature = 25.f;
+	bool bCachedOverheated = false;
+	/** Faux tant que le sous-système n'a rien envoyé : pas d'allumage sans état connu. */
+	bool bThermalStateValid = false;
 
 	/** Extinction du plasma (surchauffe ou plus d'aimant). */
 	void Quench(const TCHAR* Reason, int32 MagnetsLost);

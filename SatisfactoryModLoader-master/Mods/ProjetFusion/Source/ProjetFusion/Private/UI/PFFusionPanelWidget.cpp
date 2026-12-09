@@ -64,11 +64,31 @@ namespace
 		}
 	}
 
+	/** Relevé de l'écran du jeu, une fois par partie : nom, classe, parent, position et taille de chaque widget.
+	 *  Sert à placer le bloc des aimants dans le cadre du bas (étiquette « Power information »). */
+	void DumpScreen(UUserWidget* Screen)
+	{
+		static bool bDone = false;
+		if (bDone || !Screen || !Screen->WidgetTree) { return; }
+		bDone = true;
+		Screen->WidgetTree->ForEachWidget([](UWidget* Widget)
+		{
+			if (!Widget) { return; }
+			const FGeometry& Geo = Widget->GetCachedGeometry();
+			FString Extra;
+			if (const UImage* Image = Cast<UImage>(Widget)) { Extra = FString::Printf(TEXT(" image=%s"), *GetNameSafe(Image->GetBrush().GetResourceObject())); }
+			UE_LOG(LogProjetFusion, Display, TEXT("[Ecran] %s (%s) parent %s (%s) pos %s taille %s %s%s"),
+				*Widget->GetName(), *Widget->GetClass()->GetName(),
+				Widget->GetParent() ? *Widget->GetParent()->GetName() : TEXT("-"), Widget->GetParent() ? *Widget->GetParent()->GetClass()->GetName() : TEXT("-"),
+				*Geo.GetAbsolutePosition().ToString(), *Geo.GetAbsoluteSize().ToString(),
+				Widget->IsVisible() ? TEXT("visible") : TEXT("masqué"), *Extra);
+		});
+	}
+
 	/**
-	 * Bloc « aimants » (demande de tktoma, 2026-12-09) : à la place de l'étiquette « Power information » sous le panneau,
-	 * en bas de la colonne de gauche. Créé une seule fois par écran (retrouvé ensuite par son nom).
-	 * L'étiquette est cherchée par position : la plus haute image sous le panneau, dans la même colonne.
-	 * À défaut, le bloc se met juste sous le panneau.
+	 * Bloc « aimants » (demande de tktoma, 2026-12-09), créé une fois par écran et retrouvé ensuite par son nom.
+	 * Provisoire : juste sous le panneau, dans la même boîte. Sa place définitive (cadre du bas) sera choisie
+	 * d'après le relevé [Ecran] du log.
 	 */
 	UTextBlock* EnsureMagnetText(UUserWidget* Panel, const UTextBlock* StyleFrom, float Dt)
 	{
@@ -76,53 +96,23 @@ namespace
 		if (!Screen || !Screen->WidgetTree) { return nullptr; }
 		if (UTextBlock* Existing = Cast<UTextBlock>(Screen->WidgetTree->FindWidget(MagnetTextName))) { return Existing; }
 
-		// Attendre que le panneau soit à sa place et mesuré (géométrie de l'image précédente).
-		if (!Panel->GetParent() || Panel->GetParent()->GetFName() == FName(TEXT("mSmokeContainers"))) { return nullptr; }
-		// Attente par panneau, sans membre dans l'en-tête (pas de recompilation Visual Studio).
+		// Attendre que le panneau soit à sa place et que l'écran soit mesuré.
+		UPanelWidget* Box = Panel->GetParent();
+		if (!Box || Box->GetFName() == FName(TEXT("mSmokeContainers"))) { return nullptr; }
 		static TMap<TWeakObjectPtr<UUserWidget>, float> Waits;
 		for (auto It = Waits.CreateIterator(); It; ++It) { if (!It->Key.IsValid()) { It.RemoveCurrent(); } }
 		float& WaitTime = Waits.FindOrAdd(Panel, 0.f);
 		WaitTime += Dt;
-		const FGeometry& PanelGeo = Panel->GetCachedGeometry();
-		const FVector2D PanelPos = PanelGeo.GetAbsolutePosition();
-		const FVector2D PanelSize = PanelGeo.GetAbsoluteSize();
-		if (WaitTime < 0.3f || PanelSize.X < 10.f) { return nullptr; }
-
-		UImage* Sticker = nullptr;
-		float BestTop = TNumericLimits<float>::Max();
-		Screen->WidgetTree->ForEachWidget([&](UWidget* Widget)
-		{
-			UImage* Image = Cast<UImage>(Widget);
-			if (!Image || !Image->IsVisible()) { return; }
-			const FGeometry& Geo = Image->GetCachedGeometry();
-			const FVector2D Pos = Geo.GetAbsolutePosition();
-			const FVector2D Size = Geo.GetAbsoluteSize();
-			if (Size.X < 40.f || Size.Y < 20.f) { return; }
-			const float Overlap = FMath::Min(Pos.X + Size.X, PanelPos.X + PanelSize.X) - FMath::Max(Pos.X, PanelPos.X);
-			const bool bBelow = Pos.Y >= PanelPos.Y + PanelSize.Y - 4.f;
-			UE_LOG(LogProjetFusion, Verbose, TEXT("[Panneau] image %s (%s) pos %s taille %s, sous le panneau %d, recouvrement %.0f"),
-				*Image->GetName(), Image->GetParent() ? *Image->GetParent()->GetName() : TEXT("-"), *Pos.ToString(), *Size.ToString(), bBelow ? 1 : 0, Overlap);
-			if (bBelow && Overlap > Size.X * 0.5f && Pos.Y < BestTop) { BestTop = Pos.Y; Sticker = Image; }
-		});
+		if (WaitTime < 0.5f) { return nullptr; }
+		DumpScreen(Screen);
 
 		UTextBlock* Text = Screen->WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), MagnetTextName);
 		if (StyleFrom) { Text->SetFont(StyleFrom->GetFont()); Text->SetColorAndOpacity(StyleFrom->GetColorAndOpacity()); }
-		Text->SetAutoWrapText(true);
-		Text->SetClipping(EWidgetClipping::ClipToBounds);
-
-		UPanelWidget* Parent = Sticker ? Sticker->GetParent() : nullptr;
-		if (Parent)
-		{
-			Sticker->SetVisibility(ESlateVisibility::Collapsed);
-			CopySlot(Parent->AddChild(Text), Sticker->Slot);
-			UE_LOG(LogProjetFusion, Display, TEXT("[Panneau] bloc des aimants à la place de l'image %s (dans %s, %s)"),
-				*Sticker->GetName(), *Parent->GetName(), *Parent->GetClass()->GetName());
-		}
-		else if (UPanelWidget* Below = Panel->GetParent())
-		{
-			CopySlot(Below->AddChild(Text), Panel->Slot);
-			UE_LOG(LogProjetFusion, Display, TEXT("[Panneau] étiquette introuvable : bloc des aimants sous le panneau (%s)"), *Below->GetName());
-		}
+		Text->SetAutoWrapText(false);
+		UPanelSlot* NewSlot = Box->AddChild(Text);
+		CopySlot(NewSlot, Panel->Slot);
+		if (UVerticalBoxSlot* V = Cast<UVerticalBoxSlot>(NewSlot)) { V->SetPadding(FMargin(8.f, 12.f, 0.f, 0.f)); V->SetSize(FSlateChildSize(ESlateSizeRule::Automatic)); }
+		UE_LOG(LogProjetFusion, Display, TEXT("[Panneau] bloc des aimants sous le panneau (%s, %s)"), *Box->GetName(), *Box->GetClass()->GetName());
 		return Text;
 	}
 
@@ -245,15 +235,14 @@ void UPFFusionPanelWidget::NativeConstruct()
 	Shown = FindInteractActor();
 
 	// Mise en page imposée (2026-12-09) : une information par ligne, sans coupure au milieu, taille lisible.
-	// Lignes courtes, taille 13, et rien ne dépasse de la colonne de gauche (2026-12-09 : le texte débordait sur l'overclock).
+	// Lignes courtes (≤ 26 caractères), taille 13, sans retour à la ligne automatique : tiennent dans la colonne de gauche.
 	if (InfoText)
 	{
-		InfoText->SetAutoWrapText(true);
+		InfoText->SetAutoWrapText(false);
 		FSlateFontInfo Font = InfoText->GetFont();
 		Font.Size = 13;
 		InfoText->SetFont(Font);
 	}
-	SetClipping(EWidgetClipping::ClipToBounds);
 	SetVisibility(GetReactor() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 }
 
@@ -295,7 +284,6 @@ void UPFFusionPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	if (GetVisibility() != Wanted) { SetVisibility(Wanted); }
 	if (!Reactor) { return; }
 	MoveNextToGraph(this);
-	SetClipping(EWidgetClipping::ClipToBounds);
 
 	const bool bLit = Reactor->IsPlasmaLit();
 	FNumberFormattingOptions OneDecimal;
@@ -327,7 +315,7 @@ void UPFFusionPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	{
 		// Consommation actuelle : 60 / durée de vie par heure, plus rapide entre 100 et 150 °C.
 		const float Alpha = FMath::Clamp((Reactor->GetMagnetTemperature() - PFBalance::PenaltyStartTemp) / (PFBalance::ShutdownTemp - PFBalance::PenaltyStartTemp), 0.f, 1.f);
-		const float WearFactor = FMath::Lerp(1.f, PFBalance::FusionOverheatWearFactor, Alpha);
+		const float WearFactor = bLit ? FMath::Lerp(1.f, PFBalance::FusionOverheatWearFactor, Alpha) : 1.f;
 		const float PerHour = bLit ? 60.f / PFBalance::FusionMagnetLifeMinutes * WearFactor : 0.f;
 		const int32 Count = Reactor->GetMagnetCount();
 		const float Minutes = Count > 0 ? (Count - 1 + Reactor->GetMagnetLife()) * PFBalance::FusionMagnetLifeMinutes / WearFactor : 0.f;
@@ -340,7 +328,7 @@ void UPFFusionPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 		Args.Add(TEXT("Nominal"), FText::AsNumber(60.f / PFBalance::FusionMagnetLifeMinutes, &NoDecimal));
 		Args.Add(TEXT("Minutes"), FText::AsNumber(Minutes, &NoDecimal));
 		MagnetText->SetText(FText::Format(
-			LOCTEXT("FusionMagnets", "AIMANTS SUPRACONDUCTEURS\nEn réserve : {Count} / {Max}\nVie de l'aimant : {Life} %\nConso : {PerHour} / h (normale {Nominal} / h)\nAutonomie : {Minutes} min"),
+			LOCTEXT("FusionMagnets", "AIMANTS SUPRA\nRéserve : {Count} / {Max}\nVie : {Life} %\nConso : {PerHour} / h ({Nominal} / h)\nAutonomie : {Minutes} min"),
 			Args));
 	}
 

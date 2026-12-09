@@ -58,28 +58,36 @@ void APFFusionReactor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(APFFusionReactor, MagnetWear);
 }
 
+void APFFusionReactor::SetThermalState(float InFreeCooling, float InRequiredCooling, bool bInOverheated, float InTemperature)
+{
+	CachedFreeCooling = InFreeCooling;
+	CachedRequiredCooling = InRequiredCooling;
+	CachedTemperature = InTemperature;
+	bCachedOverheated = bInOverheated;
+	bThermalStateValid = true;
+}
+
 float APFFusionReactor::GetMagnetTemperature() const
 {
+	if (bThermalStateValid) { return CachedTemperature; }
+	// Client : état répliqué par le sous-système (thread de jeu uniquement).
 	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
 	return Heat ? Heat->GetHeat(this).Temperature : PFBalance::AmbientTemp;
 }
 
 float APFFusionReactor::GetFreeCooling() const
 {
-	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
-	return Heat ? Heat->GetFreeCooling(this, AreMagnetsEnergized() ? Heat->GetFusionHeat() : 0.f) : 0.f;
+	return CachedFreeCooling;
 }
 
 float APFFusionReactor::GetRequiredCooling() const
 {
-	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
-	const float FusionHeat = Heat ? Heat->GetFusionHeat() : 0.f;
-	return FusionHeat > 0.f ? FMath::Max(FusionHeat - (PFBalance::PenaltyStartTemp - PFBalance::AmbientTemp), 0.f) : 0.f;
+	return CachedRequiredCooling;
 }
 
 bool APFFusionReactor::IsOverheated() const
 {
-	return APFHeatSubsystem::GetSpeedMultiplier(this) <= 0.001f;
+	return bThermalStateValid ? bCachedOverheated : APFHeatSubsystem::GetSpeedMultiplier(this) <= 0.001f;
 }
 
 void APFFusionReactor::Quench(const TCHAR* Reason, int32 MagnetsLost)
@@ -262,8 +270,8 @@ void APFFusionReactor::Factory_Tick(float dt)
 	UFGPowerInfoComponent* Power = GetPowerInfo();
 	// L'allumage ne démarre que si la centrale a de quoi tourner (pastilles + hélium), au moins un aimant,
 	// des aimants froids et assez de refroidissement libre sur son réseau thermique.
-	const bool bReady = Super::CanStartPowerProduction_Implementation() && MagnetCount > 0 && !IsOverheated()
-		&& GetFreeCooling() >= GetRequiredCooling();
+	const bool bReady = Super::CanStartPowerProduction_Implementation() && MagnetCount > 0 && bThermalStateValid
+		&& !bCachedOverheated && CachedFreeCooling >= CachedRequiredCooling;
 	if (!bReady)
 	{
 		IgnitionTime = 0.f;

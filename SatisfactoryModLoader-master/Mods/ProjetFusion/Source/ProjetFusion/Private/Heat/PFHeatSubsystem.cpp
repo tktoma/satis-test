@@ -348,6 +348,11 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		ReplicatedHeat.Reset();
 		ReplicatedCoolers.Reset();
 		ReplicatedNetworks.Reset();
+		// Chaleur désactivée : la centrale à fusion n'a pas besoin de refroidissement.
+		for (AFGBuildableFactory* Factory : AllFactories)
+		{
+			if (APFFusionReactor* Reactor = Cast<APFFusionReactor>(Factory)) { Reactor->SetThermalState(0.f, 0.f, false, PFBalance::AmbientTemp); }
+		}
 		return;
 	}
 	const float HeatPerLoad = (Difficulty == EPFHeatDifficulty::Easy) ? PFBalance::HeatPerLoad_Easy : PFBalance::HeatPerLoad_Realistic;
@@ -422,6 +427,20 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 
 	HeatStates = MoveTemp(NewStates);
 	PublishSpeeds(MoveTemp(NewSpeeds));
+
+	// Centrale à fusion : état thermique calculé ici (thread de jeu) et lu par son Factory_Tick (autre thread),
+	// qui ne doit ni chercher le sous-système ni lire les réseaux (2026-12-09 : allumage lancé sans refroidissement).
+	const float FusionHeat = GetFusionHeat();
+	const float FusionRequired = FMath::Max(FusionHeat - (PFBalance::PenaltyStartTemp - PFBalance::AmbientTemp), 0.f);
+	for (AFGBuildableFactory* Machine : Machines)
+	{
+		if (APFFusionReactor* Reactor = Cast<APFFusionReactor>(Machine))
+		{
+			const FPFMachineHeat* State = HeatStates.Find(TWeakObjectPtr<AFGBuildableFactory>(Machine));
+			Reactor->SetThermalState(GetFreeCooling(Machine, HeatProduced.FindRef(Machine)), FusionRequired,
+				State && State->bShutdown, State ? State->Temperature : PFBalance::AmbientTemp);
+		}
+	}
 
 	// Partie à plusieurs : envoi de l'état aux clients.
 	if (GetNetMode() != NM_Standalone) { BuildReplicatedHeat(); }
