@@ -439,6 +439,31 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 			const FPFMachineHeat* State = HeatStates.Find(TWeakObjectPtr<AFGBuildableFactory>(Machine));
 			Reactor->SetThermalState(GetFreeCooling(Machine, HeatProduced.FindRef(Machine)), FusionRequired,
 				State && State->bShutdown, State ? State->Temperature : PFBalance::AmbientTemp);
+
+			// Trace [Fusion-froid] toutes les 5 s (diagnostic du 2026-12-09 : refroidissement qui varie 1200 / 400 / 0).
+			static double LastColdTrace = 0.0;
+			const double Now = FPlatformTime::Seconds();
+			if (Now - LastColdTrace >= 5.0)
+			{
+				LastColdTrace = Now;
+				const FPFThermalNetwork* Net = GetNetworkOf(Machine);
+				FString CoolerList;
+				if (Net)
+				{
+					for (const TWeakObjectPtr<AFGBuildableFactory>& CoolerPtr : Net->Coolers)
+					{
+						const AFGBuildableFactory* Cooler = CoolerPtr.Get();
+						if (!Cooler) { continue; }
+						CoolerList += FString::Printf(TEXT(" [%s : %s, %.0f °C, %.0f %%]"), *Cooler->GetName(),
+							Cooler->IsProducing() ? TEXT("en marche") : TEXT("ARRÊT"), GetCoolerCapacity(Cooler), Cooler->GetCurrentPotential() * 100.f);
+					}
+				}
+				UE_LOG(LogProjetFusion, Display, TEXT("[Fusion-froid] %s : aimants %s, chaleur %.0f, refroidissement reçu %.0f, %.0f °C (cible %.0f)%s, réseau %s (chaleur %.0f, froid %.0f, %d câble(s))%s"),
+					*Machine->GetName(), Reactor->AreMagnetsEnergized() ? TEXT("alimentés") : TEXT("au repos"), HeatProduced.FindRef(Machine),
+					State ? State->Cooling : 0.f, State ? State->Temperature : 0.f, State ? State->TargetTemperature : 0.f,
+					(State && State->bShutdown) ? TEXT(" SURCHAUFFE") : TEXT(""), Net ? TEXT("oui") : TEXT("AUCUN"),
+					Net ? Net->Demand : 0.f, Net ? Net->Supply : 0.f, Net ? Net->CableCount : 0, *CoolerList);
+			}
 		}
 	}
 

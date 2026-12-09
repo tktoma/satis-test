@@ -9,6 +9,8 @@
 #include "Components/OverlaySlot.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Image.h"
+#include "Components/Border.h"
+#include "Components/CanvasPanel.h"
 #include "PFBalance.h"
 #include "Blueprint/WidgetTree.h"
 
@@ -77,7 +79,7 @@ namespace
 			const FGeometry& Geo = Widget->GetCachedGeometry();
 			FString Extra;
 			if (const UImage* Image = Cast<UImage>(Widget)) { Extra = FString::Printf(TEXT(" image=%s"), *GetNameSafe(Image->GetBrush().GetResourceObject())); }
-			UE_LOG(LogProjetFusion, Display, TEXT("[Ecran] %s (%s) parent %s (%s) pos %s taille %s %s%s"),
+			UE_LOG(LogProjetFusion, Verbose, TEXT("[Ecran] %s (%s) parent %s (%s) pos %s taille %s %s%s"),
 				*Widget->GetName(), *Widget->GetClass()->GetName(),
 				Widget->GetParent() ? *Widget->GetParent()->GetName() : TEXT("-"), Widget->GetParent() ? *Widget->GetParent()->GetClass()->GetName() : TEXT("-"),
 				*Geo.GetAbsolutePosition().ToString(), *Geo.GetAbsoluteSize().ToString(),
@@ -109,10 +111,48 @@ namespace
 		UTextBlock* Text = Screen->WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), MagnetTextName);
 		if (StyleFrom) { Text->SetFont(StyleFrom->GetFont()); Text->SetColorAndOpacity(StyleFrom->GetColorAndOpacity()); }
 		Text->SetAutoWrapText(false);
-		UPanelSlot* NewSlot = Box->AddChild(Text);
-		CopySlot(NewSlot, Panel->Slot);
-		if (UVerticalBoxSlot* V = Cast<UVerticalBoxSlot>(NewSlot)) { V->SetPadding(FMargin(8.f, 12.f, 0.f, 0.f)); V->SetSize(FSlateChildSize(ESlateSizeRule::Automatic)); }
-		UE_LOG(LogProjetFusion, Display, TEXT("[Panneau] bloc des aimants sous le panneau (%s, %s)"), *Box->GetName(), *Box->GetClass()->GetName());
+
+		// Écran du générateur = CanvasPanel (relevé [Ecran] du 2026-12-09) ; l'étiquette « Power information » est
+		// peinte dans le fond (MI_UI_GeneratorBG), dans le bas de la zone de l'ancien bloc FLUID STORAGE.
+		// Le bloc des aimants se pose donc dans le Canvas, à 61 % de la hauteur de cette zone, sur un fond sombre
+		// qui cache l'étiquette.
+		UWidget* FluidModule = nullptr;
+		Screen->WidgetTree->ForEachWidget([&FluidModule](UWidget* Widget)
+		{
+			if (!FluidModule && Widget && Widget->GetClass()->GetName().StartsWith(TEXT("BPW_FluidModule"))) { FluidModule = Widget; }
+		});
+		const UCanvasPanelSlot* FluidSlot = FluidModule ? Cast<UCanvasPanelSlot>(FluidModule->Slot) : nullptr;
+		UCanvasPanel* Canvas = FluidModule ? Cast<UCanvasPanel>(FluidModule->GetParent()) : nullptr;
+		const FAnchorData FluidLayout = FluidSlot ? FluidSlot->GetLayout() : FAnchorData();
+		const bool bPointAnchors = FluidSlot && FMath::IsNearlyEqual(FluidLayout.Anchors.Minimum.Y, FluidLayout.Anchors.Maximum.Y)
+			&& FMath::IsNearlyEqual(FluidLayout.Anchors.Minimum.X, FluidLayout.Anchors.Maximum.X);
+		if (Canvas && bPointAnchors)
+		{
+			UBorder* MagnetBox = Screen->WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("PFMagnetBox"));
+			MagnetBox->SetBrushColor(FLinearColor(0.02f, 0.02f, 0.02f, 0.95f));
+			MagnetBox->SetPadding(FMargin(10.f, 6.f));
+			MagnetBox->SetVerticalAlignment(VAlign_Center);
+			MagnetBox->SetContent(Text);
+			UCanvasPanelSlot* BoxSlot = Canvas->AddChildToCanvas(MagnetBox);
+			FAnchorData Layout = FluidLayout;
+			const float Height = FluidLayout.Offsets.Bottom;
+			Layout.Alignment = FVector2D::ZeroVector;
+			Layout.Offsets.Left += 6.f - FluidLayout.Alignment.X * FluidLayout.Offsets.Right;
+			Layout.Offsets.Right -= 12.f;
+			Layout.Offsets.Top += Height * 0.61f - FluidLayout.Alignment.Y * Height;
+			Layout.Offsets.Bottom = Height * 0.30f;
+			BoxSlot->SetLayout(Layout);
+			BoxSlot->SetAutoSize(false);
+			BoxSlot->SetZOrder(FluidSlot->GetZOrder() + 2);
+			UE_LOG(LogProjetFusion, Display, TEXT("[Panneau] bloc des aimants dans le cadre du bas (zone %.0f, %.0f, %.0f x %.0f)"),
+				FluidLayout.Offsets.Left, FluidLayout.Offsets.Top, FluidLayout.Offsets.Right, Height);
+		}
+		else
+		{
+			UPanelSlot* NewSlot = Box->AddChild(Text);
+			CopySlot(NewSlot, Panel->Slot);
+			UE_LOG(LogProjetFusion, Display, TEXT("[Panneau] bloc des aimants : zone du bas introuvable, ajouté à %s"), *Box->GetName());
+		}
 		return Text;
 	}
 

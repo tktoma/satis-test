@@ -270,8 +270,10 @@ void APFFusionReactor::Factory_Tick(float dt)
 	UFGPowerInfoComponent* Power = GetPowerInfo();
 	// L'allumage ne démarre que si la centrale a de quoi tourner (pastilles + hélium), au moins un aimant,
 	// des aimants froids et assez de refroidissement libre sur son réseau thermique.
+	// Le refroidissement libre n'est exigé que pour LANCER l'allumage : une fois lancé, seule la surchauffe l'arrête
+	// (un refroidisseur qui hoquette ne remet plus l'allumage à zéro).
 	const bool bReady = Super::CanStartPowerProduction_Implementation() && MagnetCount > 0 && bThermalStateValid
-		&& !bCachedOverheated && CachedFreeCooling >= CachedRequiredCooling;
+		&& !bCachedOverheated && (IgnitionTime > 0.f || CachedFreeCooling >= CachedRequiredCooling);
 	if (!bReady)
 	{
 		IgnitionTime = 0.f;
