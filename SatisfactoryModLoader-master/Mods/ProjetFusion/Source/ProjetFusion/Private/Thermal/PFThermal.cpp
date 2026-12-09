@@ -1,4 +1,4 @@
-#include "Thermal/PFThermal.h"
+﻿#include "Thermal/PFThermal.h"
 #include "PFBalance.h"
 #include "Net/UnrealNetwork.h"
 #include "Components/SplineComponent.h"
@@ -257,6 +257,12 @@ void APFThermalCable::ServerUpdateCharge(float Flow, float Dt)
 	// On ne réplique que les changements visibles (le bâtiment est souvent « endormi » côté réseau).
 	if (bNewOverloaded != bOverloaded || FMath::Abs(int32(NewPercent) - int32(ReplicatedChargePercent)) >= 5 || (NewPercent == 0) != (ReplicatedChargePercent == 0))
 	{
+		if (bNewOverloaded != bOverloaded)
+		{
+			// Trace [Câble] : un câble en surcharge coupe le réseau thermique (2026-12-09 : centrale privée de froid par à-coups).
+			UE_LOG(LogProjetFusion, Display, TEXT("[Câble] %s (%s, max %.0f °C) : %s (débit demandé %.0f °C)"), *GetName(), *GetClass()->GetName(),
+				MaxHeatFlow, bNewOverloaded ? TEXT("SURCHARGE, coupé") : TEXT("rebranché"), Flow);
+		}
 		bOverloaded = bNewOverloaded;
 		ReplicatedChargePercent = NewPercent;
 		FlushNetDormancy();
