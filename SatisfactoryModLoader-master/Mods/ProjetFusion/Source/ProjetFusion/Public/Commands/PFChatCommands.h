@@ -44,3 +44,13 @@ public:
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
 
+/** /pf_donner <objet> [quantité] : met des objets dans l'inventaire du joueur (test). Objets du mod ou du jeu, solides seulement. */
+UCLASS()
+class PROJETFUSION_API APFCommand_Donner : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Donner();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+

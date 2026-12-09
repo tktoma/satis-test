@@ -12,6 +12,9 @@
 #include "FGInventoryComponent.h"
 #include "Resources/FGItemDescriptor.h"
 #include "GameFramework/Pawn.h"
+#include "FGCharacterPlayer.h"
+#include "Content/PFItems.h"
+#include "UObject/UObjectHash.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -220,6 +223,76 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 		Sender->SendChatMessage(FString::Printf(TEXT("Emplacements shards (tailles) : %s — max %.0f %%"), *Sizes, Nearest->GetCurrentMaxPotential() * 100.f));
 	}
 	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_donner
+namespace
+{
+	/**
+	 * Objet par son nom court : objets du mod (PFDesc_<Nom>, ex. Lithium, Glace), sinon objets du jeu
+	 * (Desc_<Nom> dans Parts ou RawResources, ex. NuclearWaste, OreUranium, IronPlate). Quelques alias en français.
+	 */
+	TSubclassOf<UFGItemDescriptor> FindItemByName(const FString& Input)
+	{
+		static const TMap<FString, FString> Aliases = {
+			{ TEXT("dechets"), TEXT("NuclearWaste") }, { TEXT("déchets"), TEXT("NuclearWaste") },
+			{ TEXT("uranium"), TEXT("OreUranium") }, { TEXT("fer"), TEXT("OreIron") }, { TEXT("cuivre"), TEXT("OreCopper") },
+			{ TEXT("charbon"), TEXT("Coal") }, { TEXT("soufre"), TEXT("Sulfur") }, { TEXT("bauxite"), TEXT("OreBauxite") },
+			{ TEXT("quartz"), TEXT("RawQuartz") }, { TEXT("pierre"), TEXT("Stone") }, { TEXT("acier"), TEXT("SteelIngot") },
+		};
+		const FString* Alias = Aliases.Find(Input.ToLower());
+		const FString Name = Alias ? *Alias : Input;
+
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+		{
+			TArray<UClass*> Classes;
+			GetDerivedClasses(Base, Classes);
+			for (UClass* Class : Classes)
+			{
+				if (Class->GetName().Equals(TEXT("PFDesc_") + Name, ESearchCase::IgnoreCase)) { return Class; }
+			}
+		}
+		for (const TCHAR* Root : { TEXT("/Game/FactoryGame/Resource/Parts/"), TEXT("/Game/FactoryGame/Resource/RawResources/") })
+		{
+			const FString Path = FString::Printf(TEXT("%s%s/Desc_%s.Desc_%s_C"), Root, *Name, *Name, *Name);
+			if (UClass* Class = LoadClass<UFGItemDescriptor>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) { return Class; }
+		}
+		return nullptr;
+	}
+}
+
+APFCommand_Donner::APFCommand_Donner()
+{
+	CommandName = TEXT("pf_donner");
+	Usage = LOCTEXT("Usage_Donner", "/pf_donner <objet> [quantité] — ex. /pf_donner lithium 100, /pf_donner dechets 50, /pf_donner IronPlate 200");
+	MinNumberOfArguments = 1;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Donner::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(GetSenderPawn(Sender));
+	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
+	if (!Inventory) { return EExecutionStatus::UNCOMPLETED; }
+
+	const TSubclassOf<UFGItemDescriptor> Item = FindItemByName(Arguments[0]);
+	if (!Item)
+	{
+		Sender->SendChatMessage(FString::Printf(TEXT("Objet inconnu : %s (nom du mod comme lithium, glace, aimantpermanent, ou du jeu comme NuclearWaste, IronPlate)"), *Arguments[0]), FLinearColor::Yellow);
+		return EExecutionStatus::BAD_ARGUMENTS;
+	}
+	const EResourceForm Form = UFGItemDescriptor::GetForm(Item);
+	if (Form == EResourceForm::RF_LIQUID || Form == EResourceForm::RF_GAS)
+	{
+		Sender->SendChatMessage(TEXT("Les fluides ne vont pas dans l'inventaire : utilise un réservoir ou une machine."), FLinearColor::Yellow);
+		return EExecutionStatus::BAD_ARGUMENTS;
+	}
+
+	const int32 Wanted = Arguments.IsValidIndex(1) ? FMath::Clamp(FCString::Atoi(*Arguments[1]), 1, 10000) : 100;
+	const int32 Added = Inventory->AddStack(FInventoryStack(Wanted, Item), true);
+	Sender->SendChatMessage(FString::Printf(TEXT("%d x %s ajouté(s)%s"), Added, *UFGItemDescriptor::GetItemName(Item).ToString(),
+		Added < Wanted ? TEXT(" (inventaire plein)") : TEXT("")));
+	return Added > 0 ? EExecutionStatus::COMPLETED : EExecutionStatus::UNCOMPLETED;
 }
 
 #undef LOCTEXT_NAMESPACE
