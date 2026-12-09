@@ -6,6 +6,66 @@
 #include "EngineUtils.h"
 #include "TimerManager.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+
+namespace
+{
+	FString DescribeMeshes(const AActor* Actor)
+	{
+		FString Text;
+		TInlineComponentArray<UActorComponent*> Components(Actor);
+		for (const UActorComponent* Component : Components)
+		{
+			const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Component);
+			Text += FString::Printf(TEXT(" [%s %s%s]"), *Component->GetClass()->GetName(), *Component->GetName(),
+				Mesh ? *FString::Printf(TEXT(" mesh=%s collision=%s"), *GetNameSafe(Mesh->GetStaticMesh()), *Mesh->GetCollisionProfileName().ToString()) : TEXT(""));
+		}
+		return Text;
+	}
+
+	/**
+	 * Un gisement créé en jeu n'a pas la roche du décor de la carte : invisible et sans prise pour la foreuse.
+	 * On copie les meshes (forme, matériaux, collision) d'un vrai gisement de la carte.
+	 */
+	void CopyNodeLook(UWorld* World, AFGResourceNode* Node)
+	{
+		AFGResourceNode* Template = nullptr;
+		for (TActorIterator<AFGResourceNode> It(World); It && !Template; ++It)
+		{
+			if (*It == Node) { continue; }
+			TInlineComponentArray<UStaticMeshComponent*> Meshes(*It);
+			for (const UStaticMeshComponent* Mesh : Meshes)
+			{
+				if (Mesh && Mesh->GetStaticMesh()) { Template = *It; break; }
+			}
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] créé %s :%s"), *Node->GetName(), *DescribeMeshes(Node));
+		if (!Template)
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("[Gisement] aucun gisement de la carte avec un mesh à copier : le nouveau gisement reste invisible"));
+			return;
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] modèle %s :%s"), *Template->GetName(), *DescribeMeshes(Template));
+
+		TInlineComponentArray<UStaticMeshComponent*> TemplateMeshes(Template);
+		int32 Copied = 0;
+		for (const UStaticMeshComponent* Source : TemplateMeshes)
+		{
+			if (!Source || !Source->GetStaticMesh()) { continue; }
+			UStaticMeshComponent* Copy = NewObject<UStaticMeshComponent>(Node);
+			Copy->SetStaticMesh(Source->GetStaticMesh());
+			for (int32 Index = 0; Index < Source->GetNumMaterials(); ++Index) { Copy->SetMaterial(Index, Source->GetMaterial(Index)); }
+			Copy->SetCollisionProfileName(Source->GetCollisionProfileName());
+			Copy->SetupAttachment(Node->GetRootComponent());
+			Copy->SetRelativeTransform(Source->GetRelativeTransform());
+			Copy->RegisterComponent();
+			Node->AddInstanceComponent(Copy);
+			++Copied;
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %d mesh(es) copié(s) de %s"), Copied, *Template->GetName());
+	}
+}
 
 static const TCHAR* PFSitesSection = TEXT("ProjetFusion.Sites");
 static const TCHAR* PFSitesKey = TEXT("Site");
@@ -91,6 +151,7 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 	if (!Node) { return false; }
 	Node->InitResource(Resource, RA_Infinite, Site.Purity);
 	Node->FinishSpawning(Transform);
+	CopyNodeLook(World, Node);
 	return true;
 }
 
