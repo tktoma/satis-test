@@ -4,6 +4,8 @@
 #include "FGPowerInfoComponent.h"
 #include "FGInventoryComponent.h"
 #include "FGFactoryConnectionComponent.h"
+#include "FGPipeConnectionComponent.h"
+#include "Misc/ScopeLock.h"
 #include "Net/UnrealNetwork.h"
 
 namespace
@@ -89,6 +91,43 @@ void APFFusionReactor::Factory_Tick(float dt)
 			{
 				Have += mFuelInventory->AddStackToIndex(mFuelInventoryIndex, FInventoryStack(1, Grabbed.GetItemClass()), true);
 			}
+		}
+	}
+
+	// Trace [Fusion] toutes les 5 s (diagnostic de l'entrée d'hélium, 2026-12-09).
+	{
+		static FCriticalSection Lock;
+		static TMap<const AActor*, double> LastTrace;
+		const double Now = FPlatformTime::Seconds();
+		bool bTrace = false;
+		{
+			FScopeLock ScopeLock(&Lock);
+			double& Last = LastTrace.FindOrAdd(this, -100.0);
+			if (Now - Last >= 5.0) { Last = Now; bTrace = true; }
+		}
+		if (bTrace)
+		{
+			FString HeliumSlot = TEXT("?");
+			if (mFuelInventory && mFuelInventory->IsValidIndex(mSupplementalInventoryIndex))
+			{
+				FInventoryStack Stack;
+				const bool bHas = mFuelInventory->GetStackFromIndex(mSupplementalInventoryIndex, Stack) && Stack.HasItems();
+				HeliumSlot = FString::Printf(TEXT("%.1f / %.0f m³ (%s)"), bHas ? Stack.NumItems / 1000.f : 0.f,
+					mFuelInventory->GetSlotSize(mSupplementalInventoryIndex, mSupplementalResourceClass) / 1000.f,
+					bHas ? *GetNameSafe(Stack.Item.GetItemClass()) : TEXT("vide"));
+			}
+			FString Pipes;
+			for (const UFGPipeConnectionComponent* Pipe : mCachedPipeInputConnections)
+			{
+				if (!Pipe) { continue; }
+				Pipes += FString::Printf(TEXT(" [%s : %s, fluide %s]"), *Pipe->GetName(), Pipe->IsConnected() ? TEXT("branché") : TEXT("libre"),
+					*GetNameSafe(Pipe->GetFluidDescriptor()));
+			}
+			UE_LOG(LogProjetFusion, Display,
+				TEXT("[Fusion] %s : plasma %s (allumage %.0f %%), produit %s, charge %.0f %%, pastilles %.0f, hélium chargé %.1f m³, case hélium %s, conso hélium %.1f m³/min (max %.1f), %d tuyau(x)%s"),
+				*GetName(), bPlasmaLit ? TEXT("allumé") : TEXT("éteint"), GetIgnitionProgress() * 100.f, IsProducing() ? TEXT("oui") : TEXT("non"),
+				GetLoadPercentage(), GetFuelAmount(), mCurrentSupplementalAmount / 1000.f, *HeliumSlot,
+				GetSupplementalConsumptionRateCurrent() * 60.f, GetSupplementalConsumptionRateMaximum() * 60.f, mCachedPipeInputConnections.Num(), *Pipes);
 		}
 	}
 
