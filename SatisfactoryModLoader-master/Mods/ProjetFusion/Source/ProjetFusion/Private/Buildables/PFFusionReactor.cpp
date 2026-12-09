@@ -128,6 +128,18 @@ void APFFusionReactor::Factory_Tick(float dt)
 				*GetName(), bPlasmaLit ? TEXT("allumé") : TEXT("éteint"), GetIgnitionProgress() * 100.f, IsProducing() ? TEXT("oui") : TEXT("non"),
 				GetLoadPercentage(), GetFuelAmount(), mCurrentSupplementalAmount / 1000.f, *HeliumSlot,
 				GetSupplementalConsumptionRateCurrent() * 60.f, GetSupplementalConsumptionRateMaximum() * 60.f, mCachedPipeInputConnections.Num(), *Pipes);
+			// État électrique : la centrale doit apparaître comme une source (capacité) sur son circuit.
+			const UFGPowerInfoComponent* Info = GetPowerInfo();
+			UE_LOG(LogProjetFusion, Display,
+				TEXT("[Fusion] %s électricité : capacité %.0f MW, combustible %s (reste %.0f MWs), hélium %s, info %s, circuit %s, courant %s, fusible %s, demande %.1f (max %.1f, réelle %.1f), production de base %.1f, capacité dynamique %.1f, facteur %.2f, production régulée %.1f, plein régime %s"),
+				*GetName(), GetPowerProductionCapacity(), HasFuel() ? TEXT("oui") : TEXT("non"), mCurrentFuelAmount,
+				HasSupplementalResource() ? TEXT("oui") : TEXT("non"), Info ? TEXT("oui") : TEXT("NON"),
+				(Info && Info->IsConnected()) ? TEXT("oui") : TEXT("non"), (Info && Info->HasPower()) ? TEXT("oui") : TEXT("non"),
+				(Info && Info->IsFuseTriggered()) ? TEXT("SAUTÉ") : TEXT("ok"),
+				Info ? Info->GetTargetConsumption() : 0.f, Info ? Info->GetMaximumTargetConsumption() : 0.f, Info ? Info->GetActualConsumption() : 0.f,
+				Info ? Info->GetBaseProduction() : 0.f, Info ? Info->GetDynamicProductionCapacity() : 0.f,
+				Info ? Info->GetDynamicProductionDemandFactor() : 0.f, Info ? Info->GetRegulatedDynamicProduction() : 0.f,
+				(Info && Info->IsFullBlast()) ? TEXT("oui") : TEXT("non"));
 		}
 	}
 
