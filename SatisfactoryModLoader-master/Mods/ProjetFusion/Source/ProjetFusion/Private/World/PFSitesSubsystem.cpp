@@ -8,6 +8,7 @@
 #include "TimerManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/BoxComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Resources/FGResourceNodeBase.h"
@@ -36,7 +37,25 @@ namespace
 			(Node->*(&FPFNodeAccess::ConditionallySetupComponents))(true, DecalMaterial);
 		}
 		static bool HasBox(const AFGResourceNode* Node) { return Node->*(&FPFNodeAccess::mBoxComponent) != nullptr; }
+		static UBoxComponent* GetBox(AFGResourceNode* Node) { return Node->*(&FPFNodeAccess::mBoxComponent); }
 	};
+
+	/**
+	 * Zone de récolte à la main = boîte du gisement. Le jeu la fait petite (place pour une seule foreuse portable,
+	 * 2026-12-10) : on l'agrandit à toute la roche, pour pouvoir viser n'importe où dessus.
+	 */
+	void FitBoxToRock(AFGResourceNode* Node, const AActor* Rock)
+	{
+		UBoxComponent* Box = FPFNodeAccess::GetBox(Node);
+		if (!Box || !Rock) { return; }
+		const FBox Bounds = Rock->GetComponentsBoundingBox(true);
+		if (!Bounds.IsValid) { return; }
+		const FVector Extent = Bounds.GetExtent();
+		const FVector Old = Box->GetUnscaledBoxExtent();
+		Box->SetBoxExtent(FVector(FMath::Max(Old.X, Extent.X * 0.9f), FMath::Max(Old.Y, Extent.Y * 0.9f), FMath::Max(Old.Z, Extent.Z)));
+		Box->SetWorldLocation(FVector(Node->GetActorLocation().X, Node->GetActorLocation().Y, Bounds.GetCenter().Z));
+		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s : zone de récolte %s -> %s"), *Node->GetName(), *Old.ToCompactString(), *Box->GetUnscaledBoxExtent().ToCompactString());
+	}
 
 	static const FName PFNodeVisualTag(TEXT("PFNodeVisual"));
 
@@ -68,6 +87,7 @@ namespace
 			if (It->ActorHasTag(PFNodeVisualTag) && FVector::DistSquared(It->GetActorLocation(), Here) < FMath::Square(100.f))
 			{
 				UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] %s :%s (roche déjà là)"), *Node->GetName(), *DescribeMeshes(Node));
+				FitBoxToRock(Node, *It);
 				return;
 			}
 		}
@@ -97,6 +117,7 @@ namespace
 				Mesh->SetCollisionProfileName(Source->GetCollisionProfileName());
 				Mesh->SetCollisionEnabled(Source->GetCollisionEnabled());
 				Visual->SetNodeActor(Node);
+				FitBoxToRock(Node, Visual);
 				UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s : roche %s posée (collision %s)"), *Node->GetName(),
 					*GetNameSafe(Source->GetStaticMesh()), *Source->GetCollisionProfileName().ToString());
 			}
