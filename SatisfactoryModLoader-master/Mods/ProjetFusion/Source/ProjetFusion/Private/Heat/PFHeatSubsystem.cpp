@@ -245,11 +245,6 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 	for (TActorIterator<AFGGasPillar> It(GetWorld()); It; ++It) { ToxicSites.Add(It->GetActorLocation()); }
 	TArray<FVector> HeliumSites;
 	for (TActorIterator<APFHeliumVent> It(GetWorld()); It; ++It) { HeliumSites.Add(It->GetActorLocation()); }
-	TArray<FVector> RunningReactors;
-	for (AFGBuildableFactory* Factory : AllFactories)
-	{
-		if (Factory->IsA<AFGBuildableGeneratorNuclear>() && Factory->IsProducing()) { RunningReactors.Add(Factory->GetActorLocation()); }
-	}
 
 	auto AnyWithin = [](const TArray<FVector>& Points, const FVector& Here, float Radius)
 	{
@@ -268,10 +263,6 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 			const FVector Here = Collector->GetActorLocation();
 			Collector->SetSites(AnyWithin(ToxicSites, Here, PFBalance::GasSiteRadius), AnyWithin(HeliumSites, Here, PFBalance::GasSiteRadius));
 			Collector->UpdateAutoRecipe();
-		}
-		else if (APFIrradiationChamber* Chamber = Cast<APFIrradiationChamber>(Factory))
-		{
-			Chamber->SetNearReactor(AnyWithin(RunningReactors, Chamber->GetActorLocation(), PFBalance::IrradiationRadius));
 		}
 	}
 }

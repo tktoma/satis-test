@@ -172,7 +172,7 @@ UPFDescB_Cheminee::UPFDescB_Cheminee() { PFSetup(TEXT("Cheminee"), LOCTEXT("B_Ch
 UPFDescB_MachineTri::UPFDescB_MachineTri() { PFSetup(TEXT("MachineTri"), LOCTEXT("B_Tri", "Machine de tri"), LOCTEXT("B_Tri_D", "Sépare les gaz et l'eau lourde. Sert aussi de centrifugeuse pour enrichir l'uranium."), PFCat::Manufacturers()); }
 UPFDescB_Electrolyseur::UPFDescB_Electrolyseur() { PFSetup(TEXT("Electrolyseur"), LOCTEXT("B_Electro", "Électrolyseur"), LOCTEXT("B_Electro_D", "Extrait le deutérium de l'eau lourde."), PFCat::Manufacturers()); }
 UPFDescB_ModuleForeuse::UPFDescB_ModuleForeuse() { PFSetup(TEXT("ModuleForeuse"), LOCTEXT("B_Module", "Module de foreuse Mk3"), LOCTEXT("B_Module_D", "À placer près d'une foreuse Mk3. Ajoute une 2e sortie (surplus de minerai + sous-produit) et un port de gaz."), PFCat::Miners()); }
-UPFDescB_ChambreIrradiation::UPFDescB_ChambreIrradiation() { PFSetup(TEXT("ChambreIrradiation"), LOCTEXT("B_Irr", "Chambre d'irradiation"), LOCTEXT("B_Irr_D", "Irradie le lithium pour produire du tritium. Doit être à moins de 50 m d'une centrale nucléaire en marche."), PFCat::Manufacturers()); }
+UPFDescB_ChambreIrradiation::UPFDescB_ChambreIrradiation() { PFSetup(TEXT("ChambreIrradiation"), LOCTEXT("B_Irr", "Chambre d'irradiation"), LOCTEXT("B_Irr_D", "Irradie le lithium avec des déchets nucléaires pour produire du tritium. Les déchets sont rendus intacts."), PFCat::Manufacturers()); }
 UPFDescB_CentraleFusion::UPFDescB_CentraleFusion() { PFSetup(TEXT("CentraleFusion"), LOCTEXT("B_Fusion", "Centrale à fusion"), LOCTEXT("B_Fusion_D", "2 500 MW. Brûle des pastilles D-T, refroidit ses aimants à l'hélium. Allumage : 60 s à 1 500 MW."), PFCat::Generators()); }
 
 
@@ -304,6 +304,7 @@ void FPFContent::Apply()
 	const auto HeavyFrame = LoadItem(Part(TEXT("ModularFrameHeavy")));
 	const auto FusedFrame = LoadItem(Part(TEXT("ModularFrameFused")));
 	const auto ControlRod = LoadItem(Part(TEXT("ElectromagneticControlRod")));
+	const auto NuclearWaste = LoadItem(Part(TEXT("NuclearWaste")));
 	const auto SteelBeam = LoadItem(Part(TEXT("SteelPlate")));
 	const auto SteelPipe = LoadItem(Part(TEXT("SteelPipe")));
 	const auto EncasedBeam = LoadItem(Part(TEXT("SteelPlateReinforced")));
@@ -399,7 +400,8 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_Refroid_Azote>()->CoolingCapacity = PFBalance::Cooling_LiquidNitrogen;
 
 	// Fusion
-	CDO<UPFRecipe_Tritium>()->PFSet(LOCTEXT("R_Tritium", "Tritium"), { Amt(Lithium, 5) }, { Amt(Tritium, 1) }, 12.f, M_Irr);
+	// Les déchets nucléaires servent de source de neutrons : rendus 1 pour 1 (idée de tktoma, 2026-12-09 ; remplace la zone « centrale à 50 m »).
+	CDO<UPFRecipe_Tritium>()->PFSet(LOCTEXT("R_Tritium", "Tritium"), { Amt(Lithium, 5), Amt(NuclearWaste, 5) }, { Amt(Tritium, 1), Amt(NuclearWaste, 5) }, 12.f, M_Irr);
 	CDO<UPFRecipe_AimantPermanent>()->PFSet(NoName, { Amt(TerresRares, 5), Amt(SteelIngot, 2) }, { Amt(Aimant, 2) }, 12.f, M_Assembler);
 	CDO<UPFRecipe_AimantSupra>()->PFSet(NoName, { Amt(Aimant, 4), Amt(HeatSink, 1), Amt(Cable, 20), Amt(CoolingSystem, 2) }, { Amt(AimantSupra, 1) }, 30.f, M_Manufacturer);
 	CDO<UPFRecipe_PastilleFusion>()->PFSet(NoName, { Amt(Deuterium, 2), Amt(Tritium, 2), Amt(Bore, 1) }, { Amt(Pastille, 1) }, 12.f, M_Blender);

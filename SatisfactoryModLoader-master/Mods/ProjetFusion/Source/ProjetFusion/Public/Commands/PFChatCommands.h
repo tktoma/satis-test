@@ -44,12 +44,3 @@ public:
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
 
-/** /pf_test_reacteur : active/désactive la condition « centrale nucléaire à moins de 50 m » de la chambre d'irradiation (test). */
-UCLASS()
-class PROJETFUSION_API APFCommand_TestReacteur : public AChatCommandInstance
-{
-	GENERATED_BODY()
-public:
-	APFCommand_TestReacteur();
-	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
-};

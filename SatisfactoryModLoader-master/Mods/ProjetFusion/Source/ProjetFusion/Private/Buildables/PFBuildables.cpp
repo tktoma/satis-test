@@ -287,11 +287,10 @@ void APFIrradiationChamber::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 	DOREPLIFETIME(APFIrradiationChamber, bNearReactor);
 }
 
-bool GPFIrradiationIgnoreReactor = false;
-
 bool APFIrradiationChamber::CanProduce_Implementation() const
 {
-	return Super::CanProduce_Implementation() && (bNearReactor || GPFIrradiationIgnoreReactor);
+	// Plus de condition de zone : la source de neutrons est un ingrédient (déchets nucléaires, rendus 1 pour 1).
+	return Super::CanProduce_Implementation();
 }
 
 // =========================================================== Cheminée de dégazage

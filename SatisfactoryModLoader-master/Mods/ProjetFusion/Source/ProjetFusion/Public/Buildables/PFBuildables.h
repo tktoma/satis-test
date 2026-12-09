@@ -14,8 +14,6 @@ PROJETFUSION_API void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory,
 PROJETFUSION_API void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog);
 /** Consommation = valeur d'origine de la classe + ExtraMW (modules de foreuse), demande au réseau recalculée. Serveur. */
 PROJETFUSION_API void PFSetFactoryExtraPower(AFGBuildableFactory* Factory, float ExtraMW);
-/** Test : la chambre d'irradiation tourne sans centrale nucléaire (commande /pf_test_reacteur, non sauvegardé). */
-PROJETFUSION_API extern bool GPFIrradiationIgnoreReactor;
 
 /**
  * Radiateur : refroidit les machines dans un rayon de 8 m contre de l'électricité.
