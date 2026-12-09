@@ -418,8 +418,7 @@ EExecutionStatus APFCommand_Tp::ExecuteCommand_Implementation(UCommandSender* Se
 		return EExecutionStatus::BAD_ARGUMENTS;
 	}
 	const FPFSite& Site = List[Number - 1];
-	const FVector Target = Sites->GetSiteViewPoint(Site) + FVector(0.f, 0.f, 1000.f); // 10 m au-dessus
-	Pawn->TeleportTo(Target, Pawn->GetActorRotation());
+	Sites->TeleportToSite(Pawn, Site);
 	Sender->SendChatMessage(FString::Printf(TEXT("Téléporté au-dessus de : %s (%.0f, %.0f)"), *APFSitesSubsystem::KindToString(Site.Kind), Site.Location.X, Site.Location.Y));
 	return EExecutionStatus::COMPLETED;
 }

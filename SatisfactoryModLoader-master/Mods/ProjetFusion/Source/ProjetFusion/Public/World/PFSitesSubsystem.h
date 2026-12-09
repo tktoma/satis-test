@@ -66,11 +66,19 @@ public:
 	/** Tous les sites (intégrés puis ajoutés à la main), pour /pf_tp. */
 	TArray<FPFSite> GetAllSites() const;
 
-	/** Point au-dessus d'un site : son gisement s'il est posé, sinon sa position (très haut si sa hauteur est inconnue). */
-	FVector GetSiteViewPoint(const FPFSite& Site) const;
+	/** Téléporte 10 m au-dessus d'un site. Terrain pas encore chargé : attente en vol, très haut, puis descente (pas de chute mortelle). */
+	void TeleportToSite(APawn* Pawn, const FPFSite& Site);
 
 private:
 	FTimerHandle SpawnTimer;
+	// Téléportation en attente du terrain (/pf_tp).
+	FTimerHandle TpTimer;
+	TWeakObjectPtr<APawn> TpPawn;
+	FPFSite TpSite;
+	int32 TpTries = 0;
+	void CheckPendingTeleport();
+	/** Point au sol d'un site : son gisement s'il est posé, sinon le sol sous sa position. Faux si le terrain n'est pas chargé. */
+	bool FindSitePoint(const FPFSite& Site, FVector& OutPoint) const;
 	void SpawnAll();
 	bool SpawnSite(const FPFSite& Site);
 	TArray<FPFSite> LoadRememberedSites() const;

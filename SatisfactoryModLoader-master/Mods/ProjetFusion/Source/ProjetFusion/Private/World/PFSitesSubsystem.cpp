@@ -1,6 +1,9 @@
 ﻿#include "World/PFSitesSubsystem.h"
 #include "World/PFHeliumVent.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
+#include "GameFramework/Volume.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Content/PFItems.h"
 #include "PFBalance.h"
 #include "Subsystem/SubsystemActorManager.h"
@@ -127,6 +130,60 @@ namespace
 	}
 }
 
+namespace
+{
+	/**
+	 * Sol à la verticale d'un point, entre TopZ et BottomZ. On ignore ce qui n'est pas un vrai sol : volumes et objets
+	 * invisibles (2026-12-10 : un gisement posé dans le ciel sur une collision invisible, le joueur mort en tombant).
+	 */
+	bool FindGround(UWorld* World, const FVector& Where, float TopZ, float BottomZ, FVector& OutPoint, TArray<const AActor*> Ignore = {})
+	{
+		FCollisionQueryParams Params(TEXT("PFSiteGround"), false);
+		for (const AActor* Actor : Ignore) { Params.AddIgnoredActor(Actor); }
+		for (int32 Try = 0; Try < 16; ++Try)
+		{
+			FHitResult Hit;
+			if (!World->LineTraceSingleByObjectType(Hit, FVector(Where.X, Where.Y, TopZ), FVector(Where.X, Where.Y, BottomZ),
+				FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+			{
+				return false;
+			}
+			const AActor* Actor = Hit.GetActor();
+			const UPrimitiveComponent* Component = Hit.GetComponent();
+			const bool bRealGround = Component && Component->IsVisible() && (!Actor || (!Actor->IsHidden() && !Actor->IsA<AVolume>()));
+			if (bRealGround)
+			{
+				OutPoint = Hit.ImpactPoint;
+				return true;
+			}
+			UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] sol ignoré à (%.0f, %.0f, %.0f) : %s / %s (invisible ou volume)"),
+				Hit.ImpactPoint.X, Hit.ImpactPoint.Y, Hit.ImpactPoint.Z, *GetNameSafe(Actor), *GetNameSafe(Component));
+			if (!Actor) { return false; }
+			Params.AddIgnoredActor(Actor);
+		}
+		return false;
+	}
+
+	/** Roche visible d'un gisement (posée par le mod). */
+	AActor* FindNodeVisual(UWorld* World, const AActor* Node)
+	{
+		for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(PFNodeVisualTag) && FVector::DistSquared2D(It->GetActorLocation(), Node->GetActorLocation()) < FMath::Square(100.f)) { return *It; }
+		}
+		return nullptr;
+	}
+
+	bool HasMinerOn(UWorld* World, const AFGResourceNode* Node)
+	{
+		for (TActorIterator<AFGBuildableResourceExtractor> It(World); It; ++It)
+		{
+			if (It->GetExtractableResource().GetObject() == Node) { return true; }
+		}
+		return false;
+	}
+}
+
 static const TCHAR* PFSitesSection = TEXT("ProjetFusion.Sites");
 static const TCHAR* PFSitesKey = TEXT("Site");
 static const TCHAR* PFResourceNodeClass = TEXT("/Game/FactoryGame/Resource/BP_ResourceNode.BP_ResourceNode_C");
@@ -188,24 +245,26 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 	{
 		for (TActorIterator<AFGResourceNode> It(World); It; ++It)
 		{
-			if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { return false; }
-		}
-		FHitResult Ground;
-		FCollisionQueryParams GroundParams(TEXT("PFSiteGroundAuto"), false);
-		if (!World->LineTraceSingleByObjectType(Ground, FVector(Location.X, Location.Y, 300000.f), FVector(Location.X, Location.Y, -300000.f), FCollisionObjectQueryParams(ECC_WorldStatic), GroundParams))
-		{
+			if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) > SameSq) { continue; }
+			// Déjà posé. S'il flotte loin du vrai sol (pose ratée, 2026-12-10) et sans foreuse dessus : on le repose.
+			AFGResourceNode* Node = *It;
+			AActor* Visual = FindNodeVisual(World, Node);
+			FVector RealGround;
+			if (!HasMinerOn(World, Node) && FindGround(World, Node->GetActorLocation(), 300000.f, -300000.f, RealGround, { Node, Visual })
+				&& FMath::Abs(RealGround.Z - Node->GetActorLocation().Z) > 300.f)
+			{
+				UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s à %.0f, sol réel à %.0f : reposé"), *Node->GetName(), Node->GetActorLocation().Z, RealGround.Z);
+				if (Visual) { Visual->Destroy(); }
+				Node->Destroy();
+				break;
+			}
 			return false;
 		}
-		Location = Ground.ImpactPoint;
+		if (!FindGround(World, Location, 300000.f, -300000.f, Location)) { return false; }
 	}
 	else
 	{
-		FHitResult Ground;
-		FCollisionQueryParams GroundParams(TEXT("PFSiteGround"), false);
-		if (World->LineTraceSingleByObjectType(Ground, Location + FVector(0.f, 0.f, 300.f), Location - FVector(0.f, 0.f, 2000.f), FCollisionObjectQueryParams(ECC_WorldStatic), GroundParams))
-		{
-			Location = Ground.ImpactPoint;
-		}
+		FindGround(World, Location, Location.Z + 300.f, Location.Z - 2000.f, Location);
 	}
 	const FTransform Transform(FRotator::ZeroRotator, Location);
 
@@ -281,28 +340,63 @@ TArray<FPFSite> APFSitesSubsystem::GetAllSites() const
 	return All;
 }
 
-FVector APFSitesSubsystem::GetSiteViewPoint(const FPFSite& Site) const
+bool APFSitesSubsystem::FindSitePoint(const FPFSite& Site, FVector& OutPoint) const
 {
-	if (UWorld* World = GetWorld())
+	UWorld* World = GetWorld();
+	if (!World) { return false; }
+	const float SameSq = FMath::Square(PFSameSiteDistance);
+	if (Site.Kind == EPFSiteKind::Helium)
 	{
-		const float SameSq = FMath::Square(PFSameSiteDistance);
-		if (Site.Kind == EPFSiteKind::Helium)
+		for (TActorIterator<APFHeliumVent> It(World); It; ++It)
 		{
-			for (TActorIterator<APFHeliumVent> It(World); It; ++It)
-			{
-				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { return It->GetActorLocation(); }
-			}
-		}
-		else
-		{
-			for (TActorIterator<AFGResourceNode> It(World); It; ++It)
-			{
-				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { return It->GetActorLocation(); }
-			}
+			if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { OutPoint = It->GetActorLocation(); return true; }
 		}
 	}
-	// Pas encore posé : sa position, ou très haut si la hauteur est inconnue (on tombe jusqu'au sol, le gisement apparaît dans les 15 s).
-	return FMath::IsNearlyEqual(Site.Location.Z, PFSiteAutoZ) ? FVector(Site.Location.X, Site.Location.Y, 60000.f) : Site.Location;
+	else
+	{
+		for (TActorIterator<AFGResourceNode> It(World); It; ++It)
+		{
+			if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { OutPoint = It->GetActorLocation(); return true; }
+		}
+	}
+	if (!FMath::IsNearlyEqual(Site.Location.Z, PFSiteAutoZ)) { OutPoint = Site.Location; return true; }
+	return FindGround(World, Site.Location, 300000.f, -300000.f, OutPoint);
+}
+
+void APFSitesSubsystem::TeleportToSite(APawn* Pawn, const FPFSite& Site)
+{
+	if (!Pawn) { return; }
+	FVector Point;
+	if (FindSitePoint(Site, Point))
+	{
+		Pawn->TeleportTo(Point + FVector(0.f, 0.f, 1000.f), Pawn->GetActorRotation());
+		return;
+	}
+	// Terrain pas encore chargé : on attend en vol très haut (le jeu charge le terrain autour du joueur), puis on descend.
+	Pawn->TeleportTo(FVector(Site.Location.X, Site.Location.Y, 60000.f), Pawn->GetActorRotation());
+	if (ACharacter* Character = Cast<ACharacter>(Pawn)) { Character->GetCharacterMovement()->SetMovementMode(MOVE_Flying); }
+	TpPawn = Pawn;
+	TpSite = Site;
+	TpTries = 0;
+	GetWorldTimerManager().SetTimer(TpTimer, this, &APFSitesSubsystem::CheckPendingTeleport, 1.f, true);
+}
+
+void APFSitesSubsystem::CheckPendingTeleport()
+{
+	APawn* Pawn = TpPawn.Get();
+	FVector Point;
+	const bool bFound = Pawn && FindSitePoint(TpSite, Point);
+	if (Pawn && !bFound && ++TpTries < 60) { return; }
+	GetWorldTimerManager().ClearTimer(TpTimer);
+	if (!Pawn) { return; }
+	if (bFound)
+	{
+		SpawnAll();
+		FindSitePoint(TpSite, Point);
+		Pawn->TeleportTo(Point + FVector(0.f, 0.f, 1000.f), Pawn->GetActorRotation());
+	}
+	if (ACharacter* Character = Cast<ACharacter>(Pawn)) { Character->GetCharacterMovement()->SetMovementMode(bFound ? MOVE_Falling : MOVE_Flying); }
+	UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] téléportation %s"), bFound ? TEXT("terminée") : TEXT("sans sol trouvé en 60 s (toujours en vol)"));
 }
 
 // -------------------------------------------------------- Retrait (/pf_retirer)
