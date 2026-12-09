@@ -60,6 +60,42 @@ float APFFusionReactor::GetIgnitionProgress() const
 	return bPlasmaLit ? 1.f : FMath::Clamp(IgnitionTime / PFBalance::FusionIgnitionTime, 0.f, 1.f);
 }
 
+float APFFusionReactor::GetHeliumInBuilding() const
+{
+	FInventoryStack Stack;
+	if (mFuelInventory && mFuelInventory->IsValidIndex(mSupplementalInventoryIndex)
+		&& mFuelInventory->GetStackFromIndex(mSupplementalInventoryIndex, Stack) && Stack.HasItems())
+	{
+		return Stack.NumItems / 1000.f;
+	}
+	return 0.f;
+}
+
+float APFFusionReactor::GetHeliumCapacity() const
+{
+	if (mFuelInventory && mFuelInventory->IsValidIndex(mSupplementalInventoryIndex))
+	{
+		return mFuelInventory->GetSlotSize(mSupplementalInventoryIndex, mSupplementalResourceClass) / 1000.f;
+	}
+	return 0.f;
+}
+
+int32 APFFusionReactor::GetPelletCount() const
+{
+	FInventoryStack Stack;
+	if (mFuelInventory && mFuelInventory->IsValidIndex(mFuelInventoryIndex)
+		&& mFuelInventory->GetStackFromIndex(mFuelInventoryIndex, Stack) && Stack.HasItems())
+	{
+		return Stack.NumItems;
+	}
+	return 0;
+}
+
+float APFFusionReactor::GetCurrentPowerMW() const
+{
+	return IsProducing() ? GetPowerProductionCapacity() * GetLoadPercentage() / 100.f : 0.f;
+}
+
 bool APFFusionReactor::CanStartPowerProduction_Implementation() const
 {
 	return bPlasmaLit && Super::CanStartPowerProduction_Implementation();

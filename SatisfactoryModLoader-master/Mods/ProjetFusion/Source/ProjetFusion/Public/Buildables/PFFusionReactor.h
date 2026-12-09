@@ -27,6 +27,23 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
 	float GetIgnitionProgress() const;
 
+	// ---- Interface (touche E) : BPW_CentraleFusion, Cast de mInteractObject vers PFFusionReactor
+	/** Hélium réellement présent dans la centrale (m³). L'écran du jeu affiche 0 pour l'hélium du mod. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	float GetHeliumInBuilding() const;
+	/** Capacité de la case d'hélium (m³). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	float GetHeliumCapacity() const;
+	/** Pastilles en réserve dans la centrale. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	int32 GetPelletCount() const;
+	/** Puissance produite en ce moment (MW). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	float GetCurrentPowerMW() const;
+	/** Puissance maximale (MW). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	float GetMaxPowerMW() const { return GetPowerProductionCapacity(); }
+
 protected:
 	virtual bool CanStartPowerProduction_Implementation() const override;
 	virtual void Factory_StopPowerProduction_Implementation() override;
