@@ -73,3 +73,13 @@ public:
 	APFCommand_Retirer();
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
+
+/** /pf_tp [lithium|terresrares|helium] [numéro] : liste les sites, ou téléporte au-dessus de l'un d'eux. */
+UCLASS()
+class PROJETFUSION_API APFCommand_Tp : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Tp();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};

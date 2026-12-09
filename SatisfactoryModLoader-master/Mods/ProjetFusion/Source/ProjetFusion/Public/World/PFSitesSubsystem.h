@@ -13,6 +13,9 @@ enum class EPFSiteKind : uint8
 	Helium
 };
 
+/** Hauteur « inconnue » : le site est posé sur le premier sol trouvé à sa verticale, dès que le terrain est chargé. */
+constexpr float PFSiteAutoZ = 1.0e7f;
+
 struct FPFSite
 {
 	EPFSiteKind Kind = EPFSiteKind::Lithium;
@@ -60,7 +63,14 @@ public:
 	 */
 	int32 RemoveSites(const FVector& Where, float Radius, bool bAll, TArray<FString>& OutLines);
 
+	/** Tous les sites (intégrés puis ajoutés à la main), pour /pf_tp. */
+	TArray<FPFSite> GetAllSites() const;
+
+	/** Point au-dessus d'un site : son gisement s'il est posé, sinon sa position (très haut si sa hauteur est inconnue). */
+	FVector GetSiteViewPoint(const FPFSite& Site) const;
+
 private:
+	FTimerHandle SpawnTimer;
 	void SpawnAll();
 	bool SpawnSite(const FPFSite& Site);
 	TArray<FPFSite> LoadRememberedSites() const;

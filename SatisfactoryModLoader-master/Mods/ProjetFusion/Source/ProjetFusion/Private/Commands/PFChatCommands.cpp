@@ -367,4 +367,61 @@ EExecutionStatus APFCommand_Retirer::ExecuteCommand_Implementation(UCommandSende
 	return Count > 0 ? EExecutionStatus::COMPLETED : EExecutionStatus::UNCOMPLETED;
 }
 
+// ---------------------------------------------------------------- /pf_tp
+APFCommand_Tp::APFCommand_Tp()
+{
+	CommandName = TEXT("pf_tp");
+	Usage = LOCTEXT("Usage_Tp", "/pf_tp [lithium|terresrares|helium] [numéro] : liste les sites, ou téléporte au-dessus de l'un d'eux");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Tp::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = GetSenderPawn(Sender);
+	APFSitesSubsystem* Sites = APFSitesSubsystem::Get(Pawn);
+	if (!Pawn || !Sites) { return EExecutionStatus::UNCOMPLETED; }
+
+	// Filtre par type (facultatif) puis numéro (1 = premier).
+	bool bFilter = false;
+	EPFSiteKind Kind = EPFSiteKind::Lithium;
+	int32 ArgIndex = 0;
+	if (Arguments.IsValidIndex(0) && APFSitesSubsystem::KindFromString(Arguments[0], Kind)) { bFilter = true; ArgIndex = 1; }
+	TArray<FPFSite> List;
+	for (const FPFSite& Site : Sites->GetAllSites())
+	{
+		if (!bFilter || Site.Kind == Kind) { List.Add(Site); }
+	}
+	if (List.Num() == 0)
+	{
+		Sender->SendChatMessage(TEXT("Aucun site."), FLinearColor::Yellow);
+		return EExecutionStatus::UNCOMPLETED;
+	}
+
+	if (!Arguments.IsValidIndex(ArgIndex))
+	{
+		// Liste numérotée.
+		for (int32 Index = 0; Index < List.Num(); ++Index)
+		{
+			const FPFSite& Site = List[Index];
+			const TCHAR* Purity = Site.Purity == RP_Pure ? TEXT("pur") : (Site.Purity == RP_Inpure ? TEXT("impur") : TEXT("normal"));
+			Sender->SendChatMessage(FString::Printf(TEXT("%d. %s %s (%.0f, %.0f)"), Index + 1, *APFSitesSubsystem::KindToString(Site.Kind), Purity, Site.Location.X, Site.Location.Y));
+		}
+		Sender->SendChatMessage(bFilter ? FString::Printf(TEXT("/pf_tp %s <numéro> pour y aller"), *APFSitesSubsystem::KindToString(Kind)) : FString(TEXT("/pf_tp <numéro> pour y aller")));
+		return EExecutionStatus::COMPLETED;
+	}
+
+	const int32 Number = FCString::Atoi(*Arguments[ArgIndex]);
+	if (!List.IsValidIndex(Number - 1))
+	{
+		Sender->SendChatMessage(FString::Printf(TEXT("Numéro entre 1 et %d."), List.Num()), FLinearColor::Yellow);
+		return EExecutionStatus::BAD_ARGUMENTS;
+	}
+	const FPFSite& Site = List[Number - 1];
+	const FVector Target = Sites->GetSiteViewPoint(Site) + FVector(0.f, 0.f, 1000.f); // 10 m au-dessus
+	Pawn->TeleportTo(Target, Pawn->GetActorRotation());
+	Sender->SendChatMessage(FString::Printf(TEXT("Téléporté au-dessus de : %s (%.0f, %.0f)"), *APFSitesSubsystem::KindToString(Site.Kind), Site.Location.X, Site.Location.Y));
+	return EExecutionStatus::COMPLETED;
+}
+
 #undef LOCTEXT_NAMESPACE

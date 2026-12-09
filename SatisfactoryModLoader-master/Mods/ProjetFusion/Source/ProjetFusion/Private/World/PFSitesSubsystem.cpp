@@ -152,8 +152,8 @@ void APFSitesSubsystem::BeginPlay()
 	if (!HasAuthority()) { return; }
 
 	// On attend que la sauvegarde soit chargée, pour ne pas recréer des gisements déjà présents.
-	FTimerHandle Handle;
-	GetWorldTimerManager().SetTimer(Handle, this, &APFSitesSubsystem::SpawnAll, 5.f, false);
+	// Puis toutes les 15 s : un site loin du joueur (terrain pas encore chargé) est posé quand on s'en approche.
+	GetWorldTimerManager().SetTimer(SpawnTimer, this, &APFSitesSubsystem::SpawnAll, 15.f, true, 5.f);
 }
 
 void APFSitesSubsystem::SpawnAll()
@@ -161,7 +161,7 @@ void APFSitesSubsystem::SpawnAll()
 	int32 Spawned = 0;
 	for (const FPFSite& Site : GetBuiltInSites()) { Spawned += SpawnSite(Site) ? 1 : 0; }
 	for (const FPFSite& Site : LoadRememberedSites()) { Spawned += SpawnSite(Site) ? 1 : 0; }
-	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : %d site(s) posé(s)"), Spawned);
+	if (Spawned > 0) { UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : %d site(s) posé(s)"), Spawned); }
 }
 
 bool APFSitesSubsystem::AddSite(const FPFSite& Site, bool bRemember)
@@ -181,10 +181,28 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 	// Les comparaisons « même site » se font à plat (X, Y) pour ne pas dépendre de cette hauteur.
 	// On cherche le sol de 3 m au-dessus à 20 m en dessous ; sans sol trouvé (terrain pas encore chargé), on garde la hauteur donnée.
 	FVector Location = Site.Location;
+	// Traces par type d'objet « décor fixe » : ni le joueur ni les véhicules ne sont pris pour le sol.
+	// Hauteur inconnue (position relevée sur une carte en X, Y seulement) : premier sol trouvé à la verticale.
+	// Terrain pas encore chargé (loin du joueur) : rien ici, nouvel essai dans 15 s.
+	if (FMath::IsNearlyEqual(Site.Location.Z, PFSiteAutoZ))
+	{
+		for (TActorIterator<AFGResourceNode> It(World); It; ++It)
+		{
+			if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { return false; }
+		}
+		FHitResult Ground;
+		FCollisionQueryParams GroundParams(TEXT("PFSiteGroundAuto"), false);
+		if (!World->LineTraceSingleByObjectType(Ground, FVector(Location.X, Location.Y, 300000.f), FVector(Location.X, Location.Y, -300000.f), FCollisionObjectQueryParams(ECC_WorldStatic), GroundParams))
+		{
+			return false;
+		}
+		Location = Ground.ImpactPoint;
+	}
+	else
 	{
 		FHitResult Ground;
 		FCollisionQueryParams GroundParams(TEXT("PFSiteGround"), false);
-		if (World->LineTraceSingleByChannel(Ground, Location + FVector(0.f, 0.f, 300.f), Location - FVector(0.f, 0.f, 2000.f), ECC_WorldStatic, GroundParams))
+		if (World->LineTraceSingleByObjectType(Ground, Location + FVector(0.f, 0.f, 300.f), Location - FVector(0.f, 0.f, 2000.f), FCollisionObjectQueryParams(ECC_WorldStatic), GroundParams))
 		{
 			Location = Ground.ImpactPoint;
 		}
@@ -242,7 +260,7 @@ void APFSitesSubsystem::RepairNodeResource(AFGResourceNode* Node)
 	if (!Node || Node->GetResourceClass()) { return; }
 	EPFSiteKind Kind = EPFSiteKind::Lithium;
 	float BestSq = FMath::Square(PFSameSiteDistance);
-	for (const FPFSite& Site : GetDefault<APFSitesSubsystem>()->LoadRememberedSites())
+	for (const FPFSite& Site : GetDefault<APFSitesSubsystem>()->GetAllSites())
 	{
 		const float DistSq = FVector::DistSquared2D(Site.Location, Node->GetActorLocation()); // à plat : le gisement est posé au sol
 		if (Site.Kind != EPFSiteKind::Helium && DistSq <= BestSq) { BestSq = DistSq; Kind = Site.Kind; }
@@ -253,6 +271,38 @@ void APFSitesSubsystem::RepairNodeResource(AFGResourceNode* Node)
 	Node->SetResourceClass(Resource);
 	Node->SetResourceClassOverride(Resource);
 	UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s revenu de la sauvegarde sans ressource : %s rendu"), *Node->GetName(), *GetNameSafe(Resource));
+}
+
+// -------------------------------------------------------- Liste (/pf_tp)
+TArray<FPFSite> APFSitesSubsystem::GetAllSites() const
+{
+	TArray<FPFSite> All = GetBuiltInSites();
+	All.Append(LoadRememberedSites());
+	return All;
+}
+
+FVector APFSitesSubsystem::GetSiteViewPoint(const FPFSite& Site) const
+{
+	if (UWorld* World = GetWorld())
+	{
+		const float SameSq = FMath::Square(PFSameSiteDistance);
+		if (Site.Kind == EPFSiteKind::Helium)
+		{
+			for (TActorIterator<APFHeliumVent> It(World); It; ++It)
+			{
+				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { return It->GetActorLocation(); }
+			}
+		}
+		else
+		{
+			for (TActorIterator<AFGResourceNode> It(World); It; ++It)
+			{
+				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { return It->GetActorLocation(); }
+			}
+		}
+	}
+	// Pas encore posé : sa position, ou très haut si la hauteur est inconnue (on tombe jusqu'au sol, le gisement apparaît dans les 15 s).
+	return FMath::IsNearlyEqual(Site.Location.Z, PFSiteAutoZ) ? FVector(Site.Location.X, Site.Location.Y, 60000.f) : Site.Location;
 }
 
 // -------------------------------------------------------- Retrait (/pf_retirer)

@@ -25,6 +25,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mChatCommands.Add(APFCommand_Donner::StaticClass());
 	mChatCommands.Add(APFCommand_Viser::StaticClass());
 	mChatCommands.Add(APFCommand_Retirer::StaticClass());
+	mChatCommands.Add(APFCommand_Tp::StaticClass());
 }
 
 void UPFGameWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
