@@ -58,6 +58,7 @@ namespace
 					V->SetSize(O->GetSize()); V->SetPadding(O->GetPadding());
 					V->SetHorizontalAlignment(O->GetHorizontalAlignment()); V->SetVerticalAlignment(O->GetVerticalAlignment());
 				}
+				V->SetHorizontalAlignment(HAlign_Fill);
 			}
 			else if (UHorizontalBoxSlot* H = Cast<UHorizontalBoxSlot>(NewSlot))
 			{
@@ -74,6 +75,7 @@ namespace
 					Ov->SetPadding(O->GetPadding());
 					Ov->SetHorizontalAlignment(O->GetHorizontalAlignment()); Ov->SetVerticalAlignment(O->GetVerticalAlignment());
 				}
+				Ov->SetHorizontalAlignment(HAlign_Fill);
 			}
 			else if (UCanvasPanelSlot* C = Cast<UCanvasPanelSlot>(NewSlot))
 			{
@@ -130,6 +132,15 @@ void UPFFusionPanelWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 	Shown = FindInteractActor();
+
+	// Mise en page imposée (2026-12-09) : une information par ligne, sans coupure au milieu, taille lisible.
+	if (InfoText)
+	{
+		InfoText->SetAutoWrapText(false);
+		FSlateFontInfo Font = InfoText->GetFont();
+		Font.Size = 14;
+		InfoText->SetFont(Font);
+	}
 	SetVisibility(GetReactor() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 }
 
