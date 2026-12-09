@@ -63,3 +63,13 @@ public:
 	APFCommand_Viser();
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
+
+/** /pf_retirer [tout] : retire le site ajouté avec /pf_ajouter le plus proche (30 m), ou tous. */
+UCLASS()
+class PROJETFUSION_API APFCommand_Retirer : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Retirer();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};

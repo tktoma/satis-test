@@ -1,5 +1,6 @@
 ﻿#include "World/PFSitesSubsystem.h"
 #include "World/PFHeliumVent.h"
+#include "Buildables/FGBuildableResourceExtractor.h"
 #include "Content/PFItems.h"
 #include "PFBalance.h"
 #include "Subsystem/SubsystemActorManager.h"
@@ -222,6 +223,105 @@ void APFSitesSubsystem::RepairNodeResource(AFGResourceNode* Node)
 	Node->SetResourceClass(Resource);
 	Node->SetResourceClassOverride(Resource);
 	UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s revenu de la sauvegarde sans ressource : %s rendu"), *Node->GetName(), *GetNameSafe(Resource));
+}
+
+// -------------------------------------------------------- Retrait (/pf_retirer)
+int32 APFSitesSubsystem::RemoveSites(const FVector& Where, float Radius, bool bAll, TArray<FString>& OutLines)
+{
+	UWorld* World = GetWorld();
+	if (!World) { return 0; }
+	const float SameSq = FMath::Square(PFSameSiteDistance);
+
+	// Sites à retirer : ceux mémorisés (pf_ajouter), le plus proche ou tous.
+	TArray<FPFSite> Remembered = LoadRememberedSites();
+	TArray<int32> Targets;
+	if (bAll)
+	{
+		for (int32 Index = 0; Index < Remembered.Num(); ++Index) { Targets.Add(Index); }
+	}
+	else
+	{
+		int32 Best = INDEX_NONE;
+		float BestSq = FMath::Square(Radius);
+		for (int32 Index = 0; Index < Remembered.Num(); ++Index)
+		{
+			const float DistSq = FVector::DistSquared2D(Remembered[Index].Location, Where);
+			if (DistSq <= BestSq) { BestSq = DistSq; Best = Index; }
+		}
+		if (Best != INDEX_NONE) { Targets.Add(Best); }
+		else
+		{
+			for (const FPFSite& Site : GetBuiltInSites())
+			{
+				if (FVector::DistSquared2D(Site.Location, Where) <= FMath::Square(Radius))
+				{
+					OutLines.Add(TEXT("Le site proche fait partie du mod (liste intégrée, PFSites.cpp) : il faut le retirer du code."));
+					break;
+				}
+			}
+		}
+	}
+
+	TArray<int32> Removed;
+	for (const int32 Index : Targets)
+	{
+		const FPFSite& Site = Remembered[Index];
+		const FString Name = FString::Printf(TEXT("%s (%.0f, %.0f)"), *KindToString(Site.Kind), Site.Location.X, Site.Location.Y);
+
+		if (Site.Kind == EPFSiteKind::Helium)
+		{
+			for (TActorIterator<APFHeliumVent> It(World); It; ++It)
+			{
+				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { It->Destroy(); }
+			}
+		}
+		else
+		{
+			AFGResourceNode* Node = nullptr;
+			for (TActorIterator<AFGResourceNode> It(World); It && !Node; ++It)
+			{
+				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { Node = *It; }
+			}
+			if (Node)
+			{
+				// Une foreuse posée dessus planterait sans son gisement : il faut la démonter d'abord.
+				bool bHasMiner = false;
+				for (TActorIterator<AFGBuildableResourceExtractor> It(World); It && !bHasMiner; ++It)
+				{
+					bHasMiner = It->GetExtractableResource().GetObject() == Node;
+				}
+				if (bHasMiner)
+				{
+					OutLines.Add(FString::Printf(TEXT("%s : démonte d'abord la foreuse posée dessus."), *Name));
+					continue;
+				}
+				const FVector Here = Node->GetActorLocation();
+				for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+				{
+					if (It->ActorHasTag(PFNodeVisualTag) && FVector::DistSquared2D(It->GetActorLocation(), Here) < FMath::Square(100.f)) { It->Destroy(); }
+				}
+				Node->Destroy();
+			}
+		}
+		Removed.Add(Index);
+		OutLines.Add(FString::Printf(TEXT("Site %s retiré."), *Name));
+		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] site %s retiré (pf_retirer)"), *Name);
+	}
+
+	// Config : on réécrit la liste sans les sites retirés.
+	if (Removed.Num() > 0)
+	{
+		TArray<FString> Lines;
+		for (int32 Index = 0; Index < Remembered.Num(); ++Index)
+		{
+			if (Removed.Contains(Index)) { continue; }
+			const FPFSite& Site = Remembered[Index];
+			Lines.Add(FString::Printf(TEXT("%s;%.0f;%.0f;%.0f;%d"), *KindToString(Site.Kind), Site.Location.X, Site.Location.Y, Site.Location.Z, static_cast<int32>(Site.Purity)));
+		}
+		GConfig->SetArray(PFSitesSection, PFSitesKey, Lines, GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
+	}
+	return Removed.Num();
 }
 
 // -------------------------------------------------------- Sites mémorisés

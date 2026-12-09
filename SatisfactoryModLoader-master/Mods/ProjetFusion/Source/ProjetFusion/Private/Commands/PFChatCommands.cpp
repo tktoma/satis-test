@@ -341,4 +341,30 @@ EExecutionStatus APFCommand_Viser::ExecuteCommand_Implementation(UCommandSender*
 	return EExecutionStatus::COMPLETED;
 }
 
+// ---------------------------------------------------------------- /pf_retirer
+APFCommand_Retirer::APFCommand_Retirer()
+{
+	CommandName = TEXT("pf_retirer");
+	Usage = LOCTEXT("Usage_Retirer", "/pf_retirer [tout] : retire le site ajouté à la main le plus proche (30 m), ou tous");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Retirer::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = GetSenderPawn(Sender);
+	APFSitesSubsystem* Sites = APFSitesSubsystem::Get(Pawn);
+	if (!Pawn || !Sites) { return EExecutionStatus::UNCOMPLETED; }
+
+	const bool bAll = Arguments.Num() > 0 && Arguments[0].ToLower() == TEXT("tout");
+	TArray<FString> Lines;
+	const int32 Count = Sites->RemoveSites(Pawn->GetActorLocation(), 3000.f, bAll, Lines);
+	for (const FString& Line : Lines) { Sender->SendChatMessage(Line); }
+	if (Count == 0 && Lines.Num() == 0)
+	{
+		Sender->SendChatMessage(bAll ? TEXT("Aucun site ajouté à la main.") : TEXT("Aucun site ajouté à la main à moins de 30 m."), FLinearColor::Yellow);
+	}
+	return Count > 0 ? EExecutionStatus::COMPLETED : EExecutionStatus::UNCOMPLETED;
+}
+
 #undef LOCTEXT_NAMESPACE

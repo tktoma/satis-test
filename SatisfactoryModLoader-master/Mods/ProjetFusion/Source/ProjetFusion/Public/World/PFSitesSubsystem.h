@@ -53,6 +53,13 @@ public:
 	 */
 	static void RepairNodeResource(class AFGResourceNode* Node);
 
+	/**
+	 * Retire les sites ajoutés avec /pf_ajouter : le plus proche de Where (à moins de Radius), ou tous si bAll.
+	 * Enlève le gisement (ou la source d'hélium), sa roche et sa ligne dans la config. Refuse un site du mod
+	 * (liste intégrée) et un gisement qui porte encore une foreuse. Messages pour le joueur dans OutLines.
+	 */
+	int32 RemoveSites(const FVector& Where, float Radius, bool bAll, TArray<FString>& OutLines);
+
 private:
 	void SpawnAll();
 	bool SpawnSite(const FPFSite& Site);
