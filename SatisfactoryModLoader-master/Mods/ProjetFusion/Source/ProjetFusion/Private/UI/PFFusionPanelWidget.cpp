@@ -3,6 +3,7 @@
 #include "UI/FGInteractWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
+#include "Components/PanelWidget.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
