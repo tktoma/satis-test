@@ -45,9 +45,43 @@ namespace
 		}
 		if (UPanelWidget* FluidBox = FluidModule ? FluidModule->GetParent() : nullptr)
 		{
-			const int32 Index = FluidBox->GetChildIndex(FluidModule);
+			// ReplaceChildAt n'existe pas dans cette version d'Unreal : on masque le bloc du jeu, on s'ajoute dans la même
+			// boîte et on reprend les réglages de sa case (taille, marges, alignement, ou position dans un Canvas).
 			Panel->RemoveFromParent();
-			FluidBox->ReplaceChildAt(Index, Panel);
+			FluidModule->SetVisibility(ESlateVisibility::Collapsed);
+			UPanelSlot* NewSlot = FluidBox->AddChild(Panel);
+			const UPanelSlot* OldSlot = FluidModule->Slot;
+			if (UVerticalBoxSlot* V = Cast<UVerticalBoxSlot>(NewSlot))
+			{
+				if (const UVerticalBoxSlot* O = Cast<UVerticalBoxSlot>(OldSlot))
+				{
+					V->SetSize(O->GetSize()); V->SetPadding(O->GetPadding());
+					V->SetHorizontalAlignment(O->GetHorizontalAlignment()); V->SetVerticalAlignment(O->GetVerticalAlignment());
+				}
+			}
+			else if (UHorizontalBoxSlot* H = Cast<UHorizontalBoxSlot>(NewSlot))
+			{
+				if (const UHorizontalBoxSlot* O = Cast<UHorizontalBoxSlot>(OldSlot))
+				{
+					H->SetSize(O->GetSize()); H->SetPadding(O->GetPadding());
+					H->SetHorizontalAlignment(O->GetHorizontalAlignment()); H->SetVerticalAlignment(O->GetVerticalAlignment());
+				}
+			}
+			else if (UOverlaySlot* Ov = Cast<UOverlaySlot>(NewSlot))
+			{
+				if (const UOverlaySlot* O = Cast<UOverlaySlot>(OldSlot))
+				{
+					Ov->SetPadding(O->GetPadding());
+					Ov->SetHorizontalAlignment(O->GetHorizontalAlignment()); Ov->SetVerticalAlignment(O->GetVerticalAlignment());
+				}
+			}
+			else if (UCanvasPanelSlot* C = Cast<UCanvasPanelSlot>(NewSlot))
+			{
+				if (const UCanvasPanelSlot* O = Cast<UCanvasPanelSlot>(OldSlot))
+				{
+					C->SetLayout(O->GetLayout()); C->SetAutoSize(O->GetAutoSize()); C->SetZOrder(O->GetZOrder() + 1);
+				}
+			}
 			UE_LOG(LogProjetFusion, Display, TEXT("Panneau de la centrale à la place du bloc FLUID STORAGE (%s)"), *FluidBox->GetClass()->GetName());
 			return;
 		}
