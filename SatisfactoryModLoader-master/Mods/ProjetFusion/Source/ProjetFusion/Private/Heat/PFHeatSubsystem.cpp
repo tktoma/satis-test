@@ -274,22 +274,13 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 	for (TActorIterator<AFGGasPillar> It(GetWorld()); It; ++It) { ToxicSites.Add(It->GetActorLocation()); }
 	TArray<FVector> HeliumSites;
 	for (TActorIterator<APFHeliumVent> It(GetWorld()); It; ++It) { HeliumSites.Add(It->GetActorLocation()); }
-	// Région riche en hélium : les volumes de la carte dont le nom de région contient PFBalance::HeliumAreaKeyword (le marais).
-	TArray<AFGVolumeMapArea*> HeliumAreas;
-	for (TActorIterator<AFGVolumeMapArea> It(GetWorld()); It; ++It)
+	// Région riche en hélium : celle de la carte du jeu dont le nom contient PFBalance::HeliumAreaKeyword (le marais).
+	UWorld* World = GetWorld();
+	auto InHeliumArea = [World](const FVector& Here)
 	{
-		if (GetNameSafe(FPFMapAreaAccess::Get(*It)).Contains(PFBalance::HeliumAreaKeyword)) { HeliumAreas.Add(*It); }
-	}
-	{
-		static bool bLogged = false;
-		if (!bLogged) { bLogged = true; UE_LOG(LogProjetFusion, Display, TEXT("[Zone] région riche en hélium (« %s ») : %d volume(s) trouvé(s)"), PFBalance::HeliumAreaKeyword, HeliumAreas.Num()); }
-	}
-	auto InHeliumArea = [&HeliumAreas](const FVector& Here)
-	{
-		for (AFGVolumeMapArea* Area : HeliumAreas) { if (Area && Area->EncompassesPoint(Here)) { return true; } }
-		return false;
+		const TSubclassOf<UFGMapArea> Area = PFGetMapAreaAt(World, Here);
+		return Area && GetNameSafe(Area).Contains(PFBalance::HeliumAreaKeyword);
 	};
-
 	auto AnyWithin = [](const TArray<FVector>& Points, const FVector& Here, float Radius)
 	{
 		const float RadiusSq = Radius * Radius;
@@ -309,6 +300,8 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 			const bool bToxic = AnyWithin(ToxicSites, Here, PFBalance::GasSiteRadius);
 			const bool bHelium = AnyWithin(HeliumSites, Here, PFBalance::GasSiteRadius) || (!bToxic && InHeliumArea(Here));
 			Collector->SetSites(bToxic, bHelium);
+			UE_LOG(LogProjetFusion, Verbose, TEXT("[Zone] collecteur %s : région %s, toxique %d, hélium %d"), *Collector->GetName(),
+				*GetNameSafe(PFGetMapAreaAt(World, Here)), bToxic ? 1 : 0, bHelium ? 1 : 0);
 			Collector->UpdateAutoRecipe();
 		}
 	}

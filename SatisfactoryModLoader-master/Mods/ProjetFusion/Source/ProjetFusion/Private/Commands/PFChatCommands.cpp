@@ -446,12 +446,11 @@ EExecutionStatus APFCommand_Zone::ExecuteCommand_Implementation(UCommandSender* 
 	const FVector Here = Pawn->GetActorLocation();
 
 	// Région de la carte (nom affiché sur la carte du jeu).
-	for (TActorIterator<AFGVolumeMapArea> It(World); It; ++It)
 	{
-		if (It->EncompassesPoint(Here))
-		{
-			Sender->SendChatMessage(FString::Printf(TEXT("Région : %s (%s)"), *UFGMapArea::GetAreaDisplayName(FPFMapAreaAccess::Get(*It)).ToString(), *GetNameSafe(FPFMapAreaAccess::Get(*It))));
-		}
+		const TSubclassOf<UFGMapArea> Area = PFGetMapAreaAt(World, Here);
+		const bool bHelium = Area && GetNameSafe(Area).Contains(PFBalance::HeliumAreaKeyword);
+		Sender->SendChatMessage(FString::Printf(TEXT("Région : %s (%s)%s"), Area ? *UFGMapArea::GetAreaDisplayName(Area).ToString() : TEXT("aucune"),
+			*GetNameSafe(Area), bHelium ? TEXT(" — riche en hélium") : TEXT("")));
 	}
 
 	// Volumes d'atmosphère (brouillard local) : ceux qui contiennent le joueur, et le relevé de tous dans le log.
