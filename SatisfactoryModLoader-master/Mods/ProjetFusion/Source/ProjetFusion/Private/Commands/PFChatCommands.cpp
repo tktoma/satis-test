@@ -17,6 +17,11 @@
 #include "UObject/UObjectHash.h"
 #include "Engine/World.h"
 #include "Engine/HitResult.h"
+#include "EngineUtils.h"
+#include "FGAtmosphereVolume.h"
+#include "Atmosphere/UFGBiome.h"
+#include "FGVolumeMapArea.h"
+#include "FGMapArea.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -420,6 +425,52 @@ EExecutionStatus APFCommand_Tp::ExecuteCommand_Implementation(UCommandSender* Se
 	const FPFSite& Site = List[Number - 1];
 	Sites->TeleportToSite(Pawn, Site);
 	Sender->SendChatMessage(FString::Printf(TEXT("Téléporté au-dessus de : %s (%.0f, %.0f)"), *APFSitesSubsystem::KindToString(Site.Kind), Site.Location.X, Site.Location.Y));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_zone
+APFCommand_Zone::APFCommand_Zone()
+{
+	CommandName = TEXT("pf_zone");
+	Usage = LOCTEXT("Usage_Zone", "/pf_zone : région et brouillard (volumes d'atmosphère) à ta position ; relevé complet dans le log");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Zone::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = GetSenderPawn(Sender);
+	if (!Pawn) { return EExecutionStatus::UNCOMPLETED; }
+	UWorld* World = Pawn->GetWorld();
+	const FVector Here = Pawn->GetActorLocation();
+
+	// Région de la carte (nom affiché sur la carte du jeu).
+	for (TActorIterator<AFGVolumeMapArea> It(World); It; ++It)
+	{
+		if (It->EncompassesPoint(Here))
+		{
+			Sender->SendChatMessage(FString::Printf(TEXT("Région : %s (%s)"), *UFGMapArea::GetAreaDisplayName(It->GetMapArea()).ToString(), *GetNameSafe(It->GetMapArea())));
+		}
+	}
+
+	// Volumes d'atmosphère (brouillard local) : ceux qui contiennent le joueur, et le relevé de tous dans le log.
+	int32 Count = 0;
+	for (TActorIterator<AFGAtmosphereVolume> It(World); It; ++It)
+	{
+		AFGAtmosphereVolume* Volume = *It;
+		FExponentialFogSettings Fog;
+		Volume->GetSettings(Fog);
+		const FBox Box = Volume->GetComponentsBoundingBox(true);
+		const bool bInside = Volume->EncompassesPoint(Here);
+		const FString Line = FString::Printf(TEXT("%s%s : biome %s, priorité %.0f, brouillard densité %.4f%s (%s), hauteur %.0f, X %.0f à %.0f, Y %.0f à %.0f, Z %.0f à %.0f"),
+			bInside ? TEXT("ICI → ") : TEXT(""), *Volume->GetName(), *GetNameSafe(Volume->mBiome), Volume->GetPriority(),
+			Fog.FogDensity, Fog.EnableFogDensity ? TEXT("") : TEXT(" (non réglée)"), Fog.EnableFogDensity ? TEXT("réglée") : TEXT("défaut"),
+			Fog.FogHeight, Box.Min.X, Box.Max.X, Box.Min.Y, Box.Max.Y, Box.Min.Z, Box.Max.Z);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Zone] %s"), *Line);
+		if (bInside) { Sender->SendChatMessage(Line); }
+		++Count;
+	}
+	Sender->SendChatMessage(FString::Printf(TEXT("%d volume(s) d'atmosphère sur la carte, relevé dans le log ([Zone])."), Count));
 	return EExecutionStatus::COMPLETED;
 }
 

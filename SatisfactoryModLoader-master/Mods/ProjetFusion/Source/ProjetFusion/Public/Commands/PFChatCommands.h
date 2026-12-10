@@ -83,3 +83,13 @@ public:
 	APFCommand_Tp();
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
+
+/** /pf_zone : région de la carte et volumes d'atmosphère (brouillard) où se trouve le joueur. Relevé complet dans le log. */
+UCLASS()
+class PROJETFUSION_API APFCommand_Zone : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Zone();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
