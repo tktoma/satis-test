@@ -500,6 +500,11 @@ class PROJETFUSION_API UPFBuild_CableThermiqueMk3 : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
+class PROJETFUSION_API UPFBuild_TuyauMk3 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
 class PROJETFUSION_API UPFBuild_SupportCable : public UPFRecipeBase
 {
 	GENERATED_BODY()
@@ -621,6 +626,14 @@ class PROJETFUSION_API UPFDescB_CableThermiqueMk3 : public UPFBuildingDescBase
 	GENERATED_BODY()
 public:
 	UPFDescB_CableThermiqueMk3();
+};
+/** Tuyau Mk3 (1 200 m³/min). Blueprint : enfant de Build_PipelineMK2 du jeu. */
+UCLASS()
+class PROJETFUSION_API UPFDescB_TuyauMk3 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_TuyauMk3();
 };
 UCLASS()
 class PROJETFUSION_API UPFDescB_SupportCable : public UPFBuildingDescBase

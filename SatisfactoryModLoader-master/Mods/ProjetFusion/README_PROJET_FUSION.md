@@ -59,7 +59,7 @@ Tant qu'un Blueprint de bâtiment n'existe pas, sa recette de construction n'est
 Importe des textures 256×256 dans `/ProjetFusion/Icons/`, nommées `T_<Nom>`. Le code les branche tout seul. Sans icône, l'objet apparaît sans image, mais il fonctionne.
 
 - **Objets** : `T_Lithium`, `T_TerresRares`, `T_Laitier`, `T_BoueRouge`, `T_Bore`, `T_Thorium`, `T_Glace`, `T_GlaceCarbonique`, `T_AimantPermanent`, `T_AimantSupra`, `T_PastilleFusion`, `T_UraniumEnrichi`, `T_EauLourde`, `T_AzoteLiquide`, `T_EauChaude`, `T_AirAmbiant`, `T_Oxygene`, `T_Argon`, `T_GazToxique`, `T_Deuterium`, `T_Tritium`, `T_Helium`, `T_GazHelium`, `T_CO2`, `T_Methane`, `T_UF6`, et depuis le 2026-12-10 : `T_CarbonateLithium`, `T_LingotLithium`, `T_OxydeTerresRares`, `T_LingotNeodyme`, `T_CarbureBore`, `T_CelluleThorium`, `T_Gypse`, `T_VerreNucleaire`, `T_SaumureLithium`, `T_SolutionTerresRares`, `T_AcideBorique`, `T_CarburantOxygene`, `T_BidonOxygene`, `T_BidonArgon`, `T_BidonMethane`, `T_BidonHelium`, `T_BidonDeuterium`, `T_BidonTritium`, `T_BidonAzoteLiquide`, `T_BidonEauLourde` (sans texture, ces objets reprennent l'icône d'un objet du jeu proche)
-- **Bâtiments** : `T_<Nom>` avec les 16 noms du tableau (par exemple `T_Radiateur`).
+- **Bâtiments** : `T_<Nom>` avec les 16 noms du tableau (par exemple `T_Radiateur`), et `T_TuyauMk3`.
 - **Jalons** : `T_Schematic_Thermodynamique`, `T_Schematic_Chimie`, `T_Schematic_Gaz`, `T_Schematic_NucleaireAvance`, `T_Schematic_ThermoAvancee`, `T_Schematic_Fusion`. Sans elles, les jalons reprennent l'icône d'un jalon du jeu.
 
 ---
@@ -121,6 +121,26 @@ Dans l'hologramme du câble (copie de `Holo_Pipeline`), mets les recettes de sup
 
 Débits : Mk1 100 °C, Mk2 250 °C, Mk3 600 °C. Déblocage : Mk1, supports et raccords avec Thermodynamique,
 Mk2 avec Gaz, Mk3 avec Thermodynamique avancée.
+
+---
+
+## 3 quater. Le tuyau Mk3 (1 200 m³/min)
+
+Pour sortir le surplus des extracteurs de pétrole poussés à 400 % (6 Power Shards) : un nœud pur donne alors
+960 m³/min, plus que le tuyau Mk2 (600). Le Blueprint est un **enfant du tuyau Mk2 du jeu** : il garde son modèle,
+son hologramme, ses supports et ses raccords. Le code impose le débit (`PFBalance::PipeMk3FlowPerMinute`), le nom et
+la description ; le descripteur, la recette (2 tôles d'aluminium alclad + 1 plastique par mètre) et le déblocage
+(« Thermodynamique avancée ») sont en C++.
+
+1. Dans le Content Browser, ouvre `ProjetFusion Content` > `Buildings`.
+2. Clic droit dans le vide > **New Folder**, nomme-le `TuyauMk3`, puis double-clique dessus.
+3. Clic droit dans le vide > **Blueprint Class**. En bas de la fenêtre, déplie **All Classes**, tape
+   `Build_PipelineMK2` et choisis **Build_PipelineMK2** (pas `_NoIndicator`), puis **Select**.
+4. Nomme-le exactement `Build_TuyauMk3`, puis **Entrée**.
+5. Ouvre-le, clique **Compile** puis **Save**. Rien d'autre à régler.
+
+Pas de pompe Mk3 : les pompes, les vannes et les jonctions du jeu suivent le débit des tuyaux branchés.
+Icône : `T_TuyauMk3` (optionnelle ; sans elle, celle du tuyau Mk2).
 
 ---
 

@@ -23,6 +23,7 @@ inline void PFKeepAlive(UObject* Object)
 }
 class UFGSchematicCategory;
 class UTexture2D;
+class UFGQuickSwitchGroup;
 
 /** Recette du mod. Les données sont remplies au chargement par FPFContent::Apply(). */
 UCLASS(Abstract)
@@ -121,4 +122,8 @@ public:
 	void PFSetup(const FString& InAssetName, const FText& Name, const FText& Desc, const FString& InSubCategoryPath);
 	void PFSetBuildable(TSubclassOf<AFGBuildable> Buildable) { PFKeepAlive(Buildable); mBuildableClass = Buildable; }
 	void PFSetCategories(TSubclassOf<UFGCategory> Category, TSubclassOf<UFGCategory> SubCategory);
+	/** Place dans la sous-catégorie du menu de construction (plus petit = plus à gauche). */
+	void PFSetMenuPriority(float Priority) { mMenuPriority = Priority; }
+	/** Groupe de changement rapide du pistolet de construction (ex. : tuyaux Mk1 / Mk2 / Mk3). */
+	void PFSetQuickSwitchGroup(TSubclassOf<UFGQuickSwitchGroup> Group) { PFKeepAlive(Group); mQuickSwitchGroup = Group; }
 };

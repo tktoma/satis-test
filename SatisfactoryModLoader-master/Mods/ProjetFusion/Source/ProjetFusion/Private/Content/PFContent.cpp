@@ -8,6 +8,7 @@
 #include "FGCategory.h"
 #include "Buildables/FGBuildable.h"
 #include "Buildables/FGBuildableGeneratorFuel.h"
+#include "Buildables/FGBuildablePipeline.h"
 #include "Engine/Texture2D.h"
 #include "UObject/UObjectHash.h"
 
@@ -232,6 +233,8 @@ UPFDescB_CentraleFusion::UPFDescB_CentraleFusion() { PFSetup(TEXT("CentraleFusio
 UPFDescB_CableThermiqueMk1::UPFDescB_CableThermiqueMk1() { PFSetup(TEXT("CableThermiqueMk1"), LOCTEXT("B_CabMk1", "Câble thermique Mk1"), LOCTEXT("B_CabMk1_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 100 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
 UPFDescB_CableThermiqueMk2::UPFDescB_CableThermiqueMk2() { PFSetup(TEXT("CableThermiqueMk2"), LOCTEXT("B_CabMk2", "Câble thermique Mk2"), LOCTEXT("B_CabMk2_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 250 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
 UPFDescB_CableThermiqueMk3::UPFDescB_CableThermiqueMk3() { PFSetup(TEXT("CableThermiqueMk3"), LOCTEXT("B_CabMk3", "Câble thermique Mk3"), LOCTEXT("B_CabMk3_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 600 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
+// Tuyau Mk3 (2026-12-10, idée de tktoma : sortir le surplus des extracteurs de pétrole à 6 Power Shards)
+UPFDescB_TuyauMk3::UPFDescB_TuyauMk3() { PFSetup(TEXT("TuyauMk3"), LOCTEXT("B_TuyauMk3", "Tuyau Mk3"), LOCTEXT("B_TuyauMk3_D", "Transporte les liquides et les gaz : jusqu'à 1 200 m³/min, le double du Mk2. Pour les extracteurs de pétrole poussés à 400 %. Les pompes et les vannes suivent le débit du tuyau."), PFCat::Pipes()); }
 UPFDescB_SupportCable::UPFDescB_SupportCable() { PFSetup(TEXT("SupportCable"), LOCTEXT("B_SupCab", "Support de câble thermique"), LOCTEXT("B_SupCab_D", "Support au sol pour câble thermique."), PFCat::PipeSupports()); }
 UPFDescB_SupportCableMural::UPFDescB_SupportCableMural() { PFSetup(TEXT("SupportCableMural"), LOCTEXT("B_SupCabM", "Support mural de câble thermique"), LOCTEXT("B_SupCabM_D", "Support à fixer au mur pour câble thermique."), PFCat::PipeSupports()); }
 UPFDescB_SupportCablePlafond::UPFDescB_SupportCablePlafond() { PFSetup(TEXT("SupportCablePlafond"), LOCTEXT("B_SupCabP", "Support de plafond de câble thermique"), LOCTEXT("B_SupCabP_D", "Support à fixer au plafond pour câble thermique."), PFCat::PipeSupports()); }
@@ -605,6 +608,8 @@ void FPFContent::Apply()
 		{ CDO<UPFDescB_CableThermiqueMk2>(), CDO<UPFBuild_CableThermiqueMk2>(), { Amt(CopperSheet, 1), Amt(Rubber, 1), Amt(Cable, 1) } },
 		{ CDO<UPFDescB_CableThermiqueMk3>(), CDO<UPFBuild_CableThermiqueMk3>(), { Amt(AluminumPlate, 1), Amt(Rubber, 1), Amt(Cable, 2) } },
 		{ CDO<UPFDescB_SupportCable>(), CDO<UPFBuild_SupportCable>(), { Amt(Concrete, 2), Amt(CopperSheet, 1) } },
+		// Tuyau Mk3 (coût par mètre ; jeu : Mk2 = 2 tôles de cuivre + 1 plastique)
+		{ CDO<UPFDescB_TuyauMk3>(), CDO<UPFBuild_TuyauMk3>(), { Amt(AluminumPlate, 2), Amt(Plastic, 1) } },
 		{ CDO<UPFDescB_SupportCableMural>(), CDO<UPFBuild_SupportCableMural>(), { Amt(CopperSheet, 2) } },
 		{ CDO<UPFDescB_SupportCablePlafond>(), CDO<UPFBuild_SupportCablePlafond>(), { Amt(CopperSheet, 2) } },
 		{ CDO<UPFDescB_FusionneurThermique>(), CDO<UPFBuild_FusionneurThermique>(), { Amt(CopperSheet, 4), Amt(Rotor, 1) } },
@@ -629,6 +634,29 @@ void FPFContent::Apply()
 			{
 				PFFluid::SetFactoryFluidStack(BuildClass->GetDefaultObject<AFGBuildableFactory>(), FluidMultiplier);
 			}
+			// Tuyau Mk3 : débit imposé (le Blueprint, enfant du tuyau Mk2, garderait 600 m³/min).
+			if (Desc->AssetName == TEXT("TuyauMk3"))
+			{
+				if (BuildClass->IsChildOf(AFGBuildablePipeline::StaticClass()))
+				{
+					AFGBuildablePipeline* Pipe = BuildClass->GetDefaultObject<AFGBuildablePipeline>();
+					Pipe->mFlowLimit = PFBalance::PipeMk3FlowPerMinute / 60.f;
+					// Nom affiché en visant le tuyau : celui du descripteur (le Blueprint hérite de « Pipeline Mk.2 »).
+					if (FTextProperty* NameProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDisplayName")))
+					{
+						NameProp->SetPropertyValue_InContainer(Pipe, UFGItemDescriptor::GetItemName(Desc->GetClass()));
+					}
+					if (FTextProperty* DescProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDescription")))
+					{
+						DescProp->SetPropertyValue_InContainer(Pipe, UFGItemDescriptor::GetItemDescription(Desc->GetClass()));
+					}
+					UE_LOG(LogProjetFusion, Display, TEXT("Tuyau Mk3 : débit max %.0f m³/min"), Pipe->mFlowLimit * 60.f);
+				}
+				else
+				{
+					UE_LOG(LogProjetFusion, Error, TEXT("Tuyau Mk3 : %s n'est pas un tuyau (classe parente attendue : Build_PipelineMK2)"), *BuildClass->GetName());
+				}
+			}
 		}
 		else
 		{
@@ -647,6 +675,20 @@ void FPFContent::Apply()
 		{
 			UFGItemDescriptor::SetSmallIcon(Desc->GetClass(), Icon);
 			UFGItemDescriptor::SetBigIcon(Desc->GetClass(), Icon);
+		}
+		// Tuyau Mk3 : rangé juste après le tuyau Mk2 du jeu, avec son icône tant que T_TuyauMk3 n'existe pas.
+		if (Desc->AssetName == TEXT("TuyauMk3"))
+		{
+			if (const TSubclassOf<UFGItemDescriptor> PipeMk2 = LoadItem(Building(TEXT("PipelineMk2"), TEXT("Desc_PipelineMK2"))))
+			{
+				Desc->PFSetMenuPriority(UFGItemDescriptor::GetMenuPriority(PipeMk2) + 0.5f);
+				Desc->PFSetQuickSwitchGroup(UFGItemDescriptor::GetQuickSwitchGroup(PipeMk2));
+				if (!UFGItemDescriptor::GetSmallIcon(Desc->GetClass()))
+				{
+					UFGItemDescriptor::SetSmallIcon(Desc->GetClass(), UFGItemDescriptor::GetSmallIcon(PipeMk2));
+					UFGItemDescriptor::SetBigIcon(Desc->GetClass(), UFGItemDescriptor::GetBigIcon(PipeMk2));
+				}
+			}
 		}
 
 		Def.Recipe->PFSet(FText::GetEmpty(), Def.Cost, { FItemAmount(Desc->GetClass(), 1) }, 1.f, M_BuildGun);
@@ -717,10 +759,10 @@ void FPFContent::Apply()
 
 	CDO<UPFSchematic_ThermoAvancee>()->PFSet(
 		LOCTEXT("S_ThermoAv", "Projet Fusion : Thermodynamique avancée"),
-		LOCTEXT("S_ThermoAv_D", "Chaque emplacement d'overclock accepte 2 Power Shards : 6 shards permettent 400 %. Câble thermique Mk3. Attention à la chaleur !"),
+		LOCTEXT("S_ThermoAv_D", "Chaque emplacement d'overclock accepte 2 Power Shards : 6 shards permettent 400 %. Câble thermique Mk3 et tuyau Mk3 (1 200 m³/min, pour les extracteurs de pétrole à 400 %). Attention à la chaleur !"),
 		7,
 		{ Amt(HeatSink, 100), Amt(Computer, 50), Amt(CoolingSystem, 50) },
-		{ UPFBuild_CableThermiqueMk3::StaticClass() },
+		{ UPFBuild_CableThermiqueMk3::StaticClass(), UPFBuild_TuyauMk3::StaticClass() },
 		300.f);
 
 	CDO<UPFSchematic_Fusion>()->PFSet(

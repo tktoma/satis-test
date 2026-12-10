@@ -132,6 +132,14 @@ namespace PFBalance
 	constexpr float CableCapacityMk1 = 100.f;
 	constexpr float CableCapacityMk2 = 250.f;
 	constexpr float CableCapacityMk3 = 600.f;
+	// ------------------------------------------------------------- Tuyau Mk3
+	/**
+	 * Débit maximal du tuyau Mk3 du mod (m³/min ; jeu : Mk1 300, Mk2 600). Imposé par le code sur le Blueprint.
+	 * Pour les extracteurs de pétrole à 400 % (6 Power Shards) : nœud pur 120 x 2 x 4 = 960 m³/min.
+	 * Pompes, vannes et jonctions du jeu suivent le débit des tuyaux branchés : pas besoin de pompe Mk3.
+	 */
+	constexpr float PipeMk3FlowPerMinute = 1200.f;
+
 	/** Inertie de la charge des câbles (secondes), plus rapide quand l'écart est grand. */
 	constexpr float CableTimeConstant = 3.f;
 	constexpr float CableGapScale = 0.5f;

@@ -14,12 +14,12 @@ Questions posées :
 Tout dépend d'un PROFIL de joueur (pf_profils.txt) : recettes (classiques, toutes, ou une liste d'alternatives),
 horloge des foreuses (« max » = autant d'éclats que possible : 3 par machine, 6 avec « Thermodynamique avancée »),
 part de la carte exploitée, limaces ramassées (= éclats), somersloops, chaleur facile / difficile, déchets
-nucléaires stockés ou traités, conversions de minerais, idée du tuyau Mk3.
+nucléaires stockés ou traités, conversions de minerais.
 
 Méthode (programmation linéaire, scipy / HiGHS) :
   1. Ressources de base par minute : gisements de la 1.0 (wiki) + lithium et terres rares du mod, débit des
      foreuses × horloge, plafonné par le meilleur tapis (2 tapis avec le module de foreuse du mod, qui a une
-     2e sortie) ; pétrole plafonné par le tuyau. Eau, gaz du collecteur : illimités dans le jeu, plafonnés ici (†).
+     2e sortie) ; pétrole plafonné par le tuyau (Mk3 du mod, 1 200 m³/min, avec « Thermodynamique avancée »). Eau, gaz du collecteur : illimités dans le jeu, plafonnés ici (†).
   2. Électricité : un « objet » en MW. Chaque machine et chaque extracteur en consomme (× horloge^1,32, plus les
      radiateurs pour sa chaleur) ; les centrales (charbon, carburant, nucléaire, géothermie, turbine à vapeur et
      centrale à fusion du mod) en produisent en brûlant des produits. Production ≥ consommation.
@@ -66,7 +66,6 @@ FOREUSE_MW = {"Mk1": 5.0, "Mk2": 15.0, "Mk3": 45.0}
 MODES = ["Mk1", "Mk2", "Mk3", "Mk3+modules"]
 TAPIS = [60, 120, 270, 480, 780, 1200]                        # Mk1 → Mk6 (objets/min)
 TUYAUX = [300, 600]                                           # Mk1, Mk2 (m³/min)
-TUYAU_MK3 = 1200                                              # idée de tktoma (2026-12-10) : tuyau Mk3 du mod
 # Pétrole : extracteur 120 m³/min sur normal, 40 MW ; puits : satellites 60 m³/min sur normal, pressuriseur 150 MW.
 PETROLE_NOEUDS = (10, 12, 8)
 PUITS = {"LiquidOil": (8, 6, 4), "NitrogenGas": (2, 7, 36)}
@@ -388,6 +387,7 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
         if m:
             noms[classe] = m.group(1)
     exposant = float(re.search(r"ByproductExponent = ([\d.]+)f", balance_h).group(1))
+    tuyau_mk3 = float(re.search(r"PipeMk3FlowPerMinute = ([\d.]+)f", balance_h).group(1))
     module_mw = float(re.search(r"DrillModulePowerMW = ([\d.]+)f", balance_h).group(1))
     turbine_mw = float(re.search(r"SteamTurbinePowerMW = ([\d.]+)f", balance_h).group(1))
     fusion = {cle: float(re.search(cle + r" = ([\d.]+)f", balance_h).group(1))
@@ -396,7 +396,7 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
                "CarburantOxygene": float(re.search(r"CarburantOxygeneEnergyMJPerM3 = ([\d.]+)f", balance_h).group(1))}
     return dict(recettes=recettes, paliers=paliers, machines=machines, modifs=modifs, sous_produits=sous_produits,
                 ratio=ratio, exposant=exposant, module_mw=module_mw, turbine_mw=turbine_mw, fusion=fusion,
-                energie=energie, puissances=puissances, noms=noms, jalons=jalons)
+                energie=energie, puissances=puissances, noms=noms, jalons=jalons, tuyau_mk3=tuyau_mk3)
 
 
 def lire_poids(chemin):
@@ -415,7 +415,7 @@ def lire_poids(chemin):
 
 # ====================================================================== Profils, relevé des bâtiments
 PROFIL_DEFAUT = dict(description="", recettes="classiques", foreuses="max", machines="100", carte="100", limaces="100",
-                     somersloops="0", chaleur="difficile", dechets="stocker", conversions="non", tuyau_mk3="non")
+                     somersloops="0", chaleur="difficile", dechets="stocker", conversions="non")
 
 
 class Profil:
@@ -433,7 +433,6 @@ class Profil:
         self.difficile = v["chaleur"].strip().lower().startswith("diff")
         self.traiter_dechets = v["dechets"].strip().lower().startswith("trait")
         self.conversions = v["conversions"].strip().lower() in ("oui", "yes", "1", "true")
-        self.tuyau_mk3 = v["tuyau_mk3"].strip().lower() in ("oui", "yes", "1", "true")
         self.alternatives = None                      # None = toutes ; set() = aucune ; ensemble = liste
         if self.recettes == "classiques":
             self.alternatives = set()
@@ -444,10 +443,10 @@ class Profil:
 
     def resume(self):
         return ("recettes : %s ; foreuses : %s ; machines : %d %% ; carte exploitée : %d %% ; limaces ramassées : %d %% ; "
-                "somersloops : %d ; chaleur : %s ; déchets nucléaires : %s ; conversions de minerais : %s ; tuyau Mk3 : %s"
+                "somersloops : %d ; chaleur : %s ; déchets nucléaires : %s ; conversions de minerais : %s"
                 % (self.recettes, self.foreuses, self.machines * 100, self.carte * 100, self.limaces * 100, self.somersloops,
                    "difficile" if self.difficile else "facile", "traités" if self.traiter_dechets else "stockés",
-                   "oui" if self.conversions else "non", "oui (hypothèse)" if self.tuyau_mk3 else "non"))
+                   "oui" if self.conversions else "non"))
 
 
 def lire_profils(chemin):
@@ -555,6 +554,7 @@ class Monde:
         self.gisements = dict(GISEMENTS)
         self.illimites = {}                    # objet → (machine, débit par machine, palier, MW par machine)
         self.sous_produits, self.ratio_sp, self.exposant_sp, self.module_mw = {}, 0.0, 1.0, 0.0
+        self.tuyau_mk3 = mod["tuyau_mk3"] if avec_mod else 0.0
         for r in self.recettes.values():
             r.palier = donnees.paliers_jeu.get(r.nom)
             r.alternative = r.nom in donnees.alternatives_jeu       # seulement les disques durs
@@ -684,8 +684,8 @@ class Monde:
         if mode == "Mk3+modules":
             tapis *= 2                                                # 2e sortie du module de foreuse
         tuyau = max([v for i, v in enumerate(TUYAUX) if self.palier_machine.get("Tuyau%d" % (i + 1), 0) <= palier] or [300])
-        if p.tuyau_mk3 and self.avec_mod and palier >= 7:
-            tuyau = TUYAU_MK3
+        if self.avec_mod and self.palier_machine.get("TuyauMk3", 99) <= palier:
+            tuyau = max(tuyau, self.tuyau_mk3)                         # tuyau Mk3 du mod (Thermodynamique avancée)
         dispo = {}
         for objet, comptes in self.gisements.items():
             if objet == "OreUranium" and self.palier_machine.get("Hazmat", 0) > palier:

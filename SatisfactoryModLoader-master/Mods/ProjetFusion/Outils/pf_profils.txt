@@ -13,7 +13,7 @@
 #   chaleur     = facile | difficile
 #   dechets     = stocker | traiter   (traiter : tous les déchets nucléaires doivent être retraités ou vitrifiés)
 #   conversions = oui | non           (conversions de minerais du convertisseur, palier 9)
-#   tuyau_mk3   = oui | non           (idée : tuyau Mk3 du mod, 1 200 m³/min, pour le surplus des puits et du pétrole)
+# Le tuyau Mk3 du mod (1 200 m³/min) est compté pour tous les profils, dès « Thermodynamique avancée ».
 
 [tktoma]
 description = Foreuses à fond (éclats max), recettes classiques, grandes usines qui produisent de tout, nucléaire dès les foreuses Mk3
@@ -26,7 +26,6 @@ somersloops = 0
 chaleur = difficile
 dechets = stocker
 conversions = non
-tuyau_mk3 = non
 
 [courant]
 description = Joueur « moyen » : alternatives courantes, foreuses à 250 %, une bonne moitié de la carte, la moitié des limaces
@@ -39,10 +38,9 @@ somersloops = 0
 chaleur = facile
 dechets = stocker
 conversions = non
-tuyau_mk3 = non
 
 [optimiseur]
-description = Tout au maximum : toutes les alternatives, éclats max, somersloops, conversions, déchets traités, tuyau Mk3
+description = Tout au maximum : toutes les alternatives, éclats max, somersloops, conversions, déchets traités
 recettes = toutes
 foreuses = max
 machines = 100
@@ -52,4 +50,3 @@ somersloops = 106
 chaleur = difficile
 dechets = traiter
 conversions = oui
-tuyau_mk3 = oui
