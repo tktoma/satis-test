@@ -29,10 +29,52 @@ namespace
 			&& Item->GetDefaultObject<UFGItemDescriptor>()->Form() == EResourceForm::RF_SOLID;
 	}
 
-	/** Vrai si la machine est en arrêt de sécurité (vitesse 0). Lu depuis les threads de production. */
+	/** Vrai si la machine est en arrêt de sécurité (rendement 0). Lu depuis les threads de production. */
 	bool IsShutdown(const AFGBuildableFactory* Factory)
 	{
 		return APFHeatSubsystem::GetSpeedMultiplier(Factory) <= 0.001f;
+	}
+}
+
+/**
+ * Rendement de surchauffe (2026-12-10, tktoma) : la machine tourne à la vitesse réglée et consomme tous ses ingrédients,
+ * mais seule une part de ce qu'elle produit sort. On compte la sortie avant / après le tick de production et on retire
+ * la part perdue ; les fractions s'accumulent par machine et par objet (ex. rendement 75 % : 3 tiges tous les 2 cycles de 2).
+ * Appelé depuis les threads de production : la dette est protégée par un verrou.
+ */
+namespace PFYield
+{
+	FCriticalSection DebtLock;
+	TMap<TWeakObjectPtr<const AFGBuildableFactory>, TMap<UClass*, float>> Debt;
+
+	void Snapshot(const UFGInventoryComponent* Inventory, TMap<UClass*, int32>& Out)
+	{
+		TArray<FInventoryStack> Stacks;
+		Inventory->GetInventoryStacks(Stacks);
+		for (const FInventoryStack& Stack : Stacks)
+		{
+			if (Stack.HasItems()) { Out.FindOrAdd(Stack.Item.GetItemClass()) += Stack.NumItems; }
+		}
+	}
+
+	void Apply(const AFGBuildableFactory* Factory, UFGInventoryComponent* Inventory, const TMap<UClass*, int32>& Before, float Yield)
+	{
+		TMap<UClass*, int32> After;
+		Snapshot(Inventory, After);
+		for (const TPair<UClass*, int32>& Pair : After)
+		{
+			const int32 Produced = Pair.Value - Before.FindRef(Pair.Key);
+			if (Produced <= 0) { continue; }
+			int32 Lost = 0;
+			{
+				FScopeLock Lock(&DebtLock);
+				float& Owed = Debt.FindOrAdd(Factory).FindOrAdd(Pair.Key);
+				Owed += Produced * (1.f - FMath::Clamp(Yield, 0.f, 1.f));
+				Lost = FMath::Min(FMath::FloorToInt(Owed), Produced);
+				Owed -= Lost;
+			}
+			if (Lost > 0) { Inventory->Remove(Pair.Key, Lost); }
+		}
 	}
 }
 
@@ -160,14 +202,17 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 					OutRecipes.Add(Collector->GetSiteRecipe());
 				}
 			});
+		// Surchauffe : vitesse inchangée (ingrédients consommés au rythme réglé), mais une part de la production est perdue.
 		SUBSCRIBE_METHOD_VIRTUAL(FPFManufacturerHook::Factory_TickProducing, Sample,
 			[](auto& Scope, AFGBuildableManufacturer* Self, float Dt)
 			{
-				const float Multiplier = APFHeatSubsystem::GetSpeedMultiplier(Self);
-				if (Multiplier < 0.999f)
-				{
-					Scope(Self, Dt * Multiplier);
-				}
+				const float Yield = APFHeatSubsystem::GetSpeedMultiplier(Self);
+				UFGInventoryComponent* Output = Self->GetOutputInventory();
+				if (Yield >= 0.999f || !Output) { return; }
+				TMap<UClass*, int32> Before;
+				PFYield::Snapshot(Output, Before);
+				Scope(Self, Dt);
+				PFYield::Apply(Self, Output, Before, Yield);
 			});
 
 		// Arrêt de sécurité : la machine ne produit plus du tout (animations, sons et
@@ -197,11 +242,13 @@ struct FPFExtractorHook : public AFGBuildableResourceExtractor
 		SUBSCRIBE_METHOD_VIRTUAL(FPFExtractorHook::Factory_TickProducing, Sample,
 			[](auto& Scope, AFGBuildableResourceExtractor* Self, float Dt)
 			{
-				const float Multiplier = APFHeatSubsystem::GetSpeedMultiplier(Self);
-				if (Multiplier < 0.999f)
-				{
-					Scope(Self, Dt * Multiplier);
-				}
+				const float Yield = APFHeatSubsystem::GetSpeedMultiplier(Self);
+				UFGInventoryComponent* Output = Self->GetOutputInventory();
+				if (Yield >= 0.999f || !Output) { return; }
+				TMap<UClass*, int32> Before;
+				PFYield::Snapshot(Output, Before);
+				Scope(Self, Dt);
+				PFYield::Apply(Self, Output, Before, Yield);
 			});
 
 		SUBSCRIBE_METHOD_VIRTUAL(FPFExtractorHook::CanProduce_Implementation, Sample,

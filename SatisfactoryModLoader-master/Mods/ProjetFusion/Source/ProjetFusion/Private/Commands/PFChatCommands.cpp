@@ -203,7 +203,7 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 	}
 
 	const FPFMachineHeat State = Heat->GetHeat(Nearest);
-	Sender->SendChatMessage(FString::Printf(TEXT("%s : %.0f °C (cible %.0f °C, refroidissement %.0f °C), vitesse %.0f %%%s"),
+	Sender->SendChatMessage(FString::Printf(TEXT("%s : %.0f °C (cible %.0f °C, refroidissement %.0f °C), rendement %.0f %%%s"),
 		*Nearest->GetName(), State.Temperature, State.TargetTemperature, State.Cooling, State.SpeedMultiplier * 100.f,
 		State.bShutdown ? TEXT(", ARRÊT DE SÉCURITÉ") : TEXT("")));
 

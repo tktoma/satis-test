@@ -13,8 +13,12 @@ namespace PFBalance
 	// ---------------------------------------------------------------- Chaleur
 	/** Température ambiante (°C). */
 	constexpr float AmbientTemp = 25.f;
-	/** °C ajoutés par unité de charge thermique (charge 1 = machine à 100 %). */
-	constexpr float HeatPerLoad_Easy = 25.f;
+	/**
+	 * °C ajoutés par unité de charge thermique (charge = consommation / consommation de base ≈ vitesse^1,32).
+	 * Facile (2026-12-10, tktoma) : seule la partie au-dessus de 100 % chauffe → 40 × (charge − 1).
+	 * Difficile (« réaliste ») : toute la charge chauffe, même sans éclat de puissance → 40 × charge.
+	 */
+	constexpr float HeatPerLoad_Easy = 40.f;
 	constexpr float HeatPerLoad_Realistic = 40.f;
 	/**
 	 * Inertie thermique des machines : constante de temps (secondes) pour un petit écart.
@@ -23,14 +27,18 @@ namespace PFBalance
 	 */
 	constexpr float ThermalTimeConstant = 8.f;
 	constexpr float ThermalGapScale = 25.f;
-	/** Au-dessus : la vitesse baisse progressivement. */
+	/** Au-dessus : le rendement baisse progressivement (la machine garde sa vitesse et consomme tout). */
 	constexpr float PenaltyStartTemp = 100.f;
 	/** À ce seuil : arrêt de sécurité. */
 	constexpr float ShutdownTemp = 150.f;
 	/** Redémarrage automatique une fois redescendu sous ce seuil. */
 	constexpr float RestartTemp = 110.f;
-	/** Vitesse minimale juste avant l'arrêt (0,5 = 50 %). */
-	constexpr float MinSpeedBeforeShutdown = 0.5f;
+	/**
+	 * Rendement juste avant l'arrêt (0,1 = 10 %). Entre PenaltyStartTemp et ShutdownTemp, la machine tourne à la vitesse
+	 * réglée et consomme tous ses ingrédients, mais seule cette part de sa production sort (2026-12-10, tktoma :
+	 * « plus punitif », 100 % → 10 %). Ex. : 2 fer → 2 tiges ; à 125 °C (rendement 55 %) : 2 fer → 1,1 tige.
+	 */
+	constexpr float MinSpeedBeforeShutdown = 0.1f;
 	/** Fréquence de mise à jour de la chaleur et des réseaux thermiques (secondes). */
 	constexpr float HeatUpdateInterval = 0.5f;
 

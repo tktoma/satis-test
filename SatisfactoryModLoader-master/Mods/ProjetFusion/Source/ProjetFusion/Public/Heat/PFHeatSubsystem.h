@@ -29,7 +29,7 @@ struct FPFMachineHeat
 	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") float TargetTemperature = 25.f;
 	/** Refroidissement reçu des radiateurs et refroidisseurs (°C). */
 	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") float Cooling = 0.f;
-	/** Multiplicateur de vitesse appliqué (1 = normal, 0 = arrêt). */
+	/** Rendement appliqué à la production (1 = normal, 0 = arrêt de sécurité). La machine garde sa vitesse. */
 	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") float SpeedMultiplier = 1.f;
 	/** Arrêt de sécurité en cours. */
 	UPROPERTY(BlueprintReadOnly, Category = "Projet Fusion") bool bShutdown = false;

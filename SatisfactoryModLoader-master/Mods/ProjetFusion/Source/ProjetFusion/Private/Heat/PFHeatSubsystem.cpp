@@ -418,8 +418,8 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		if (IsThermalLoad(Factory)) { Machines.Add(Factory); }
 	}
 
-	// 2. Chaleur produite par chaque machine. Elle suit le travail réellement fait : une machine
-	//    ralentie chauffe moins, une machine en arrêt de sécurité ne chauffe plus du tout.
+	// 2. Chaleur produite par chaque machine. Une machine en surchauffe garde sa vitesse (seul son rendement baisse),
+	//    elle chauffe donc toujours autant ; une machine en arrêt de sécurité ne produit plus et ne chauffe plus.
 	TMap<AFGBuildableFactory*, float> HeatProduced;
 	HeatProduced.Reserve(Machines.Num());
 	for (AFGBuildableFactory* Machine : Machines)
@@ -430,9 +430,10 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 			HeatProduced.Add(Machine, Reactor->AreMagnetsEnergized() ? GetFusionHeat() : 0.f);
 			continue;
 		}
-		const FPFMachineHeat* Previous = HeatStates.Find(TWeakObjectPtr<AFGBuildableFactory>(Machine));
-		const float PreviousSpeed = Previous ? Previous->SpeedMultiplier : 1.f;
-		HeatProduced.Add(Machine, HeatPerLoad * ComputeLoad(Machine) * FMath::Clamp(PreviousSpeed, 0.f, 1.f));
+		const float Load = ComputeLoad(Machine);
+		// Facile : seul l'overclock chauffe (partie au-dessus de 100 %) ; difficile : toute la charge chauffe.
+		const float HeatingLoad = (Difficulty == EPFHeatDifficulty::Easy) ? FMath::Max(Load - 1.f, 0.f) : Load;
+		HeatProduced.Add(Machine, HeatPerLoad * HeatingLoad);
 	}
 
 	// Refroidissement : uniquement par les réseaux thermiques (câbles et raccords).
