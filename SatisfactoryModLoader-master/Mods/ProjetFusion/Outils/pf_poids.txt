@@ -1,0 +1,69 @@
+# Projet Fusion — poids des produits finaux pour pf_equilibrage.py
+#
+# Une ligne par produit final : <nom interne> = <poids>   (# = commentaire)
+# Les ressources de la carte sont partagées entre les produits finaux selon ces poids :
+# un produit de poids 2 reçoit de quoi en faire deux fois plus (par minute) qu'un produit de poids 1,
+# tant qu'aucune ressource ne manque. Poids 0 ou absent = pas un produit final (il est quand même
+# fabriqué s'il sert à un produit final).
+# Noms internes : voir le rapport (colonne « interne ») ou Saved/ProjetFusion_recettes.txt.
+
+# ------------------------------------------------ Ascenseur spatial (Project Assembly)
+SpaceElevatorPart_1 = 3     # Placage intelligent
+SpaceElevatorPart_2 = 3     # Charpente polyvalente
+SpaceElevatorPart_3 = 3     # Câblage automatisé
+SpaceElevatorPart_4 = 3     # Moteur modulaire
+SpaceElevatorPart_5 = 3     # Unité de contrôle adaptative
+SpaceElevatorPart_6 = 3     # Générateur de champ magnétique
+SpaceElevatorPart_7 = 3     # Système directeur d'assemblage
+SpaceElevatorPart_8 = 3     # Fusée à propulsion thermique
+SpaceElevatorPart_9 = 3     # Pâte nucléaire
+SpaceElevatorPart_10 = 3    # Sculpteur biochimique
+SpaceElevatorPart_11 = 3    # Propulseur de distorsion balistique
+SpaceElevatorPart_12 = 3    # Serveur d'extension d'IA
+
+# ------------------------------------------------ Énergie
+LiquidTurboFuel = 2         # turbocarburant (m³)
+RocketFuel = 1              # carburant de fusée (m³)
+IonizedFuel = 1             # carburant ionisé (m³)
+NuclearFuelRod = 2          # barre de combustible à l'uranium
+PlutoniumFuelRod = 1
+FicsoniumFuelRod = 1
+Battery = 2
+CarburantOxygene = 1        # mod (m³)
+PastilleFusion = 2          # mod
+
+# ------------------------------------------------ Construction (bâtiments, véhicules, équipements)
+IronPlate = 1
+IronRod = 1
+Wire = 1
+Cable = 1
+Cement = 1                  # béton
+IronPlateReinforced = 1
+ModularFrame = 1
+Rotor = 1
+Stator = 1
+Motor = 1
+CopperSheet = 1
+SteelPlate = 1              # poutre en acier
+SteelPipe = 1
+SteelPlateReinforced = 1    # poutre industrielle encastrée
+Plastic = 1
+Rubber = 1
+CircuitBoard = 1
+Computer = 1
+ModularFrameHeavy = 1
+AluminumPlate = 1           # tôle d'aluminium plaquée
+AluminumCasing = 1
+CrystalOscillator = 1
+HighSpeedConnector = 1
+AluminumPlateReinforced = 1 # dissipateur thermique
+CoolingSystem = 1
+ModularFrameLightweight = 1 # unité de radiocontrôle
+ModularFrameFused = 1
+MotorLightweight = 1        # turbomoteur
+ComputerSuper = 1
+FicsiteMesh = 1             # trigone de ficsite
+TimeCrystal = 1
+
+# ------------------------------------------------ Mod
+AimantSupra = 1             # aimants supraconducteurs (centrale à fusion)
