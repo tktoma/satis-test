@@ -175,8 +175,16 @@ protected:
 	void ApplyReplicatedHeat();
 	void TryInitSchematics();
 	void ApplyShardSlots();
-	/** Lithium et terres rares dans la roue du scanner de ressources, dès que le jalon « Gaz » est acheté. */
+	/**
+	 * Scanner de ressources : lithium et terres rares dès le jalon « Chimie des minerais rares » (ou « Gaz », pour les
+	 * parties d'avant). Scanner d'objets : zones de gaz toxique et d'hélium dès le jalon « Gaz ».
+	 */
 	void ApplyScannableResources();
+	/**
+	 * Partie chargée : donne les recettes ajoutées par le mod aux jalons déjà achetés (nouvelles recettes des jalons
+	 * du mod, liquéfaction et conditionnement ajoutés au 8-2 du jeu…). Sans ça, elles n'arriveraient jamais.
+	 */
+	void ApplyModUnlocks();
 	/** Agrandit les emplacements d'overclock des machines (serveur, une fois par seconde). */
 	void UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllFactories);
 

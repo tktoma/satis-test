@@ -201,6 +201,231 @@ class PROJETFUSION_API UPFRecipe_AltBarreThorium : public UPFRecipeBase
 	GENERATED_BODY()
 };
 
+// ---------------------------------------- Chimie des minerais rares (2026-12-10)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_SaumureLithium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CarbonateLithium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_LingotLithium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_SolutionTerresRares : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_OxydeTerresRares : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_LingotNeodyme : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_BetonCalcine : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_EauChaude : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltEauChaudeCompacte : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltSaumureEauChaude : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltAlumineEauChaude : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+
+// ---------------------------------------- Gaz : nouvelles recettes à l'oxygène, au méthane, au gypse (2026-12-10)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltCaoutchoucMethane : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltCarburantSynthese : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CarburantOxygene : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltAluminiumOxycoupe : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltTuyauOxycoupe : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltBetonGypse : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltLingotLithiumMethane : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ConditionnerEauLourde : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_DeconditionnerEauLourde : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+
+// ---------------------------------------- Nucléaire avancé (2026-12-10)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_VitrificationUranium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_VitrificationPlutonium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CelluleThorium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AcideBorique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CarbureBore : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltCelluleBoree : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+
+// ---------------------------------------- Conditionnement des gaz : ajouté au jalon 8-2 du jeu (bouteilles de gaz)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ConditionnerOxygene : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_DeconditionnerOxygene : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ConditionnerArgon : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_DeconditionnerArgon : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ConditionnerMethane : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_DeconditionnerMethane : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ConditionnerHelium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_DeconditionnerHelium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ConditionnerDeuterium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_DeconditionnerDeuterium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ConditionnerTritium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_DeconditionnerTritium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ConditionnerAzoteLiquide : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_DeconditionnerAzoteLiquide : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+
+// ---------------------------------------- Ajoutées à d'autres jalons (8-5 du jeu, Fusion)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltCarburantFusee : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltTritiumPlutonium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltAimantSupraSAM : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+
 // ------------------------------------------------- Recettes de construction
 UCLASS()
 class PROJETFUSION_API UPFBuild_Radiateur : public UPFRecipeBase
@@ -444,6 +669,18 @@ class PROJETFUSION_API UPFSchematic_ThermoAvancee : public UPFSchematicBase
 };
 UCLASS()
 class PROJETFUSION_API UPFSchematic_Fusion : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+/** Nouveau (2026-12-10, B2) : palier 7, prérequis du jalon 7-5 du jeu (qui donne aussi 7-4-1). */
+UCLASS()
+class PROJETFUSION_API UPFSchematic_Chimie : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+/** Nouveau (2026-12-10, B3) : palier 8, demande « Gaz », prérequis du jalon 8-1 du jeu. */
+UCLASS()
+class PROJETFUSION_API UPFSchematic_NucleaireAvance : public UPFSchematicBase
 {
 	GENERATED_BODY()
 };

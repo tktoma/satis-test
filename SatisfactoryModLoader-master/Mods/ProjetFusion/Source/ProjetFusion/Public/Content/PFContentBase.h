@@ -6,6 +6,7 @@
 #include "Unlocks/FGUnlockRecipe.h"
 #include "Resources/FGBuildingDescriptor.h"
 #include "FGItemCategory.h"
+#include "AvailabilityDependencies/FGSchematicPurchasedDependency.h"
 #include "PFContentBase.generated.h"
 
 class UFGCategory;
@@ -43,6 +44,9 @@ public:
 	void PFSetMenuPriority(float Priority) { mManufacturingMenuPriority = Priority; }
 	/** Bâtiments qui fabriquent cette recette (pour vérifier la capacité de leurs cases). */
 	const TArray<TSoftClassPtr<UObject>>& PFGetProducedIn() const { return mProducedIn; }
+
+	/** Ingrédients modifiables de n'importe quelle recette, du jeu comprise (champ protégé de la classe du jeu). */
+	static TArray<FItemAmount>& PFIngredientsOf(UFGRecipe* Recipe) { return Recipe->*(&UPFRecipeBase::mIngredients); }
 };
 
 /** Catégorie des objets du mod (le menu des machines n'affiche pas les recettes dont le produit n'a pas de catégorie). */
@@ -72,6 +76,15 @@ public:
 	void PFSetRecipes(const TArray<TSubclassOf<UFGRecipe>>& Recipes) { mRecipes = Recipes; }
 };
 
+/** Prérequis « jalon(s) acheté(s) » (la classe du jeu est abstraite et sans setter hors éditeur). */
+UCLASS(EditInlineNew, DefaultToInstanced)
+class PROJETFUSION_API UPFSchematicPurchasedDependency : public UFGSchematicPurchasedDependency
+{
+	GENERATED_BODY()
+public:
+	void PFSetSchematics(const TArray<TSubclassOf<UFGSchematic>>& Schematics) { mSchematics = Schematics; mRequireAllSchematicsToBePurchased = true; }
+};
+
 /** Jalon (milestone) du mod. */
 UCLASS(Abstract)
 class PROJETFUSION_API UPFSchematicBase : public UFGSchematic
@@ -82,6 +95,16 @@ public:
 
 	/** Catégorie et icône : l'icône est copiée d'un jalon du jeu, ou prise dans une texture du mod si elle existe. */
 	void PFSetLook(TSubclassOf<UFGSchematicCategory> Category, const UFGSchematic* IconSource, UTexture2D* CustomIcon);
+
+	/** Jalons à acheter avant celui-ci (remplace les prérequis du jalon du mod). */
+	void PFSetDependencies(const TArray<TSubclassOf<UFGSchematic>>& Required);
+
+	/** Ajoute un prérequis « jalons achetés » à n'importe quel jalon, du jeu compris (le HUB l'affiche verrouillé). */
+	static void PFAddDependency(UFGSchematic* Schematic, const TArray<TSubclassOf<UFGSchematic>>& Required);
+	/** Ajoute des recettes aux déblocages de n'importe quel jalon, du jeu compris. */
+	static void PFAddUnlockedRecipes(UFGSchematic* Schematic, const TArray<TSubclassOf<UFGRecipe>>& Recipes);
+	/** Recettes débloquées par les déblocages ajoutés par le mod (UPFUnlockRecipe) d'un jalon. */
+	static TArray<TSubclassOf<UFGRecipe>> PFGetModRecipes(TSubclassOf<UFGSchematic> Schematic);
 };
 
 /** Descripteur de bâtiment. Le Blueprint du bâtiment (Build_X) est chargé au démarrage. */

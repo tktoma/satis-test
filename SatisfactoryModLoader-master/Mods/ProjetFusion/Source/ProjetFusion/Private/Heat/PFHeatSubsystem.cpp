@@ -19,6 +19,7 @@
 #include "FGBuildableSubsystem.h"
 #include "FGSchematicManager.h"
 #include "FGUnlockSubsystem.h"
+#include "FGRecipeManager.h"
 #include "Equipment/FGObjectScanner.h"
 #include "World/PFZoneBeacon.h"
 #include "FGGasPillar.h"
@@ -102,6 +103,7 @@ void APFHeatSubsystem::TryInitSchematics()
 	Schematics->PurchasedSchematicDelegate.AddDynamic(this, &APFHeatSubsystem::OnSchematicPurchased);
 	ApplyShardSlots();
 	ApplyScannableResources();
+	ApplyModUnlocks();
 }
 
 void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
@@ -110,10 +112,32 @@ void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
 	{
 		ApplyShardSlots();
 	}
-	if (Schematic == UPFSchematic_Gaz::StaticClass())
+	if (Schematic == UPFSchematic_Gaz::StaticClass() || Schematic == UPFSchematic_Chimie::StaticClass())
 	{
 		ApplyScannableResources();
 	}
+}
+
+void APFHeatSubsystem::ApplyModUnlocks()
+{
+	AFGSchematicManager* Schematics = AFGSchematicManager::Get(GetWorld());
+	AFGRecipeManager* Recipes = AFGRecipeManager::Get(GetWorld());
+	if (!Schematics || !Recipes) { return; }
+	int32 Added = 0;
+	for (const TSubclassOf<UFGSchematic>& Schematic : FPFContent::GetSchematicsWithModRecipes())
+	{
+		if (!Schematic || !Schematics->IsSchematicPurchased(Schematic)) { continue; }
+		for (const TSubclassOf<UFGRecipe>& Recipe : UPFSchematicBase::PFGetModRecipes(Schematic))
+		{
+			if (Recipe && !Recipes->IsRecipeAvailable(Recipe))
+			{
+				Recipes->AddAvailableRecipe(Recipe);
+				++Added;
+				UE_LOG(LogProjetFusion, Display, TEXT("Recette %s donnée (jalon %s déjà acheté)"), *Recipe->GetName(), *Schematic->GetName());
+			}
+		}
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("Recettes du mod rattrapées sur les jalons déjà achetés : %d"), Added);
 }
 
 void APFHeatSubsystem::ApplyScannableResources()
@@ -122,7 +146,11 @@ void APFHeatSubsystem::ApplyScannableResources()
 	// pour une partie où le jalon était déjà acheté avant cet ajout.
 	AFGSchematicManager* Schematics = AFGSchematicManager::Get(GetWorld());
 	AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld());
-	if (!Schematics || !Unlocks || !Schematics->IsSchematicPurchased(UPFSchematic_Gaz::StaticClass())) { return; }
+	if (!Schematics || !Unlocks) { return; }
+	const bool bGas = Schematics->IsSchematicPurchased(UPFSchematic_Gaz::StaticClass());
+	// 2026-12-10 : le lithium et les terres rares passent au jalon « Chimie » (« Gaz » le donnait déjà avant).
+	const bool bChemistry = bGas || Schematics->IsSchematicPurchased(UPFSchematic_Chimie::StaticClass());
+	if (!bChemistry) { return; }
 	for (const TSubclassOf<UFGResourceDescriptor> Resource : { TSubclassOf<UFGResourceDescriptor>(UPFDesc_Lithium::StaticClass()), TSubclassOf<UFGResourceDescriptor>(UPFDesc_TerresRares::StaticClass()) })
 	{
 		const FScannableResourcePair Pair(Resource, EResourceNodeType::Node);
@@ -134,6 +162,7 @@ void APFHeatSubsystem::ApplyScannableResources()
 	}
 
 	// Scanner d'objets : zones de gaz toxique et d'hélium (balises posées par APFSitesSubsystem).
+	if (!bGas) { return; }
 	const TArray<TSubclassOf<UFGItemDescriptor>> AlreadyScannable = Unlocks->GetScannableObjects(GetDefault<AFGObjectScanner>());
 	for (const TSubclassOf<UFGItemDescriptor> Zone : { TSubclassOf<UFGItemDescriptor>(UPFDesc_ZoneToxique::StaticClass()), TSubclassOf<UFGItemDescriptor>(UPFDesc_ZoneHelium::StaticClass()) })
 	{

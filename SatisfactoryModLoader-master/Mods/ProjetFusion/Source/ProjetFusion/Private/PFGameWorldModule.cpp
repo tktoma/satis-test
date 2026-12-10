@@ -11,7 +11,9 @@ UPFGameWorldModule::UPFGameWorldModule()
 	bRootModule = true;
 
 	mSchematics.Add(UPFSchematic_Thermodynamique::StaticClass());
+	mSchematics.Add(UPFSchematic_Chimie::StaticClass());
 	mSchematics.Add(UPFSchematic_Gaz::StaticClass());
+	mSchematics.Add(UPFSchematic_NucleaireAvance::StaticClass());
 	mSchematics.Add(UPFSchematic_ThermoAvancee::StaticClass());
 	mSchematics.Add(UPFSchematic_Fusion::StaticClass());
 

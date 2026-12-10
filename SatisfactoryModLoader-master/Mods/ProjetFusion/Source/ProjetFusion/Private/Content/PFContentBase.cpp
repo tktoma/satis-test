@@ -96,6 +96,49 @@ void UPFSchematicBase::PFSetLook(TSubclassOf<UFGSchematicCategory> Category, con
 	}
 }
 
+void UPFSchematicBase::PFSetDependencies(const TArray<TSubclassOf<UFGSchematic>>& Required)
+{
+	mSchematicDependencies.Reset();
+	PFAddDependency(this, Required);
+}
+
+void UPFSchematicBase::PFAddDependency(UFGSchematic* Schematic, const TArray<TSubclassOf<UFGSchematic>>& Required)
+{
+	TArray<TSubclassOf<UFGSchematic>> Valid;
+	for (const TSubclassOf<UFGSchematic>& Class : Required) { if (Class) { Valid.Add(Class); } }
+	if (!Schematic || Valid.Num() == 0) { return; }
+	UPFSchematicPurchasedDependency* Dependency = NewObject<UPFSchematicPurchasedDependency>(Schematic);
+	PFKeepAlive(Dependency);
+	Dependency->PFSetSchematics(Valid);
+	// Champ protégé d'un autre objet : pointeur de membre pris depuis la classe dérivée.
+	(Schematic->*(&UPFSchematicBase::mSchematicDependencies)).Add(Dependency);
+}
+
+void UPFSchematicBase::PFAddUnlockedRecipes(UFGSchematic* Schematic, const TArray<TSubclassOf<UFGRecipe>>& Recipes)
+{
+	TArray<TSubclassOf<UFGRecipe>> Valid;
+	for (const TSubclassOf<UFGRecipe>& Recipe : Recipes) { if (Recipe) { Valid.Add(Recipe); } }
+	if (!Schematic || Valid.Num() == 0) { return; }
+	UPFUnlockRecipe* Unlock = NewObject<UPFUnlockRecipe>(Schematic);
+	PFKeepAlive(Unlock);
+	Unlock->PFSetRecipes(Valid);
+	(Schematic->*(&UPFSchematicBase::mUnlocks)).Add(Unlock);
+}
+
+TArray<TSubclassOf<UFGRecipe>> UPFSchematicBase::PFGetModRecipes(TSubclassOf<UFGSchematic> Schematic)
+{
+	TArray<TSubclassOf<UFGRecipe>> Out;
+	if (!Schematic) { return Out; }
+	for (UFGUnlock* Unlock : UFGSchematic::GetUnlocks(Schematic))
+	{
+		if (const UPFUnlockRecipe* Recipes = Cast<UPFUnlockRecipe>(Unlock))
+		{
+			Out.Append(Recipes->GetRecipesToUnlock());
+		}
+	}
+	return Out;
+}
+
 void UPFBuildingDescBase::PFSetup(const FString& InAssetName, const FText& Name, const FText& Desc, const FString& InSubCategoryPath)
 {
 	AssetName = InAssetName;

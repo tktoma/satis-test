@@ -38,7 +38,14 @@ struct PROJETFUSION_API FPFContent
 	/** Table de points du puits AWESOME pour les objets solides du mod (créée en C++, gardée en vie). */
 	static class UDataTable* GetSinkPointsTable();
 
+	/**
+	 * Jalons dont le mod a ajouté des recettes (les siens et ceux du jeu : 8-2, 8-5). Une partie où le jalon
+	 * était déjà acheté avant l'ajout reçoit ces recettes au chargement (voir APFHeatSubsystem::ApplyModUnlocks).
+	 */
+	static const TArray<TSubclassOf<class UFGSchematic>>& GetSchematicsWithModRecipes() { return SchematicsWithModRecipes; }
+
 private:
+	static TArray<TSubclassOf<class UFGSchematic>> SchematicsWithModRecipes;
 	/** Objet du mod -> objet du jeu dont il emprunte l'apparence sur les tapis. */
 	static TMap<UClass*, UClass*> ConveyorLooks;
 	static bool bApplied;

@@ -246,3 +246,149 @@ class PROJETFUSION_API UPFDesc_UF6 : public UPFItemBase
 public:
 	UPFDesc_UF6();
 };
+
+// ------------------------------------- Produits transformés (2026-12-10, plan de contenu)
+UCLASS()
+class PROJETFUSION_API UPFDesc_CarbonateLithium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CarbonateLithium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_LingotLithium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_LingotLithium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_OxydeTerresRares : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_OxydeTerresRares();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_LingotNeodyme : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_LingotNeodyme();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_CarbureBore : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CarbureBore();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_CelluleThorium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CelluleThorium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_Gypse : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Gypse();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_VerreNucleaire : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_VerreNucleaire();
+};
+
+// ------------------------------------------- Liquides transformés (2026-12-10)
+UCLASS()
+class PROJETFUSION_API UPFDesc_SaumureLithium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_SaumureLithium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_SolutionTerresRares : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_SolutionTerresRares();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_AcideBorique : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_AcideBorique();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_CarburantOxygene : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CarburantOxygene();
+};
+
+// --------------------------------- Fluides conditionnés (conditionneur du jeu, 2026-12-10)
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonOxygene : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonOxygene();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonArgon : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonArgon();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonMethane : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonMethane();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonHelium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonHelium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonDeuterium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonDeuterium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonTritium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonTritium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonAzoteLiquide : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonAzoteLiquide();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonEauLourde : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonEauLourde();
+};

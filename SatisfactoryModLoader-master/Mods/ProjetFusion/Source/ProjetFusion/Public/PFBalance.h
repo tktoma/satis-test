@@ -191,6 +191,24 @@ namespace PFBalance
 		return Found ? *Found : -1;
 	}
 
+	// ---------------------------------------------------------- Énergie et radioactivité des objets
+	/**
+	 * Énergie des carburants du mod (MJ par m³ ; le jeu stocke l'énergie par unité, 1 m³ = 1000 unités).
+	 * Repères du jeu : carburant 750, turbocarburant 2 000, carburant de fusée 3 600.
+	 */
+	constexpr float MethaneEnergyMJPerM3 = 600.f;
+	constexpr float CarburantOxygeneEnergyMJPerM3 = 1000.f;
+	/**
+	 * Radioactivité (2026-12-10, point 6 accepté par tktoma). Repères du jeu : minerai d'uranium 15,
+	 * cellule d'uranium 0,5, uranium non fissile 0,75, déchets d'uranium 10, déchets de plutonium 200.
+	 */
+	constexpr float Radio_UraniumEnrichi = 20.f;
+	constexpr float Radio_Thorium = 5.f;
+	constexpr float Radio_CelluleThorium = 1.5f;
+	constexpr float Radio_BidonTritium = 30.f;
+	/** Vitrifié : 5 fois moins que les déchets d'uranium qu'il contient. */
+	constexpr float Radio_VerreNucleaire = 4.f;
+
 	// ---------------------------------------------------------- Puits AWESOME
 	/** Points par objet solide du mod (les fluides ne vont pas au puits). 0 = pas de points. */
 	inline int32 GetSinkPoints(const FString& ItemName)
@@ -208,6 +226,24 @@ namespace PFBalance
 			{ TEXT("AimantPermanent"), 300 },
 			{ TEXT("AimantSupra"), 4000 },
 			{ TEXT("PastilleFusion"), 6000 },
+			// Produits transformés (2026-12-10). Le verre nucléaire est bien payé : récompense pour traiter les déchets.
+			{ TEXT("CarbonateLithium"), 30 },
+			{ TEXT("LingotLithium"), 60 },
+			{ TEXT("OxydeTerresRares"), 50 },
+			{ TEXT("LingotNeodyme"), 70 },
+			{ TEXT("CarbureBore"), 80 },
+			{ TEXT("CelluleThorium"), 250 },
+			{ TEXT("Gypse"), 6 },
+			{ TEXT("VerreNucleaire"), 2000 },
+			// Fluides conditionnés (seule façon de mettre un fluide du mod au puits).
+			{ TEXT("BidonOxygene"), 30 },
+			{ TEXT("BidonArgon"), 60 },
+			{ TEXT("BidonMethane"), 30 },
+			{ TEXT("BidonHelium"), 80 },
+			{ TEXT("BidonDeuterium"), 150 },
+			{ TEXT("BidonTritium"), 400 },
+			{ TEXT("BidonAzoteLiquide"), 40 },
+			{ TEXT("BidonEauLourde"), 60 },
 		};
 		const int32* Found = Table.Find(ItemName);
 		return Found ? *Found : 0;

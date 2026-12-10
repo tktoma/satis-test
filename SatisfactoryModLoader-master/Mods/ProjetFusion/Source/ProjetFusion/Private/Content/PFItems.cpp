@@ -84,7 +84,8 @@ UPFDesc_Thorium::UPFDesc_Thorium()
 {
 	IconName = TEXT("Thorium");
 	PFSetup(LOCTEXT("Thorium", "Thorium"), LOCTEXT("Thorium_D", "Métal radioactif présent dans les terres rares. Combustible nucléaire alternatif."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
-	PFSetRadioactive(0.5f);
+	// Faiblement radioactif (minerai d'uranium du jeu : 15, cellule d'uranium : 0,5).
+	PFSetRadioactive(PFBalance::Radio_Thorium);
 }
 
 UPFDesc_Glace::UPFDesc_Glace()
@@ -123,7 +124,8 @@ UPFDesc_UraniumEnrichi::UPFDesc_UraniumEnrichi()
 {
 	IconName = TEXT("UraniumEnrichi");
 	PFSetup(LOCTEXT("UraniumEnrichi", "Uranium enrichi"), LOCTEXT("UraniumEnrichi_D", "Uranium enrichi en isotope fissile par centrifugation du gaz UF6."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
-	PFSetRadioactive(0.75f);
+	// Plus radioactif que le minerai (15) : la combinaison anti-radiations devient utile.
+	PFSetRadioactive(PFBalance::Radio_UraniumEnrichi);
 }
 
 // ------------------------------------------------------------------ Liquides
@@ -149,13 +151,13 @@ UPFDesc_EauChaude::UPFDesc_EauChaude()
 UPFDesc_AirAmbiant::UPFDesc_AirAmbiant()
 {
 	IconName = TEXT("AirAmbiant");
-	PFSetup(LOCTEXT("AirAmbiant", "Air ambiant"), LOCTEXT("AirAmbiant_D", "78 % d'azote, 21 % d'oxygène, 1 % d'argon. À séparer dans la machine de tri."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(220, 230, 240));
+	PFSetup(LOCTEXT("AirAmbiant", "Air ambiant"), LOCTEXT("AirAmbiant_D", "78 % d'azote, 21 % d'oxygène, 1 % d'argon. La machine de tri en extrait l'oxygène et l'argon ; l'azote s'échappe."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(220, 230, 240));
 }
 
 UPFDesc_Oxygene::UPFDesc_Oxygene()
 {
 	IconName = TEXT("Oxygene");
-	PFSetup(LOCTEXT("Oxygene", "Oxygène"), LOCTEXT("Oxygene_D", "Améliore la fabrication de l'acier."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 190, 255));
+	PFSetup(LOCTEXT("Oxygene", "Oxygène"), LOCTEXT("Oxygene_D", "Comburant : améliore l'acier, l'oxycoupage de l'aluminium et les carburants."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 190, 255));
 }
 
 UPFDesc_Argon::UPFDesc_Argon()
@@ -205,8 +207,9 @@ UPFDesc_Methane::UPFDesc_Methane()
 {
 	IconName = TEXT("Methane");
 	PFSetup(LOCTEXT("Methane", "Méthane"), LOCTEXT("Methane_D", "Le grisou des mines de charbon. Brûle dans les générateurs à carburant."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(140, 200, 230));
-	// Valeur énergétique par m³ (comparable au carburant du jeu, un peu plus faible).
-	PFSetEnergy(600.f);
+	// Énergie par unité du jeu (1 m³ = 1000 unités) : le carburant du jeu vaut 0,75 (750 MJ/m³).
+	// Corrigé le 2026-12-10 : 600 par unité donnait 600 000 MJ/m³.
+	PFSetEnergy(PFBalance::MethaneEnergyMJPerM3 / 1000.f);
 }
 
 UPFDesc_UF6::UPFDesc_UF6()
@@ -214,6 +217,133 @@ UPFDesc_UF6::UPFDesc_UF6()
 	IconName = TEXT("UF6");
 	PFSetup(LOCTEXT("UF6", "Hexafluorure d'uranium"), LOCTEXT("UF6_D", "Uranium sous forme de gaz, prêt pour la centrifugation."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(200, 255, 120));
 	PFSetRadioactive(0.2f);
+}
+
+// ------------------------------------- Produits transformés (2026-12-10, plan de contenu)
+UPFDesc_CarbonateLithium::UPFDesc_CarbonateLithium()
+{
+	IconName = TEXT("CarbonateLithium");
+	PFSetup(LOCTEXT("CarbonateLithium", "Carbonate de lithium"), LOCTEXT("CarbonateLithium_D", "Poudre blanche précipitée de la saumure par le CO2. Sert aux batteries."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_LingotLithium::UPFDesc_LingotLithium()
+{
+	IconName = TEXT("LingotLithium");
+	PFSetup(LOCTEXT("LingotLithium", "Lingot de lithium"), LOCTEXT("LingotLithium_D", "Lithium métallique. Irradié dans la chambre d'irradiation, il donne du tritium."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_OxydeTerresRares::UPFDesc_OxydeTerresRares()
+{
+	IconName = TEXT("OxydeTerresRares");
+	PFSetup(LOCTEXT("OxydeTerresRares", "Oxyde de terres rares"), LOCTEXT("OxydeTerresRares_D", "Terres rares purifiées. Entre dans les connecteurs haute vitesse et le néodyme."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_LingotNeodyme::UPFDesc_LingotNeodyme()
+{
+	IconName = TEXT("LingotNeodyme");
+	PFSetup(LOCTEXT("LingotNeodyme", "Lingot de néodyme"), LOCTEXT("LingotNeodyme_D", "Alliage néodyme-fer. Base des aimants permanents."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_CarbureBore::UPFDesc_CarbureBore()
+{
+	IconName = TEXT("CarbureBore");
+	PFSetup(LOCTEXT("CarbureBore", "Carbure de bore"), LOCTEXT("CarbureBore_D", "Céramique très dure qui absorbe les neutrons. Sert aux barres de contrôle."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_CelluleThorium::UPFDesc_CelluleThorium()
+{
+	IconName = TEXT("CelluleThorium");
+	PFSetup(LOCTEXT("CelluleThorium", "Cellule de thorium encastrée"), LOCTEXT("CelluleThorium_D", "Thorium enfermé dans du béton. Combustible des barres au thorium."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+	PFSetRadioactive(PFBalance::Radio_CelluleThorium);
+}
+
+UPFDesc_Gypse::UPFDesc_Gypse()
+{
+	IconName = TEXT("Gypse");
+	PFSetup(LOCTEXT("Gypse", "Gypse"), LOCTEXT("Gypse_D", "Résidu du lavage des gaz soufrés au calcaire. Durcit le béton."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_VerreNucleaire::UPFDesc_VerreNucleaire()
+{
+	IconName = TEXT("VerreNucleaire");
+	PFSetup(LOCTEXT("VerreNucleaire", "Bloc de verre nucléaire"), LOCTEXT("VerreNucleaire_D", "Déchets nucléaires vitrifiés : stables, peu radioactifs, et acceptés par le puits AWESOME."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+	PFSetRadioactive(PFBalance::Radio_VerreNucleaire);
+}
+
+// ------------------------------------------- Liquides transformés (2026-12-10)
+UPFDesc_SaumureLithium::UPFDesc_SaumureLithium()
+{
+	IconName = TEXT("SaumureLithium");
+	PFSetup(LOCTEXT("SaumureLithium", "Saumure de lithium"), LOCTEXT("SaumureLithium_D", "Lithium dissous dans l'acide. Le CO2 en précipite le carbonate."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(200, 220, 235));
+}
+
+UPFDesc_SolutionTerresRares::UPFDesc_SolutionTerresRares()
+{
+	IconName = TEXT("SolutionTerresRares");
+	PFSetup(LOCTEXT("SolutionTerresRares", "Solution de terres rares"), LOCTEXT("SolutionTerresRares_D", "Terres rares dissoutes dans l'acide sulfurique. À calciner en oxyde."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(170, 110, 190));
+}
+
+UPFDesc_AcideBorique::UPFDesc_AcideBorique()
+{
+	IconName = TEXT("AcideBorique");
+	PFSetup(LOCTEXT("AcideBorique", "Acide borique"), LOCTEXT("AcideBorique_D", "Bore dissous dans l'eau. Modère la fission dans les cellules d'uranium."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(230, 235, 210));
+}
+
+UPFDesc_CarburantOxygene::UPFDesc_CarburantOxygene()
+{
+	IconName = TEXT("CarburantOxygene");
+	PFSetup(LOCTEXT("CarburantOxygene", "Carburant oxygéné"), LOCTEXT("CarburantOxygene_D", "Carburant enrichi en oxygène : brûle mieux. Accepté par le générateur à carburant."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(240, 170, 80));
+	PFSetEnergy(PFBalance::CarburantOxygeneEnergyMJPerM3 / 1000.f);
+}
+
+// --------------------------------- Fluides conditionnés (conditionneur du jeu, 2026-12-10)
+UPFDesc_BidonOxygene::UPFDesc_BidonOxygene()
+{
+	IconName = TEXT("BidonOxygene");
+	PFSetup(LOCTEXT("BidonOxygene", "Oxygène conditionné"), LOCTEXT("BidonOxygene_D", "Oxygène sous pression dans une bouteille de gaz."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_BidonArgon::UPFDesc_BidonArgon()
+{
+	IconName = TEXT("BidonArgon");
+	PFSetup(LOCTEXT("BidonArgon", "Argon conditionné"), LOCTEXT("BidonArgon_D", "Argon sous pression dans une bouteille de gaz."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_BidonMethane::UPFDesc_BidonMethane()
+{
+	IconName = TEXT("BidonMethane");
+	PFSetup(LOCTEXT("BidonMethane", "Méthane conditionné"), LOCTEXT("BidonMethane_D", "Méthane sous pression dans une bouteille de gaz."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_BidonHelium::UPFDesc_BidonHelium()
+{
+	IconName = TEXT("BidonHelium");
+	PFSetup(LOCTEXT("BidonHelium", "Hélium conditionné"), LOCTEXT("BidonHelium_D", "Hélium sous pression dans une bouteille de gaz."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_BidonDeuterium::UPFDesc_BidonDeuterium()
+{
+	IconName = TEXT("BidonDeuterium");
+	PFSetup(LOCTEXT("BidonDeuterium", "Deutérium conditionné"), LOCTEXT("BidonDeuterium_D", "Deutérium sous pression dans une bouteille de gaz."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_BidonTritium::UPFDesc_BidonTritium()
+{
+	IconName = TEXT("BidonTritium");
+	PFSetup(LOCTEXT("BidonTritium", "Tritium conditionné"), LOCTEXT("BidonTritium_D", "Tritium sous pression dans une bouteille de gaz. Radioactif."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+	PFSetRadioactive(PFBalance::Radio_BidonTritium);
+}
+
+UPFDesc_BidonAzoteLiquide::UPFDesc_BidonAzoteLiquide()
+{
+	IconName = TEXT("BidonAzoteLiquide");
+	PFSetup(LOCTEXT("BidonAzoteLiquide", "Azote liquide conditionné"), LOCTEXT("BidonAzoteLiquide_D", "Azote liquide dans un bidon isolé."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_BidonEauLourde::UPFDesc_BidonEauLourde()
+{
+	IconName = TEXT("BidonEauLourde");
+	PFSetup(LOCTEXT("BidonEauLourde", "Eau lourde conditionnée"), LOCTEXT("BidonEauLourde_D", "Eau lourde dans un bidon."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
 }
 
 #undef LOCTEXT_NAMESPACE
