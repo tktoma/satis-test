@@ -19,6 +19,8 @@
 #include "FGBuildableSubsystem.h"
 #include "FGSchematicManager.h"
 #include "FGUnlockSubsystem.h"
+#include "Equipment/FGObjectScanner.h"
+#include "World/PFZoneBeacon.h"
 #include "FGGasPillar.h"
 #include "Subsystem/SubsystemActorManager.h"
 #include "Net/UnrealNetwork.h"
@@ -129,6 +131,18 @@ void APFHeatSubsystem::ApplyScannableResources()
 			Unlocks->UnlockScannableResource(Pair);
 			UE_LOG(LogProjetFusion, Display, TEXT("Scanner de ressources : %s ajouté"), *GetNameSafe(Resource));
 		}
+	}
+
+	// Scanner d'objets : zones de gaz toxique et d'hélium (balises posées par APFSitesSubsystem).
+	const TArray<TSubclassOf<UFGItemDescriptor>> AlreadyScannable = Unlocks->GetScannableObjects(GetDefault<AFGObjectScanner>());
+	for (const TSubclassOf<UFGItemDescriptor> Zone : { TSubclassOf<UFGItemDescriptor>(UPFDesc_ZoneToxique::StaticClass()), TSubclassOf<UFGItemDescriptor>(UPFDesc_ZoneHelium::StaticClass()) })
+	{
+		if (AlreadyScannable.Contains(Zone)) { continue; }
+		FScannableObjectData Data;
+		Data.ItemDescriptor = Zone;
+		Data.ActorsAllowedToScan.Add(AFGObjectScanner::StaticClass());
+		Unlocks->UnlockScannableObject(Data);
+		UE_LOG(LogProjetFusion, Display, TEXT("Scanner d'objets : %s ajouté"), *GetNameSafe(Zone));
 	}
 }
 

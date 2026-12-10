@@ -73,6 +73,9 @@ public:
 
 private:
 	FTimerHandle SpawnTimer;
+	/** Balises de zones pour le scanner d'objets (gaz toxique, marais) ; refait toutes les 15 s avec SpawnAll. */
+	void UpdateZoneBeacons();
+	bool bHeliumBeaconsPlaced = false;
 	// Téléportation en attente du terrain (/pf_tp).
 	FTimerHandle TpTimer;
 	TWeakObjectPtr<APawn> TpPawn;

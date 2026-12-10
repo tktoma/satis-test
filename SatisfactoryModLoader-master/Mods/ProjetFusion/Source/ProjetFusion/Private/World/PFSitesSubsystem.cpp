@@ -1,5 +1,8 @@
 ﻿#include "World/PFSitesSubsystem.h"
 #include "World/PFHeliumVent.h"
+#include "World/PFZoneBeacon.h"
+#include "World/PFMapArea.h"
+#include "FGGasPillar.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "GameFramework/Volume.h"
 #include "GameFramework/Character.h"
@@ -213,8 +216,54 @@ void APFSitesSubsystem::BeginPlay()
 	GetWorldTimerManager().SetTimer(SpawnTimer, this, &APFSitesSubsystem::SpawnAll, 15.f, true, 5.f);
 }
 
+void APFSitesSubsystem::UpdateZoneBeacons()
+{
+	UWorld* World = GetWorld();
+	if (!World) { return; }
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Params.ObjectFlags |= RF_Transient; // jamais sauvegardées : reposées à chaque partie
+
+	// Gaz toxique : une balise par groupe de piliers (piliers à moins de 150 m d'une balise = même groupe).
+	// Les piliers loin du joueur ne sont pas chargés : les nouveaux groupes sont ajoutés au fil des passages.
+	TArray<FVector> Toxic;
+	for (TActorIterator<APFZoneBeacon_Toxique> It(World); It; ++It) { Toxic.Add(It->GetActorLocation()); }
+	int32 NewToxic = 0;
+	for (TActorIterator<AFGGasPillar> It(World); It; ++It)
+	{
+		const FVector Here = It->GetActorLocation();
+		bool bNear = false;
+		for (const FVector& Beacon : Toxic) { if (FVector::DistSquared2D(Beacon, Here) < FMath::Square(15000.f)) { bNear = true; break; } }
+		if (bNear) { continue; }
+		if (World->SpawnActor<APFZoneBeacon_Toxique>(APFZoneBeacon_Toxique::StaticClass(), FTransform(Here), Params)) { Toxic.Add(Here); ++NewToxic; }
+	}
+	if (NewToxic > 0) { UE_LOG(LogProjetFusion, Display, TEXT("[Zone] %d balise(s) de gaz toxique posée(s), %d en tout"), NewToxic, Toxic.Num()); }
+
+	// Hélium : grille de 400 m sur toute la carte, une balise à chaque point situé dans le marais (région de la carte).
+	if (!bHeliumBeaconsPlaced)
+	{
+		int32 Count = 0;
+		for (float X = -320000.f; X <= 420000.f; X += 40000.f)
+		{
+			for (float Y = -370000.f; Y <= 370000.f; Y += 40000.f)
+			{
+				const FVector Point(X, Y, 0.f);
+				const TSubclassOf<UFGMapArea> Area = PFGetMapAreaAt(World, Point);
+				if (!Area || !GetNameSafe(Area).Contains(PFBalance::HeliumAreaKeyword)) { continue; }
+				FVector Ground = Point;
+				FindGround(World, Point, 300000.f, -300000.f, Ground);
+				if (World->SpawnActor<APFZoneBeacon_Helium>(APFZoneBeacon_Helium::StaticClass(), FTransform(Ground), Params)) { ++Count; }
+			}
+		}
+		bHeliumBeaconsPlaced = Count > 0; // région pas encore lisible : nouvel essai dans 15 s
+		if (Count > 0) { UE_LOG(LogProjetFusion, Display, TEXT("[Zone] %d balise(s) d'hélium posée(s) dans le marais"), Count); }
+	}
+}
+
 void APFSitesSubsystem::SpawnAll()
 {
+	UpdateZoneBeacons();
+
 	// Sites intégrés déplacés : on retire le gisement resté à l'ancienne place (sans foreuse dessus).
 	if (UWorld* World = GetWorld())
 	{
