@@ -17,6 +17,7 @@
 #include "FGVolumeMapArea.h"
 #include "FGBuildableSubsystem.h"
 #include "FGSchematicManager.h"
+#include "FGUnlockSubsystem.h"
 #include "FGGasPillar.h"
 #include "Subsystem/SubsystemActorManager.h"
 #include "Net/UnrealNetwork.h"
@@ -92,9 +93,12 @@ void APFHeatSubsystem::TryInitSchematics()
 	// Selon l'ordre de chargement, ces sous-systèmes peuvent ne pas exister encore : on réessaiera.
 	if (!Schematics || !Buildables) { return; }
 
+	if (!AFGUnlockSubsystem::Get(GetWorld())) { return; }
+
 	bSchematicsReady = true;
 	Schematics->PurchasedSchematicDelegate.AddDynamic(this, &APFHeatSubsystem::OnSchematicPurchased);
 	ApplyShardSlots();
+	ApplyScannableResources();
 }
 
 void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
@@ -102,6 +106,28 @@ void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
 	if (Schematic == UPFSchematic_ThermoAvancee::StaticClass())
 	{
 		ApplyShardSlots();
+	}
+	if (Schematic == UPFSchematic_Gaz::StaticClass())
+	{
+		ApplyScannableResources();
+	}
+}
+
+void APFHeatSubsystem::ApplyScannableResources()
+{
+	// Roue du scanner de ressources (demande de tktoma, 2026-12-10). Refait à chaque chargement : marche aussi
+	// pour une partie où le jalon était déjà acheté avant cet ajout.
+	AFGSchematicManager* Schematics = AFGSchematicManager::Get(GetWorld());
+	AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld());
+	if (!Schematics || !Unlocks || !Schematics->IsSchematicPurchased(UPFSchematic_Gaz::StaticClass())) { return; }
+	for (const TSubclassOf<UFGResourceDescriptor> Resource : { TSubclassOf<UFGResourceDescriptor>(UPFDesc_Lithium::StaticClass()), TSubclassOf<UFGResourceDescriptor>(UPFDesc_TerresRares::StaticClass()) })
+	{
+		const FScannableResourcePair Pair(Resource, EResourceNodeType::Node);
+		if (!Unlocks->IsNodeScannable(Pair))
+		{
+			Unlocks->UnlockScannableResource(Pair);
+			UE_LOG(LogProjetFusion, Display, TEXT("Scanner de ressources : %s ajouté"), *GetNameSafe(Resource));
+		}
 	}
 }
 

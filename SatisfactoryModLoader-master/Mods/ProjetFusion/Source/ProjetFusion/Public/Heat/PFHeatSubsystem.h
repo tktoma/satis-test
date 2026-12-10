@@ -175,6 +175,8 @@ protected:
 	void ApplyReplicatedHeat();
 	void TryInitSchematics();
 	void ApplyShardSlots();
+	/** Lithium et terres rares dans la roue du scanner de ressources, dès que le jalon « Gaz » est acheté. */
+	void ApplyScannableResources();
 	/** Agrandit les emplacements d'overclock des machines (serveur, une fois par seconde). */
 	void UpdateShardSlots(const TArray<AFGBuildableFactory*>& AllFactories);
 
