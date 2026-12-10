@@ -284,7 +284,23 @@ bool APFSitesSubsystem::SpawnSite(const FPFSite& Site)
 	}
 	else
 	{
-		FindGround(World, Location, Location.Z + 300.f, Location.Z - 2000.f, Location);
+		// Gisement du mod déjà posé à cet endroit (vu à plat) : on l'ignore pour trouver le sol, puis on le repose
+		// s'il est à plus de 3 m de la hauteur voulue (hauteur fixée après coup, 2026-12-10) et sans foreuse dessus.
+		AFGResourceNode* Existing = nullptr;
+		for (TActorIterator<AFGResourceNode> It(World); It && !Existing; ++It)
+		{
+			const TSubclassOf<UFGResourceDescriptor> Resource = It->GetResourceClass();
+			const bool bOurs = !Resource || Resource == UPFDesc_Lithium::StaticClass() || Resource == UPFDesc_TerresRares::StaticClass();
+			if (bOurs && FVector::DistSquared2D(It->GetActorLocation(), Site.Location) <= SameSq) { Existing = *It; }
+		}
+		AActor* ExistingVisual = Existing ? FindNodeVisual(World, Existing) : nullptr;
+		FindGround(World, Location, Location.Z + 300.f, Location.Z - 2000.f, Location, { Existing, ExistingVisual });
+		if (Existing && FMath::Abs(Existing->GetActorLocation().Z - Location.Z) > 300.f && !HasMinerOn(World, Existing))
+		{
+			UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s à %.0f, hauteur voulue %.0f : reposé"), *Existing->GetName(), Existing->GetActorLocation().Z, Location.Z);
+			if (ExistingVisual) { ExistingVisual->Destroy(); }
+			Existing->Destroy();
+		}
 	}
 	const FTransform Transform(FRotator::ZeroRotator, Location);
 

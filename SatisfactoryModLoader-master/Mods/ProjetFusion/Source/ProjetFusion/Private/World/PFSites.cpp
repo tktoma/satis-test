@@ -21,7 +21,7 @@ const TArray<FPFSite>& APFSitesSubsystem::GetBuiltInSites()
 	static const TArray<FPFSite> Sites = {
 		// --- Lithium
 		// Positions données par tktoma le 2026-12-10 (carte de Satisfactory Calculator, X / Y seulement : hauteur trouvée en jeu).
-		{ EPFSiteKind::Lithium, FVector(-183739.f, 284738.f, PFSiteAutoZ), RP_Normal },
+		{ EPFSiteKind::Lithium, FVector(-183739.f, 284738.f, -600.f), RP_Normal }, // hauteur donnée par tktoma le 2026-12-10
 		{ EPFSiteKind::Lithium, FVector(309261.f, 114492.f, -637.f), RP_Normal }, // déplacé par tktoma le 2026-12-10 (ancien : 302030, 118390)
 		{ EPFSiteKind::Lithium, FVector(141364.f, -355060.f, -305.f), RP_Normal }, // déplacé par tktoma le 2026-12-10 (ancien : 145938, -342375)
 
