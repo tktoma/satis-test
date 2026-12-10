@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Équilibrage Projet Fusion</title>
+<meta name="claude:search" content="Tableau de bord d'équilibrage d'un mod Satisfactory : ressources de la carte partagées entre les produits finaux, par phase de l'ascenseur spatial et par foreuse. On choisit un profil de joueur, une phase et une foreuse, puis on ouvre la chaîne de production de chaque produit de A à Z. Compare aussi le coût de chaque étape avec et sans le mod, et note chaque recette du mod.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : un terminal de production FICSIT, dense et ordonné
+   IDEA la feuille de pointage d'un chef d'usine : étapes, débits, verdicts
+   PICTURE les ressources de chaque étape, avec et sans le mod, en barres appariées
+   COLOUR blanc / anthracite, orange FICSIT pour le mod, acier pour le jeu de base
+   TYPE Barlow Condensed (titres, chiffres clés) + Barlow
+   LAYOUT titre et onglets de profil, puis constat + barres + chiffres ; tableaux pleine largeur dessous */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#1b1e21,#eceae6);--mute:light-dark(#5d6670,#a3abb3);--line:light-dark(#d9dde1,#33383e);--panel:light-dark(#f3f4f5,#1e2125);--or:light-dark(#d9700f,#f59a3c);--acier:light-dark(#6d7a86,#8d9aa6);--ok:light-dark(#2f7d4f,#5fc08a);--warn:light-dark(#b7791f,#e5b45a);--ko:light-dark(#b3261e,#f07a72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05}
+h1{font-size:clamp(32px,5vw,48px);margin:0 0 6px;text-wrap:balance}
+h2{font-size:30px;margin:0 0 10px}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);white-space:nowrap}
+#resume td:first-child{white-space:nowrap}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.tabs button{min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--bg);border-radius:4px;cursor:pointer;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
+.tabs button:focus-visible,select:focus-visible,input:focus-visible,tr[tabindex]:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.params{font-size:14px;max-width:110ch}
+</style>
+<header class="band top"><div class="wrap">
+  <h1 id="titre">Équilibrage du Projet Fusion</h1>
+  <div class="tabs" id="profils" role="group" aria-label="Profil de joueur"></div>
+  <p class="params mute" id="params"></p>
+</div></header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.constat{font-size:20px;margin:0 0 16px;max-width:60ch}
+.etape{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.6em;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.etape b{font-weight:600}
+.barres{display:grid;gap:3px}
+.barre{height:12px;border-radius:2px}
+.barre.mod{background:var(--or)}.barre.van{background:var(--acier)}
+.ecart{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;text-align:right}
+.legende{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:10px}.legende span{white-space:nowrap}.legende span.mute{white-space:normal}.legende i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px}
+.chiffre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.chiffre .big{font-size:clamp(28px,4vw,38px);white-space:nowrap}
+.chiffre span{display:block;font-size:14px;color:var(--mute)}
+</style>
+<section class="band"><div class="wrap hero">
+  <div>
+    <p class="constat" id="constat"></p>
+    <div id="etapes"></div>
+    <div class="legende"><span><i style="background:var(--or)"></i>avec le mod</span><span><i style="background:var(--acier)"></i>sans le mod</span><span class="mute">ressources de base pour finir l'étape (jalons + livraison)</span></div>
+  </div>
+  <div class="chiffres" id="chiffres"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Résumé par phase et par foreuse</h2>
+  <p class="mute">Machines, extracteurs, électricité, refroidissement en mode du profil, éclats et goulots quand toute la production est partagée entre les produits finaux.</p>
+  <div class="scroll"><table class="stack" id="resume"></table></div>
+</div></section>
+
+<style>
+.outils{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}
+.outils label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.outils select,.outils input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.prod td:last-child{font-size:13px;color:var(--mute)}.prod tr[tabindex]{cursor:pointer}.prod tr[tabindex]:hover{background:var(--panel)}
+.prod tr.actif{background:color-mix(in srgb,var(--or) 14%,transparent)}
+.jauge{height:8px;background:var(--or);border-radius:2px;min-width:2px}
+.deux{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:1000px){.deux{grid-template-columns:minmax(0,1fr)}}
+.chaine{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+@media(min-width:1001px){.chaine{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.chaine h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:26px;margin:0 0 4px}
+.chaine table{font-size:13px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Produits finaux et chaînes de A à Z</h2>
+  <div class="outils">
+    <label>Phase<select id="phase"></select></label>
+    <label>Foreuse<select id="mode"></select></label>
+    <label>Chercher<input id="cherche" type="search" placeholder="béton, batterie…"></label>
+  </div>
+  <div class="deux">
+    <div class="scroll"><table class="prod stack" id="produits"></table></div>
+    <div class="chaine" id="chaine"><p class="mute">Choisis un produit pour voir sa chaîne de production.</p></div>
+  </div>
+</div></section>
+
+<style>
+.note-ok{color:var(--ok);font-weight:600}.note-warn{color:var(--warn);font-weight:600}.note-ko{color:var(--ko);font-weight:600}
+.puces{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.puces button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--bg);cursor:pointer}
+.puces button[aria-pressed=true]{border-color:var(--or);color:var(--or);font-weight:600}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Critères : produits à 5–20 /min, recettes utiles</h2>
+  <p class="mute">Débit maximal de chaque produit transformé, seul, dès l'étape où il devient possible. ✓ ≥ 20 /min, ! 5 à 20, ✗ sous 5.</p>
+  <div class="puces" id="filtres"></div>
+  <div class="scroll"><table class="stack" id="criteres"></table></div>
+  <h2 style="margin-top:32px">Recettes du mod : apport</h2>
+  <p class="mute">Ce que chaque recette ajoute à la capacité (débit seul avec et sans elle), et si un plan au plus économe la choisit.</p>
+  <div class="scroll"><table class="stack" id="recettes"></table></div>
+  <p class="mute" id="inutiles"></p>
+</div></section>
+
+<footer class="band top"><div class="wrap mute" style="font-size:14px">Généré par <b>Outils/pf_equilibrage.py</b> (Projet Fusion). Débits par minute, fluides en m³. † = eau ou collecteurs plafonnés pour le calcul (illimités en jeu), ✋ = ramassé à la main, (module) = sous-produit du module de foreuse.</div></footer>
+
+<script id="donnees" type="application/json">/*DONNEES*/</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('donnees').textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = v => v == null ? '—' : Math.abs(v) < 1e-9 ? '0' : v >= 1e4 ? Math.round(v).toLocaleString('fr-FR') : v >= 100 ? Math.round(v).toString() : v >= 10 ? v.toFixed(1).replace('.', ',') : v.toFixed(2).replace('.', ',');
+const duree = m => m == null ? 'impossible' : m < 1 ? Math.round(m * 60) + ' s' : m < 60 ? (m < 10 ? m.toFixed(1).replace('.', ',') : Math.round(m)) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0');
+const pct = (a, b) => b > 0 ? Math.round((a / b - 1) * 100) : null;
+const etat = {p: 0, phase: null, mode: null, prod: null, filtre: 'mod', q: ''};
+try { Object.assign(etat, JSON.parse(localStorage.getItem('pf-equilibrage') || '{}'), {prod: null}); } catch (e) {}
+const garder = () => { try { localStorage.setItem('pf-equilibrage', JSON.stringify({p: etat.p, phase: etat.phase, mode: etat.mode, filtre: etat.filtre})); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const P = () => D.profils[Math.min(etat.p, D.profils.length - 1)];
+
+function profils() {
+  $('profils').innerHTML = D.profils.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="${i === etat.p}">${esc(p.profil)}</button>`).join('');
+  $('profils').querySelectorAll('button').forEach(b => b.onclick = () => { etat.p = +b.dataset.i; etat.prod = null; garder(); tout(); });
+}
+
+function tete() {
+  const p = P();
+  $('params').textContent = (p.description ? p.description + '. ' : '') + 'Réglages : ' + p.parametres + '.';
+  const t = p.temps, rm = t.reduce((s, e) => s + (e.ressources_mod || 0), 0), rv = t.reduce((s, e) => s + (e.ressources_vanilla || 0), 0);
+  const tm = t.reduce((s, e) => s + (e.minutes_mod || 0), 0), tv = t.reduce((s, e) => s + (e.minutes_vanilla || 0), 0);
+  const e = pct(rm, rv);
+  $('constat').textContent = `Profil « ${p.profil} » : finir les cinq étapes demande ${e == null ? '?' : (e >= 0 ? '+' : '') + e + ' %'} de ressources de base avec le mod, et ${duree(tm)} au lieu de ${duree(tv)} avec toute la production de la carte.`;
+  const max = Math.max(...t.map(x => Math.max(x.ressources_mod || 0, x.ressources_vanilla || 0)), 1);
+  $('etapes').innerHTML = t.map(x => {
+    const d = pct(x.ressources_mod, x.ressources_vanilla);
+    return `<div class="etape"><div><b>${esc(x.phase)}</b><div class="mute" style="font-size:13px">${esc(x.mode)} · ${duree(x.minutes_mod)} / ${duree(x.minutes_vanilla)}</div></div>
+      <div class="barres" title="${esc(fmt(x.ressources_mod))} / ${esc(fmt(x.ressources_vanilla))}"><div class="barre mod" style="width:${(x.ressources_mod || 0) / max * 100}%"></div><div class="barre van" style="width:${(x.ressources_vanilla || 0) / max * 100}%"></div></div>
+      <div class="ecart" style="color:${d > 0 ? 'var(--or)' : 'var(--acier)'}">${d == null ? '—' : (d >= 0 ? '+' : '') + d + ' %'}</div></div>`;
+  }).join('');
+  const s4 = p.scenarios.filter(s => s.palier === 9).pop() || p.scenarios[p.scenarios.length - 1];
+  const c = p.criteres.produits || [], n = k => c.filter(x => x.note === k).length;
+  const inut = (p.criteres.recettes || []).filter(r => r.verdict === 'inutile').length;
+  $('chiffres').innerHTML = [
+    [fmt(s4.resume.mw), 'MW demandés en phase 4 (' + esc(s4.mode) + ')'],
+    [fmt(s4.resume.froid) + ' °C', 'de refroidissement en phase 4'],
+    [n('✅') + ' / ' + c.length, 'produits transformés à 20 /min ou plus'],
+    [n('⚠️') + n('❌'), 'produits sous 20 /min'],
+    [inut, 'recettes du mod sans apport'],
+    [Math.round(s4.resume.horloge_foreuses * 100) + ' %', 'horloge des foreuses en phase 4']
+  ].map(([v, l]) => `<div class="chiffre"><div class="big">${esc(v)}</div><span>${l}</span></div>`).join('');
+}
+
+function resume() {
+  const p = P();
+  $('resume').innerHTML = '<thead><tr><th>Phase</th><th>Foreuse</th><th class="n">Machines</th><th class="n">Extracteurs</th><th class="n">MW demandés</th><th>Centrales</th><th class="n">Refroid. °C</th><th class="n">Éclats</th><th>Goulots</th></tr></thead><tbody>' +
+    p.scenarios.map(s => { const r = s.resume; return `<tr><td>${esc(s.phase)}</td><td>${esc(s.mode)}</td><td class="n">${fmt(r.machines)}</td><td class="n">${fmt(r.extracteurs)}</td><td class="n">${r.mw == null ? 'biomasse' : fmt(r.mw)}</td>
+      <td>${esc(Object.entries(r.centrales).sort((a, b) => b[1] - a[1]).map(([k, v]) => fmt(v) + ' ' + k).join(', ') || '—')}</td><td class="n">${fmt(r.froid)}</td><td class="n">${fmt(r.eclats)} / ${fmt(r.eclats_budget)}</td><td>${esc(r.goulots.join(', ') || '—')}</td></tr>`; }).join('') + '</tbody>';
+}
+
+function selecteurs() {
+  const p = P(), phases = [...new Set(p.scenarios.map(s => s.phase))];
+  if (!phases.includes(etat.phase)) etat.phase = phases[phases.length - 1];
+  const modes = p.scenarios.filter(s => s.phase === etat.phase).map(s => s.mode);
+  if (!modes.includes(etat.mode)) etat.mode = modes[modes.length - 1];
+  $('phase').innerHTML = phases.map(x => `<option${x === etat.phase ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  $('mode').innerHTML = modes.map(x => `<option${x === etat.mode ? ' selected' : ''}>${esc(x)}</option>`).join('');
+}
+
+function scen() { return P().scenarios.find(s => s.phase === etat.phase && s.mode === etat.mode); }
+
+function produits() {
+  const s = scen(); if (!s) return;
+  const q = etat.q.toLowerCase(), liste = s.produits.filter(x => !q || x.nom.toLowerCase().includes(q) || x.id.toLowerCase().includes(q));
+  const max = Math.max(...liste.map(x => x.partage), 1e-9);
+  $('produits').innerHTML = '<thead><tr><th>Produit final</th><th class="n">Poids</th><th class="n">Partagé /min</th><th></th><th class="n">Seul /min</th><th>Limité par</th></tr></thead><tbody>' +
+    liste.sort((a, b) => b.poids - a.poids || a.nom.localeCompare(b.nom)).map(x => `<tr tabindex="0" data-id="${esc(x.id)}" class="${x.id === etat.prod ? 'actif' : ''}">
+      <td style="white-space:normal">${esc(x.nom)}</td><td class="n">${esc(x.poids)}</td><td class="n">${x.seul > 1e-6 ? fmt(x.partage) : '—'}</td><td style="width:18%"><div class="jauge" style="width:${x.partage / max * 100}%"></div></td>
+      <td class="n">${x.seul > 1e-6 ? fmt(x.seul) : '—'}</td><td>${esc(x.seul > 1e-6 ? x.limites.join(', ') : 'pas encore possible')}</td></tr>`).join('') + '</tbody>';
+  $('produits').querySelectorAll('tr[data-id]').forEach(tr => { const f = () => { etat.prod = tr.dataset.id; produits(); chaine(); }; tr.onclick = f; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
+}
+
+function chaine() {
+  const s = scen(), x = s && s.produits.find(p => p.id === etat.prod);
+  if (!x) { $('chaine').innerHTML = '<p class="mute">Choisis un produit pour voir sa chaîne de production.</p>'; return; }
+  const c = s.chaines[x.id] || (P().scenarios.filter(t => t.phase === etat.phase && t.chaines[x.id]).pop() || {}).chaines?.[x.id];
+  if (!c) { $('chaine').innerHTML = `<h3>${esc(x.nom)}</h3><p class="mute">Pas de chaîne : produit impossible à cette étape.</p>`; return; }
+  const liste = a => a.map(([n, v]) => fmt(v) + ' ' + n).join(', ');
+  $('chaine').innerHTML = `<h3>${esc(x.nom)} — ${fmt(x.partage)} /min</h3><p class="mute" style="margin:0 0 10px">De la ressource au produit, au débit partagé${s.chaines[x.id] ? '' : ' (chaîne calculée pour la meilleure foreuse de l\'étape)'}.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Recette</th><th>Machine</th><th class="n">Nb</th><th>Entrées /min</th><th>Sorties /min</th></tr></thead><tbody>` +
+    c.etapes.map(e => `<tr><td>${esc(e.recette)}</td><td>${esc(e.machine)}</td><td class="n">${fmt(e.machines)}</td><td>${esc(liste(e.entrees))}</td><td>${esc(liste(e.sorties))}</td></tr>`).join('') +
+    `</tbody></table></div><p><b>Ressources de base :</b> ${esc(liste(c.bruts))}.</p>${c.surplus.length ? `<p class="mute">Sous-produits en trop : ${esc(liste(c.surplus))}.</p>` : ''}`;
+}
+
+function criteres() {
+  const p = P(), c = p.criteres.produits || [];
+  const filtres = [['mod', 'produits du mod'], ['bas', 'sous 20 /min'], ['tous', 'tous']];
+  $('filtres').innerHTML = filtres.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === etat.filtre}">${l}</button>`).join('');
+  $('filtres').querySelectorAll('button').forEach(b => b.onclick = () => { etat.filtre = b.dataset.k; garder(); criteres(); });
+  const garde = c.filter(x => etat.filtre === 'tous' || (etat.filtre === 'mod' ? x.mod : x.max < 20)).sort((a, b) => a.max - b.max);
+  const cls = n => n === '✅' ? 'note-ok">✓' : n === '⚠️' ? 'note-warn">!' : 'note-ko">✗';
+  $('criteres').innerHTML = '<thead><tr><th>Produit</th><th>Mod</th><th>Dès</th><th class="n">Max seul /min</th><th>Note</th><th>Limité par</th></tr></thead><tbody>' +
+    (garde.map(x => `<tr><td>${esc(x.nom)}</td><td>${x.mod ? 'oui' : ''}</td><td>${esc(x.phase)}</td><td class="n">${fmt(x.max)}</td><td class="${cls(x.note)}</td><td>${esc(x.limites.join(', '))}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">Aucun produit dans ce filtre.</td></tr>') + '</tbody>';
+  const r = p.criteres.recettes || [];
+  $('recettes').innerHTML = '<thead><tr><th>Recette</th><th>Étape</th><th>Produit</th><th class="n">Avec</th><th class="n">Sans</th><th class="n">Gain</th><th>Choisie</th><th>Verdict</th></tr></thead><tbody>' +
+    r.slice().sort((a, b) => (a.verdict === 'inutile' ? 0 : 1) - (b.verdict === 'inutile' ? 0 : 1)).map(x => `<tr><td>${esc(x.recette)}</td><td>${esc(x.phase)}</td><td>${esc(x.produit)}</td><td class="n">${fmt(x.avec)}</td><td class="n">${fmt(x.sans)}</td>
+      <td class="n">${x.gain == null ? 'seule source' : (x.gain >= 0 ? '+' : '') + Math.round(x.gain * 100) + ' %'}</td><td>${x.choisie ? 'oui' : 'non'}</td><td class="${x.verdict === 'inutile' ? 'note-ko' : 'note-ok'}">${esc(x.verdict)}</td></tr>`).join('') + '</tbody>';
+  $('inutiles').textContent = D.recettes_inutiles.length ? 'Jamais choisies, tous profils confondus : ' + D.recettes_inutiles.join(', ') + '.' : '';
+}
+
+function tout() { profils(); tete(); resume(); selecteurs(); produits(); chaine(); criteres(); }
+$('phase').onchange = e => { etat.phase = e.target.value; etat.mode = null; garder(); selecteurs(); produits(); chaine(); };
+$('mode').onchange = e => { etat.mode = e.target.value; garder(); produits(); chaine(); };
+$('cherche').oninput = e => { etat.q = e.target.value; produits(); };
+tout();
+}
+</script>
+</body>
+</html>

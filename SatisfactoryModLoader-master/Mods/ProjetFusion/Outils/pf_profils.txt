@@ -1,0 +1,55 @@
+# Projet Fusion — profils de joueur pour pf_equilibrage.py
+#
+# Un profil = une façon de jouer. Chaque profil donne son propre rapport (Saved/ProjetFusion_equilibrage_<profil>.md).
+# Ajoute les tiens en copiant un bloc. Valeurs possibles :
+#   recettes    = classiques | toutes | fichier:pf_alternatives.txt   (les alternatives du MOD sont toujours là :
+#                 elles viennent des jalons, pas des disques durs)
+#   foreuses    = max (le plus d'éclats possible : 3 par machine, 6 après « Thermodynamique avancée ») | 100 | 150 | 250 | 400
+#                 (foreuses, extracteurs de pétrole et puits, limité par les éclats de la carte)
+#   machines    = horloge des machines de production, en % (100 = sans éclat)
+#   carte       = part des gisements exploités, en %
+#   limaces     = part des limaces de puissance ramassées, en % (100 % = 2 659 éclats)
+#   somersloops = nombre de somersloops posés dans les machines (0 à 106)
+#   chaleur     = facile | difficile
+#   dechets     = stocker | traiter   (traiter : tous les déchets nucléaires doivent être retraités ou vitrifiés)
+#   conversions = oui | non           (conversions de minerais du convertisseur, palier 9)
+#   tuyau_mk3   = oui | non           (idée : tuyau Mk3 du mod, 1 200 m³/min, pour le surplus des puits et du pétrole)
+
+[tktoma]
+description = Foreuses à fond (éclats max), recettes classiques, grandes usines qui produisent de tout, nucléaire dès les foreuses Mk3
+recettes = classiques
+foreuses = max
+machines = 100
+carte = 100
+limaces = 100
+somersloops = 0
+chaleur = difficile
+dechets = stocker
+conversions = non
+tuyau_mk3 = non
+
+[courant]
+description = Joueur « moyen » : alternatives courantes, foreuses à 250 %, une bonne moitié de la carte, la moitié des limaces
+recettes = fichier:pf_alternatives.txt
+foreuses = 250
+machines = 100
+carte = 60
+limaces = 50
+somersloops = 0
+chaleur = facile
+dechets = stocker
+conversions = non
+tuyau_mk3 = non
+
+[optimiseur]
+description = Tout au maximum : toutes les alternatives, éclats max, somersloops, conversions, déchets traités, tuyau Mk3
+recettes = toutes
+foreuses = max
+machines = 100
+carte = 100
+limaces = 100
+somersloops = 106
+chaleur = difficile
+dechets = traiter
+conversions = oui
+tuyau_mk3 = oui

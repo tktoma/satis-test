@@ -1,0 +1,34 @@
+# Projet Fusion — alternatives « courantes » (profil « courant » de pf_profils.txt)
+# Une alternative du jeu par ligne (nom interne sans « Recipe_Alternate_ ») : celles que beaucoup de joueurs prennent.
+# Modifie la liste, ou fais la tienne et mets « recettes = fichier:ton_fichier.txt » dans un profil.
+PureIronIngot
+PureCopperIngot
+PureCateriumIngot
+IngotSteel_1          # acier massif
+CopperAlloyIngot
+SteelRod
+Screw                 # vis coulées
+Wire_1                # fil de fer
+FusedWire
+Cable_1               # câble isolé
+ReinforcedIronPlate_2 # plaque cousue
+BoltedFrame
+ModularFrameHeavy     # cadre lourd encastré
+CopperRotor
+Stator                # stator au filactif
+Motor_1               # moteur rigoureux
+EncasedIndustrialBeam
+WetConcrete
+PureQuartzCrystal
+HeavyOilResidue
+DilutedFuel
+RecycledRubber
+Plastic_1             # plastique recyclé
+CoatedCable
+SteamedCopperSheet
+SloppyAlumina
+CircuitBoard_2        # circuit au silicium
+HighSpeedConnector    # connecteur au silicium
+TurboBlendFuel
+SuperStateComputer
+HeatFusedFrame
