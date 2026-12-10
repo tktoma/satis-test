@@ -675,6 +675,8 @@ class Monde:
         budget = ECLATS_CARTE * self.profil.limaces
         voulu = maximum if self.profil.foreuses == "max" else min(float(self.profil.foreuses) / 100.0, maximum)
         nb = sum(sum(g) for g in self.gisements.values()) * self.profil.carte + sum(PETROLE_NOEUDS) * self.profil.carte
+        if self.palier_machine.get("Fracking", 99) <= palier:          # un jeu d'éclats par pressuriseur (pas par tête)
+            nb += sum(sum(c) for c in PUITS.values()) * self.profil.carte / SATELLITES_PAR_PUITS
         par_extracteur = min((voulu - 1.0) / 0.5, budget / max(nb, 1.0))
         return 1.0 + 0.5 * max(par_extracteur, 0.0), max(par_extracteur, 0.0), budget
 
@@ -711,7 +713,8 @@ class Monde:
         if self.palier_machine.get("Fracking", 99) <= palier:
             for objet, comptes in PUITS.items():
                 debit = sum(n * p.carte * min(60.0 * pur * horloge, tuyau) for n, pur in zip(comptes, PURETE))
-                mw = sum(comptes) * p.carte / SATELLITES_PAR_PUITS * 150.0 * charge(horloge)
+                # Éclats, électricité et chaleur : sur le pressuriseur (1 pour ~7,5 têtes), pas sur chaque tête.
+                mw = sum(comptes) * p.carte / SATELLITES_PAR_PUITS * (150.0 * charge(horloge) + froid_mw)
                 cle = objet if objet not in dispo else objet + ":puits"
                 dispo[cle] = dict(objet=objet, plafond=debit, genre="carte", mw=mw / debit, couplage=None)
         if self.palier_machine.get("WaterPump", 99) <= palier:
@@ -967,8 +970,11 @@ def bilan(pb, x, s):
             mw_centrales["Géothermie"] += s[k]
         elif d["genre"] == "carte" and d["objet"] in monde.gisements:
             extracteurs["foreuses"] += s[k] / (d["plafond"] / max(sum(monde.gisements[d["objet"]]) * p.carte, 1e-9))
-        elif cle in ("LiquidOil", "NitrogenGas", "LiquidOil:puits"):
+        elif cle == "LiquidOil":
             extracteurs["pétrole et puits"] += s[k] / max(d["plafond"] / (sum(PETROLE_NOEUDS) * p.carte), 1e-9)
+        elif cle in ("NitrogenGas", "LiquidOil:puits"):
+            pressuriseurs = sum(PUITS[d["objet"]]) * p.carte / SATELLITES_PAR_PUITS
+            extracteurs["pétrole et puits"] += s[k] / max(d["plafond"] / pressuriseurs, 1e-9)
         elif d["objet"] == "Water":
             extracteurs["eau"] += s[k] / 120.0
         elif d["objet"] in monde.illimites:
