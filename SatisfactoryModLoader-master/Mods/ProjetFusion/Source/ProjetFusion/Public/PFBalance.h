@@ -76,6 +76,11 @@ namespace PFBalance
 	// ------------------------------------------------------- Sites de collecte
 	/** Rayon autour d'un pilier de gaz toxique ou d'une source d'hélium (cm). */
 	constexpr float GasSiteRadius = 3000.f;
+	/**
+	 * Région du jeu riche en hélium (idée de tktoma, 2026-12-10) : un collecteur posé n'importe où dedans collecte le gaz
+	 * hélium. Reconnue par ce mot dans le nom de la région de la carte (volumes AFGVolumeMapArea ; voir /pf_zone).
+	 */
+	inline const TCHAR* HeliumAreaKeyword = TEXT("Swamp");
 
 	// ------------------------------------------------------------ Irradiation
 	/** Distance maximale à une centrale nucléaire en marche (cm). */

@@ -14,6 +14,7 @@
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Buildables/FGBuildableGeneratorNuclear.h"
 #include "World/PFHeliumVent.h"
+#include "FGVolumeMapArea.h"
 #include "FGBuildableSubsystem.h"
 #include "FGSchematicManager.h"
 #include "FGGasPillar.h"
@@ -246,6 +247,21 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 	for (TActorIterator<AFGGasPillar> It(GetWorld()); It; ++It) { ToxicSites.Add(It->GetActorLocation()); }
 	TArray<FVector> HeliumSites;
 	for (TActorIterator<APFHeliumVent> It(GetWorld()); It; ++It) { HeliumSites.Add(It->GetActorLocation()); }
+	// Région riche en hélium : les volumes de la carte dont le nom de région contient PFBalance::HeliumAreaKeyword (le marais).
+	TArray<AFGVolumeMapArea*> HeliumAreas;
+	for (TActorIterator<AFGVolumeMapArea> It(GetWorld()); It; ++It)
+	{
+		if (GetNameSafe(It->GetMapArea()).Contains(PFBalance::HeliumAreaKeyword)) { HeliumAreas.Add(*It); }
+	}
+	{
+		static bool bLogged = false;
+		if (!bLogged) { bLogged = true; UE_LOG(LogProjetFusion, Display, TEXT("[Zone] région riche en hélium (« %s ») : %d volume(s) trouvé(s)"), PFBalance::HeliumAreaKeyword, HeliumAreas.Num()); }
+	}
+	auto InHeliumArea = [&HeliumAreas](const FVector& Here)
+	{
+		for (AFGVolumeMapArea* Area : HeliumAreas) { if (Area && Area->EncompassesPoint(Here)) { return true; } }
+		return false;
+	};
 
 	auto AnyWithin = [](const TArray<FVector>& Points, const FVector& Here, float Radius)
 	{
@@ -262,7 +278,10 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 		if (APFGasCollector* Collector = Cast<APFGasCollector>(Factory))
 		{
 			const FVector Here = Collector->GetActorLocation();
-			Collector->SetSites(AnyWithin(ToxicSites, Here, PFBalance::GasSiteRadius), AnyWithin(HeliumSites, Here, PFBalance::GasSiteRadius));
+			// Priorité : source d'hélium proche > pilier de gaz toxique proche (aussi dans le marais) > région du marais > air.
+			const bool bToxic = AnyWithin(ToxicSites, Here, PFBalance::GasSiteRadius);
+			const bool bHelium = AnyWithin(HeliumSites, Here, PFBalance::GasSiteRadius) || (!bToxic && InHeliumArea(Here));
+			Collector->SetSites(bToxic, bHelium);
 			Collector->UpdateAutoRecipe();
 		}
 	}
