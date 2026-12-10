@@ -17,6 +17,8 @@
 #include "FGInventoryComponent.h"
 #include "Misc/ScopeLock.h"
 #include "HAL/PlatformTime.h"
+#include "Equipment/FGObjectScanner.h"
+#include "World/PFZoneBeacon.h"
 
 namespace
 {
@@ -261,8 +263,30 @@ struct FPFPipeHologramHook : public AFGPipelineHologram
 	}
 };
 
+/**
+ * Scanner d'objets : pour la zone d'hélium, portée = toute la carte (demande de tktoma, 2026-12-10) ; la barre de
+ * proximité se remplit donc progressivement à l'échelle de la carte. Portée normale du scanner pour tout le reste.
+ */
+struct FPFObjectScannerHook : public AFGObjectScanner
+{
+	static void Install()
+	{
+		AFGObjectScanner* Sample = GetMutableDefault<AFGObjectScanner>();
+		SUBSCRIBE_METHOD_VIRTUAL(FPFObjectScannerHook::Tick, Sample,
+			[](auto& Scope, AFGObjectScanner* Self, float Dt)
+			{
+				const AFGObjectScanner* Defaults = Self->GetClass()->GetDefaultObject<AFGObjectScanner>();
+				const float Normal = Defaults->*(&FPFObjectScannerHook::mDetectionRange);
+				const float Wanted = Self->GetCurrentScannableDescriptor() == UPFDesc_ZoneHelium::StaticClass() ? PFBalance::HeliumScanRange : Normal;
+				float& Range = Self->*(&FPFObjectScannerHook::mDetectionRange);
+				if (!FMath::IsNearlyEqual(Range, Wanted)) { Range = Wanted; }
+			});
+	}
+};
+
 void PFHeatHooks::Install()
 {
+	FPFObjectScannerHook::Install();
 	FPFManufacturerHook::Install();
 	FPFExtractorHook::Install();
 	FPFFrackingHook::Install();

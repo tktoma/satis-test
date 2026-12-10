@@ -81,6 +81,8 @@ namespace PFBalance
 	 * hélium. Reconnue par ce mot dans le nom de la région de la carte (volumes AFGVolumeMapArea ; voir /pf_zone).
 	 */
 	inline const TCHAR* HeliumAreaKeyword = TEXT("Swamp");
+	/** Portée du scanner d'objets pour la zone d'hélium (cm) : toute la carte (~10 km), la barre se remplit en approchant. */
+	constexpr float HeliumScanRange = 1000000.f;
 
 	// ------------------------------------------------------------ Irradiation
 	/** Distance maximale à une centrale nucléaire en marche (cm). */
