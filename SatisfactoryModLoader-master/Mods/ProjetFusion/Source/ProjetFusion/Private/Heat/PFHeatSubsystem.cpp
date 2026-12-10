@@ -15,6 +15,7 @@
 #include "Buildables/FGBuildableGeneratorNuclear.h"
 #include "World/PFHeliumVent.h"
 #include "FGVolumeMapArea.h"
+#include "World/PFMapArea.h"
 #include "FGBuildableSubsystem.h"
 #include "FGSchematicManager.h"
 #include "FGUnlockSubsystem.h"
@@ -277,7 +278,7 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 	TArray<AFGVolumeMapArea*> HeliumAreas;
 	for (TActorIterator<AFGVolumeMapArea> It(GetWorld()); It; ++It)
 	{
-		if (GetNameSafe(It->GetMapArea()).Contains(PFBalance::HeliumAreaKeyword)) { HeliumAreas.Add(*It); }
+		if (GetNameSafe(FPFMapAreaAccess::Get(*It)).Contains(PFBalance::HeliumAreaKeyword)) { HeliumAreas.Add(*It); }
 	}
 	{
 		static bool bLogged = false;

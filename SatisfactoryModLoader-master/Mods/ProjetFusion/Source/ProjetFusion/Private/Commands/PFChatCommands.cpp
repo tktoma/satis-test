@@ -21,6 +21,7 @@
 #include "FGAtmosphereVolume.h"
 #include "Atmosphere/UFGBiome.h"
 #include "FGVolumeMapArea.h"
+#include "World/PFMapArea.h"
 #include "FGMapArea.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
@@ -449,7 +450,7 @@ EExecutionStatus APFCommand_Zone::ExecuteCommand_Implementation(UCommandSender* 
 	{
 		if (It->EncompassesPoint(Here))
 		{
-			Sender->SendChatMessage(FString::Printf(TEXT("Région : %s (%s)"), *UFGMapArea::GetAreaDisplayName(It->GetMapArea()).ToString(), *GetNameSafe(It->GetMapArea())));
+			Sender->SendChatMessage(FString::Printf(TEXT("Région : %s (%s)"), *UFGMapArea::GetAreaDisplayName(FPFMapAreaAccess::Get(*It)).ToString(), *GetNameSafe(FPFMapAreaAccess::Get(*It))));
 		}
 	}
 
