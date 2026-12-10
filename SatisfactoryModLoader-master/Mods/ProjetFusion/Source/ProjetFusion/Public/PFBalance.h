@@ -216,6 +216,8 @@ namespace PFBalance
 	constexpr float Radio_BidonTritium = 30.f;
 	/** Vitrifié : 5 fois moins que les déchets d'uranium qu'il contient. */
 	constexpr float Radio_VerreNucleaire = 4.f;
+	/** Déchets irradiés par la chambre (2026-12-11) : plus actifs que les déchets d'uranium (10). */
+	constexpr float Radio_DechetsIrradies = 30.f;
 
 	// ---------------------------------------------------------- Puits AWESOME
 	/** Points par objet solide du mod (les fluides ne vont pas au puits). 0 = pas de points. */
@@ -243,6 +245,10 @@ namespace PFBalance
 			{ TEXT("CelluleThorium"), 250 },
 			{ TEXT("Gypse"), 6 },
 			{ TEXT("VerreNucleaire"), 2000 },
+			// Câbles thermiques (2026-12-11). Les déchets irradiés n'ont pas de points (comme les déchets du jeu).
+			{ TEXT("TigeCuivre"), 8 },
+			{ TEXT("Graphite"), 20 },
+			{ TEXT("NitrureBore"), 150 },
 			// Fluides conditionnés (seule façon de mettre un fluide du mod au puits).
 			{ TEXT("BidonOxygene"), 30 },
 			{ TEXT("BidonArgon"), 60 },

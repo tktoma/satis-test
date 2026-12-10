@@ -296,6 +296,38 @@ UPFDesc_CarburantOxygene::UPFDesc_CarburantOxygene()
 	PFSetEnergy(PFBalance::CarburantOxygeneEnergyMJPerM3 / 1000.f);
 }
 
+// ------------------------------ Équilibrage du 2026-12-11 (validé par tktoma à 00:25)
+UPFDesc_MethaneBrut::UPFDesc_MethaneBrut()
+{
+	IconName = TEXT("MethaneBrut");
+	PFSetup(LOCTEXT("MethaneBrut", "Méthane brut"), LOCTEXT("MethaneBrut_D", "Méthane humide et soufré, tel qu'il sort du marais ou de la mine. Ne brûle pas : à épurer au mélangeur avec de la silice et du calcaire."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(110, 140, 120));
+}
+
+UPFDesc_DechetsIrradies::UPFDesc_DechetsIrradies()
+{
+	IconName = TEXT("DechetsIrradies");
+	PFSetup(LOCTEXT("DechetsIrradies", "Déchets irradiés"), LOCTEXT("DechetsIrradies_D", "Déchets d'uranium épuisés par la chambre d'irradiation. Ne donnent plus que la moitié du plutonium ; peuvent être vitrifiés."), EResourceForm::RF_SOLID, EStackSize::SS_HUGE);
+	PFSetRadioactive(PFBalance::Radio_DechetsIrradies);
+}
+
+UPFDesc_TigeCuivre::UPFDesc_TigeCuivre()
+{
+	IconName = TEXT("TigeCuivre");
+	PFSetup(LOCTEXT("TigeCuivre", "Tige de cuivre"), LOCTEXT("TigeCuivre_D", "Barre de cuivre massif : le cœur des câbles thermiques."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_Graphite::UPFDesc_Graphite()
+{
+	IconName = TEXT("Graphite");
+	PFSetup(LOCTEXT("Graphite", "Graphite"), LOCTEXT("Graphite_D", "Carbone cristallisé tiré du coke de pétrole. Conduit très bien la chaleur."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_NitrureBore::UPFDesc_NitrureBore()
+{
+	IconName = TEXT("NitrureBore");
+	PFSetup(LOCTEXT("NitrureBore", "Nitrure de bore"), LOCTEXT("NitrureBore_D", "Céramique blanche qui conduit la chaleur comme un métal, sans conduire l'électricité. Gaine des câbles thermiques Mk3."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
 // --------------------------------- Fluides conditionnés (conditionneur du jeu, 2026-12-10)
 UPFDesc_BidonOxygene::UPFDesc_BidonOxygene()
 {

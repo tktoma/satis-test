@@ -43,6 +43,8 @@ public:
 	/** Catégorie dans le menu des machines (sinon celle du produit : un produit sans catégorie cache la recette). */
 	void PFSetCategory(TSubclassOf<UFGItemCategory> Category) { mOverriddenCategory = Category; }
 	void PFSetMenuPriority(float Priority) { mManufacturingMenuPriority = Priority; }
+	/** Électricité variable (accélérateur de particules, convertisseur, encodeur) : constante + facteur selon le cycle. */
+	void PFSetVariablePower(float Constant, float Factor) { mVariablePowerConsumptionConstant = Constant; mVariablePowerConsumptionFactor = Factor; }
 	/** Bâtiments qui fabriquent cette recette (pour vérifier la capacité de leurs cases). */
 	const TArray<TSoftClassPtr<UObject>>& PFGetProducedIn() const { return mProducedIn; }
 

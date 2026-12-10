@@ -335,6 +335,46 @@ public:
 	UPFDesc_CarburantOxygene();
 };
 
+// ------------------------------ Équilibrage du 2026-12-11 (validé par tktoma à 00:25)
+/** Méthane du marais et du grisou : à épurer avant de le brûler. */
+UCLASS()
+class PROJETFUSION_API UPFDesc_MethaneBrut : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_MethaneBrut();
+};
+/** Résidu de la chambre d'irradiation : donne moitié moins de plutonium. */
+UCLASS()
+class PROJETFUSION_API UPFDesc_DechetsIrradies : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_DechetsIrradies();
+};
+/** Câbles thermiques. */
+UCLASS()
+class PROJETFUSION_API UPFDesc_TigeCuivre : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_TigeCuivre();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_Graphite : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Graphite();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_NitrureBore : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_NitrureBore();
+};
+
 // --------------------------------- Fluides conditionnés (conditionneur du jeu, 2026-12-10)
 UCLASS()
 class PROJETFUSION_API UPFDesc_BidonOxygene : public UPFItemBase

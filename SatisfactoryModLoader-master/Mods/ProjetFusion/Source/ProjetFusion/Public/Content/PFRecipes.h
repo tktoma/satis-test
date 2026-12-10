@@ -311,8 +311,40 @@ class PROJETFUSION_API UPFRecipe_VitrificationUranium : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+/** Remplace la vitrification des déchets de plutonium (2026-12-11). */
 UCLASS()
-class PROJETFUSION_API UPFRecipe_VitrificationPlutonium : public UPFRecipeBase
+class PROJETFUSION_API UPFRecipe_VitrificationIrradies : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+// ------------------------------ Équilibrage du 2026-12-11 (validé par tktoma à 00:25)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_EpurationMethane : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_PlutoniumIrradie : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_TigeCuivre : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_Graphite : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_NitrureBore : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltDissipateurGraphite : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };

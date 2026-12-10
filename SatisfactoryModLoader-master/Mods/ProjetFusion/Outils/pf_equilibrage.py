@@ -338,7 +338,8 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
             fonction = re.match(r"(\w+)", expr).group(1)
             machines_var[var] = {"Smelter": "Smelter", "Foundry": "Foundry", "Constructor": "Constructor",
                                  "Assembler": "Assembler", "Manufacturer": "Manufacturer", "Refinery": "Refinery",
-                                 "Blender": "Blender", "Packager": "Packager"}.get(fonction, fonction)
+                                 "Blender": "Blender", "Packager": "Packager",
+                                 "Accelerator": "ParticleAccelerator"}.get(fonction, fonction)
 
     def quantites(txt):
         q = {}
@@ -371,6 +372,10 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
         for nom in re.findall(r"UPFRecipe_(\w+)::StaticClass", liste):
             paliers["PF_" + nom] = min(paliers.get("PF_" + nom, 99), int(jalon))
 
+    # Électricité variable copiée d'une recette du jeu (accélérateur…) : recette du mod → recette du jeu
+    variables_mw = {"PF_" + nom: ref for nom, ref in
+                    re.findall(r'CopyVariablePower\(CDO<UPFRecipe_(\w+)>\(\), TEXT\("[^"]*/(Recipe_\w+)"\)\)', contenu_cpp)}
+
     modifs = []
     for chemin, ancien, nouveau, n in re.findall(r'PFChangeIngredient\(Recipe\(TEXT\("([^"]+)"\)\),\s*(\w+),\s*Amt\((\w+),\s*([\d.]+)f?\)\);', contenu_cpp):
         modifs.append((chemin.split("/")[-1], variables.get(ancien) if ancien != "nullptr" else None, variables[nouveau], float(n)))
@@ -396,7 +401,8 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
                "CarburantOxygene": float(re.search(r"CarburantOxygeneEnergyMJPerM3 = ([\d.]+)f", balance_h).group(1))}
     return dict(recettes=recettes, paliers=paliers, machines=machines, modifs=modifs, sous_produits=sous_produits,
                 ratio=ratio, exposant=exposant, module_mw=module_mw, turbine_mw=turbine_mw, fusion=fusion,
-                energie=energie, puissances=puissances, noms=noms, jalons=jalons, tuyau_mk3=tuyau_mk3)
+                energie=energie, puissances=puissances, noms=noms, jalons=jalons, tuyau_mk3=tuyau_mk3,
+                variables_mw=variables_mw)
 
 
 def lire_poids(chemin):
@@ -573,6 +579,8 @@ class Monde:
                 self.modifs.append((nom, ancien, nouveau, n))
             for r in copy.deepcopy(mod["recettes"]).values():
                 r.palier = mod["paliers"].get(r.nom)
+                if r.machine in VARIABLES and mod["variables_mw"].get(r.nom) in donnees.variables:
+                    r.mw = donnees.variables[mod["variables_mw"][r.nom]]
                 if r.machine in ("Refroidisseur", "TourRefroidissement", "Packager", "Cheminee"):
                     continue
                 if r.machine == "CollecteurGaz":
@@ -812,7 +820,7 @@ class Probleme:
                 ligne[nR + self.cles_s.index(couplage[0])] = -couplage[1]
                 lignes.append(ligne)
         self.extra = np.array(lignes) if lignes else np.zeros((0, nR + nS))
-        self.dechets = [o for o in ("NuclearWaste", "PlutoniumWaste") if p.traiter_dechets and o in self.idx]
+        self.dechets = [o for o in ("NuclearWaste", "PlutoniumWaste", "DechetsIrradies") if p.traiter_dechets and o in self.idx]
         self.cout_x = np.array([(MACHINE_MW.get(r.machine, 30.0) + 1.0) / r.par_minute for r in liste])
         self.cout_s = np.array([1000.0 / max(ressources[c]["plafond"], 1e-9) for c in self.cles_s])
         self._utilise = {}
@@ -1333,9 +1341,23 @@ def analyser(donnees, profil, args, utilisees):
 
     # ------------------------------------------------------------ 8. Points à surveiller
     w("\n## 8. Points à surveiller\n")
-    w("- Méthane du marais : 1 collecteur (%s MW) → 60 m³ de gaz riche en hélium → 42 m³ de méthane (machine de tri, 18 MW) → "
-      "≈ %s MW dans un générateur à carburant. **Énergie gratuite et sans limite** tant qu'on pose des collecteurs." % (
-          fmt(15), fmt(42.0 * donnees.mod["energie"]["Methane"] / 60.0)))
+    tri = donnees.mod["recettes"].get("PF_TriHelium")
+    ep = donnees.mod["recettes"].get("PF_EpurationMethane")
+    e_meth = donnees.mod["energie"]["Methane"]
+    if tri and ep and "MethaneBrut" in tri.sorties:
+        brut = 60.0 * tri.sorties["MethaneBrut"] / tri.entrees["GazHelium"]
+        k = brut / ep.entrees["MethaneBrut"]
+        meth = k * ep.sorties.get("Methane", 0.0)
+        limites = {o: k * n for o, n in ep.entrees.items() if o != "MethaneBrut"}
+        w("- Méthane du marais : 1 collecteur (15 MW) → 60 m³ de gaz riche en hélium → %s m³ de méthane brut (tri, 18 MW) → "
+          "épuration avec %s → %s m³ de méthane ≈ %s MW dans un générateur à carburant. Plus d'énergie gratuite : "
+          "≈ %s MW par unité de ressource limitée par minute (carburant du pétrole : ≈ 8)." % (
+              fmt(brut), " + ".join("%s %s" % (fmt(n), monde.nom(o)) for o, n in limites.items()), fmt(meth),
+              fmt(meth * e_meth / 60.0), fmt(meth * e_meth / 60.0 / max(sum(limites.values()), 1e-9))))
+    else:
+        w("- Méthane du marais : 1 collecteur (%s MW) → 60 m³ de gaz riche en hélium → 42 m³ de méthane (machine de tri, 18 MW) → "
+          "≈ %s MW dans un générateur à carburant. **Énergie gratuite et sans limite** tant qu'on pose des collecteurs." % (
+              fmt(15), fmt(42.0 * e_meth / 60.0)))
     w("- Oxygène : eau → eau lourde → électrolyse ; avec l'eau illimitée, l'oxygène (acier, carburants) l'est aussi.")
     w("- Logistique (distances, trains, drones) non comptée : un gisement unique (terres rares) est plus dur en jeu que dans l'outil.")
     w("- Le partage relève d'abord les produits les plus en retard : avec plus de ressources, un produit déjà bien servi peut baisser.")
