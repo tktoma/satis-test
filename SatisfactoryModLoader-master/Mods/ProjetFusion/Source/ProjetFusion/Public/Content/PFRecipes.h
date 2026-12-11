@@ -441,6 +441,16 @@ class PROJETFUSION_API UPFRecipe_Refroid_Photonique : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
+class PROJETFUSION_API UPFRecipe_AltEclatExotique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltCristalTempsPlasma : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
 class PROJETFUSION_API UPFRecipe_Plasma : public UPFRecipeBase
 {
 	GENERATED_BODY()

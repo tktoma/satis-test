@@ -397,6 +397,8 @@ void FPFContent::Apply()
 	const auto TemporalProcessor = LoadItem(Part(TEXT("TemporalProcessor")));
 	const auto SingularityCell = LoadItem(Part(TEXT("SingularityCell")));
 	const auto SAMIngot = LoadItem(Part(TEXT("SAMIngot")));
+	const auto QuartzCrystal = LoadItem(Part(TEXT("QuartzCrystal")));
+	const auto PowerShard = LoadItem(Asset(TEXT("/Game/FactoryGame/Resource/Environment/"), TEXT("Crystal"), TEXT("Desc_CrystalShard")));
 	const auto UraniumCell = LoadItem(Part(TEXT("UraniumCell")));
 	const auto CopperIngot = LoadItem(Part(TEXT("CopperIngot")));
 	const auto PetroleumCoke = LoadItem(Part(TEXT("PetroleumCoke")));
@@ -624,6 +626,11 @@ void FPFContent::Apply()
 		};
 		CopyVariablePower(CDO<UPFRecipe_PlutoniumIrradie>(), TEXT("Recipes/HadronCollider/Recipe_Plutonium"));
 		CopyVariablePower(CDO<UPFRecipe_Plasma>(), TEXT("Recipes/Converter/Recipe_DarkEnergy")); // convertisseur (2026-12-11 soir)
+		// Encodeur quantique et convertisseur : électricité variable selon la recette, copiée d'une recette du jeu proche.
+		CopyVariablePower(CDO<UPFRecipe_EmetteurLaser>(), TEXT("Recipes/QuantumEncoder/Recipe_SyntheticPowerShard"));
+		CopyVariablePower(CDO<UPFRecipe_BatteriePhotonique>(), TEXT("Recipes/QuantumEncoder/Recipe_SyntheticPowerShard"));
+		CopyVariablePower(CDO<UPFRecipe_AltEclatExotique>(), TEXT("Recipes/QuantumEncoder/Recipe_SyntheticPowerShard"));
+		CopyVariablePower(CDO<UPFRecipe_AltCristalTempsPlasma>(), TEXT("Recipes/Converter/Recipe_TimeCrystal"));
 	}
 
 	// ------------------------------------ Contenu du 2026-12-11 (tktoma : « fait le »)
@@ -687,6 +694,11 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_BatteriePhotonique>()->PFSet(NoName, { Amt(Battery, 1), Amt(TimeCrystal, 1), Amt(QuantumEnergy, 20) }, { Amt(BatteriePhotonique, 1), Amt(DarkEnergy, 20) }, 12.f, M_Encoder);
 	// Alternative : cellules de singularité d'un trou noir (jeu : pâte nucléaire + 20 matière noire + 100 plaques + 200 béton → 10).
 	CDO<UPFRecipe_AltSingulariteTrouNoir>()->PFSet(LOCTEXT("R_AltSingTN", "Alternative : cellules de singularité d'un trou noir"), { Amt(TrouNoirEncapsule, 1), Amt(IronPlate, 100), Amt(Concrete, 200) }, { Amt(SingularityCell, 20) }, 60.f, M_Manufacturer);
+	// Alternatives de fin de partie (tktoma, 2026-12-11 19:54)
+	// Éclat synthétique (jeu : 2 cristaux de temps + 2 matière noire + 12 cristaux de quartz + 12 matière photonique → 1 + 12 résidu).
+	CDO<UPFRecipe_AltEclatExotique>()->PFSet(LOCTEXT("R_AltEclatExo", "Alternative : éclat de puissance à la matière exotique"), { Amt(MatiereExotique, 1), Amt(DarkMatter, 2), Amt(QuartzCrystal, 12), Amt(QuantumEnergy, 12) }, { Amt(PowerShard, 1), Amt(DarkEnergy, 12) }, 12.f, M_Encoder);
+	// Cristal de temps (jeu : 2 diamants → 1, 10 s, convertisseur). « Un peu plus dur » : moins de diamants, mais du plasma et plus lent.
+	CDO<UPFRecipe_AltCristalTempsPlasma>()->PFSet(LOCTEXT("R_AltCTPlasma", "Alternative : cristal de temps au plasma"), { Amt(Diamond, 5), Amt(Plasma, 20) }, { Amt(TimeCrystal, 3) }, 20.f, M_Converter);
 	// Refroidisseur à la matière photonique excitée (le convertisseur la produit sans ingrédient).
 	CDO<UPFRecipe_Refroid_Photonique>()->PFSet(LOCTEXT("R_RfPhoto", "Refroidissement à la matière photonique"), { Amt(QuantumEnergy, 4) }, { Amt(DarkEnergy, 4) }, 6.f, M_Refroid);
 	CDO<UPFRecipe_Refroid_Photonique>()->CoolingCapacity = PFBalance::Cooling_Photonique;
@@ -969,7 +981,8 @@ void FPFContent::Apply()
 		{ UPFBuild_Accumulateur::StaticClass(),
 		  UPFRecipe_MatiereExotique::StaticClass(), UPFRecipe_Plasma::StaticClass(), UPFRecipe_ChargeNeutrons::StaticClass(), UPFRecipe_CapsuleTrouNoir::StaticClass(),
 		  UPFRecipe_TrouNoir::StaticClass(), UPFRecipe_TrouNoirEncapsule::StaticClass(), UPFRecipe_EmetteurLaser::StaticClass(),
-		  UPFRecipe_BatteriePhotonique::StaticClass(), UPFRecipe_AltSingulariteTrouNoir::StaticClass(), UPFRecipe_Refroid_Photonique::StaticClass() },
+		  UPFRecipe_BatteriePhotonique::StaticClass(), UPFRecipe_AltSingulariteTrouNoir::StaticClass(), UPFRecipe_Refroid_Photonique::StaticClass(),
+		  UPFRecipe_AltEclatExotique::StaticClass(), UPFRecipe_AltCristalTempsPlasma::StaticClass() },
 		900.f);
 	CDO<UPFSchematic_HautesEnergies>()->PFSetDependencies({ UPFSchematic_Fusion::StaticClass() });
 

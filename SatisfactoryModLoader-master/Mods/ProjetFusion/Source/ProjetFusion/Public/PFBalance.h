@@ -243,6 +243,8 @@ namespace PFBalance
 	constexpr float BlackHoleTickSeconds = 1.f;
 	/** Pas de nouvelle téléportation pendant N secondes après la précédente. */
 	constexpr float BlackHoleCooldown = 10.f;
+	/** Probabilité d'être recraché HORS de la carte (chute sans fin : mort, inventaire perdu). tktoma : 10 à 20 %. */
+	constexpr float BlackHoleOutsideChance = 0.15f;
 
 	// ---------------------------------------------------------- Recherches du M.A.M. « thermique » (2026-12-11)
 	/** Dissipation I à IV : chaleur produite en moins par niveau (4 niveaux → -20 %). */
