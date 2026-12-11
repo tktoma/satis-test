@@ -35,6 +35,7 @@ Le code charge ces Blueprints par leur chemin. Un nom faux = bâtiment introuvab
 | `ModuleForeuse` | `PFDrillModule` | 1 tapis **sortie**, 1 tuyau **sortie**, électricité |
 | `ChambreIrradiation` | `PFIrradiationChamber` | 1 tapis entrée, 1 tuyau sortie, électricité |
 | `CentraleFusion` | `PFFusionReactor` | 1 tapis entrée (pastilles), 1 tuyau entrée (hélium), électricité |
+| `Accumulateur` | `FGBuildableManufacturerVariablePower` | 2 tapis entrée, 1 tuyau entrée, 2 tapis sortie, électricité — voir 3 septies |
 | `ReservoirFroid` | `PFColdReservoir` | **aucun** (pas d'électricité ; le port thermique est ajouté par le code), voir 3 sexies |
 
 ### Le plus simple pour démarrer
@@ -195,6 +196,36 @@ Le plus rapide : partir du radiateur.
 
 Le port thermique apparaît tout seul sur le côté droit (+Y), comme sur les machines. Pour le placer ailleurs : ajoute toi-même un composant `PFThermalConnection` dans le Blueprint.
 
+## 3 septies. L'accumulateur (Build_Accumulateur, palier « Hautes énergies »)
+
+Machine à électricité variable, comme l'accélérateur de particules (jusqu'à 20 000 MW pendant un trou noir).
+
+1. Content Browser : `ProjetFusion Content` > `Buildings` > **New Folder** `Accumulateur`.
+2. Dedans : clic droit > **Blueprint Class** > **All Classes** > tape `FGBuildableManufacturerVariablePower` > **Select**. Nomme-le exactement `Build_Accumulateur`.
+3. Ouvre-le. **Class Defaults** (bouton en haut) :
+   - **Power Consumption Curve** = `HadronColliderPowerConsumptionCurve` ;
+   - **Estimated Mininum Power Consumption** = 2000, **Estimated Maximum Power Consumption** = 20000 ;
+   - **Power Consumption** = 0 (c'est la recette qui donne l'électricité) ;
+   - **Is Useable** coché, **Interact Widget Class** = la même que dans `Build_HadronCollider` (ouvre-le pour regarder), **Can Change Potential** coché ;
+   - **Display Name** = `Accumulateur`.
+4. **Components** : sous le Root Component, ajoute (bouton **+ Add**) :
+
+| Composant | Type | Location (X, Y, Z) | Rotation (X, Y, Z) | Scale / réglage |
+|---|---|---|---|---|
+| Socle | Static Mesh `Cube` | 0, 0, 50 | 0, 0, 0 | 10, 10, 1 |
+| Sphère | Static Mesh `Sphere` | 0, 0, 500 | 0, 0, 0 | 7, 7, 7 |
+| Entrée 1 | `FGFactoryConnectionComponent`, Direction **Input** | -500, -200, 100 | 0, 0, 180 | |
+| Entrée 2 | `FGFactoryConnectionComponent`, Direction **Input** | -500, 200, 100 | 0, 0, 180 | |
+| Eau lourde | `FGPipeConnectionFactory`, **Consumer** | -500, 0, 175 | 0, 0, 180 | |
+| Sortie 1 | `FGFactoryConnectionComponent`, Direction **Output** | 500, -200, 100 | 0, 0, 0 | |
+| Sortie 2 | `FGFactoryConnectionComponent`, Direction **Output** | 500, 200, 100 | 0, 0, 0 | |
+| Électricité | `FGPowerConnectionComponent` | 0, -500, 100 | 0, 0, 0 | |
+
+   Face +Y : la prise électrique est à -Y pour laisser **+Y libre** (port thermique automatique, l'accumulateur chauffe comme une machine).
+5. **Clearance** : Box Extent 500, 500, 600, Location 0, 0, 600. **Compile**, **Save**.
+
+Recettes : charge de neutrons (2 tapis + eau lourde → 1 tapis), trou noir (1 tapis → 2 tapis : le trou noir et la matière exotique rendue).
+
 ---
 
 ## 4. Les sites sur la carte
@@ -236,7 +267,7 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 6. **Les Power Shards renforcés** : achète « Thermodynamique avancée », chaque emplacement doit afficher « x/2 » ; avec 6 shards l'overclock monte jusqu'à 400 %.
 7. **Le gaz du marais** (2026-12-11) : sans masque à gaz, le joueur perd 2 PV toutes les 2 s dans le marais (pas en véhicule). Avec le masque : rien (ses filtres ne s'usent pas, version simple). Réglage : `PFBalance::SwampGasDamage` (0 = désactivé). Log : « [Marais] gaz du marais actif ».
 8. **Nucléaire** : log « Barre d'uranium : 600000 MJ (x 0.80) » ; une barre dure 4 min au lieu de 5.
-9. **Codex** (2026-12-11) : à l'achat de chaque jalon du mod, un message d'ADA (texte seul, sans voix) explique le système, puis il doit rester dans le codex du jeu. Log : « Codex : 11 entrée(s) du mod » puis « Codex : 11 message(s) du mod ajouté(s) à la partie » (6 jalons + 5 « premier bâtiment » : radiateur, réservoir de froid, collecteur, chambre d'irradiation, centrale à fusion ; un Blueprint manquant = « Codex : Blueprint Build_X introuvable »). Les jalons déjà achetés avant cette version ne rejouent pas leur message.
+9. **Codex** (2026-12-11) : à l'achat de chaque jalon du mod, un message d'ADA (texte seul, sans voix) explique le système, puis il doit rester dans le codex du jeu. Log : « Codex : 13 entrée(s) du mod » puis « Codex : 13 message(s) du mod ajouté(s) à la partie » (7 jalons + 6 « premier bâtiment » : radiateur, réservoir de froid, collecteur, chambre d'irradiation, centrale à fusion, accumulateur ; un Blueprint manquant = « Codex : Blueprint Build_X introuvable »). Les jalons déjà achetés avant cette version ne rejouent pas leur message.
 10. **M.A.M.** (2026-12-11) : après « Projet Fusion I : Thermodynamique », un arbre « Projet Fusion : thermique » apparaît dans le M.A.M. (Dissipation I à IV, Seuil thermique I à IV). Log : « [M.A.M.] arbre « thermique » : 8 nœud(s), 8 rempli(s) » et « [M.A.M.] chaleur -x %, seuil de charge +y % ». Les nœuds ne sont pas reliés par des traits (pas de « routes »).
 11. **Somersloop** : une machine amplifiée chauffe 1,5 fois plus (`/pf_chaleur`).
 12. **Effet des câbles** : avec `M_PFEffetCable`, un câble qui transporte du froid brille en bleu. Log : « [Câble] effet visuel : matériau trouvé ».
@@ -244,6 +275,8 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 14. **Réservoir de froid** : relie-le avec un radiateur et une seule machine peu chargée. `/pf_chaleur` à côté : « se charge de … °C ». Pousse la machine (overclock) : « rend … °C » et le remplissage baisse.
 15. **Premier bâtiment** : en construisant ton premier radiateur (ou réservoir, collecteur, chambre, centrale), ADA joue un message qui reste dans le codex. Seulement pour une construction faite après cette version.
 16. **Hydrogène et ammoniac** : « Électrolyse de l'eau » dans l'électrolyseur (jalon Gaz), « Synthèse de l'ammoniac » et l'acide nitrique Ostwald dans le mélangeur (jalon Nucléaire avancé). Les pièces de l'ascenseur : moteur modulaire + 10 tiges de cuivre, générateur de champ magnétique avec 4 aimants au lieu des 2 barres de contrôle, pâte nucléaire + 10 m³ d'azote liquide (log « Recette du jeu Recipe_SpaceElevatorPart_… »).
+17. **Hautes énergies** (2026-12-11 soir) : jalon « Projet Fusion IV : Hautes énergies » au palier 9, après « Fusion ». Le jalon 9-5 du jeu (« Efficacité maximale ») est verrouillé tant qu'il n'est pas acheté. Log : « Recette du jeu Recipe_FicsoniumFuelRod » (charges de neutrons au lieu des barres de contrôle). Chaîne : matière exotique (accélérateur) → trou noir (accumulateur) → trou noir encapsulé (assembleuse) ; émetteur laser et batterie photonique (encodeur quantique) ; refroidisseur à la matière photonique (250 °C).
+18. **Trou noir nu** : à moins de 5 m d'une machine ou d'un conteneur qui en contient un, ou en en portant un, le joueur est téléporté au hasard sur la carte (message violet dans le chat, puis 10 s de répit). S'il le portait, le trou noir disparaît. Log : « [Trou noir] ».
 
 ---
 

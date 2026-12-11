@@ -387,6 +387,15 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
     variables_mw = {"PF_" + nom: ref for nom, ref in
                     re.findall(r'CopyVariablePower\(CDO<UPFRecipe_(\w+)>\(\), TEXT\("[^"]*/(Recipe_\w+)"\)\)', contenu_cpp)}
 
+    # Électricité variable fixée par le mod (accumulateur, matière exotique) : moyenne = constante + plage / 2
+    def valeur(expr):
+        m = re.search(r"PFBalance::(\w+)", expr)
+        if m:
+            return float(re.search(m.group(1) + r" = ([\d.]+)f", balance_h).group(1))
+        return float(expr.rstrip("f"))
+    mw_directes = {"PF_" + nom: valeur(c) + valeur(f) / 2.0 for nom, c, f in
+                   re.findall(r"CDO<UPFRecipe_(\w+)>\(\)->PFSetVariablePower\(([\w:.]+),\s*([\w:.]+)\);", contenu_cpp)}
+
     modifs = []
     for chemin, ancien, nouveau, n in re.findall(r'PFChangeIngredient\(Recipe\(TEXT\("([^"]+)"\)\),\s*(\w+),\s*Amt\((\w+),\s*([\d.]+)f?\)\);', contenu_cpp):
         modifs.append((chemin.split("/")[-1], variables.get(ancien) if ancien != "nullptr" else None, variables[nouveau], float(n)))
@@ -417,7 +426,7 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
     return dict(recettes=recettes, paliers=paliers, machines=machines, modifs=modifs, sous_produits=sous_produits,
                 ratio=ratio, exposant=exposant, module_mw=module_mw, turbine_mw=turbine_mw, fusion=fusion,
                 energie=energie, puissances=puissances, noms=noms, jalons=jalons, tuyau_mk3=tuyau_mk3,
-                variables_mw=variables_mw, batiments=batiments)
+                variables_mw=variables_mw, mw_directes=mw_directes, batiments=batiments)
 
 
 def lire_poids(chemin):
@@ -610,6 +619,8 @@ class Monde:
                 r.palier = mod["paliers"].get(r.nom)
                 if r.machine in VARIABLES and mod["variables_mw"].get(r.nom) in donnees.variables:
                     r.mw = donnees.variables[mod["variables_mw"][r.nom]]
+                if r.nom in mod["mw_directes"]:
+                    r.mw = mod["mw_directes"][r.nom]
                 if r.machine in ("Refroidisseur", "TourRefroidissement", "Packager", "Cheminee"):
                     continue
                 if r.machine == "CollecteurGaz":

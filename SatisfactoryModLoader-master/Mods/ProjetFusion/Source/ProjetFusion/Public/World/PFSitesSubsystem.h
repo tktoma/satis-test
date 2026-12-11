@@ -77,6 +77,10 @@ private:
 	FTimerHandle SwampTimer;
 	bool bCodexRegistered = false;
 	void ApplySwampGas();
+	/** Trou noir nu (2026-12-11 soir) : le joueur qui en porte un ou s'en approche est téléporté au hasard sur la carte. */
+	FTimerHandle BlackHoleTimer;
+	void ApplyBlackHoles();
+	TMap<TWeakObjectPtr<AActor>, double> BlackHoleCooldowns;
 	/** Balises de zones pour le scanner d'objets (gaz toxique, marais) ; refait toutes les 15 s avec SpawnAll. */
 	void UpdateZoneBeacons();
 	bool bHeliumBeaconsPlaced = false;

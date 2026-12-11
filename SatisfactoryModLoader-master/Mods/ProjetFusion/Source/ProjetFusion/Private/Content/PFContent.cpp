@@ -220,6 +220,7 @@ namespace PFCat
 }
 
 UPFDescB_Radiateur::UPFDescB_Radiateur() { PFSetup(TEXT("Radiateur"), LOCTEXT("B_Radiateur", "Radiateur"), LOCTEXT("B_Radiateur_D", "Refroidit les machines reliées par câble thermique, contre de l'électricité. Puissance réglable avec le curseur."), PFCat::Manufacturers()); }
+UPFDescB_Accumulateur::UPFDescB_Accumulateur() { PFSetup(TEXT("Accumulateur"), LOCTEXT("B_Accu", "Accumulateur"), LOCTEXT("B_Accu_D", "Concentre une énergie colossale dans un volume minuscule : charges de neutrons et trous noirs. Consommation variable, jusqu'à 20 000 MW."), PFCat::Manufacturers()); }
 UPFDescB_ReservoirFroid::UPFDescB_ReservoirFroid() { PFSetup(TEXT("ReservoirFroid"), LOCTEXT("B_ResFroid", "Réservoir de froid"), LOCTEXT("B_ResFroid_D", "Sur un réseau thermique : stocke le refroidissement en trop et le rend pendant les pics de chaleur (jusqu'à 60 °C, réserve de 5 minutes). Sans électricité."), PFCat::Manufacturers()); }
 UPFDescB_Refroidisseur::UPFDescB_Refroidisseur() { PFSetup(TEXT("Refroidisseur"), LOCTEXT("B_Refroidisseur", "Refroidisseur à fluide"), LOCTEXT("B_Refroidisseur_D", "Refroidit les machines reliées par câble thermique, avec un fluide. Plus le fluide est froid, plus il refroidit."), PFCat::Manufacturers()); }
 UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("TourRefroidissement"), LOCTEXT("B_Tour", "Tour de refroidissement"), LOCTEXT("B_Tour_D", "Ramène l'eau chaude à froid, sans perte d'eau."), PFCat::Manufacturers()); }
@@ -382,6 +383,17 @@ void FPFContent::Apply()
 	const auto GasTank = LoadItem(Part(TEXT("GasTank")));
 	const auto PlutoniumWaste = LoadItem(Asset(Parts, TEXT("NuclearWaste"), TEXT("Desc_PlutoniumWaste")));
 	const auto SAMFluctuator = LoadItem(Part(TEXT("SAMFluctuator")));
+	// Fin de partie du jeu (palier « Hautes énergies », 2026-12-11 soir)
+	const auto SAMOre = LoadItem(RawRes(TEXT("SAM"), TEXT("Desc_SAM")));
+	const auto DarkMatter = LoadItem(Part(TEXT("DarkMatter")));
+	const auto DarkEnergy = LoadItem(Part(TEXT("DarkEnergy")));
+	const auto QuantumEnergy = LoadItem(Part(TEXT("QuantumEnergy")));
+	const auto Diamond = LoadItem(Part(TEXT("Diamond")));
+	const auto TimeCrystal = LoadItem(Part(TEXT("TimeCrystal")));
+	const auto FicsiteMesh = LoadItem(Part(TEXT("FicsiteMesh")));
+	const auto QuantumOscillator = LoadItem(Part(TEXT("QuantumOscillator")));
+	const auto TemporalProcessor = LoadItem(Part(TEXT("TemporalProcessor")));
+	const auto SingularityCell = LoadItem(Part(TEXT("SingularityCell")));
 	const auto UraniumCell = LoadItem(Part(TEXT("UraniumCell")));
 	const auto CopperIngot = LoadItem(Part(TEXT("CopperIngot")));
 	const auto PetroleumCoke = LoadItem(Part(TEXT("PetroleumCoke")));
@@ -452,6 +464,13 @@ void FPFContent::Apply()
 	const auto LaineRoche = I<UPFDesc_LaineRoche>();
 	const auto Hydrogene = I<UPFDesc_Hydrogene>();
 	const auto Ammoniac = I<UPFDesc_Ammoniac>();
+	const auto MatiereExotique = I<UPFDesc_MatiereExotique>();
+	const auto ChargeNeutrons = I<UPFDesc_ChargeNeutrons>();
+	const auto CapsuleTrouNoir = I<UPFDesc_CapsuleTrouNoir>();
+	const auto TrouNoir = I<UPFDesc_TrouNoir>();
+	const auto TrouNoirEncapsule = I<UPFDesc_TrouNoirEncapsule>();
+	const auto EmetteurLaser = I<UPFDesc_EmetteurLaser>();
+	const auto BatteriePhotonique = I<UPFDesc_BatteriePhotonique>();
 
 	// --------------------------------------------------------------- Machines
 	const TArray<TSoftClassPtr<UObject>> M_Collecteur = { In(BuildPath(TEXT("CollecteurGaz"))) };
@@ -471,6 +490,8 @@ void FPFContent::Apply()
 	const TArray<TSoftClassPtr<UObject>> M_BuildGun = { In(BuildGun) };
 	const TArray<TSoftClassPtr<UObject>> M_Packager = { In(Packager()) };
 	const TArray<TSoftClassPtr<UObject>> M_Accelerator = { In(Accelerator()) };
+	const TArray<TSoftClassPtr<UObject>> M_Accu = { In(BuildPath(TEXT("Accumulateur"))) };
+	const TArray<TSoftClassPtr<UObject>> M_Encoder = { In(PFPaths::Building(TEXT("QuantumEncoder"), TEXT("Build_QuantumEncoder"))) };
 	const FText NoName = FText::GetEmpty();
 
 	// ========================================================== Recettes
@@ -641,6 +662,27 @@ void FPFContent::Apply()
 	// Le résidu de pétrole lourd reste la limite (pétrole) : 2,25 carburants par résidu contre 2 pour le carburant dilué du jeu.
 	CDO<UPFRecipe_AltCarburantHydrocraquage>()->PFSet(LOCTEXT("R_AltHydrocraq", "Alternative : carburant par hydrocraquage"), { Amt(HeavyOilResidue, 4), Amt(Hydrogene, 4) }, { Amt(LiquidFuel, 9) }, 6.f, M_Blender);
 
+	// ------------------------------------ Palier « Hautes énergies » (2026-12-11 soir, idées de tktoma)
+	// Matière exotique : SAM + cristaux de matière noire du jeu dans l'accélérateur (électricité variable).
+	CDO<UPFRecipe_MatiereExotique>()->PFSet(NoName, { Amt(SAMOre, 10), Amt(DarkMatter, 2) }, { Amt(MatiereExotique, 1) }, 30.f, M_Accelerator);
+	CDO<UPFRecipe_MatiereExotique>()->PFSetVariablePower(PFBalance::ExotiqueMinMW, PFBalance::ExotiquePlageMW);
+	// Charge de neutrons : ressources du jeu classique (cellules d'uranium, poutres encastrées), modérées à l'eau lourde.
+	CDO<UPFRecipe_ChargeNeutrons>()->PFSet(NoName, { Amt(UraniumCell, 5), Amt(EncasedBeam, 4), Amt(EauLourde, 10) }, { Amt(ChargeNeutrons, 2) }, 20.f, M_Accu);
+	CDO<UPFRecipe_ChargeNeutrons>()->PFSetVariablePower(PFBalance::AccuChargeNeutronsMW, 0.f);
+	CDO<UPFRecipe_CapsuleTrouNoir>()->PFSet(NoName, { Amt(AimantSupra, 2), Amt(Stabilisateur, 1), Amt(FicsiteMesh, 20), Amt(QuantumOscillator, 1) }, { Amt(CapsuleTrouNoir, 1) }, 60.f, M_Manufacturer);
+	// Trou noir : la matière exotique s'effondre ; une partie ressort (sous-produit).
+	CDO<UPFRecipe_TrouNoir>()->PFSet(NoName, { Amt(MatiereExotique, 4) }, { Amt(TrouNoir, 1), Amt(MatiereExotique, 1) }, 120.f, M_Accu);
+	CDO<UPFRecipe_TrouNoir>()->PFSetVariablePower(PFBalance::AccuTrouNoirMinMW, PFBalance::AccuTrouNoirPlageMW);
+	CDO<UPFRecipe_TrouNoirEncapsule>()->PFSet(NoName, { Amt(CapsuleTrouNoir, 1), Amt(TrouNoir, 1) }, { Amt(TrouNoirEncapsule, 1) }, 10.f, M_Assembler);
+	// Encodeur quantique du jeu : la matière photonique ressort en résidu de matière noire, comme ses recettes.
+	CDO<UPFRecipe_EmetteurLaser>()->PFSet(NoName, { Amt(Diamond, 2), Amt(ChargeNeutrons, 1), Amt(FicsiteMesh, 5), Amt(QuantumEnergy, 20) }, { Amt(EmetteurLaser, 1), Amt(DarkEnergy, 20) }, 30.f, M_Encoder);
+	CDO<UPFRecipe_BatteriePhotonique>()->PFSet(NoName, { Amt(Battery, 1), Amt(TimeCrystal, 1), Amt(QuantumEnergy, 20) }, { Amt(BatteriePhotonique, 1), Amt(DarkEnergy, 20) }, 12.f, M_Encoder);
+	// Alternative : cellules de singularité d'un trou noir (jeu : pâte nucléaire + 20 matière noire + 100 plaques + 200 béton → 10).
+	CDO<UPFRecipe_AltSingulariteTrouNoir>()->PFSet(LOCTEXT("R_AltSingTN", "Alternative : cellules de singularité d'un trou noir"), { Amt(TrouNoirEncapsule, 1), Amt(IronPlate, 100), Amt(Concrete, 200) }, { Amt(SingularityCell, 20) }, 60.f, M_Manufacturer);
+	// Refroidisseur à la matière photonique excitée (le convertisseur la produit sans ingrédient).
+	CDO<UPFRecipe_Refroid_Photonique>()->PFSet(LOCTEXT("R_RfPhoto", "Refroidissement à la matière photonique"), { Amt(QuantumEnergy, 4) }, { Amt(DarkEnergy, 4) }, 6.f, M_Refroid);
+	CDO<UPFRecipe_Refroid_Photonique>()->CoolingCapacity = PFBalance::Cooling_Photonique;
+
 	// ------------------------------------ Nucléaire classique un peu affaibli (2026-12-11)
 	if (FuelRod)
 	{
@@ -704,6 +746,8 @@ void FPFContent::Apply()
 		PFChangeIngredient(Recipe(TEXT("Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_4")), nullptr, Amt(TigeCu, 10));     // moteur modulaire (phase 2 : avant les aimants) : bobinages
 		PFChangeIngredient(Recipe(TEXT("Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_6")), ControlRod, Amt(Aimant, 4));    // générateur de champ magnétique : 2 aimants par barre de contrôle remplacée
 		PFChangeIngredient(Recipe(TEXT("Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_9")), nullptr, Amt(AzoteLiquide, 10)); // pâte nucléaire : place fluide libre
+		// Barre de ficsonium : étape obligatoire par les charges de neutrons (tktoma, 2026-12-11 soir). Jalon 9-5 → prérequis « Hautes énergies ».
+		PFChangeIngredient(Recipe(TEXT("Recipes/HadronCollider/Recipe_FicsoniumFuelRod")), ControlRod, Amt(ChargeNeutrons, 2));
 	}
 
 	// ========================================================== Bâtiments
@@ -712,6 +756,7 @@ void FPFContent::Apply()
 		// 2026-12-11 : tiges de cuivre (conduction) à la place des tôles de cuivre
 		{ CDO<UPFDescB_Radiateur>(), CDO<UPFBuild_Radiateur>(), { Amt(TigeCu, 10), Amt(Rotor, 4), Amt(Wire, 20) } },
 		{ CDO<UPFDescB_Refroidisseur>(), CDO<UPFBuild_Refroidisseur>(), { Amt(SteelPipe, 10), Amt(Motor, 4), Amt(TigeCu, 10) } },
+		{ CDO<UPFDescB_Accumulateur>(), CDO<UPFBuild_Accumulateur>(), { Amt(FusedFrame, 20), Amt(AimantSupra, 20), Amt(TemporalProcessor, 10), Amt(CoolingSystem, 50) } }, // 2026-12-11 soir
 		{ CDO<UPFDescB_ReservoirFroid>(), CDO<UPFBuild_ReservoirFroid>(), { Amt(HeavyFrame, 4), Amt(SteelPipe, 20), Amt(LaineRoche, 20), Amt(TigeCu, 10) } }, // 2026-12-11 : isolé à la laine de roche
 		{ CDO<UPFDescB_TourRefroidissement>(), CDO<UPFBuild_TourRefroidissement>(), { Amt(Concrete, 30), Amt(SteelPipe, 10), Amt(Motor, 4) } },
 		{ CDO<UPFDescB_TurbineVapeur>(), CDO<UPFBuild_TurbineVapeur>(), { Amt(HeavyFrame, 4), Amt(Motor, 8), Amt(Rotor, 10), Amt(LaineRoche, 10) } }, // 2026-12-11 : isolation
@@ -907,6 +952,19 @@ void FPFContent::Apply()
 		  UPFRecipe_StabilisateurPlasma::StaticClass(), UPFRecipe_AltTurbomoteurSupra::StaticClass(), UPFRecipe_AltPastilleDD::StaticClass() },
 		900.f);
 
+	// Palier « Hautes énergies » (2026-12-11 soir) : après la fusion. Foreuse et extracteur laser, modules Mk2-Mk3 : étape suivante.
+	CDO<UPFSchematic_HautesEnergies>()->PFSet(
+		LOCTEXT("S_HautesEnergies", "Projet Fusion IV : Hautes énergies"),
+		LOCTEXT("S_HautesEnergies_D", "Accumulateur, matière exotique, charges de neutrons et trous noirs. Émetteurs laser et batteries photoniques. Indispensable au jalon « Efficacité maximale » (barres de ficsonium)."),
+		9,
+		{ Amt(Stabilisateur, 50), Amt(QuantumOscillator, 100), Amt(FicsiteMesh, 500) },
+		{ UPFBuild_Accumulateur::StaticClass(),
+		  UPFRecipe_MatiereExotique::StaticClass(), UPFRecipe_ChargeNeutrons::StaticClass(), UPFRecipe_CapsuleTrouNoir::StaticClass(),
+		  UPFRecipe_TrouNoir::StaticClass(), UPFRecipe_TrouNoirEncapsule::StaticClass(), UPFRecipe_EmetteurLaser::StaticClass(),
+		  UPFRecipe_BatteriePhotonique::StaticClass(), UPFRecipe_AltSingulariteTrouNoir::StaticClass(), UPFRecipe_Refroid_Photonique::StaticClass() },
+		900.f);
+	CDO<UPFSchematic_HautesEnergies>()->PFSetDependencies({ UPFSchematic_Fusion::StaticClass() });
+
 	// ------------------------------------------------ Jalons du jeu modifiés (2026-12-10)
 	{
 		const auto Schematic = [](const TCHAR* Name) { return LoadGameCDO<UFGSchematic>(PFPaths::Game(FString(TEXT("Schematics/Progression/")) + Name)); };
@@ -914,11 +972,14 @@ void FPFContent::Apply()
 		UFGSchematic* S_8_1 = Schematic(TEXT("Schematic_8-1"));
 		UFGSchematic* S_8_2 = Schematic(TEXT("Schematic_8-2"));
 		UFGSchematic* S_8_5 = Schematic(TEXT("Schematic_8-5"));
+		UFGSchematic* S_9_5 = Schematic(TEXT("Schematic_9-5"));
 
 		// B2 / B3 : prérequis (le HUB affiche le jalon du jeu verrouillé tant que celui du mod n'est pas acheté).
 		// 7-4-1 (connecteur haute vitesse) est un sous-jalon donné par 7-5 : le prérequis de 7-5 le couvre.
 		UPFSchematicBase::PFAddDependency(S_7_5, { UPFSchematic_Chimie::StaticClass() });
 		UPFSchematicBase::PFAddDependency(S_8_1, { UPFSchematic_NucleaireAvance::StaticClass() });
+		// 9-5 (ficsonium, tapis Mk6) : la barre de ficsonium demande des charges de neutrons (2026-12-11 soir).
+		UPFSchematicBase::PFAddDependency(S_9_5, { UPFSchematic_HautesEnergies::StaticClass() });
 
 		// B4 / B5 : avec les puits d'azote et les bouteilles de gaz du jeu (8-2), la liquéfaction (le système de
 		// refroidissement du jeu demande de l'azote liquide) et le conditionnement des gaz.
@@ -936,7 +997,8 @@ void FPFContent::Apply()
 
 		SchematicsWithModRecipes = {
 			UPFSchematic_Thermodynamique::StaticClass(), UPFSchematic_Chimie::StaticClass(), UPFSchematic_Gaz::StaticClass(),
-			UPFSchematic_NucleaireAvance::StaticClass(), UPFSchematic_ThermoAvancee::StaticClass(), UPFSchematic_Fusion::StaticClass() };
+			UPFSchematic_NucleaireAvance::StaticClass(), UPFSchematic_ThermoAvancee::StaticClass(), UPFSchematic_Fusion::StaticClass(),
+			UPFSchematic_HautesEnergies::StaticClass() };
 		for (UFGSchematic* Vanilla : { S_8_2, S_8_5 })
 		{
 			if (Vanilla) { SchematicsWithModRecipes.Add(Vanilla->GetClass()); }
@@ -957,6 +1019,7 @@ void FPFContent::Apply()
 			{ CDO<UPFSchematic_NucleaireAvance>(), TEXT("Schematic_NucleaireAvance"), TEXT("Schematic_8-1") },
 			{ CDO<UPFSchematic_ThermoAvancee>(), TEXT("Schematic_ThermoAvancee"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_Fusion>(), TEXT("Schematic_Fusion"), TEXT("Schematic_5-1") },
+			{ CDO<UPFSchematic_HautesEnergies>(), TEXT("Schematic_HautesEnergies"), TEXT("Schematic_9-5") },
 		};
 		for (const FLook& Look : Looks)
 		{
@@ -1031,6 +1094,14 @@ void FPFContent::Apply()
 			{ UPFDesc_NitrureBore::StaticClass(), PFPaths::Part(TEXT("Silica")) },
 			{ UPFDesc_StabilisateurPlasma::StaticClass(), PFPaths::Part(TEXT("MotorLightweight")) },
 			{ UPFDesc_LaineRoche::StaticClass(), PFPaths::Part(TEXT("Fabric")) },
+			// 2026-12-11 soir
+			{ UPFDesc_MatiereExotique::StaticClass(), PFPaths::Part(TEXT("DarkMatter")) },
+			{ UPFDesc_ChargeNeutrons::StaticClass(), PFPaths::Part(TEXT("UraniumCell")) },
+			{ UPFDesc_CapsuleTrouNoir::StaticClass(), PFPaths::Part(TEXT("SingularityCell")) },
+			{ UPFDesc_TrouNoir::StaticClass(), PFPaths::Part(TEXT("SingularityCell")) },
+			{ UPFDesc_TrouNoirEncapsule::StaticClass(), PFPaths::Part(TEXT("SingularityCell")) },
+			{ UPFDesc_EmetteurLaser::StaticClass(), PFPaths::Part(TEXT("QuantumOscillator")) },
+			{ UPFDesc_BatteriePhotonique::StaticClass(), PFPaths::Part(TEXT("Battery")) },
 			{ UPFDesc_BidonOxygene::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },
 			{ UPFDesc_BidonArgon::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },
 			{ UPFDesc_BidonMethane::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },

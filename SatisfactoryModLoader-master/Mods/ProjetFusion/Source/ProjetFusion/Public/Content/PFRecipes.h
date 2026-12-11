@@ -394,6 +394,64 @@ class PROJETFUSION_API UPFRecipe_AltBoitierArgon : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+// 2026-12-11 soir : palier « Hautes énergies »
+UCLASS()
+class PROJETFUSION_API UPFRecipe_MatiereExotique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ChargeNeutrons : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CapsuleTrouNoir : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_TrouNoir : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_TrouNoirEncapsule : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_EmetteurLaser : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_BatteriePhotonique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltSingulariteTrouNoir : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_Refroid_Photonique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_Accumulateur : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_Accumulateur : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_Accumulateur();
+};
 // 2026-12-11 : hydrogène et ammoniac
 UCLASS()
 class PROJETFUSION_API UPFRecipe_ElectrolyseEau : public UPFRecipeBase
@@ -866,6 +924,11 @@ class PROJETFUSION_API UPFSchematic_Gaz : public UPFSchematicBase
 };
 UCLASS()
 class PROJETFUSION_API UPFSchematic_ThermoAvancee : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_HautesEnergies : public UPFSchematicBase
 {
 	GENERATED_BODY()
 };

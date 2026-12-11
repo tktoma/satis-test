@@ -17,6 +17,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mSchematics.Add(UPFSchematic_NucleaireAvance::StaticClass());
 	mSchematics.Add(UPFSchematic_ThermoAvancee::StaticClass());
 	mSchematics.Add(UPFSchematic_Fusion::StaticClass());
+	mSchematics.Add(UPFSchematic_HautesEnergies::StaticClass());
 	// Arbre M.A.M. « thermique » (2026-12-11)
 	mSchematics.Append(PFResearch::AllSchematics());
 	mResearchTrees.Add(UPFResearchTree::StaticClass());

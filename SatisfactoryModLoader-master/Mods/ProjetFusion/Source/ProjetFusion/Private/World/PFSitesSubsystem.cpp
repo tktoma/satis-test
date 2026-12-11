@@ -25,6 +25,9 @@
 #include "GameFramework/DamageType.h"
 #include "Content/PFContentBase.h"
 #include "Content/PFCodex.h"
+#include "FGInventoryComponent.h"
+#include "FGChatManager.h"
+#include "Engine/OverlapResult.h"
 
 namespace
 {
@@ -224,6 +227,76 @@ void APFSitesSubsystem::BeginPlay()
 	if (PFBalance::SwampGasDamage > 0.f)
 	{
 		GetWorldTimerManager().SetTimer(SwampTimer, this, &APFSitesSubsystem::ApplySwampGas, PFBalance::SwampTickSeconds, true, 10.f);
+	}
+	GetWorldTimerManager().SetTimer(BlackHoleTimer, this, &APFSitesSubsystem::ApplyBlackHoles, PFBalance::BlackHoleTickSeconds, true, 10.f);
+}
+
+void APFSitesSubsystem::ApplyBlackHoles()
+{
+	UWorld* World = GetWorld();
+	if (!World) { return; }
+	const TSubclassOf<UFGItemDescriptor> Hole = UPFDesc_TrouNoir::StaticClass();
+	const double Now = World->GetTimeSeconds();
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* Controller = It->Get();
+		AFGCharacterPlayer* Player = Controller ? Cast<AFGCharacterPlayer>(Controller->GetPawn()) : nullptr;
+		if (!Player || !Player->IsAliveAndWell()) { continue; }
+		if (const double* Last = BlackHoleCooldowns.Find(Player); Last && Now - *Last < PFBalance::BlackHoleCooldown) { continue; }
+
+		// Porté : il s'évapore (sinon le joueur serait aspiré en boucle). À côté (5 m) : machine, conteneur, etc.
+		bool bCarried = false;
+		bool bNear = false;
+		if (UFGInventoryComponent* Inventory = Player->GetInventory(); Inventory && Inventory->HasItems(Hole, 1))
+		{
+			Inventory->Remove(Hole, Inventory->GetNumItems(Hole));
+			bCarried = true;
+		}
+		if (!bCarried)
+		{
+			TArray<FOverlapResult> Overlaps;
+			FCollisionQueryParams Params(TEXT("PFBlackHole"), false, Player);
+			World->OverlapMultiByObjectType(Overlaps, Player->GetActorLocation(), FQuat::Identity,
+				FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), FCollisionShape::MakeSphere(PFBalance::BlackHoleRadius), Params);
+			TSet<const AActor*> Seen;
+			for (const FOverlapResult& Overlap : Overlaps)
+			{
+				const AActor* Actor = Overlap.GetActor();
+				if (!Actor || Seen.Contains(Actor)) { continue; }
+				Seen.Add(Actor);
+				TInlineComponentArray<UFGInventoryComponent*> Inventories(Actor);
+				for (const UFGInventoryComponent* Inventory : Inventories)
+				{
+					if (Inventory && Inventory->HasItems(Hole, 1)) { bNear = true; break; }
+				}
+				if (bNear) { break; }
+			}
+		}
+		if (!bCarried && !bNear) { continue; }
+
+		// Point au hasard sur la carte (une région connue), puis même descente que /pf_tp (terrain chargé en vol).
+		FPFSite Destination;
+		for (int32 Try = 0; Try < 50; ++Try)
+		{
+			const FVector Candidate(FMath::FRandRange(-320000.f, 420000.f), FMath::FRandRange(-370000.f, 370000.f), 0.f);
+			if (PFGetMapAreaAt(World, Candidate)) { Destination.Location = Candidate; break; }
+		}
+		BlackHoleCooldowns.Add(Player, Now);
+		TeleportToSite(Player, Destination);
+
+		const FString Text = bCarried
+			? TEXT("Un trou noir nu s'est évaporé dans les mains d'un pionnier, qui a été projeté à l'autre bout de la carte. Encapsulez-les !")
+			: TEXT("Un pionnier s'est approché trop près d'un trou noir nu : aspiré, puis recraché quelque part sur la carte.");
+		UE_LOG(LogProjetFusion, Display, TEXT("[Trou noir] %s -> (%.0f, %.0f)"), *Text, Destination.Location.X, Destination.Location.Y);
+		if (AFGChatManager* Chat = AFGChatManager::Get(World))
+		{
+			FChatMessageStruct Message;
+			Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
+			Message.MessageText = FText::FromString(Text);
+			Message.MessageSender = FText::FromString(TEXT("Projet Fusion"));
+			Message.MessageSenderColor = FLinearColor(0.6f, 0.3f, 1.f);
+			Chat->BroadcastChatMessage(Message);
+		}
 	}
 }
 

@@ -117,6 +117,16 @@ void PFCodex::CreateMessages()
 			"• Deutérium : eau lourde → électrolyse. Variante deutérium-deutérium : sans tritium, mais plus de deutérium et de bore.\n"
 			"• Les aimants supraconducteurs s'usent, plus vite en surchauffe. Construction : 10 stabilisateurs de plasma."));
 
+	AddMessage(TEXT("PFCodex_HautesEnergies"), UPFSchematic_HautesEnergies::StaticClass(),
+		LOCTEXT("Codex_HE", "Projet Fusion : hautes énergies"),
+		LOCTEXT("Codex_HE_T", "L'accumulateur concentre l'énergie de vos centrales à fusion.\n\n"
+			"• Matière exotique : SAM + cristaux de matière noire, dans l'accélérateur de particules.\n"
+			"• Charges de neutrons : cellules d'uranium, poutres encastrées et eau lourde, dans l'accumulateur (2 000 MW).\n"
+			"• Trou noir : 4 matières exotiques dans l'accumulateur, de 5 000 à 20 000 MW pendant 2 minutes ; une matière exotique ressort.\n"
+			"• DANGER : un trou noir nu aspire quiconque s'en approche à moins de 5 m. Encapsulez-le tout de suite (assembleuse).\n"
+			"• Émetteurs laser et batteries photoniques : encodeur quantique, avec la matière photonique du convertisseur.\n"
+			"• Les barres de ficsonium demandent maintenant des charges de neutrons."));
+
 	// ---------------------------------------------- Premier bâtiment construit (2026-12-11)
 	AddBuiltMessage(TEXT("PFCodex_PremierRadiateur"), TEXT("Radiateur"),
 		LOCTEXT("Codex_Radiateur", "Projet Fusion : premier radiateur"),
@@ -153,6 +163,12 @@ void PFCodex::CreateMessages()
 			"• Refroidissement : branchez-la à un réseau thermique assez puissant avant l'allumage.\n"
 			"• Hélium : 20 m³/min pour les aimants, sinon le plasma s'éteint.\n"
 			"Ensuite : une pastille D-T toutes les 2 minutes, et 7 500 MW."));
+
+	AddBuiltMessage(TEXT("PFCodex_PremierAccumulateur"), TEXT("Accumulateur"),
+		LOCTEXT("Codex_Accu", "Projet Fusion : accumulateur"),
+		LOCTEXT("Codex_Accu_T", "L'accumulateur peut tirer jusqu'à 20 000 MW pendant la formation d'un trou noir.\n\n"
+			"• Vérifiez que votre réseau tient le pic : sinon, tout le réseau disjoncte.\n"
+			"• Sortez le trou noir par tapis directement vers une assembleuse avec des capsules : ne restez pas à moins de 5 m de lui."));
 
 	UE_LOG(LogProjetFusion, Display, TEXT("Codex : %d entrée(s) du mod"), Messages().Num());
 }

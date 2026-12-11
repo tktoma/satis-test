@@ -55,6 +55,8 @@ namespace PFBalance
 	constexpr float Cooling_DryIce = 90.f;
 	constexpr float Cooling_HeavyWater = 110.f;
 	constexpr float Cooling_LiquidNitrogen = 160.f;
+	/** Matière photonique excitée du convertisseur (palier « Hautes énergies », 2026-12-11). */
+	constexpr float Cooling_Photonique = 250.f;
 
 	/** Turbine à vapeur : MW produits à 100 %. */
 	constexpr float SteamTurbinePowerMW = 30.f;
@@ -223,6 +225,24 @@ namespace PFBalance
 	constexpr float Radio_VerreNucleaire = 4.f;
 	/** Déchets irradiés par la chambre (2026-12-11) : plus actifs que les déchets d'uranium (10). */
 	constexpr float Radio_DechetsIrradies = 30.f;
+	/** Trou noir nu (2026-12-11 soir) : bien plus que les déchets de plutonium (200). */
+	constexpr float Radio_TrouNoir = 500.f;
+
+	// ---------------------------------------------------------- Palier « Hautes énergies » (2026-12-11 soir)
+	/** Batterie photonique : énergie (MJ), 4 fois la batterie du jeu (6 000). */
+	constexpr float BatteriePhotoniqueMJ = 24000.f;
+	/** Accumulateur : charge de neutrons à puissance fixe ; trou noir de Min à Min + Plage MW au fil du cycle. */
+	constexpr float AccuChargeNeutronsMW = 2000.f;
+	constexpr float AccuTrouNoirMinMW = 5000.f;
+	constexpr float AccuTrouNoirPlageMW = 15000.f;
+	/** Matière exotique dans l'accélérateur : de Min à Min + Plage MW. */
+	constexpr float ExotiqueMinMW = 1000.f;
+	constexpr float ExotiquePlageMW = 1000.f;
+	/** Trou noir nu : un joueur à moins de BlackHoleRadius cm (ou qui en porte un) est aspiré et téléporté. */
+	constexpr float BlackHoleRadius = 500.f;
+	constexpr float BlackHoleTickSeconds = 1.f;
+	/** Pas de nouvelle téléportation pendant N secondes après la précédente. */
+	constexpr float BlackHoleCooldown = 10.f;
 
 	// ---------------------------------------------------------- Recherches du M.A.M. « thermique » (2026-12-11)
 	/** Dissipation I à IV : chaleur produite en moins par niveau (4 niveaux → -20 %). */
@@ -281,6 +301,13 @@ namespace PFBalance
 			{ TEXT("NitrureBore"), 150 },
 			{ TEXT("StabilisateurPlasma"), 50000 },
 			{ TEXT("LaineRoche"), 12 },
+			// Hautes énergies (2026-12-11 soir). Le trou noir nu n'a pas de points (à encapsuler).
+			{ TEXT("MatiereExotique"), 20000 },
+			{ TEXT("ChargeNeutrons"), 8000 },
+			{ TEXT("CapsuleTrouNoir"), 150000 },
+			{ TEXT("TrouNoirEncapsule"), 500000 },
+			{ TEXT("EmetteurLaser"), 60000 },
+			{ TEXT("BatteriePhotonique"), 3000 },
 			// Fluides conditionnés (seule façon de mettre un fluide du mod au puits).
 			{ TEXT("BidonOxygene"), 30 },
 			{ TEXT("BidonArgon"), 60 },

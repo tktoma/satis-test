@@ -160,6 +160,51 @@ UPFDesc_Oxygene::UPFDesc_Oxygene()
 	PFSetup(LOCTEXT("Oxygene", "Oxygène"), LOCTEXT("Oxygene_D", "Comburant : améliore l'acier, l'oxycoupage de l'aluminium et les carburants."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 190, 255));
 }
 
+// ============================================ Palier « Hautes énergies » (2026-12-11 soir)
+UPFDesc_MatiereExotique::UPFDesc_MatiereExotique()
+{
+	IconName = TEXT("MatiereExotique");
+	PFSetup(LOCTEXT("MatiereExotique", "Matière exotique"), LOCTEXT("MatiereExotique_D", "Matière à densité d'énergie négative, tirée du SAM et des cristaux de matière noire dans l'accélérateur. Elle ressort aussi de la formation d'un trou noir."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_ChargeNeutrons::UPFDesc_ChargeNeutrons()
+{
+	IconName = TEXT("ChargeNeutrons");
+	PFSetup(LOCTEXT("ChargeNeutrons", "Charge de neutrons"), LOCTEXT("ChargeNeutrons_D", "Source de neutrons compacte : cellules d'uranium modérées à l'eau lourde. Sert aux émetteurs laser, aux barres de ficsonium et aux bombes à neutrons."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_CapsuleTrouNoir::UPFDesc_CapsuleTrouNoir()
+{
+	IconName = TEXT("CapsuleTrouNoir");
+	PFSetup(LOCTEXT("CapsuleTrouNoir", "Capsule à trou noir"), LOCTEXT("CapsuleTrouNoir_D", "Enceinte de confinement : aimants supraconducteurs et stabilisateur de plasma autour d'un cœur de ficsite."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_TrouNoir::UPFDesc_TrouNoir()
+{
+	IconName = TEXT("TrouNoir");
+	PFSetup(LOCTEXT("TrouNoir", "Trou noir"), LOCTEXT("TrouNoir_D", "DANGER : trou noir nu, extrêmement instable. Ne pas porter, ne pas s'approcher à moins de 5 m (aspiration). À encapsuler sans attendre."), EResourceForm::RF_SOLID, EStackSize::SS_ONE);
+	PFSetRadioactive(PFBalance::Radio_TrouNoir);
+}
+
+UPFDesc_TrouNoirEncapsule::UPFDesc_TrouNoirEncapsule()
+{
+	IconName = TEXT("TrouNoirEncapsule");
+	PFSetup(LOCTEXT("TrouNoirEncapsule", "Trou noir encapsulé"), LOCTEXT("TrouNoirEncapsule_D", "Trou noir maintenu dans sa capsule. Source d'énergie et de gravité pour les machines laser."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_EmetteurLaser::UPFDesc_EmetteurLaser()
+{
+	IconName = TEXT("EmetteurLaser");
+	PFSetup(LOCTEXT("EmetteurLaser", "Émetteur laser"), LOCTEXT("EmetteurLaser_D", "Cristal de diamant pompé par une charge de neutrons. Cœur des foreuses et extracteurs laser."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_BatteriePhotonique::UPFDesc_BatteriePhotonique()
+{
+	IconName = TEXT("BatteriePhotonique");
+	PFSetup(LOCTEXT("BatteriePhotonique", "Batterie photonique"), LOCTEXT("BatteriePhotonique_D", "Batterie gorgée de matière photonique excitée : 4 fois l'énergie d'une batterie classique."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+	mEnergyValue = PFBalance::BatteriePhotoniqueMJ;
+}
+
 // 2026-12-11 : hydrogène (électrolyse de l'eau) et ammoniac (procédé Haber-Bosch)
 UPFDesc_Hydrogene::UPFDesc_Hydrogene()
 {

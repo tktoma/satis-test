@@ -185,6 +185,56 @@ class PROJETFUSION_API UPFDesc_Oxygene : public UPFItemBase
 public:
 	UPFDesc_Oxygene();
 };
+// 2026-12-11 soir : palier « Hautes énergies »
+UCLASS()
+class PROJETFUSION_API UPFDesc_MatiereExotique : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_MatiereExotique();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_ChargeNeutrons : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_ChargeNeutrons();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_CapsuleTrouNoir : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CapsuleTrouNoir();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_TrouNoir : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_TrouNoir();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_TrouNoirEncapsule : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_TrouNoirEncapsule();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_EmetteurLaser : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_EmetteurLaser();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BatteriePhotonique : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BatteriePhotonique();
+};
 UCLASS()
 class PROJETFUSION_API UPFDesc_Hydrogene : public UPFItemBase
 {
