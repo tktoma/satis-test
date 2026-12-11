@@ -241,6 +241,14 @@ void APFHeatSubsystem::PublishSpeeds(TMap<const AFGBuildableFactory*, float>&& N
 	SpeedMap = MoveTemp(NewSpeeds);
 }
 
+void APFHeatSubsystem::DebugSetTemperature(AFGBuildableFactory* Factory, float Temperature)
+{
+	if (!Factory) { return; }
+	FPFMachineHeat& State = HeatStates.FindOrAdd(TWeakObjectPtr<AFGBuildableFactory>(Factory));
+	State.Temperature = Temperature;
+	UE_LOG(LogProjetFusion, Display, TEXT("[Test] %s : température imposée à %.0f °C"), *Factory->GetName(), Temperature);
+}
+
 FPFMachineHeat APFHeatSubsystem::GetHeat(const AFGBuildableFactory* Factory) const
 {
 	const FPFMachineHeat* Found = HeatStates.Find(TWeakObjectPtr<AFGBuildableFactory>(const_cast<AFGBuildableFactory*>(Factory)));

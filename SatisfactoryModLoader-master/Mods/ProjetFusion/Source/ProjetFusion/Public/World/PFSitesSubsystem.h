@@ -81,6 +81,11 @@ private:
 	FTimerHandle BlackHoleTimer;
 	void ApplyBlackHoles();
 	TMap<TWeakObjectPtr<AActor>, double> BlackHoleCooldowns;
+public:
+	/** Aspiration par un trou noir : téléporte le joueur (sur la carte ou hors de la carte) et l'annonce dans le chat.
+	 *  ForceOutside : -1 = au hasard (BlackHoleOutsideChance), 0 = sur la carte, 1 = hors de la carte (commande /pf_aspirer). */
+	void BlackHoleTeleport(class AFGCharacterPlayer* Player, bool bCarried, int32 ForceOutside = -1);
+private:
 	/** Balises de zones pour le scanner d'objets (gaz toxique, marais) ; refait toutes les 15 s avec SpawnAll. */
 	void UpdateZoneBeacons();
 	bool bHeliumBeaconsPlaced = false;

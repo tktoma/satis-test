@@ -176,6 +176,11 @@ float APFColdReservoir::GetAvailableCharge(float Dt) const
 	return (Dt > KINDA_SMALL_NUMBER) ? FMath::Min(PFBalance::ColdReservoirMaxRate, (PFBalance::ColdReservoirCapacity - StoredCold) / Dt) : 0.f;
 }
 
+void APFColdReservoir::DebugSetFill(float Ratio)
+{
+	StoredCold = FMath::Clamp(Ratio, 0.f, 1.f) * PFBalance::ColdReservoirCapacity;
+}
+
 void APFColdReservoir::ApplyExchange(float Exchange, float Dt, bool bAuthority)
 {
 	LastExchange = Exchange;

@@ -191,4 +191,9 @@ bool PFCodex::Register(UWorld* World)
 	return true;
 }
 
+const TArray<UFGMessage*>& PFCodex::AllMessages()
+{
+	return Messages();
+}
+
 #undef LOCTEXT_NAMESPACE

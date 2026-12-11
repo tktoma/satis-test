@@ -6,6 +6,7 @@
 #include "Heat/PFHeatSubsystem.h"
 #include "World/PFSitesSubsystem.h"
 #include "Commands/PFChatCommands.h"
+#include "Commands/PFTestCommands.h"
 
 UPFGameWorldModule::UPFGameWorldModule()
 {
@@ -20,6 +21,16 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mSchematics.Add(UPFSchematic_HautesEnergies::StaticClass());
 	mSchematics.Add(UPFSchematic_TestPalier10::StaticClass()); // test du prototype de l'Arche
 	mChatCommands.Add(APFCommand_Phases::StaticClass());
+	mChatCommands.Add(APFCommand_Aide::StaticClass());
+	mChatCommands.Add(APFCommand_Jalon::StaticClass());
+	mChatCommands.Add(APFCommand_Kit::StaticClass());
+	mChatCommands.Add(APFCommand_Remplir::StaticClass());
+	mChatCommands.Add(APFCommand_Vider::StaticClass());
+	mChatCommands.Add(APFCommand_Temperature::StaticClass());
+	mChatCommands.Add(APFCommand_Aspirer::StaticClass());
+	mChatCommands.Add(APFCommand_Vitesse::StaticClass());
+	mChatCommands.Add(APFCommand_Verifier::StaticClass());
+	mChatCommands.Add(APFCommand_Codex::StaticClass());
 	// Arbre M.A.M. « thermique » (2026-12-11)
 	mSchematics.Append(PFResearch::AllSchematics());
 	mResearchTrees.Add(UPFResearchTree::StaticClass());

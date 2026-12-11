@@ -254,6 +254,20 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 | `/pf_difficulte off\|facile\|realiste` | Règle le système de chaleur |
 | `/pf_position [type] [pureté]` | Affiche ta position au format de `PFSites.cpp` |
 | `/pf_ajouter <type> [pureté]` | Pose un site devant toi |
+| `/pf_aide` | **Liste de toutes les commandes du mod** |
+| `/pf_verifier` | **À lancer en premier** : Blueprints manquants, recettes sans machine, jalons débloqués, codex, Arche, chaleur (détail dans le log, lignes « [Vérification] ») |
+| `/pf_jalon liste` / `tous` / `<nom>` | Liste ou débloque des jalons sans les payer : jalons et recherches M.A.M. du mod (`/pf_jalon fusion`), ou du jeu par numéro (`/pf_jalon 9-5`) |
+| `/pf_kit liste` / `<bâtiment> [n]` | Donne les matériaux pour construire n bâtiments du mod (`/pf_kit Accumulateur 2`) |
+| `/pf_donner <objet> [n]` | Donne un objet solide (`/pf_donner TrouNoirEncapsule 5`) |
+| `/pf_remplir [cycles]` | Remplit l'entrée de la machine la plus proche (30 m) pour n cycles de sa recette, **fluides compris** ; à côté d'un réservoir de froid : `/pf_remplir 50` le met à 50 % |
+| `/pf_vider` | Vide la sortie de la machine ou de la foreuse la plus proche |
+| `/pf_temperature <°C>` | Impose la température de la machine qui chauffe la plus proche : 125 → rendement 55 % ; 151 → arrêt d'urgence et alerte dans le chat |
+| `/pf_aspirer [carte\|dehors]` | Simule l'aspiration par un trou noir (au hasard, sur la carte, ou hors de la carte = mort) |
+| `/pf_vitesse <x>` | Accélère le temps (0,1 à 20). **Remets `/pf_vitesse 1`** après le test |
+| `/pf_codex` | Messages du codex du mod, joués ou non |
+| `/pf_phases [n]` | Phases de l'ascenseur (prototype de l'Arche) ; n = passer à une phase, **sauvegarde de test seulement** |
+
+Astuce : les **paramètres de partie avancés** du jeu (pas de coût de construction, pas d'électricité, mode vol…) se combinent bien avec ces commandes pour tester vite. Teste les vraies contraintes (électricité, coûts) sur une autre sauvegarde.
 
 ---
 

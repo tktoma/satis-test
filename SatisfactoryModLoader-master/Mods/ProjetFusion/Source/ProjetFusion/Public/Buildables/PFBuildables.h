@@ -60,6 +60,8 @@ public:
 	float GetAvailableCharge(float Dt) const;
 	/** Échange du pas de calcul : Exchange en °C (+ charge, - décharge). Le stock ne change que sur le serveur. */
 	void ApplyExchange(float Exchange, float Dt, bool bAuthority);
+	/** Test (/pf_remplir) : remplissage imposé, de 0 à 1. */
+	void DebugSetFill(float Ratio);
 protected:
 	virtual bool CanProduce_Implementation() const override { return true; }
 	UPROPERTY(SaveGame)

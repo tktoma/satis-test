@@ -1,8 +1,9 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 
 class UWorld;
+class UFGMessage;
 
 /**
  * Entrées du codex du jeu (2026-12-11) : un message par jalon du mod, joué à l'achat du jalon puis rangé dans le codex.
@@ -15,4 +16,6 @@ namespace PFCodex
 	void CreateMessages();
 	/** Ajoute les messages au sous-système d'histoire de la partie. Faux tant que le jeu n'a pas chargé les siens. */
 	bool Register(UWorld* World);
+	/** Messages du mod (commandes de test /pf_codex, /pf_verifier). */
+	PROJETFUSION_API const TArray<UFGMessage*>& AllMessages();
 }

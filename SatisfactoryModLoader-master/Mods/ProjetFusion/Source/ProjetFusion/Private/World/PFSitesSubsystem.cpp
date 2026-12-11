@@ -274,42 +274,8 @@ void APFSitesSubsystem::ApplyBlackHoles()
 		}
 		if (!bCarried && !bNear) { continue; }
 
-		// 85 % : point au hasard sur la carte (une région connue), puis même descente que /pf_tp (terrain chargé en vol).
-		// 15 % : hors de la carte, sans sol (tktoma, 2026-12-11 : « 10 à 20 % de chance d'être envoyé en dehors »).
 		BlackHoleCooldowns.Add(Player, Now);
-		const bool bOutside = FMath::FRand() < PFBalance::BlackHoleOutsideChance;
-		FPFSite Destination;
-		if (bOutside)
-		{
-			const float Angle = FMath::FRandRange(0.f, 2.f * PI);
-			Destination.Location = FVector(50000.f + 700000.f * FMath::Cos(Angle), 700000.f * FMath::Sin(Angle), 30000.f);
-			Player->TeleportTo(Destination.Location, Player->GetActorRotation());
-			Player->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
-		}
-		else
-		{
-			for (int32 Try = 0; Try < 50; ++Try)
-			{
-				const FVector Candidate(FMath::FRandRange(-320000.f, 420000.f), FMath::FRandRange(-370000.f, 370000.f), 0.f);
-				if (PFGetMapAreaAt(World, Candidate)) { Destination.Location = Candidate; break; }
-			}
-			TeleportToSite(Player, Destination);
-		}
-
-		const FString Text = FString(bCarried
-			? TEXT("Un trou noir nu s'est évaporé dans les mains d'un pionnier")
-			: TEXT("Un pionnier s'est approché trop près d'un trou noir nu"))
-			+ (bOutside ? TEXT(" : recraché HORS de la carte. Bon courage !") : TEXT(" : aspiré, puis recraché quelque part sur la carte."));
-		UE_LOG(LogProjetFusion, Display, TEXT("[Trou noir] %s -> (%.0f, %.0f)"), *Text, Destination.Location.X, Destination.Location.Y);
-		if (AFGChatManager* Chat = AFGChatManager::Get(World))
-		{
-			FChatMessageStruct Message;
-			Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
-			Message.MessageText = FText::FromString(Text);
-			Message.MessageSender = FText::FromString(TEXT("Projet Fusion"));
-			Message.MessageSenderColor = FLinearColor(0.6f, 0.3f, 1.f);
-			Chat->BroadcastChatMessage(Message);
-		}
+		BlackHoleTeleport(Player, bCarried);
 	}
 }
 
@@ -761,4 +727,45 @@ bool APFSitesSubsystem::KindFromString(const FString& Text, EPFSiteKind& OutKind
 	if (Lower == TEXT("terresrares") || Lower == TEXT("terres_rares")) { OutKind = EPFSiteKind::TerresRares; return true; }
 	if (Lower == TEXT("helium") || Lower == TEXT("hélium")) { OutKind = EPFSiteKind::Helium; return true; }
 	return false;
+}
+
+void APFSitesSubsystem::BlackHoleTeleport(AFGCharacterPlayer* Player, bool bCarried, int32 ForceOutside)
+{
+	UWorld* World = GetWorld();
+	if (!World || !Player) { return; }
+	// 85 % : point au hasard sur la carte (une région connue), puis même descente que /pf_tp (terrain chargé en vol).
+	// 15 % : hors de la carte, sans sol (tktoma, 2026-12-11 : « 10 à 20 % de chance d'être envoyé en dehors »).
+	const bool bOutside = ForceOutside < 0 ? FMath::FRand() < PFBalance::BlackHoleOutsideChance : ForceOutside == 1;
+	FPFSite Destination;
+	if (bOutside)
+	{
+		const float Angle = FMath::FRandRange(0.f, 2.f * PI);
+		Destination.Location = FVector(50000.f + 700000.f * FMath::Cos(Angle), 700000.f * FMath::Sin(Angle), 30000.f);
+		Player->TeleportTo(Destination.Location, Player->GetActorRotation());
+		Player->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+	}
+	else
+	{
+		for (int32 Try = 0; Try < 50; ++Try)
+		{
+			const FVector Candidate(FMath::FRandRange(-320000.f, 420000.f), FMath::FRandRange(-370000.f, 370000.f), 0.f);
+			if (PFGetMapAreaAt(World, Candidate)) { Destination.Location = Candidate; break; }
+		}
+		TeleportToSite(Player, Destination);
+	}
+
+	const FString Text = FString(bCarried
+		? TEXT("Un trou noir nu s'est évaporé dans les mains d'un pionnier")
+		: TEXT("Un pionnier s'est approché trop près d'un trou noir nu"))
+		+ (bOutside ? TEXT(" : recraché HORS de la carte. Bon courage !") : TEXT(" : aspiré, puis recraché quelque part sur la carte."));
+	UE_LOG(LogProjetFusion, Display, TEXT("[Trou noir] %s -> (%.0f, %.0f)"), *Text, Destination.Location.X, Destination.Location.Y);
+	if (AFGChatManager* Chat = AFGChatManager::Get(World))
+	{
+		FChatMessageStruct Message;
+		Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
+		Message.MessageText = FText::FromString(Text);
+		Message.MessageSender = FText::FromString(TEXT("Projet Fusion"));
+		Message.MessageSenderColor = FLinearColor(0.6f, 0.3f, 1.f);
+		Chat->BroadcastChatMessage(Message);
+	}
 }

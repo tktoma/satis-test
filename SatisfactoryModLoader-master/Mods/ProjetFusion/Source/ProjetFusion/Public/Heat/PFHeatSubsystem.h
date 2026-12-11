@@ -140,6 +140,9 @@ public:
 	/** Refroidissement libre pour un bâtiment : refroidissement de son réseau moins la chaleur des autres (°C). */
 	float GetFreeCooling(const AFGBuildableFactory* Factory, float OwnHeat) const;
 
+	/** Test (/pf_temperature) : impose la température d'une machine ; elle évolue ensuite normalement. Serveur. */
+	void DebugSetTemperature(AFGBuildableFactory* Factory, float Temperature);
+
 	/** Nombre de machines suivies, pour la commande de diagnostic. */
 	int32 GetTrackedCount() const { return HeatStates.Num(); }
 
