@@ -1,6 +1,7 @@
 ﻿#include "Content/PFContent.h"
 #include "Content/PFItems.h"
 #include "Content/PFCodex.h"
+#include "Content/PFResearch.h"
 #include "Content/PFRecipes.h"
 #include "PFBalance.h"
 #include "FGResourceSinkSettings.h"
@@ -390,6 +391,11 @@ void FPFContent::Apply()
 	const auto RadioControl = LoadItem(Part(TEXT("ModularFrameLightweight")));
 	const auto AILimiter = LoadItem(Part(TEXT("CircuitBoardHighSpeed")));
 	const auto HSConnector = LoadItem(Part(TEXT("HighSpeedConnector")));
+	const auto IronOre = LoadItem(RawRes(TEXT("OreIron"), TEXT("Desc_OreIron")));
+	const auto IronPlate = LoadItem(Part(TEXT("IronPlate")));
+	const auto ReinforcedPlate = LoadItem(Part(TEXT("IronPlateReinforced")));
+	const auto CrystalOscillator = LoadItem(Part(TEXT("CrystalOscillator")));
+	const auto GasFilter = LoadItem(Part(TEXT("Filter")));
 
 	// ---------------------------------------------------------- Objets du mod
 	const auto Lithium = I<UPFDesc_Lithium>();
@@ -439,6 +445,7 @@ void FPFContent::Apply()
 	const auto NitrureBore = I<UPFDesc_NitrureBore>();
 	const auto Stabilisateur = I<UPFDesc_StabilisateurPlasma>();
 	const auto BidonAzote = I<UPFDesc_BidonAzoteLiquide>();
+	const auto LaineRoche = I<UPFDesc_LaineRoche>();
 
 	// --------------------------------------------------------------- Machines
 	const TArray<TSoftClassPtr<UObject>> M_Collecteur = { In(BuildPath(TEXT("CollecteurGaz"))) };
@@ -605,6 +612,22 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_AltQuartzBorosilicate>()->PFSet(LOCTEXT("R_AltQuartz", "Alternative : cristal borosilicaté"), { Amt(Silica, 4), Amt(Bore, 1) }, { Amt(QuartzCrystal, 3) }, 6.f, M_Foundry);
 	// Stabilisateur de plasma : pièce de la centrale à fusion.
 	CDO<UPFRecipe_StabilisateurPlasma>()->PFSet(NoName, { Amt(AimantSupra, 2), Amt(NitrureBore, 4), Amt(FusedFrame, 2), Amt(ComputerSuper, 4) }, { Amt(Stabilisateur, 1) }, 60.f, M_Manufacturer);
+
+	// ------------------------------------ Sous-produits et minerais rares, suite (2026-12-11, idées 1 à 7 validées par tktoma)
+	// Procédé Müller-Kühne : le gypse redevient acide sulfurique (et béton).
+	CDO<UPFRecipe_MullerKuehne>()->PFSet(LOCTEXT("R_MullerK", "Procédé Müller-Kühne"), { Amt(Gypse, 4), Amt(Coal, 1), Amt(Water, 2) }, { Amt(SulfuricAcid, 2), Amt(Concrete, 2) }, 6.f, M_Blender);
+	// La boue rouge est riche en oxyde de fer.
+	CDO<UPFRecipe_FerBoueRouge>()->PFSet(LOCTEXT("R_FerBoue", "Fer de boue rouge"), { Amt(BoueRouge, 10), Amt(Coal, 2) }, { Amt(IronIngot, 4) }, 6.f, M_Foundry);
+	CDO<UPFRecipe_LaineRoche>()->PFSet(LOCTEXT("R_Laine", "Laine de roche"), { Amt(Laitier, 5) }, { Amt(LaineRoche, 2) }, 4.f, M_Constructor);
+	// Filtre sans tissu (donc sans mycélium ramassé à la main). Jeu : 2 tissus + 4 charbon + 2 plaques de fer.
+	CDO<UPFRecipe_AltFiltreLaine>()->PFSet(LOCTEXT("R_AltFiltre", "Alternative : filtre à la laine de roche"), { Amt(LaineRoche, 2), Amt(Coal, 4), Amt(IronPlate, 2) }, { Amt(GasFilter, 1) }, 8.f, M_Manufacturer);
+	// Jeu (modifié par le mod) : 2 dissipateurs + 2 caoutchouc + 5 eau + 12 azote liquide.
+	CDO<UPFRecipe_AltRefroidissementIsole>()->PFSet(LOCTEXT("R_AltRefrIso", "Alternative : système de refroidissement isolé"), { Amt(HeatSink, 2), Amt(LaineRoche, 2), Amt(Water, 5), Amt(AzoteLiquide, 6) }, { Amt(CoolingSystem, 1) }, 10.f, M_Blender);
+	CDO<UPFRecipe_AltMoteurAimants>()->PFSet(LOCTEXT("R_AltMoteur", "Alternative : moteur à aimants permanents"), { Amt(Rotor, 2), Amt(Stator, 2), Amt(Aimant, 1) }, { Amt(Motor, 3) }, 12.f, M_Manufacturer); // jeu : 2 + 2 → 1
+	// Niobate de lithium (vrais filtres radio). Jeu : 36 cristaux + 28 câbles + 5 plaques renforcées → 2 (120 s).
+	CDO<UPFRecipe_AltOscillateurLithium>()->PFSet(LOCTEXT("R_AltOsc", "Alternative : oscillateur au niobate de lithium"), { Amt(QuartzCrystal, 18), Amt(Carbonate, 4), Amt(Cable, 20), Amt(ReinforcedPlate, 4) }, { Amt(CrystalOscillator, 2) }, 90.f, M_Manufacturer);
+	CDO<UPFRecipe_AltFerOxygene>()->PFSet(LOCTEXT("R_AltFerO2", "Alternative : haut fourneau à l'oxygène"), { Amt(IronOre, 6), Amt(Oxygene, 3) }, { Amt(IronIngot, 9), Amt(CO2, 1) }, 6.f, M_Refinery);
+	CDO<UPFRecipe_AltBoitierArgon>()->PFSet(LOCTEXT("R_AltBoitAr", "Alternative : boîtier soudé à l'argon"), { Amt(AluminumIngot, 6), Amt(Argon, 1) }, { Amt(AluminumCasing, 6) }, 4.f, M_Blender); // jeu : 3 → 2
 
 	// ------------------------------------ Nucléaire classique un peu affaibli (2026-12-11)
 	if (FuelRod)
@@ -799,7 +822,8 @@ void FPFContent::Apply()
 		  UPFRecipe_AimantPermanent::StaticClass(), UPFRecipe_BetonCalcine::StaticClass(), UPFRecipe_EauChaude::StaticClass(),
 		  UPFRecipe_AltEauChaudeCompacte::StaticClass(), UPFRecipe_AltSaumureEauChaude::StaticClass(), UPFRecipe_AltAlumineEauChaude::StaticClass(),
 		  UPFRecipe_AltBatterieLithium::StaticClass(), UPFRecipe_AltCableSupra::StaticClass(), UPFRecipe_AltAlcladLithium::StaticClass(),
-		  UPFRecipe_AltAlumineBoue::StaticClass(), UPFRecipe_AltQuartzBorosilicate::StaticClass() },
+		  UPFRecipe_AltAlumineBoue::StaticClass(), UPFRecipe_AltQuartzBorosilicate::StaticClass(),
+		  UPFRecipe_AltMoteurAimants::StaticClass(), UPFRecipe_AltOscillateurLithium::StaticClass() },
 		600.f);
 
 	CDO<UPFSchematic_Gaz>()->PFSet(
@@ -822,7 +846,10 @@ void FPFContent::Apply()
 		  UPFRecipe_AltAluminiumOxycoupe::StaticClass(), UPFRecipe_AltTuyauOxycoupe::StaticClass(), UPFRecipe_AltBetonGypse::StaticClass(),
 		  UPFRecipe_AltLingotLithiumMethane::StaticClass(), UPFRecipe_ConditionnerEauLourde::StaticClass(), UPFRecipe_DeconditionnerEauLourde::StaticClass(),
 		  UPFRecipe_EpurationMethane::StaticClass(), UPFRecipe_Graphite::StaticClass(), UPFRecipe_AltDissipateurGraphite::StaticClass(),
-		  UPFRecipe_AltDissipateurArgon::StaticClass(), UPFRecipe_AltPlastiqueCO2::StaticClass() },
+		  UPFRecipe_AltDissipateurArgon::StaticClass(), UPFRecipe_AltPlastiqueCO2::StaticClass(),
+		  UPFRecipe_MullerKuehne::StaticClass(), UPFRecipe_FerBoueRouge::StaticClass(), UPFRecipe_LaineRoche::StaticClass(),
+		  UPFRecipe_AltFiltreLaine::StaticClass(), UPFRecipe_AltRefroidissementIsole::StaticClass(), UPFRecipe_AltFerOxygene::StaticClass(),
+		  UPFRecipe_AltBoitierArgon::StaticClass() },
 		600.f);
 
 	// Palier 8 (nouveau, 2026-12-10, B3) : demande « Gaz » (machine de tri), prérequis du jalon 8-1 du jeu
@@ -983,6 +1010,7 @@ void FPFContent::Apply()
 			{ UPFDesc_Graphite::StaticClass(), PFPaths::Part(TEXT("PetroleumCoke")) },
 			{ UPFDesc_NitrureBore::StaticClass(), PFPaths::Part(TEXT("Silica")) },
 			{ UPFDesc_StabilisateurPlasma::StaticClass(), PFPaths::Part(TEXT("MotorLightweight")) },
+			{ UPFDesc_LaineRoche::StaticClass(), PFPaths::Part(TEXT("Fabric")) },
 			{ UPFDesc_BidonOxygene::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },
 			{ UPFDesc_BidonArgon::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },
 			{ UPFDesc_BidonMethane::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },
@@ -1103,6 +1131,7 @@ void FPFContent::Apply()
 	// SAM : aucun sous-produit.
 
 	PFFluid::CheckRecipeCapacities();
+	UPFResearchTree::PFBuild();
 	PFCodex::CreateMessages();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : données appliquées"));
 }

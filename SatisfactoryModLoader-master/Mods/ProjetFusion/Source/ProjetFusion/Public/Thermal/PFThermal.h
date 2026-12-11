@@ -5,6 +5,7 @@
 #include "Buildables/FGBuildable.h"
 #include "Buildables/FGBuildablePipeBase.h"
 #include "FGBuildablePolePipe.h"
+#include "Materials/MaterialInterface.h"
 #include "PFThermal.generated.h"
 
 /**
@@ -94,6 +95,14 @@ public:
 	/** Serveur : mémorise les bâtiments branchés, et rebranche après un chargement de partie. */
 	void ServerMaintainLinks();
 
+	/**
+	 * Effet visuel (2026-12-11) : un matériau « overlay » posé par-dessus tous les meshes du câble, quelle que soit leur forme.
+	 * Froid qui circule : bleu, plus fort avec la charge ; près de la limite : orange ; en surcharge : rouge.
+	 * Paramètres du matériau : « Couleur » (vecteur) et « Intensite » (scalaire). Vide : M_PFEffetCable du mod.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Projet Fusion|Câble thermique")
+	TObjectPtr<UMaterialInterface> EffectMaterial;
+
 protected:
 	virtual TSubclassOf<UFGPipeConnectionComponentBase> GetConnectionType_Implementation() override;
 
@@ -113,11 +122,19 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<class USplineMeshComponent>> VisualMeshes;
 
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_ThermalState)
 	uint8 ReplicatedChargePercent = 0;
 
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_ThermalState)
 	bool bOverloaded = false;
+
+	UFUNCTION()
+	void OnRep_ThermalState();
+	/** Met à jour l'effet visuel (pas sur un serveur dédié). */
+	void UpdateHeatEffect();
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> EffectMID;
 
 	/**
 	 * Bâtiments branchés à chaque bout. Les ports ajoutés par le mod aux machines du jeu

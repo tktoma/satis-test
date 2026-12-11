@@ -1,0 +1,39 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "FGResearchTree.h"
+#include "Content/PFContentBase.h"
+#include "PFResearch.generated.h"
+
+/**
+ * Arbre M.A.M. « Projet Fusion : thermique » (2026-12-11, demande de tktoma).
+ * Les arbres du jeu sont des Blueprints : celui-ci est une classe C++ dont les nœuds (classe BPD_ResearchTreeNode
+ * du jeu) sont créés au démarrage, sans Blueprint à faire. Pas de « routes » dessinées entre les nœuds.
+ *  - Dissipation I à IV : chaleur produite -5 % par niveau (-20 %).
+ *  - Seuil thermique I à IV : la charge ne chauffe qu'au-delà de +5 % par niveau (+20 %) ; surchauffe décalée d'autant.
+ */
+UCLASS()
+class PROJETFUSION_API UPFResearchTree : public UFGResearchTree
+{
+	GENERATED_BODY()
+public:
+	/** Remplit l'arbre (nom, icône, nœuds). Une fois, depuis FPFContent::Apply. */
+	static void PFBuild();
+};
+
+UCLASS() class PROJETFUSION_API UPFResearch_Dissipation1 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Dissipation2 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Dissipation3 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Dissipation4 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Seuil1 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Seuil2 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Seuil3 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Seuil4 : public UPFSchematicBase { GENERATED_BODY() };
+
+namespace PFResearch
+{
+	/** Recherches du M.A.M. à enregistrer (module de monde). */
+	TArray<TSubclassOf<UFGSchematic>> AllSchematics();
+	/** Effets achetés dans une partie : réduction de la chaleur (0 à 0,2) et seuil de charge (0 à 0,2). */
+	void GetHeatModifiers(UWorld* World, float& OutReduction, float& OutThreshold);
+}

@@ -376,6 +376,14 @@ class PROJETFUSION_API UPFDesc_NitrureBore : public UPFItemBase
 public:
 	UPFDesc_NitrureBore();
 };
+/** Isolant tiré du laitier (2026-12-11). */
+UCLASS()
+class PROJETFUSION_API UPFDesc_LaineRoche : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_LaineRoche();
+};
 /** Pièce de la centrale à fusion (2026-12-11). */
 UCLASS()
 class PROJETFUSION_API UPFDesc_StabilisateurPlasma : public UPFItemBase

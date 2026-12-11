@@ -4,6 +4,9 @@
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Components/MeshComponent.h"
+#include "Content/PFContentBase.h"
 #include "FGBuildableSubsystem.h"
 
 // ------------------------------------------------------------------ Port
@@ -220,6 +223,56 @@ void APFThermalCable::BuildVisualMeshes()
 		Segment->UpdateMesh();
 		VisualMeshes.Add(Segment);
 	}
+	UpdateHeatEffect();
+}
+
+void APFThermalCable::OnRep_ThermalState()
+{
+	UpdateHeatEffect();
+}
+
+void APFThermalCable::UpdateHeatEffect()
+{
+	if (GetNetMode() == NM_DedicatedServer) { return; }
+	if (!EffectMID)
+	{
+		UMaterialInterface* Base = EffectMaterial;
+		if (!Base)
+		{
+			static UMaterialInterface* Default = nullptr;
+			static bool bTried = false;
+			if (!bTried)
+			{
+				bTried = true;
+				Default = LoadObject<UMaterialInterface>(nullptr, PFBalance::CableEffectMaterialPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+				PFKeepAlive(Default);
+				UE_LOG(LogProjetFusion, Display, TEXT("[Câble] effet visuel : %s"), Default ? TEXT("matériau trouvé") : TEXT("M_PFEffetCable absent (pas d'effet)"));
+			}
+			Base = Default;
+		}
+		if (!Base) { return; }
+		EffectMID = UMaterialInstanceDynamic::Create(Base, this);
+	}
+	const float Charge = GetCharge();
+	FLinearColor Color(0.15f, 0.55f, 1.f); // froid
+	float Intensity = Charge;
+	if (bOverloaded)
+	{
+		Color = FLinearColor(1.f, 0.12f, 0.02f);
+		Intensity = 1.f;
+	}
+	else
+	{
+		const float Warning = FMath::Clamp((Charge - 0.8f) / 0.2f, 0.f, 1.f); // de 80 % à 100 % : vers l'orange
+		Color = FMath::Lerp(Color, FLinearColor(1.f, 0.5f, 0.05f), Warning);
+	}
+	EffectMID->SetVectorParameterValue(TEXT("Couleur"), Color);
+	EffectMID->SetScalarParameterValue(TEXT("Intensite"), Intensity);
+	TInlineComponentArray<UMeshComponent*> Meshes(this);
+	for (UMeshComponent* Mesh : Meshes)
+	{
+		if (Mesh) { Mesh->SetOverlayMaterial(Intensity > 0.01f ? EffectMID.Get() : nullptr); }
+	}
 }
 
 void APFThermalCable::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -267,6 +320,7 @@ void APFThermalCable::ServerUpdateCharge(float Flow, float Dt)
 		ReplicatedChargePercent = NewPercent;
 		FlushNetDormancy();
 		ForceNetUpdate();
+		UpdateHeatEffect(); // partie solo ou hôte : pas de réplication vers soi-même
 	}
 }
 

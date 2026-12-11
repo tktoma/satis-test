@@ -58,7 +58,7 @@ Tant qu'un Blueprint de bâtiment n'existe pas, sa recette de construction n'est
 
 Importe des textures 256×256 dans `/ProjetFusion/Icons/`, nommées `T_<Nom>`. Le code les branche tout seul. Sans icône, l'objet apparaît sans image, mais il fonctionne.
 
-- **Objets** : `T_Lithium`, `T_TerresRares`, `T_Laitier`, `T_BoueRouge`, `T_Bore`, `T_Thorium`, `T_Glace`, `T_GlaceCarbonique`, `T_AimantPermanent`, `T_AimantSupra`, `T_PastilleFusion`, `T_UraniumEnrichi`, `T_EauLourde`, `T_AzoteLiquide`, `T_EauChaude`, `T_AirAmbiant`, `T_Oxygene`, `T_Argon`, `T_GazToxique`, `T_Deuterium`, `T_Tritium`, `T_Helium`, `T_GazHelium`, `T_CO2`, `T_Methane`, `T_UF6`, et depuis le 2026-12-10 : `T_CarbonateLithium`, `T_LingotLithium`, `T_OxydeTerresRares`, `T_LingotNeodyme`, `T_CarbureBore`, `T_CelluleThorium`, `T_Gypse`, `T_VerreNucleaire`, `T_SaumureLithium`, `T_SolutionTerresRares`, `T_AcideBorique`, `T_CarburantOxygene`, `T_BidonOxygene`, `T_BidonArgon`, `T_BidonMethane`, `T_BidonHelium`, `T_BidonDeuterium`, `T_BidonTritium`, `T_BidonAzoteLiquide`, `T_BidonEauLourde`, et depuis le 2026-12-11 : `T_MethaneBrut`, `T_DechetsIrradies`, `T_TigeCuivre`, `T_Graphite`, `T_NitrureBore`, `T_StabilisateurPlasma` (sans texture, ces objets reprennent l'icône d'un objet du jeu proche)
+- **Objets** : `T_Lithium`, `T_TerresRares`, `T_Laitier`, `T_BoueRouge`, `T_Bore`, `T_Thorium`, `T_Glace`, `T_GlaceCarbonique`, `T_AimantPermanent`, `T_AimantSupra`, `T_PastilleFusion`, `T_UraniumEnrichi`, `T_EauLourde`, `T_AzoteLiquide`, `T_EauChaude`, `T_AirAmbiant`, `T_Oxygene`, `T_Argon`, `T_GazToxique`, `T_Deuterium`, `T_Tritium`, `T_Helium`, `T_GazHelium`, `T_CO2`, `T_Methane`, `T_UF6`, et depuis le 2026-12-10 : `T_CarbonateLithium`, `T_LingotLithium`, `T_OxydeTerresRares`, `T_LingotNeodyme`, `T_CarbureBore`, `T_CelluleThorium`, `T_Gypse`, `T_VerreNucleaire`, `T_SaumureLithium`, `T_SolutionTerresRares`, `T_AcideBorique`, `T_CarburantOxygene`, `T_BidonOxygene`, `T_BidonArgon`, `T_BidonMethane`, `T_BidonHelium`, `T_BidonDeuterium`, `T_BidonTritium`, `T_BidonAzoteLiquide`, `T_BidonEauLourde`, et depuis le 2026-12-11 : `T_MethaneBrut`, `T_DechetsIrradies`, `T_TigeCuivre`, `T_Graphite`, `T_NitrureBore`, `T_StabilisateurPlasma`, `T_LaineRoche` (sans texture, ces objets reprennent l'icône d'un objet du jeu proche)
 - **Bâtiments** : `T_<Nom>` avec les 16 noms du tableau (par exemple `T_Radiateur`), et `T_TuyauMk3`.
 - **Jalons** : `T_Schematic_Thermodynamique`, `T_Schematic_Chimie`, `T_Schematic_Gaz`, `T_Schematic_NucleaireAvance`, `T_Schematic_ThermoAvancee`, `T_Schematic_Fusion`. Sans elles, les jalons reprennent l'icône d'un jalon du jeu.
 
@@ -144,6 +144,26 @@ Icône : `T_TuyauMk3` (optionnelle ; sans elle, celle du tuyau Mk2).
 
 ---
 
+## 3 quinquies. Effet chaud / froid des câbles thermiques (matériau M_PFEffetCable)
+
+Le code pose un matériau « par-dessus » (overlay) tous les meshes du câble, quelle que soit leur forme :
+bleu quand du froid circule (plus fort avec la charge), orange près de la limite, rouge en surcharge.
+Sans ce matériau, il n'y a simplement pas d'effet.
+
+1. Content Browser : `ProjetFusion Content`, clic droit > **New Folder** > `Materials`, double-clic dessus.
+2. Clic droit dans le vide > **Material**, nomme-le exactement `M_PFEffetCable`, double-clic pour l'ouvrir.
+3. Clique sur le gros nœud du matériau (à droite). Dans **Details** : **Blend Mode** = `Additive`, **Shading Model** = `Unlit`.
+4. Clic droit dans le graphe, tape `VectorParameter`, nomme-le `Couleur` (valeur par défaut : R 0,15 G 0,55 B 1).
+5. Clic droit, `ScalarParameter`, nomme-le `Intensite` (sans accent ; valeur par défaut 0).
+6. Clic droit, `Multiply`. Relie `Couleur` (sortie blanche du haut) à A, `Intensite` à B, et la sortie du Multiply à **Emissive Color**.
+7. (Facultatif, plus joli) : entre le Multiply et Emissive Color, un second `Multiply` avec un `Constant` à 3 pour briller plus.
+8. **Apply**, **Save**.
+
+Pour un autre rendu sur un câble précis : dans son Blueprint, **Class Defaults** > **Effect Material**, choisis un autre
+matériau qui a les mêmes paramètres `Couleur` et `Intensite`.
+
+---
+
 ## 4. Les sites sur la carte
 
 Les gisements de lithium, le gisement unique de terres rares et les sources d'hélium ne sont **pas encore placés** : je ne peux pas choisir des positions sans voir la carte.
@@ -184,6 +204,9 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 7. **Le gaz du marais** (2026-12-11) : sans masque à gaz, le joueur perd 2 PV toutes les 2 s dans le marais (pas en véhicule). Avec le masque : rien (ses filtres ne s'usent pas, version simple). Réglage : `PFBalance::SwampGasDamage` (0 = désactivé). Log : « [Marais] gaz du marais actif ».
 8. **Nucléaire** : log « Barre d'uranium : 600000 MJ (x 0.80) » ; une barre dure 4 min au lieu de 5.
 9. **Codex** (2026-12-11) : à l'achat de chaque jalon du mod, un message d'ADA (texte seul, sans voix) explique le système, puis il doit rester dans le codex du jeu. Log : « Codex : 6 entrée(s) du mod » puis « Codex : 6 message(s) du mod ajouté(s) à la partie ». Les jalons déjà achetés avant cette version ne rejouent pas leur message.
+10. **M.A.M.** (2026-12-11) : après « Projet Fusion I : Thermodynamique », un arbre « Projet Fusion : thermique » apparaît dans le M.A.M. (Dissipation I à IV, Seuil thermique I à IV). Log : « [M.A.M.] arbre « thermique » : 8 nœud(s), 8 rempli(s) » et « [M.A.M.] chaleur -x %, seuil de charge +y % ». Les nœuds ne sont pas reliés par des traits (pas de « routes »).
+11. **Somersloop** : une machine amplifiée chauffe 1,5 fois plus (`/pf_chaleur`).
+12. **Effet des câbles** : avec `M_PFEffetCable`, un câble qui transporte du froid brille en bleu. Log : « [Câble] effet visuel : matériau trouvé ».
 
 ---
 

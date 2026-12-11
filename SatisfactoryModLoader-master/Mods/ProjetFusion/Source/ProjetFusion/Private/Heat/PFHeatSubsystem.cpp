@@ -5,6 +5,7 @@
 #include "Heat/PFShardUtils.h"
 #include "PFBalance.h"
 #include "Content/PFRecipes.h"
+#include "Content/PFResearch.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFDrillModule.h"
 #include "Buildables/PFFusionReactor.h"
@@ -104,10 +105,21 @@ void APFHeatSubsystem::TryInitSchematics()
 	ApplyShardSlots();
 	ApplyScannableResources();
 	ApplyModUnlocks();
+	ApplyResearch();
+}
+
+void APFHeatSubsystem::ApplyResearch()
+{
+	PFResearch::GetHeatModifiers(GetWorld(), ResearchHeatReduction, ResearchLoadThreshold);
+	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] chaleur -%.0f %%, seuil de charge +%.0f %%"), ResearchHeatReduction * 100.f, ResearchLoadThreshold * 100.f);
 }
 
 void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
 {
+	if (PFResearch::AllSchematics().Contains(Schematic))
+	{
+		ApplyResearch();
+	}
 	if (Schematic == UPFSchematic_ThermoAvancee::StaticClass())
 	{
 		ApplyShardSlots();
@@ -461,8 +473,14 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		}
 		const float Load = ComputeLoad(Machine);
 		// Facile : seul l'overclock chauffe (partie au-dessus de 100 %) ; difficile : toute la charge chauffe.
-		const float HeatingLoad = (Difficulty == EPFHeatDifficulty::Easy) ? FMath::Max(Load - 1.f, 0.f) : Load;
-		HeatProduced.Add(Machine, HeatPerLoad * HeatingLoad);
+		// Recherches du M.A.M. : seuil (la charge ne chauffe qu'au-delà) et réduction de la chaleur (2026-12-11).
+		const float HeatingLoad = (Difficulty == EPFHeatDifficulty::Easy)
+			? FMath::Max(Load - 1.f - ResearchLoadThreshold, 0.f)
+			: FMath::Max(Load - ResearchLoadThreshold, 0.f);
+		float Heat = HeatPerLoad * HeatingLoad * (1.f - ResearchHeatReduction);
+		// Somersloop : production amplifiée, chaleur amplifiée.
+		if (Machine->GetCurrentProductionBoost() > 1.001f) { Heat *= PFBalance::SomersloopHeatFactor; }
+		HeatProduced.Add(Machine, Heat);
 	}
 
 	// Refroidissement : uniquement par les réseaux thermiques (câbles et raccords).

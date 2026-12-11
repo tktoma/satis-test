@@ -224,6 +224,18 @@ namespace PFBalance
 	/** Déchets irradiés par la chambre (2026-12-11) : plus actifs que les déchets d'uranium (10). */
 	constexpr float Radio_DechetsIrradies = 30.f;
 
+	// ---------------------------------------------------------- Recherches du M.A.M. « thermique » (2026-12-11)
+	/** Dissipation I à IV : chaleur produite en moins par niveau (4 niveaux → -20 %). */
+	constexpr float ResearchHeatReductionStep = 0.05f;
+	/** Seuil thermique I à IV : part de charge qui ne chauffe pas, par niveau (4 niveaux → 20 %). */
+	constexpr float ResearchLoadThresholdStep = 0.05f;
+	/** Machine amplifiée par un Somersloop : chaleur × ce facteur. */
+	constexpr float SomersloopHeatFactor = 1.5f;
+
+	// ---------------------------------------------------------- Effet visuel des câbles thermiques (2026-12-11)
+	/** Matériau ajouté par-dessus les câbles (overlay) : paramètres « Couleur » (vecteur) et « Intensite » (scalaire). */
+	inline const TCHAR* CableEffectMaterialPath = TEXT("/ProjetFusion/Materials/M_PFEffetCable.M_PFEffetCable");
+
 	// ---------------------------------------------------------- Dangers du marais
 	/** Dégâts du gaz du marais toutes les SwampTickSeconds, sans masque à gaz (0 = désactivé). Santé du joueur : 100. */
 	constexpr float SwampGasDamage = 2.f;
@@ -260,6 +272,7 @@ namespace PFBalance
 			{ TEXT("Graphite"), 20 },
 			{ TEXT("NitrureBore"), 150 },
 			{ TEXT("StabilisateurPlasma"), 50000 },
+			{ TEXT("LaineRoche"), 12 },
 			// Fluides conditionnés (seule façon de mettre un fluide du mod au puits).
 			{ TEXT("BidonOxygene"), 30 },
 			{ TEXT("BidonArgon"), 60 },

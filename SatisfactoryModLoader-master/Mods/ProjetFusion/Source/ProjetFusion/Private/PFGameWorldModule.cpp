@@ -2,6 +2,7 @@
 #include "Content/PFContent.h"
 #include "Engine/DataTable.h"
 #include "Content/PFRecipes.h"
+#include "Content/PFResearch.h"
 #include "Heat/PFHeatSubsystem.h"
 #include "World/PFSitesSubsystem.h"
 #include "Commands/PFChatCommands.h"
@@ -16,6 +17,9 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mSchematics.Add(UPFSchematic_NucleaireAvance::StaticClass());
 	mSchematics.Add(UPFSchematic_ThermoAvancee::StaticClass());
 	mSchematics.Add(UPFSchematic_Fusion::StaticClass());
+	// Arbre M.A.M. « thermique » (2026-12-11)
+	mSchematics.Append(PFResearch::AllSchematics());
+	mResearchTrees.Add(UPFResearchTree::StaticClass());
 
 	ModSubsystems.Add(APFHeatSubsystem::StaticClass());
 	ModSubsystems.Add(APFSitesSubsystem::StaticClass());

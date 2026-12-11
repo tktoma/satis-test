@@ -7,6 +7,7 @@
 #include "Resources/FGBuildingDescriptor.h"
 #include "FGItemCategory.h"
 #include "AvailabilityDependencies/FGSchematicPurchasedDependency.h"
+#include "Unlocks/FGUnlockInfoOnly.h"
 #include "FGQuickSwitchGroup.h" // type complet pour TSubclassOf<UFGQuickSwitchGroup> (erreur C2027, 2026-12-11)
 #include "PFContentBase.generated.h"
 
@@ -109,6 +110,24 @@ public:
 	static void PFAddUnlockedRecipes(UFGSchematic* Schematic, const TArray<TSubclassOf<UFGRecipe>>& Recipes);
 	/** Recettes débloquées par les déblocages ajoutés par le mod (UPFUnlockRecipe) d'un jalon. */
 	static TArray<TSubclassOf<UFGRecipe>> PFGetModRecipes(TSubclassOf<UFGSchematic> Schematic);
+
+	/** Recherche du M.A.M. (2026-12-11) : pas de recette, un déblocage « information » qui décrit l'effet. */
+	void PFSetResearch(const FText& Name, const FText& Desc, const TArray<FItemAmount>& Cost, float TimeToComplete, UTexture2D* Icon);
+};
+
+/** Déblocage sans effet propre, qui affiche un nom et une description (recherches du M.A.M.). */
+UCLASS(EditInlineNew)
+class PROJETFUSION_API UPFUnlockInfo : public UFGUnlockInfoOnly
+{
+	GENERATED_BODY()
+public:
+	void PFSet(const FText& Name, const FText& Desc, UTexture2D* Icon)
+	{
+		mUnlockName = Name;
+		mUnlockDescription = Desc;
+		mUnlockIconBig = Icon;
+		mUnlockIconSmall = Icon;
+	}
 };
 
 /** Descripteur de bâtiment. Le Blueprint du bâtiment (Build_X) est chargé au démarrage. */

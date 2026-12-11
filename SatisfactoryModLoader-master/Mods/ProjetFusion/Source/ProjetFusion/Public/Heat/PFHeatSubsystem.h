@@ -175,6 +175,8 @@ protected:
 	void ApplyReplicatedHeat();
 	void TryInitSchematics();
 	void ApplyShardSlots();
+	/** Recherches du M.A.M. « thermique » achetées : réduction de la chaleur et seuil de charge. */
+	void ApplyResearch();
 	/**
 	 * Scanner de ressources : lithium et terres rares dès le jalon « Chimie des minerais rares » (ou « Gaz », pour les
 	 * parties d'avant). Scanner d'objets : zones de gaz toxique et d'hélium dès le jalon « Gaz ».
@@ -209,6 +211,8 @@ private:
 	float SiteAccumulator = 0.f;
 	bool bSchematicsReady = false;
 	bool bShardUpgrade = false;
+	float ResearchHeatReduction = 0.f;
+	float ResearchLoadThreshold = 0.f;
 
 	TMap<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat> HeatStates;
 

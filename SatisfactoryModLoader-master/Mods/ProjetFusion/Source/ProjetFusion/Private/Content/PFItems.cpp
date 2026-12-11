@@ -322,6 +322,12 @@ UPFDesc_Graphite::UPFDesc_Graphite()
 	PFSetup(LOCTEXT("Graphite", "Graphite"), LOCTEXT("Graphite_D", "Carbone cristallisé tiré du coke de pétrole. Conduit très bien la chaleur."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
 }
 
+UPFDesc_LaineRoche::UPFDesc_LaineRoche()
+{
+	IconName = TEXT("LaineRoche");
+	PFSetup(LOCTEXT("LaineRoche", "Laine de roche"), LOCTEXT("LaineRoche_D", "Fibres de laitier fondu : isole de la chaleur et filtre l'air."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
 UPFDesc_StabilisateurPlasma::UPFDesc_StabilisateurPlasma()
 {
 	IconName = TEXT("StabilisateurPlasma");

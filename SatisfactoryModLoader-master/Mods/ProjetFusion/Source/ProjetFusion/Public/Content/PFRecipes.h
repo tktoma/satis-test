@@ -350,6 +350,51 @@ class PROJETFUSION_API UPFRecipe_AltDissipateurGraphite : public UPFRecipeBase
 };
 // ------------------------------ Contenu du 2026-12-11 (alternatives, stabilisateur, quartz)
 UCLASS()
+class PROJETFUSION_API UPFRecipe_MullerKuehne : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_FerBoueRouge : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_LaineRoche : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltFiltreLaine : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltRefroidissementIsole : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltMoteurAimants : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltOscillateurLithium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltFerOxygene : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltBoitierArgon : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
 class PROJETFUSION_API UPFRecipe_AltFilEtire : public UPFRecipeBase
 {
 	GENERATED_BODY()

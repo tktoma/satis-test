@@ -69,6 +69,27 @@ void UPFSchematicBase::PFSet(const FText& Name, const FText& Desc, int32 TechTie
 	}
 }
 
+void UPFSchematicBase::PFSetResearch(const FText& Name, const FText& Desc, const TArray<FItemAmount>& Cost, float TimeToComplete, UTexture2D* Icon)
+{
+	mType = ESchematicType::EST_MAM;
+	mDisplayName = Name;
+	mDescription = Desc;
+	mTechTier = 0;
+	mCost = PFValidAmounts(Cost);
+	mTimeToComplete = TimeToComplete;
+	mMenuPriority = 100.f;
+	mUnlocks.Reset();
+	UPFUnlockInfo* Info = NewObject<UPFUnlockInfo>(this);
+	Info->PFSet(Name, Desc, Icon);
+	PFKeepAlive(Icon);
+	mUnlocks.Add(Info);
+	if (Icon)
+	{
+		mSchematicIcon.SetResourceObject(Icon);
+		mSmallSchematicIcon = Icon;
+	}
+}
+
 void UPFSchematicBase::PFSetLook(TSubclassOf<UFGSchematicCategory> Category, const UFGSchematic* IconSource, UTexture2D* CustomIcon)
 {
 	PFKeepAlive(Category);
