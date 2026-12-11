@@ -1,5 +1,6 @@
 ﻿#include "Content/PFContent.h"
 #include "Content/PFItems.h"
+#include "Content/PFCodex.h"
 #include "Content/PFRecipes.h"
 #include "PFBalance.h"
 #include "FGResourceSinkSettings.h"
@@ -1102,6 +1103,7 @@ void FPFContent::Apply()
 	// SAM : aucun sous-produit.
 
 	PFFluid::CheckRecipeCapacities();
+	PFCodex::CreateMessages();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : données appliquées"));
 }
 

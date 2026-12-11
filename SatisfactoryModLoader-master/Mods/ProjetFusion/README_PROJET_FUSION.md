@@ -183,6 +183,7 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 6. **Les Power Shards renforcés** : achète « Thermodynamique avancée », chaque emplacement doit afficher « x/2 » ; avec 6 shards l'overclock monte jusqu'à 400 %.
 7. **Le gaz du marais** (2026-12-11) : sans masque à gaz, le joueur perd 2 PV toutes les 2 s dans le marais (pas en véhicule). Avec le masque : rien (ses filtres ne s'usent pas, version simple). Réglage : `PFBalance::SwampGasDamage` (0 = désactivé). Log : « [Marais] gaz du marais actif ».
 8. **Nucléaire** : log « Barre d'uranium : 600000 MJ (x 0.80) » ; une barre dure 4 min au lieu de 5.
+9. **Codex** (2026-12-11) : à l'achat de chaque jalon du mod, un message d'ADA (texte seul, sans voix) explique le système, puis il doit rester dans le codex du jeu. Log : « Codex : 6 entrée(s) du mod » puis « Codex : 6 message(s) du mod ajouté(s) à la partie ». Les jalons déjà achetés avant cette version ne rejouent pas leur message.
 
 ---
 

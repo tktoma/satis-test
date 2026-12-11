@@ -75,6 +75,7 @@ private:
 	FTimerHandle SpawnTimer;
 	/** Dangers du marais (2026-12-11) : gaz du marais, dégâts sans masque à gaz. */
 	FTimerHandle SwampTimer;
+	bool bCodexRegistered = false;
 	void ApplySwampGas();
 	/** Balises de zones pour le scanner d'objets (gaz toxique, marais) ; refait toutes les 15 s avec SpawnAll. */
 	void UpdateZoneBeacons();

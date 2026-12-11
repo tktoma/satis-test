@@ -24,6 +24,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/DamageType.h"
 #include "Content/PFContentBase.h"
+#include "Content/PFCodex.h"
 
 namespace
 {
@@ -304,6 +305,8 @@ void APFSitesSubsystem::UpdateZoneBeacons()
 
 void APFSitesSubsystem::SpawnAll()
 {
+	// Codex : messages du mod, dès que le jeu a chargé les siens (essai toutes les 15 s).
+	if (!bCodexRegistered) { bCodexRegistered = PFCodex::Register(GetWorld()); }
 	UpdateZoneBeacons();
 
 	// Sites intégrés déplacés : on retire le gisement resté à l'ancienne place (sans foreuse dessus).
