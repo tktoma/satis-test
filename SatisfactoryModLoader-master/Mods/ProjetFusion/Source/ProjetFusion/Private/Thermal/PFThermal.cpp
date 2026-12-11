@@ -253,9 +253,9 @@ void APFThermalCable::UpdateHeatEffect()
 		if (!Base) { return; }
 		EffectMID = UMaterialInstanceDynamic::Create(Base, this);
 	}
-	const float Charge = GetCharge();
+	const float CurrentCharge = GetCharge(); // pas « Charge » : masquerait le membre (C4458)
 	FLinearColor Color(0.15f, 0.55f, 1.f); // froid
-	float Intensity = Charge;
+	float Intensity = CurrentCharge;
 	if (bOverloaded)
 	{
 		Color = FLinearColor(1.f, 0.12f, 0.02f);
@@ -263,7 +263,7 @@ void APFThermalCable::UpdateHeatEffect()
 	}
 	else
 	{
-		const float Warning = FMath::Clamp((Charge - 0.8f) / 0.2f, 0.f, 1.f); // de 80 % à 100 % : vers l'orange
+		const float Warning = FMath::Clamp((CurrentCharge - 0.8f) / 0.2f, 0.f, 1.f); // de 80 % à 100 % : vers l'orange
 		Color = FMath::Lerp(Color, FLinearColor(1.f, 0.5f, 0.05f), Warning);
 	}
 	EffectMID->SetVectorParameterValue(TEXT("Couleur"), Color);

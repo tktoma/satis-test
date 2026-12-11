@@ -398,7 +398,6 @@ void FPFContent::Apply()
 	const auto TemporalProcessor = LoadItem(Part(TEXT("TemporalProcessor")));
 	const auto SingularityCell = LoadItem(Part(TEXT("SingularityCell")));
 	const auto SAMIngot = LoadItem(Part(TEXT("SAMIngot")));
-	const auto QuartzCrystal = LoadItem(Part(TEXT("QuartzCrystal")));
 	const auto PowerShard = LoadItem(Asset(TEXT("/Game/FactoryGame/Resource/Environment/"), TEXT("Crystal"), TEXT("Desc_CrystalShard")));
 	const auto UraniumCell = LoadItem(Part(TEXT("UraniumCell")));
 	const auto CopperIngot = LoadItem(Part(TEXT("CopperIngot")));
