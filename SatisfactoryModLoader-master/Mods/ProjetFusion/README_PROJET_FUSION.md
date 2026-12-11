@@ -139,6 +139,13 @@ la description ; le descripteur, la recette (2 tôles d'aluminium alclad + 1 pla
 4. Nomme-le exactement `Build_TuyauMk3`, puis **Entrée**.
 5. Ouvre-le, clique **Compile** puis **Save**. Rien d'autre à régler.
 
+6. Dans **Class Defaults**, mets **Display Name** = `Tuyau Mk3` et une **Description** (le Blueprint hérite de
+   « Pipeline Mk.2 » ; le code corrige le nom en jeu, mais l'éditeur et certains écrans lisent celui du Blueprint).
+
+**Variante sans indicateur de débit** (2026-12-11) : mêmes étapes dans un dossier `TuyauMk3SansIndicateur`, Blueprint
+`Build_TuyauMk3SansIndicateur`, enfant de **Build_PipelineMK2_NoIndicator**, Display Name `Tuyau Mk3 (sans indicateur)`.
+Débloquée avec le Mk3, rangée à côté du Mk2 sans indicateur.
+
 Pas de pompe Mk3 : les pompes, les vannes et les jonctions du jeu suivent le débit des tuyaux branchés.
 Icône : `T_TuyauMk3` (optionnelle ; sans elle, celle du tuyau Mk2).
 

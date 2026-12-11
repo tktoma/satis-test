@@ -648,6 +648,11 @@ class PROJETFUSION_API UPFBuild_TuyauMk3 : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
+class PROJETFUSION_API UPFBuild_TuyauMk3SansIndicateur : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
 class PROJETFUSION_API UPFBuild_SupportCable : public UPFRecipeBase
 {
 	GENERATED_BODY()
@@ -777,6 +782,14 @@ class PROJETFUSION_API UPFDescB_TuyauMk3 : public UPFBuildingDescBase
 	GENERATED_BODY()
 public:
 	UPFDescB_TuyauMk3();
+};
+/** Tuyau Mk3 sans indicateur de débit (2026-12-11). Blueprint : enfant de Build_PipelineMK2_NoIndicator du jeu. */
+UCLASS()
+class PROJETFUSION_API UPFDescB_TuyauMk3SansIndicateur : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_TuyauMk3SansIndicateur();
 };
 UCLASS()
 class PROJETFUSION_API UPFDescB_SupportCable : public UPFBuildingDescBase
