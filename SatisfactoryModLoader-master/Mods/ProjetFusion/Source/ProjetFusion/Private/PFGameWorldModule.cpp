@@ -31,6 +31,17 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mChatCommands.Add(APFCommand_Vitesse::StaticClass());
 	mChatCommands.Add(APFCommand_Verifier::StaticClass());
 	mChatCommands.Add(APFCommand_Codex::StaticClass());
+	mChatCommands.Add(APFCommand_Info::StaticClass());
+	mChatCommands.Add(APFCommand_Reseau::StaticClass());
+	mChatCommands.Add(APFCommand_Electricite::StaticClass());
+	mChatCommands.Add(APFCommand_Overclock::StaticClass());
+	mChatCommands.Add(APFCommand_Recette::StaticClass());
+	mChatCommands.Add(APFCommand_Soin::StaticClass());
+	mChatCommands.Add(APFCommand_Aller::StaticClass());
+	mChatCommands.Add(APFCommand_Inventaire::StaticClass());
+	mChatCommands.Add(APFCommand_Points::StaticClass());
+	mChatCommands.Add(APFCommand_Traces::StaticClass());
+	mChatCommands.Add(APFCommand_Stats::StaticClass());
 	// Arbre M.A.M. « thermique » (2026-12-11)
 	mSchematics.Append(PFResearch::AllSchematics());
 	mResearchTrees.Add(UPFResearchTree::StaticClass());

@@ -24,6 +24,11 @@
 #include "Narrative/FGMessage.h"
 #include "Kismet/GameplayStatics.h"
 #include "UObject/UObjectHash.h"
+#include "FGPowerInfoComponent.h"
+#include "FGPowerCircuit.h"
+#include "FGHealthComponent.h"
+#include "FGResourceSinkSubsystem.h"
+#include "Content/PFItems.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -77,6 +82,41 @@ namespace
 		return bFluid ? FString::Printf(TEXT("%.1f m³"), Amount / 1000.f) : FString::Printf(TEXT("%d"), Amount);
 	}
 
+	/** Objet par son nom court (même règle que /pf_donner) : PFDesc_<Nom> du mod, sinon Desc_<Nom> du jeu. */
+	TSubclassOf<UFGItemDescriptor> FindItem(const FString& Name)
+	{
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+		{
+			TArray<UClass*> Classes;
+			GetDerivedClasses(Base, Classes);
+			for (UClass* Class : Classes)
+			{
+				if (Class->GetName().Equals(TEXT("PFDesc_") + Name, ESearchCase::IgnoreCase)) { return Class; }
+			}
+		}
+		for (const TCHAR* Root : { TEXT("/Game/FactoryGame/Resource/Parts/"), TEXT("/Game/FactoryGame/Resource/RawResources/") })
+		{
+			const FString Path = FString::Printf(TEXT("%s%s/Desc_%s.Desc_%s_C"), Root, *Name, *Name, *Name);
+			if (UClass* Class = LoadClass<UFGItemDescriptor>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) { return Class; }
+		}
+		return nullptr;
+	}
+
+	/** Contenu d'un inventaire sur une ligne. */
+	FString InventoryText(const UFGInventoryComponent* Inventory)
+	{
+		if (!Inventory) { return TEXT("—"); }
+		TArray<FInventoryStack> Stacks;
+		Inventory->GetInventoryStacks(Stacks);
+		TArray<FString> Parts;
+		for (const FInventoryStack& Stack : Stacks)
+		{
+			const TSubclassOf<UFGItemDescriptor> Item = Stack.Item.GetItemClass();
+			Parts.Add(AmountText(Item, Stack.NumItems) + TEXT(" ") + ItemName(Item));
+		}
+		return Parts.Num() > 0 ? FString::Join(Parts, TEXT(", ")) : TEXT("vide");
+	}
+
 	/** Toutes les commandes du mod, pour /pf_aide. */
 	const TArray<TPair<const TCHAR*, const TCHAR*>>& AllCommands()
 	{
@@ -94,6 +134,17 @@ namespace
 			{ TEXT("/pf_aspirer [carte|dehors]"), TEXT("simuler l'aspiration par un trou noir") },
 			{ TEXT("/pf_vitesse <x>"), TEXT("accélérer le temps (1 = normal ; tests de production)") },
 			{ TEXT("/pf_codex"), TEXT("messages du codex du mod, joués ou non") },
+			{ TEXT("/pf_info"), TEXT("tout sur la machine la plus proche : recette, overclock, électricité, chaleur, inventaires") },
+			{ TEXT("/pf_reseau"), TEXT("réseau thermique de la machine la plus proche : chaleur, froid, câbles") },
+			{ TEXT("/pf_electricite [reset]"), TEXT("réseau électrique du bâtiment le plus proche ; reset = réarmer le disjoncteur") },
+			{ TEXT("/pf_overclock <pourcent>"), TEXT("overclock de la machine la plus proche, éclats ajoutés automatiquement") },
+			{ TEXT("/pf_recette [nom]"), TEXT("recettes de la machine la plus proche, ou en choisir une") },
+			{ TEXT("/pf_soin"), TEXT("soin complet (tests du gaz du marais, des radiations)") },
+			{ TEXT("/pf_aller X Y [Z]"), TEXT("téléportation aux coordonnées du jeu (cm, comme Satisfactory Calculator)") },
+			{ TEXT("/pf_inventaire vider"), TEXT("vide ton inventaire") },
+			{ TEXT("/pf_points <objet>"), TEXT("points AWESOME d'un objet") },
+			{ TEXT("/pf_traces on|off"), TEXT("traces détaillées du mod dans le log") },
+			{ TEXT("/pf_stats"), TEXT("bâtiments du mod posés dans la partie") },
 			{ TEXT("/pf_phases [n]"), TEXT("phases de l'ascenseur ; n = passer à une phase (sauvegarde de test)") },
 			{ TEXT("/pf_tp [type] [n]"), TEXT("se téléporter vers un site (lithium, terres rares, hélium)") },
 			{ TEXT("/pf_zone"), TEXT("région de la carte et brouillard à ta position") },
@@ -461,6 +512,301 @@ EExecutionStatus APFCommand_Codex::ExecuteCommand_Implementation(UCommandSender*
 		if (!Message) { continue; }
 		Sender->SendChatMessage(FString::Printf(TEXT("%s %s"), Played.Contains(Message) ? TEXT("[joué]") : TEXT("[ — ]"), *Message->GetName().Replace(TEXT("PFCodex_"), TEXT(""))));
 	}
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_info
+APFCommand_Info::APFCommand_Info()
+{
+	CommandName = TEXT("pf_info");
+	Usage = LOCTEXT("Usage_Info", "/pf_info : recette, overclock, électricité, chaleur et inventaires de la machine la plus proche");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Info::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = SenderPawn(Sender);
+	AFGBuildableFactory* Target = NearestFactory(Pawn, [](const AFGBuildableFactory*) { return true; });
+	if (!Target) { Sender->SendChatMessage(TEXT("Aucun bâtiment à moins de 30 m.")); return EExecutionStatus::UNCOMPLETED; }
+	TArray<FString> Lines;
+	Lines.Add(FString::Printf(TEXT("%s (%s)"), *Target->GetName(), *Target->GetClass()->GetName()));
+	if (const AFGBuildableManufacturer* Machine = Cast<AFGBuildableManufacturer>(Target))
+	{
+		const TSubclassOf<UFGRecipe> Recipe = Machine->GetCurrentRecipe();
+		Lines.Add(FString::Printf(TEXT("Recette : %s, progression %.0f %%"), Recipe ? *UFGRecipe::GetRecipeName(Recipe).ToString() : TEXT("aucune"), Machine->GetProductionProgress() * 100.f));
+		Lines.Add(TEXT("Entrée : ") + InventoryText(Machine->GetInputInventory()));
+		Lines.Add(TEXT("Sortie : ") + InventoryText(Machine->GetOutputInventory()));
+	}
+	else if (const AFGBuildableResourceExtractor* Extractor = Cast<AFGBuildableResourceExtractor>(Target))
+	{
+		Lines.Add(TEXT("Sortie : ") + InventoryText(Extractor->GetOutputInventory()));
+	}
+	Lines.Add(FString::Printf(TEXT("Overclock : %.0f %% (demandé %.0f %%, max %.0f %%), productivité %.0f %%, en production : %s"),
+		Target->GetCurrentPotential() * 100.f, Target->GetPendingPotential() * 100.f, Target->GetCurrentMaxPotential() * 100.f,
+		Target->GetProductivity() * 100.f, Target->IsProducing() ? TEXT("oui") : TEXT("non")));
+	if (const UFGPowerInfoComponent* Power = Target->GetPowerInfo())
+	{
+		Lines.Add(FString::Printf(TEXT("Électricité : %.1f MW (cible %.1f MW), courant : %s"), Power->GetActualConsumption(), Power->GetTargetConsumption(), Power->HasPower() ? TEXT("oui") : TEXT("NON")));
+	}
+	if (APFHeatSubsystem* Heat = APFHeatSubsystem::Get(Pawn); Heat && APFHeatSubsystem::IsThermalLoad(Target))
+	{
+		const FPFMachineHeat State = Heat->GetHeat(Target);
+		Lines.Add(FString::Printf(TEXT("Chaleur : %.0f °C (vers %.0f °C), refroidissement %.0f °C, rendement %.0f %%%s"),
+			State.Temperature, State.TargetTemperature, State.Cooling, State.SpeedMultiplier * 100.f, State.bShutdown ? TEXT(", ARRÊT D'URGENCE") : TEXT("")));
+	}
+	for (const FString& Line : Lines)
+	{
+		Sender->SendChatMessage(Line);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Info] %s"), *Line);
+	}
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_reseau
+APFCommand_Reseau::APFCommand_Reseau()
+{
+	CommandName = TEXT("pf_reseau");
+	Usage = LOCTEXT("Usage_Reseau", "/pf_reseau : réseau thermique de la machine (ou du refroidisseur) le plus proche");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Reseau::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = SenderPawn(Sender);
+	if (!Pawn) { return EExecutionStatus::UNCOMPLETED; }
+	APFHeatSubsystem* Heat = APFHeatSubsystem::Get(Pawn);
+	AFGBuildableFactory* Target = NearestFactory(Pawn, [](const AFGBuildableFactory* Factory)
+	{
+		return APFHeatSubsystem::IsThermalLoad(Factory) || APFHeatSubsystem::IsCoolerDevice(Factory) || Factory->IsA<APFColdReservoir>();
+	});
+	const FPFThermalNetwork* Network = (Heat && Target) ? Heat->GetNetworkOf(Target) : nullptr;
+	if (!Network) { Sender->SendChatMessage(TEXT("Pas de réseau thermique à moins de 30 m (machine non reliée ?).")); return EExecutionStatus::UNCOMPLETED; }
+	Sender->SendChatMessage(FString::Printf(TEXT("Réseau de %s : chaleur à évacuer %.0f °C, froid disponible %.0f °C, transmis %.0f °C"),
+		*Target->GetName(), Network->Demand, Network->Supply, Network->Flow));
+	Sender->SendChatMessage(FString::Printf(TEXT("%d machine(s), %d refroidisseur(s), %d câble(s) ; %s"), Network->Machines.Num(), Network->Coolers.Num(), Network->CableCount,
+		Network->Supply + 0.5f >= Network->Demand ? TEXT("assez de froid") : TEXT("PAS ASSEZ de froid")));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_electricite
+APFCommand_Electricite::APFCommand_Electricite()
+{
+	CommandName = TEXT("pf_electricite");
+	Usage = LOCTEXT("Usage_Electricite", "/pf_electricite [reset] : production, consommation et disjoncteur du réseau du bâtiment le plus proche");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Electricite::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGBuildableFactory* Target = NearestFactory(SenderPawn(Sender), [](const AFGBuildableFactory* Factory)
+	{
+		return Factory->GetPowerInfo() && Factory->GetPowerInfo()->GetPowerCircuit();
+	});
+	UFGPowerCircuit* Circuit = Target ? Target->GetPowerInfo()->GetPowerCircuit() : nullptr;
+	if (!Circuit) { Sender->SendChatMessage(TEXT("Aucun bâtiment branché à moins de 30 m.")); return EExecutionStatus::UNCOMPLETED; }
+	if (Arguments.IsValidIndex(0) && Arguments[0].Equals(TEXT("reset"), ESearchCase::IgnoreCase))
+	{
+		Circuit->ResetFuse(Sender->GetPlayer());
+		Sender->SendChatMessage(TEXT("Disjoncteur réarmé."));
+	}
+	FPowerCircuitStats Stats;
+	Circuit->GetStats(Stats);
+	Sender->SendChatMessage(FString::Printf(TEXT("Réseau de %s : production %.0f / %.0f MW, consommation %.0f MW (pic possible %.0f MW), disjoncteur : %s"),
+		*Target->GetName(), Stats.PowerProduced, Stats.PowerProductionCapacity, Stats.PowerConsumed, Stats.MaximumPowerConsumption,
+		Circuit->IsFuseTriggered() ? TEXT("SAUTÉ (/pf_electricite reset)") : TEXT("ok")));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_overclock
+APFCommand_Overclock::APFCommand_Overclock()
+{
+	CommandName = TEXT("pf_overclock");
+	Usage = LOCTEXT("Usage_Overclock", "/pf_overclock <pourcent> : overclock de la machine la plus proche ; les éclats nécessaires sont ajoutés");
+	MinNumberOfArguments = 1;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Overclock::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGBuildableFactory* Target = NearestFactory(SenderPawn(Sender), [](const AFGBuildableFactory* Factory) { return Factory->GetCanChangePotential(); });
+	if (!Target) { Sender->SendChatMessage(TEXT("Aucune machine overclockable à moins de 30 m.")); return EExecutionStatus::UNCOMPLETED; }
+	const float Wanted = FMath::Clamp(FCString::Atof(*Arguments[0]), 1.f, 400.f) / 100.f;
+	// 1 éclat = +50 % (6 éclats = 400 % avec « Thermodynamique avancée »).
+	if (UFGInventoryComponent* Shards = Target->GetPotentialInventory(); Shards && Wanted > 1.f)
+	{
+		static const TSubclassOf<UFGItemDescriptor> Shard = LoadClass<UFGItemDescriptor>(nullptr, TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const int32 Needed = FMath::CeilToInt((Wanted - 1.f) / 0.5f) - Shards->GetNumItems(Shard);
+		if (Shard && Needed > 0) { Shards->AddStack(FInventoryStack(Needed, Shard), true); }
+	}
+	Target->SetPendingPotential(Wanted);
+	Sender->SendChatMessage(FString::Printf(TEXT("%s : overclock demandé %.0f %% (max permis %.0f %%)"), *Target->GetName(), Target->GetPendingPotential() * 100.f, Target->GetCurrentMaxPotential() * 100.f));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_recette
+APFCommand_Recette::APFCommand_Recette()
+{
+	CommandName = TEXT("pf_recette");
+	Usage = LOCTEXT("Usage_Recette", "/pf_recette [nom] : sans nom, liste les recettes de la machine la plus proche ; avec un morceau de nom, la choisit");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Recette::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGBuildableManufacturer* Machine = Cast<AFGBuildableManufacturer>(NearestFactory(SenderPawn(Sender), [](const AFGBuildableFactory* Factory) { return Factory->IsA<AFGBuildableManufacturer>(); }));
+	if (!Machine) { Sender->SendChatMessage(TEXT("Aucune machine à moins de 30 m.")); return EExecutionStatus::UNCOMPLETED; }
+	TArray<TSubclassOf<UFGRecipe>> Recipes;
+	Machine->GetAvailableRecipes(Recipes);
+	const FString Wanted = FString::Join(Arguments, TEXT(" ")).ToLower();
+	for (const TSubclassOf<UFGRecipe>& Recipe : Recipes)
+	{
+		const FString Name = UFGRecipe::GetRecipeName(Recipe).ToString();
+		if (Wanted.IsEmpty()) { Sender->SendChatMessage(Name); continue; }
+		if (Name.ToLower().Contains(Wanted) || GetNameSafe(Recipe.Get()).ToLower().Contains(Wanted))
+		{
+			Machine->SetRecipe(Recipe);
+			Sender->SendChatMessage(FString::Printf(TEXT("%s : recette « %s »"), *Machine->GetName(), *Name));
+			return EExecutionStatus::COMPLETED;
+		}
+	}
+	if (!Wanted.IsEmpty()) { Sender->SendChatMessage(TEXT("Aucune recette débloquée de cette machine ne correspond.")); }
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_soin
+APFCommand_Soin::APFCommand_Soin()
+{
+	CommandName = TEXT("pf_soin");
+	Usage = LOCTEXT("Usage_Soin", "/pf_soin : soin complet");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Soin::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(SenderPawn(Sender));
+	UFGHealthComponent* Health = Player ? Player->GetHealthComponent() : nullptr;
+	if (!Health) { return EExecutionStatus::UNCOMPLETED; }
+	Health->ResetHealth();
+	Sender->SendChatMessage(FString::Printf(TEXT("Santé : %.0f / %.0f"), Health->GetCurrentHealth(), Health->GetMaxHealth()));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_aller
+APFCommand_Aller::APFCommand_Aller()
+{
+	CommandName = TEXT("pf_aller");
+	Usage = LOCTEXT("Usage_Aller", "/pf_aller X Y [Z] : téléportation aux coordonnées du jeu en cm (Satisfactory Calculator) ; sans Z, au sol");
+	MinNumberOfArguments = 2;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Aller::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APawn* Pawn = SenderPawn(Sender);
+	APFSitesSubsystem* Sites = Pawn ? APFSitesSubsystem::Get(Pawn) : nullptr;
+	if (!Sites) { return EExecutionStatus::UNCOMPLETED; }
+	const FVector Location(FCString::Atof(*Arguments[0]), FCString::Atof(*Arguments[1]), Arguments.IsValidIndex(2) ? FCString::Atof(*Arguments[2]) : 0.f);
+	if (Arguments.IsValidIndex(2))
+	{
+		Pawn->TeleportTo(Location, Pawn->GetActorRotation());
+	}
+	else
+	{
+		FPFSite Site;
+		Site.Location = Location;
+		Sites->TeleportToSite(Pawn, Site); // descente au sol, même attente que /pf_tp
+	}
+	Sender->SendChatMessage(FString::Printf(TEXT("Téléportation vers (%.0f, %.0f, %s)"), Location.X, Location.Y, Arguments.IsValidIndex(2) ? *FString::Printf(TEXT("%.0f"), Location.Z) : TEXT("sol")));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_inventaire
+APFCommand_Inventaire::APFCommand_Inventaire()
+{
+	CommandName = TEXT("pf_inventaire");
+	Usage = LOCTEXT("Usage_Inventaire", "/pf_inventaire vider : vide ton inventaire (pas l'équipement)");
+	MinNumberOfArguments = 1;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Inventaire::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(SenderPawn(Sender));
+	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
+	if (!Inventory) { return EExecutionStatus::UNCOMPLETED; }
+	if (!Arguments[0].Equals(TEXT("vider"), ESearchCase::IgnoreCase)) { return EExecutionStatus::BAD_ARGUMENTS; }
+	Inventory->Empty();
+	Sender->SendChatMessage(TEXT("Inventaire vidé."));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_points
+APFCommand_Points::APFCommand_Points()
+{
+	CommandName = TEXT("pf_points");
+	Usage = LOCTEXT("Usage_Points", "/pf_points <objet> : points AWESOME (ex. /pf_points VerreNucleaire, /pf_points IronPlate)");
+	MinNumberOfArguments = 1;
+	bOnlyUsableByPlayer = false;
+}
+
+EExecutionStatus APFCommand_Points::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	const TSubclassOf<UFGItemDescriptor> Item = FindItem(Arguments[0]);
+	AFGResourceSinkSubsystem* Sink = AFGResourceSinkSubsystem::Get(this);
+	if (!Item || !Sink) { Sender->SendChatMessage(TEXT("Objet inconnu.")); return EExecutionStatus::BAD_ARGUMENTS; }
+	const int32 Points = Sink->GetResourceSinkPointsForItem(Item);
+	Sender->SendChatMessage(FString::Printf(TEXT("%s : %d point(s)%s"), *ItemName(Item), Points, Points <= 0 ? TEXT(" (refusé par le puits AWESOME)") : TEXT("")));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_traces
+APFCommand_Traces::APFCommand_Traces()
+{
+	CommandName = TEXT("pf_traces");
+	Usage = LOCTEXT("Usage_Traces", "/pf_traces on|off : traces détaillées du mod dans FactoryGame.log (tapis, chaleur…)");
+	MinNumberOfArguments = 1;
+	bOnlyUsableByPlayer = false;
+}
+
+EExecutionStatus APFCommand_Traces::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	const bool bOn = Arguments[0].Equals(TEXT("on"), ESearchCase::IgnoreCase);
+	LogProjetFusion.SetVerbosity(bOn ? ELogVerbosity::Verbose : ELogVerbosity::Log);
+	Sender->SendChatMessage(bOn ? TEXT("Traces détaillées activées (le log grossit vite : /pf_traces off ensuite).") : TEXT("Traces détaillées désactivées."));
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_stats
+APFCommand_Stats::APFCommand_Stats()
+{
+	CommandName = TEXT("pf_stats");
+	Usage = LOCTEXT("Usage_Stats", "/pf_stats : nombre de bâtiments du mod posés, par type");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = false;
+}
+
+EExecutionStatus APFCommand_Stats::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(this);
+	if (!Buildables) { return EExecutionStatus::UNCOMPLETED; }
+	TArray<AFGBuildable*> All;
+	Buildables->GetTypedBuildable<AFGBuildable>(All);
+	TMap<FString, int32> Counts;
+	for (const AFGBuildable* Buildable : All)
+	{
+		if (Buildable && Buildable->GetClass()->GetPathName().StartsWith(TEXT("/ProjetFusion/")))
+		{
+			Counts.FindOrAdd(Buildable->GetClass()->GetName().Replace(TEXT("Build_"), TEXT("")).Replace(TEXT("_C"), TEXT("")))++;
+		}
+	}
+	Counts.KeySort([](const FString& A, const FString& B) { return A < B; });
+	if (Counts.Num() == 0) { Sender->SendChatMessage(TEXT("Aucun bâtiment du mod posé.")); }
+	for (const TPair<FString, int32>& Pair : Counts) { Sender->SendChatMessage(FString::Printf(TEXT("%s : %d"), *Pair.Key, Pair.Value)); }
 	return EExecutionStatus::COMPLETED;
 }
 

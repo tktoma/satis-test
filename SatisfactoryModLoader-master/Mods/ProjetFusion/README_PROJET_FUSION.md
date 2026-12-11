@@ -265,6 +265,17 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 | `/pf_aspirer [carte\|dehors]` | Simule l'aspiration par un trou noir (au hasard, sur la carte, ou hors de la carte = mort) |
 | `/pf_vitesse <x>` | Accélère le temps (0,1 à 20). **Remets `/pf_vitesse 1`** après le test |
 | `/pf_codex` | Messages du codex du mod, joués ou non |
+| `/pf_info` | Tout sur la machine la plus proche : recette, progression, overclock, électricité, chaleur, contenu des entrées et sorties |
+| `/pf_reseau` | Réseau thermique de la machine la plus proche : chaleur à évacuer, froid disponible, nombre de machines, refroidisseurs et câbles |
+| `/pf_electricite [reset]` | Production, consommation, pic possible et disjoncteur du réseau électrique le plus proche ; `reset` réarme le disjoncteur (pics de l'accumulateur) |
+| `/pf_overclock <pourcent>` | Overclock de la machine la plus proche ; les éclats nécessaires sont ajoutés tout seuls (6 éclats = 400 %) |
+| `/pf_recette [nom]` | Sans nom : recettes débloquées de la machine la plus proche ; avec un morceau de nom : la choisit (`/pf_recette ammoniac`) |
+| `/pf_soin` | Soin complet (gaz du marais, radiations) |
+| `/pf_aller X Y [Z]` | Téléportation aux coordonnées du jeu en cm (Satisfactory Calculator) ; sans Z : au sol |
+| `/pf_inventaire vider` | Vide ton inventaire (après les kits) |
+| `/pf_points <objet>` | Points AWESOME d'un objet (0 = refusé par le puits) |
+| `/pf_traces on\|off` | Traces détaillées du mod dans le log (à couper ensuite : le log grossit vite) |
+| `/pf_stats` | Nombre de bâtiments du mod posés, par type |
 | `/pf_phases [n]` | Phases de l'ascenseur (prototype de l'Arche) ; n = passer à une phase, **sauvegarde de test seulement** |
 
 Astuce : les **paramètres de partie avancés** du jeu (pas de coût de construction, pas d'électricité, mode vol…) se combinent bien avec ces commandes pour tester vite. Teste les vraies contraintes (électricité, coûts) sur une autre sauvegarde.

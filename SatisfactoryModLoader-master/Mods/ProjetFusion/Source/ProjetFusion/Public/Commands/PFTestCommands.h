@@ -105,3 +105,113 @@ public:
 	APFCommand_Codex();
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
+
+/** /pf_info : tout sur la machine la plus proche */
+UCLASS()
+class PROJETFUSION_API APFCommand_Info : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Info();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_reseau : réseau thermique de la machine la plus proche */
+UCLASS()
+class PROJETFUSION_API APFCommand_Reseau : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Reseau();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_electricite [reset] : réseau électrique du bâtiment le plus proche */
+UCLASS()
+class PROJETFUSION_API APFCommand_Electricite : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Electricite();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_overclock <pourcent> : overclock de la machine la plus proche (éclats ajoutés) */
+UCLASS()
+class PROJETFUSION_API APFCommand_Overclock : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Overclock();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_recette [nom] : recettes de la machine la plus proche, ou en choisit une */
+UCLASS()
+class PROJETFUSION_API APFCommand_Recette : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Recette();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_soin : soigne complètement */
+UCLASS()
+class PROJETFUSION_API APFCommand_Soin : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Soin();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_aller X Y [Z] : téléportation aux coordonnées du jeu */
+UCLASS()
+class PROJETFUSION_API APFCommand_Aller : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Aller();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_inventaire vider : vide ton inventaire */
+UCLASS()
+class PROJETFUSION_API APFCommand_Inventaire : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Inventaire();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_points <objet> : points AWESOME d'un objet */
+UCLASS()
+class PROJETFUSION_API APFCommand_Points : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Points();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_traces on|off : traces détaillées du mod dans le log */
+UCLASS()
+class PROJETFUSION_API APFCommand_Traces : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Traces();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
+/** /pf_stats : bâtiments du mod posés dans la partie */
+UCLASS()
+class PROJETFUSION_API APFCommand_Stats : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Stats();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
