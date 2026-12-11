@@ -27,6 +27,18 @@ chaleur = difficile
 dechets = stocker
 conversions = non
 
+[tktoma_facile]
+description = Comme tktoma, mais chaleur en mode facile (pour mesurer l'écart entre les deux modes)
+recettes = classiques
+foreuses = max
+machines = 100
+carte = 100
+limaces = 100
+somersloops = 0
+chaleur = facile
+dechets = stocker
+conversions = non
+
 [courant]
 description = Joueur « moyen » : alternatives courantes, foreuses à 250 %, une bonne moitié de la carte, la moitié des limaces
 recettes = fichier:pf_alternatives.txt

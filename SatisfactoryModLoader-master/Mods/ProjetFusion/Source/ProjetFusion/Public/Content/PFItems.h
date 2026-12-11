@@ -37,6 +37,8 @@ public:
 
 	void PFSetup(const FText& Name, const FText& Desc, EResourceForm Form, EStackSize Stack, const FColor& Color = FColor::White);
 	void PFSetEnergy(float EnergyMJ) { mEnergyValue = EnergyMJ; }
+	/** Énergie d'un objet quelconque, du jeu compris (champ protégé de la classe du jeu). */
+	static float& PFEnergyOf(UFGItemDescriptor* Item) { return Item->*(&UPFItemBase::mEnergyValue); }
 	void PFSetRadioactive(float Decay) { mRadioactiveDecay = Decay; }
 	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
 	/** Fixe la taille de pile en cache d'après mStackSize (le jeu la laissait à 0 / -1 pour nos objets C++). */
@@ -373,6 +375,14 @@ class PROJETFUSION_API UPFDesc_NitrureBore : public UPFItemBase
 	GENERATED_BODY()
 public:
 	UPFDesc_NitrureBore();
+};
+/** Pièce de la centrale à fusion (2026-12-11). */
+UCLASS()
+class PROJETFUSION_API UPFDesc_StabilisateurPlasma : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_StabilisateurPlasma();
 };
 
 // --------------------------------- Fluides conditionnés (conditionneur du jeu, 2026-12-10)

@@ -322,6 +322,12 @@ UPFDesc_Graphite::UPFDesc_Graphite()
 	PFSetup(LOCTEXT("Graphite", "Graphite"), LOCTEXT("Graphite_D", "Carbone cristallisé tiré du coke de pétrole. Conduit très bien la chaleur."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
 }
 
+UPFDesc_StabilisateurPlasma::UPFDesc_StabilisateurPlasma()
+{
+	IconName = TEXT("StabilisateurPlasma");
+	PFSetup(LOCTEXT("StabilisateurPlasma", "Stabilisateur de plasma"), LOCTEXT("StabilisateurPlasma_D", "Anneau d'aimants supraconducteurs gainé de nitrure de bore : tient le plasma loin des parois. Pièce maîtresse de la centrale à fusion."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
 UPFDesc_NitrureBore::UPFDesc_NitrureBore()
 {
 	IconName = TEXT("NitrureBore");

@@ -88,8 +88,8 @@ LIVRAISONS = {
 # Ramassé à la main (mycélium pour le tissu des filtres, feuilles, bois) : peu, mais pas zéro (marqué ✋).
 CUEILLETTE = {"Mycelia": 30.0, "Leaves": 60.0, "Wood": 30.0}
 PLAFOND_ILLIMITE = 1000000.0                                  # matière photonique excitée (vraiment illimitée)
-EAU_PAR_MINUTE = 100000.0                                     # eau comptée (≈ 830 extracteurs) — option --eau
-COLLECTEURS_PAR_GAZ = 50                                      # collecteurs comptés par gaz — option --collecteurs
+EAU_PAR_MINUTE = 1000000.0                                    # eau comptée (≈ 8 300 extracteurs : quasi illimitée) — option --eau
+COLLECTEURS_PAR_GAZ = 200                                     # collecteurs comptés par gaz (le marais est grand) — option --collecteurs
 # Électricité des machines du jeu (MW à 100 %) — remplacée par le relevé pf_batiments_jeu.py s'il existe.
 MACHINE_MW = {"Smelter": 4, "Constructor": 4, "Assembler": 15, "Foundry": 16, "Manufacturer": 55,
               "Refinery": 30, "Blender": 75, "Packager": 10, "ParticleAccelerator": 500, "Converter": 250,
@@ -237,6 +237,17 @@ def lire_recettes_jeu(chemin):
             r.conversion = dossier.startswith("Converter/ResourceConversion")
             recettes[nom] = r
     return recettes
+
+
+def lire_couts_batiments(chemin):
+    """Recettes de construction du jeu (pistolet de construction) : {Recipe_X: {objet: quantité}}."""
+    couts = {}
+    with open(chemin, encoding="utf-8") as f:
+        for ligne in f.readlines()[2:]:
+            champs = [c.strip() for c in ligne.split(" | ")]
+            if len(champs) >= 7 and champs[3] == "BuildGun":
+                couts[champs[1]] = lire_quantites(champs[5])
+    return couts
 
 
 def lire_schemas(chemin):
@@ -397,12 +408,16 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
     turbine_mw = float(re.search(r"SteamTurbinePowerMW = ([\d.]+)f", balance_h).group(1))
     fusion = {cle: float(re.search(cle + r" = ([\d.]+)f", balance_h).group(1))
               for cle in ("FusionPowerMW", "FusionHeliumPerMinute", "FusionPelletEnergyMJ", "FusionMagnetLifeMinutes")}
+    batiments = {nom: quantites(cout) for nom, cout in
+                 re.findall(r"\{ CDO<UPFDescB_(\w+)>\(\), CDO<UPFBuild_\w+>\(\), \{(.*?)\} \}", contenu_cpp)}
+    m = re.search(r"UraniumRodEnergyFactor = ([\d.]+)f", balance_h)
+    fusion["UraniumRodEnergyFactor"] = float(m.group(1)) if m else 1.0
     energie = {"Methane": float(re.search(r"MethaneEnergyMJPerM3 = ([\d.]+)f", balance_h).group(1)),
                "CarburantOxygene": float(re.search(r"CarburantOxygeneEnergyMJPerM3 = ([\d.]+)f", balance_h).group(1))}
     return dict(recettes=recettes, paliers=paliers, machines=machines, modifs=modifs, sous_produits=sous_produits,
                 ratio=ratio, exposant=exposant, module_mw=module_mw, turbine_mw=turbine_mw, fusion=fusion,
                 energie=energie, puissances=puissances, noms=noms, jalons=jalons, tuyau_mk3=tuyau_mk3,
-                variables_mw=variables_mw)
+                variables_mw=variables_mw, batiments=batiments)
 
 
 def lire_poids(chemin):
@@ -538,6 +553,7 @@ class Donnees:
         self.journal = []
         self.variables = appliquer_batiments_jeu(lire_batiments_jeu(os.path.join(saved, "ProjetFusion_batiments_jeu.txt")), self.journal)
         self.recettes_jeu = lire_recettes_jeu(os.path.join(saved, "ProjetFusion_recettes.txt"))
+        self.couts_jeu = lire_couts_batiments(os.path.join(saved, "ProjetFusion_recettes.txt"))
         self.paliers_jeu, self.machines_jeu, self.alternatives_jeu, self.jalons_jeu = lire_schemas(os.path.join(saved, "ProjetFusion_jeu.txt"))
         lire = lambda chemin: open(chemin, encoding="utf-8-sig").read()
         self.mod = lire_mod(lire(os.path.join(src, "Private", "Content", "PFContent.cpp")),
@@ -561,6 +577,19 @@ class Monde:
         self.illimites = {}                    # objet → (machine, débit par machine, palier, MW par machine)
         self.sous_produits, self.ratio_sp, self.exposant_sp, self.module_mw = {}, 0.0, 1.0, 0.0
         self.tuyau_mk3 = mod["tuyau_mk3"] if avec_mod else 0.0
+        # Coûts de construction des bâtiments (jeu, modifiés par le mod, + bâtiments du mod)
+        self.cout_batiment = {}
+        for recette, machine in BATIMENTS.items():
+            if recette in donnees.couts_jeu and not machine.startswith(("Tapis", "Tuyau", "Hazmat")):
+                cout = dict(donnees.couts_jeu[recette])
+                if avec_mod:
+                    for nom, ancien, nouveau, n in mod["modifs"]:
+                        if nom == recette:
+                            cout.pop(ancien, None)
+                            cout[nouveau] = cout.get(nouveau, 0) + n
+                self.cout_batiment[machine] = cout
+        if avec_mod:
+            self.cout_batiment.update(mod["batiments"])
         for r in self.recettes.values():
             r.palier = donnees.paliers_jeu.get(r.nom)
             r.alternative = r.nom in donnees.alternatives_jeu       # seulement les disques durs
@@ -616,6 +645,8 @@ class Monde:
             if machine == "GeneratorFuel" and self.avec_mod:
                 carburants.update(mod["energie"])
             for carburant, mj in carburants.items():
+                if self.avec_mod and carburant == "NuclearFuelRod":
+                    mj *= mod["fusion"]["UraniumRodEnergyFactor"]     # barre d'uranium affaiblie par le mod
                 par_minute = c["mw"] * 60.0 / mj
                 entrees = {carburant: par_minute}
                 if c["eau"]:
@@ -988,6 +1019,34 @@ def bilan(pb, x, s):
                 horloge_foreuses=horloge, elec=pb.elec)
 
 
+def cout_construction(monde, b, mode):
+    """Bâtiments d'un plan (bilan) et leurs matériaux : machines, centrales, extracteurs, radiateurs (tuyaux et tapis non comptés)."""
+    objets, nb = defaultdict(float), [0.0]
+
+    def ajouter(machine, n):
+        cout = monde.cout_batiment.get(machine)
+        if not cout or n <= 1e-9:
+            return
+        nb[0] += n
+        for o, q in cout.items():
+            objets[o] += q * n
+
+    for machine, n in b["machines"].items():
+        ajouter(machine, n)
+    for machine, n in b["centrales"].items():
+        ajouter(machine, n)
+    ext = b["extracteurs"]
+    ajouter(mode.split("+")[0], ext.get("foreuses", 0.0))
+    if mode == "Mk3+modules":
+        ajouter("ModuleForeuse", ext.get("foreuses", 0.0))
+    ajouter("OilPump", ext.get("pétrole et puits", 0.0))
+    ajouter("WaterPump", ext.get("eau", 0.0))
+    ajouter("CollecteurGaz", ext.get(MACHINE_FR["CollecteurGaz"], 0.0))
+    if monde.avec_mod:
+        ajouter("Radiateur", b["froid"] / RADIATEUR_C)
+    return dict(objets), nb[0]
+
+
 def lot_phase(monde, phase, palier, palier_avant):
     """Ce qu'il faut fabriquer pendant une étape : jalons des paliers débloqués + livraison de l'ascenseur."""
     lot = defaultdict(float)
@@ -1165,9 +1224,11 @@ def analyser(donnees, profil, args, utilisees):
     w("\n## 4. Temps et ressources pour finir chaque étape — avec et sans le mod\n")
     w("Étape = jalons des paliers qu'elle débloque (jeu + mod) + livraison de l'ascenseur qui la termine. Temps = toute la "
       "production du profil consacrée à cette étape (temps minimal : il faut d'abord construire l'usine). "
-      "Ressources = total de ressources de base consommées. Recherches du M.A.M. non comptées.\n")
-    w("| Étape | Foreuse | Temps avec le mod | Temps sans le mod | Ressources de base avec / sans le mod | Ce qui coûte le plus en plus |")
-    w("|---|---|---|---|---|---|")
+      "Ressources = total de ressources de base consommées (minerais, pétrole ; ni l'eau ni les gaz des collecteurs). Recherches du M.A.M. non comptées.\n")
+    w("Construire l'usine = bâtiments du plan de l'étape (machines, centrales, extracteurs, radiateurs ; sans tuyaux ni tapis) "
+      "et temps pour en fabriquer les matériaux avec cette même usine.\n")
+    w("| Étape | Foreuse | Temps avec le mod | Temps sans le mod | Ressources de base avec / sans le mod | Ce qui coûte le plus en plus | Bâtiments avec / sans | Construire l'usine avec / sans |")
+    w("|---|---|---|---|---|---|---|---|")
     palier_avant = -1
     for phase, palier in PHASES:
         mode = meilleur_mode(monde, palier)
@@ -1188,17 +1249,27 @@ def analyser(donnees, profil, args, utilisees):
                     for j, r in enumerate(pb.recettes):
                         if plan[1][j] > 1e-7:
                             utilisees_profil.add(r.nom.split("#")[0])
-            lignes[nom_monde] = (1.0 / sol[0] if sol and sol[0] > 1e-12 else None, total, lot)
-        t_mod, tot_mod, lot_mod = lignes["mod"]
-        t_van, tot_van, _ = lignes["vanilla"]
+            nb_bat, t_bat = None, None
+            if sol and sol[0] > 1e-12:
+                objets_c, nb_bat = cout_construction(m, bilan(pb, sol[1], sol[2]), mode)
+                # Objets que rien ne fabrique ici (foreuse portative de l'établi…) : non comptés.
+                fabriques = {o for r in pb.recettes for o in r.sorties}
+                objets_c = {o: n for o, n in objets_c.items() if o in fabriques}
+                sol_c = pb.resoudre({}, objets_c) if objets_c else None
+                t_bat = 1.0 / sol_c[0] if sol_c and sol_c[0] > 1e-12 else None
+            lignes[nom_monde] = (1.0 / sol[0] if sol and sol[0] > 1e-12 else None, total, lot, nb_bat, t_bat)
+        t_mod, tot_mod, lot_mod, nb_mod, tb_mod = lignes["mod"]
+        t_van, tot_van, _, nb_van, tb_van = lignes["vanilla"]
         somme_mod, somme_van = sum(tot_mod.values()), sum(tot_van.values())
         ecarts = sorted(((tot_mod.get(o, 0) - tot_van.get(o, 0), o) for o in set(tot_mod) | set(tot_van)), reverse=True)[:3]
         plus = ", ".join("+%s %s" % (fmt(d), monde.nom(o)) for d, o in ecarts if d > 1e-6) or "—"
         ratio = (" (%+.0f %%)" % ((somme_mod / somme_van - 1) * 100)) if somme_van > 0 and somme_mod > 0 else ""
-        w("| %s (paliers %d-%d + livraison) | %s | %s | %s | %s / %s%s | %s |" % (
-            phase, palier_avant + 1, palier, mode, duree(t_mod), duree(t_van), fmt(somme_mod), fmt(somme_van), ratio, plus))
+        w("| %s (paliers %d-%d + livraison) | %s | %s | %s | %s / %s%s | %s | %s / %s | %s / %s |" % (
+            phase, palier_avant + 1, palier, mode, duree(t_mod), duree(t_van), fmt(somme_mod), fmt(somme_van), ratio, plus,
+            fmt(nb_mod), fmt(nb_van), duree(tb_mod), duree(tb_van)))
         page["temps"].append(dict(phase=phase, mode=mode, minutes_mod=t_mod, minutes_vanilla=t_van, ressources_mod=somme_mod,
-                                  ressources_vanilla=somme_van, plus=plus,
+                                  ressources_vanilla=somme_van, plus=plus, batiments_mod=nb_mod, batiments_vanilla=nb_van,
+                                  construction_mod=tb_mod, construction_vanilla=tb_van,
                                   lot={monde.nom(o): n for o, n in sorted(lot_mod.items(), key=lambda e: -e[1])}))
         palier_avant = palier
 

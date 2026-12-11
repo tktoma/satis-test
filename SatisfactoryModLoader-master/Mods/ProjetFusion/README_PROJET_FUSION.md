@@ -58,7 +58,7 @@ Tant qu'un Blueprint de bâtiment n'existe pas, sa recette de construction n'est
 
 Importe des textures 256×256 dans `/ProjetFusion/Icons/`, nommées `T_<Nom>`. Le code les branche tout seul. Sans icône, l'objet apparaît sans image, mais il fonctionne.
 
-- **Objets** : `T_Lithium`, `T_TerresRares`, `T_Laitier`, `T_BoueRouge`, `T_Bore`, `T_Thorium`, `T_Glace`, `T_GlaceCarbonique`, `T_AimantPermanent`, `T_AimantSupra`, `T_PastilleFusion`, `T_UraniumEnrichi`, `T_EauLourde`, `T_AzoteLiquide`, `T_EauChaude`, `T_AirAmbiant`, `T_Oxygene`, `T_Argon`, `T_GazToxique`, `T_Deuterium`, `T_Tritium`, `T_Helium`, `T_GazHelium`, `T_CO2`, `T_Methane`, `T_UF6`, et depuis le 2026-12-10 : `T_CarbonateLithium`, `T_LingotLithium`, `T_OxydeTerresRares`, `T_LingotNeodyme`, `T_CarbureBore`, `T_CelluleThorium`, `T_Gypse`, `T_VerreNucleaire`, `T_SaumureLithium`, `T_SolutionTerresRares`, `T_AcideBorique`, `T_CarburantOxygene`, `T_BidonOxygene`, `T_BidonArgon`, `T_BidonMethane`, `T_BidonHelium`, `T_BidonDeuterium`, `T_BidonTritium`, `T_BidonAzoteLiquide`, `T_BidonEauLourde`, et depuis le 2026-12-11 : `T_MethaneBrut`, `T_DechetsIrradies`, `T_TigeCuivre`, `T_Graphite`, `T_NitrureBore` (sans texture, ces objets reprennent l'icône d'un objet du jeu proche)
+- **Objets** : `T_Lithium`, `T_TerresRares`, `T_Laitier`, `T_BoueRouge`, `T_Bore`, `T_Thorium`, `T_Glace`, `T_GlaceCarbonique`, `T_AimantPermanent`, `T_AimantSupra`, `T_PastilleFusion`, `T_UraniumEnrichi`, `T_EauLourde`, `T_AzoteLiquide`, `T_EauChaude`, `T_AirAmbiant`, `T_Oxygene`, `T_Argon`, `T_GazToxique`, `T_Deuterium`, `T_Tritium`, `T_Helium`, `T_GazHelium`, `T_CO2`, `T_Methane`, `T_UF6`, et depuis le 2026-12-10 : `T_CarbonateLithium`, `T_LingotLithium`, `T_OxydeTerresRares`, `T_LingotNeodyme`, `T_CarbureBore`, `T_CelluleThorium`, `T_Gypse`, `T_VerreNucleaire`, `T_SaumureLithium`, `T_SolutionTerresRares`, `T_AcideBorique`, `T_CarburantOxygene`, `T_BidonOxygene`, `T_BidonArgon`, `T_BidonMethane`, `T_BidonHelium`, `T_BidonDeuterium`, `T_BidonTritium`, `T_BidonAzoteLiquide`, `T_BidonEauLourde`, et depuis le 2026-12-11 : `T_MethaneBrut`, `T_DechetsIrradies`, `T_TigeCuivre`, `T_Graphite`, `T_NitrureBore`, `T_StabilisateurPlasma` (sans texture, ces objets reprennent l'icône d'un objet du jeu proche)
 - **Bâtiments** : `T_<Nom>` avec les 16 noms du tableau (par exemple `T_Radiateur`), et `T_TuyauMk3`.
 - **Jalons** : `T_Schematic_Thermodynamique`, `T_Schematic_Chimie`, `T_Schematic_Gaz`, `T_Schematic_NucleaireAvance`, `T_Schematic_ThermoAvancee`, `T_Schematic_Fusion`. Sans elles, les jalons reprennent l'icône d'un jalon du jeu.
 
@@ -180,6 +180,8 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 3. **La chaleur** : overclocke un constructeur à 250 %, attends une minute, puis tape `/pf_chaleur`. Il doit ralentir, puis s'arrêter.
 4. **Le refroidissement** : pose un radiateur à côté, puis relance `/pf_chaleur`.
 5. **Le module de foreuse** : pose-le près d'une foreuse Mk3 sur du fer, et vérifie qu'il sort du laitier.
+7. **Le gaz du marais** (2026-12-11) : sans masque à gaz, le joueur perd 2 PV toutes les 2 s dans le marais (pas en véhicule). Avec le masque : rien (ses filtres ne s'usent pas, version simple). Réglage : `PFBalance::SwampGasDamage` (0 = désactivé). Log : « [Marais] gaz du marais actif ».
+8. **Nucléaire** : log « Barre d'uranium : 600000 MJ (x 0.80) » ; une barre dure 4 min au lieu de 5.
 6. **Les Power Shards renforcés** : achète « Thermodynamique avancée », chaque emplacement doit afficher « x/2 » ; avec 6 shards l'overclock monte jusqu'à 400 %.
 
 ---

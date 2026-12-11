@@ -104,9 +104,14 @@ namespace PFBalance
 	/** Consommation pendant l'allumage (MW). */
 	constexpr float FusionIgnitionPowerMW = 1500.f;
 	/** Hélium consommé à pleine puissance (m³/min), pour refroidir les aimants. */
-	constexpr float FusionHeliumPerMinute = 30.f;
-	/** Énergie d'une pastille (MJ) : 450 000 MJ à 7 500 MW = 1 pastille par minute. */
-	constexpr float FusionPelletEnergyMJ = 450000.f;
+	constexpr float FusionHeliumPerMinute = 20.f; // 2026-12-11 : 30 → 20 (fusion meilleure, tktoma)
+	/** Énergie d'une pastille (MJ) : 900 000 MJ à 7 500 MW = 1 pastille toutes les 2 minutes (2026-12-11 : 450 000 → 900 000). */
+	constexpr float FusionPelletEnergyMJ = 900000.f;
+	/**
+	 * Nucléaire classique un peu affaibli (2026-12-11, tktoma : « nerf un peu tout en le gardant fort ») :
+	 * énergie de la barre d'uranium du jeu × ce facteur (750 000 → 600 000 MJ, la barre dure 4 min au lieu de 5).
+	 */
+	constexpr float UraniumRodEnergyFactor = 0.8f;
 	/**
 	 * Chaleur des aimants (°C, difficulté « réaliste » ; « facile » = × 25/40) tant que le plasma est allumé ou
 	 * en allumage. Cryogénie par le réseau thermique : il faut au moins Chaleur - 75 °C de refroidissement libre
@@ -219,6 +224,11 @@ namespace PFBalance
 	/** Déchets irradiés par la chambre (2026-12-11) : plus actifs que les déchets d'uranium (10). */
 	constexpr float Radio_DechetsIrradies = 30.f;
 
+	// ---------------------------------------------------------- Dangers du marais
+	/** Dégâts du gaz du marais toutes les SwampTickSeconds, sans masque à gaz (0 = désactivé). Santé du joueur : 100. */
+	constexpr float SwampGasDamage = 2.f;
+	constexpr float SwampTickSeconds = 2.f;
+
 	// ---------------------------------------------------------- Puits AWESOME
 	/** Points par objet solide du mod (les fluides ne vont pas au puits). 0 = pas de points. */
 	inline int32 GetSinkPoints(const FString& ItemName)
@@ -249,6 +259,7 @@ namespace PFBalance
 			{ TEXT("TigeCuivre"), 8 },
 			{ TEXT("Graphite"), 20 },
 			{ TEXT("NitrureBore"), 150 },
+			{ TEXT("StabilisateurPlasma"), 50000 },
 			// Fluides conditionnés (seule façon de mettre un fluide du mod au puits).
 			{ TEXT("BidonOxygene"), 30 },
 			{ TEXT("BidonArgon"), 60 },

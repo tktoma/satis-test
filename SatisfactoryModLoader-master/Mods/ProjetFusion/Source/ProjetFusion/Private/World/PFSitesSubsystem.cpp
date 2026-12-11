@@ -18,6 +18,12 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Resources/FGResourceNodeBase.h"
+#include "FGCharacterPlayer.h"
+#include "Equipment/FGGasMask.h"
+#include "Equipment/FGEquipment.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/DamageType.h"
+#include "Content/PFContentBase.h"
 
 namespace
 {
@@ -214,6 +220,42 @@ void APFSitesSubsystem::BeginPlay()
 	// On attend que la sauvegarde soit chargée, pour ne pas recréer des gisements déjà présents.
 	// Puis toutes les 15 s : un site loin du joueur (terrain pas encore chargé) est posé quand on s'en approche.
 	GetWorldTimerManager().SetTimer(SpawnTimer, this, &APFSitesSubsystem::SpawnAll, 15.f, true, 5.f);
+	if (PFBalance::SwampGasDamage > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(SwampTimer, this, &APFSitesSubsystem::ApplySwampGas, PFBalance::SwampTickSeconds, true, 10.f);
+	}
+}
+
+void APFSitesSubsystem::ApplySwampGas()
+{
+	UWorld* World = GetWorld();
+	if (!World) { return; }
+	// Type de dégâts « gaz » du jeu (comme les piliers de gaz toxique) ; sinon dégâts simples.
+	static TSubclassOf<UDamageType> GasDamage = nullptr;
+	static bool bLoaded = false;
+	if (!bLoaded)
+	{
+		bLoaded = true;
+		GasDamage = LoadClass<UDamageType>(nullptr, TEXT("/Game/FactoryGame/-Shared/Blueprint/DamageTypes/BP_PointDamageType_Gas.BP_PointDamageType_Gas_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		PFKeepAlive(GasDamage);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Marais] gaz du marais actif (%.0f dégâts / %.0f s sans masque), type de dégâts du jeu %s"),
+			PFBalance::SwampGasDamage, PFBalance::SwampTickSeconds, GasDamage ? TEXT("trouvé") : TEXT("introuvable (dégâts simples)"));
+	}
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* Controller = It->Get();
+		AFGCharacterPlayer* Player = Controller ? Cast<AFGCharacterPlayer>(Controller->GetPawn()) : nullptr; // en véhicule : protégé
+		if (!Player || !Player->IsAliveAndWell()) { continue; }
+		const TSubclassOf<UFGMapArea> Area = PFGetMapAreaAt(World, Player->GetActorLocation());
+		if (!Area || !GetNameSafe(Area).Contains(PFBalance::HeliumAreaKeyword)) { continue; }
+		bool bMask = false;
+		for (const AFGEquipment* Equipment : Player->GetActiveEquipments())
+		{
+			if (Equipment && Equipment->IsA(AFGGasMask::StaticClass())) { bMask = true; break; }
+		}
+		if (bMask) { continue; } // version simple : le masque protège sans user ses filtres
+		UGameplayStatics::ApplyDamage(Player, PFBalance::SwampGasDamage, Controller, this, GasDamage ? GasDamage : TSubclassOf<UDamageType>(UDamageType::StaticClass()));
+	}
 }
 
 void APFSitesSubsystem::UpdateZoneBeacons()
