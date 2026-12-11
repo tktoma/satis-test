@@ -7,6 +7,7 @@
 #include "Resources/FGBuildingDescriptor.h"
 #include "FGItemCategory.h"
 #include "AvailabilityDependencies/FGSchematicPurchasedDependency.h"
+#include "FGQuickSwitchGroup.h" // type complet pour TSubclassOf<UFGQuickSwitchGroup> (erreur C2027, 2026-12-11)
 #include "PFContentBase.generated.h"
 
 class UFGCategory;

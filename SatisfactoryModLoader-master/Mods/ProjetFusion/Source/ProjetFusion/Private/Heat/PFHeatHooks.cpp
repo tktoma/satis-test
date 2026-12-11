@@ -44,6 +44,8 @@ namespace
  */
 namespace PFYield
 {
+	/** Quantités par objet. Alias : une virgule dans un argument de macro SUBSCRIBE_METHOD_* coupe l'argument (erreur C4002, 2026-12-11). */
+	using FCounts = TMap<UClass*, int32>;
 	FCriticalSection DebtLock;
 	TMap<TWeakObjectPtr<const AFGBuildableFactory>, TMap<UClass*, float>> Debt;
 
@@ -209,7 +211,7 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 				const float Yield = APFHeatSubsystem::GetSpeedMultiplier(Self);
 				UFGInventoryComponent* Output = Self->GetOutputInventory();
 				if (Yield >= 0.999f || !Output) { return; }
-				TMap<UClass*, int32> Before;
+				PFYield::FCounts Before;
 				PFYield::Snapshot(Output, Before);
 				Scope(Self, Dt);
 				PFYield::Apply(Self, Output, Before, Yield);
@@ -245,7 +247,7 @@ struct FPFExtractorHook : public AFGBuildableResourceExtractor
 				const float Yield = APFHeatSubsystem::GetSpeedMultiplier(Self);
 				UFGInventoryComponent* Output = Self->GetOutputInventory();
 				if (Yield >= 0.999f || !Output) { return; }
-				TMap<UClass*, int32> Before;
+				PFYield::FCounts Before;
 				PFYield::Snapshot(Output, Before);
 				Scope(Self, Dt);
 				PFYield::Apply(Self, Output, Before, Yield);
