@@ -198,10 +198,10 @@ Le port thermique apparaît tout seul sur le côté droit (+Y), comme sur les ma
 
 ## 3 septies. L'accumulateur (Build_Accumulateur, palier « Hautes énergies »)
 
-Machine à électricité variable, comme l'accélérateur de particules (jusqu'à 20 000 MW pendant un trou noir).
+Machine à électricité variable, comme l'accélérateur de particules (jusqu'à 20 000 MW pendant un trou noir). Guide détaillé : doc « Projet Fusion — Blueprints à faire » (https://claude.ai/artifact/JeUZhwzNZuvNzsovvjh4Fi).
 
 1. Content Browser : `ProjetFusion Content` > `Buildings` > **New Folder** `Accumulateur`.
-2. Dedans : clic droit > **Blueprint Class** > **All Classes** > tape `FGBuildableManufacturerVariablePower` > **Select**. Nomme-le exactement `Build_Accumulateur`.
+2. Le plus simple : **Duplicate** `Build_Electrolyseur`, nomme la copie `Build_Accumulateur`, range-la dans `Accumulateur`, puis **File** > **Reparent Blueprint** > `FGBuildableManufacturerVariablePower` (elle garde l'hologramme, la clearance et le panneau de machine). Supprime ses meshes et ses 2 sorties tuyau ; garde l'entrée tuyau et la prise, à déplacer (tableau ci-dessous).
 3. Ouvre-le. **Class Defaults** (bouton en haut) :
    - **Power Consumption Curve** = `HadronColliderPowerConsumptionCurve` ;
    - **Estimated Mininum Power Consumption** = 2000, **Estimated Maximum Power Consumption** = 20000 ;
@@ -219,6 +219,7 @@ Machine à électricité variable, comme l'accélérateur de particules (jusqu'�
 | Plasma | `FGPipeConnectionFactory`, **Consumer** | -500, 0, 175 | 0, 0, 180 | |
 | Sortie 1 | `FGFactoryConnectionComponent`, Direction **Output** | 500, -200, 100 | 0, 0, 0 | |
 | Sortie 2 | `FGFactoryConnectionComponent`, Direction **Output** | 500, 200, 100 | 0, 0, 0 | |
+| Sortie tuyau (palier 10, plasma quark-gluon) | `FGPipeConnectionFactory`, **Producer** | 500, 0, 175 | 0, 0, 0 | |
 | Électricité | `FGPowerConnectionComponent` | 0, -500, 100 | 0, 0, 0 | |
 
    Face +Y : la prise électrique est à -Y pour laisser **+Y libre** (port thermique automatique, l'accumulateur chauffe comme une machine).
