@@ -236,6 +236,13 @@ public:
 	UPFDesc_BatteriePhotonique();
 };
 UCLASS()
+class PROJETFUSION_API UPFDesc_Plasma : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Plasma();
+};
+UCLASS()
 class PROJETFUSION_API UPFDesc_Hydrogene : public UPFItemBase
 {
 	GENERATED_BODY()

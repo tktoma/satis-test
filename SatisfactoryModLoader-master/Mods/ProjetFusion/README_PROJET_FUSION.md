@@ -216,7 +216,7 @@ Machine à électricité variable, comme l'accélérateur de particules (jusqu'�
 | Sphère | Static Mesh `Sphere` | 0, 0, 500 | 0, 0, 0 | 7, 7, 7 |
 | Entrée 1 | `FGFactoryConnectionComponent`, Direction **Input** | -500, -200, 100 | 0, 0, 180 | |
 | Entrée 2 | `FGFactoryConnectionComponent`, Direction **Input** | -500, 200, 100 | 0, 0, 180 | |
-| Eau lourde | `FGPipeConnectionFactory`, **Consumer** | -500, 0, 175 | 0, 0, 180 | |
+| Plasma | `FGPipeConnectionFactory`, **Consumer** | -500, 0, 175 | 0, 0, 180 | |
 | Sortie 1 | `FGFactoryConnectionComponent`, Direction **Output** | 500, -200, 100 | 0, 0, 0 | |
 | Sortie 2 | `FGFactoryConnectionComponent`, Direction **Output** | 500, 200, 100 | 0, 0, 0 | |
 | Électricité | `FGPowerConnectionComponent` | 0, -500, 100 | 0, 0, 0 | |
@@ -224,7 +224,7 @@ Machine à électricité variable, comme l'accélérateur de particules (jusqu'�
    Face +Y : la prise électrique est à -Y pour laisser **+Y libre** (port thermique automatique, l'accumulateur chauffe comme une machine).
 5. **Clearance** : Box Extent 500, 500, 600, Location 0, 0, 600. **Compile**, **Save**.
 
-Recettes : charge de neutrons (2 tapis + eau lourde → 1 tapis), trou noir (1 tapis → 2 tapis : le trou noir et la matière exotique rendue).
+Recettes : charge de neutrons (barre de contrôle + poutres encastrées par tapis, plasma par tuyau → 1 tapis), trou noir (1 tapis → 2 tapis : le trou noir et la matière exotique rendue).
 
 ---
 
@@ -275,7 +275,7 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 14. **Réservoir de froid** : relie-le avec un radiateur et une seule machine peu chargée. `/pf_chaleur` à côté : « se charge de … °C ». Pousse la machine (overclock) : « rend … °C » et le remplissage baisse.
 15. **Premier bâtiment** : en construisant ton premier radiateur (ou réservoir, collecteur, chambre, centrale), ADA joue un message qui reste dans le codex. Seulement pour une construction faite après cette version.
 16. **Hydrogène et ammoniac** : « Électrolyse de l'eau » dans l'électrolyseur (jalon Gaz), « Synthèse de l'ammoniac » et l'acide nitrique Ostwald dans le mélangeur (jalon Nucléaire avancé). Les pièces de l'ascenseur : moteur modulaire + 10 tiges de cuivre, générateur de champ magnétique avec 4 aimants au lieu des 2 barres de contrôle, pâte nucléaire + 10 m³ d'azote liquide (log « Recette du jeu Recipe_SpaceElevatorPart_… »).
-17. **Hautes énergies** (2026-12-11 soir) : jalon « Projet Fusion IV : Hautes énergies » au palier 9, après « Fusion ». Le jalon 9-5 du jeu (« Efficacité maximale ») est verrouillé tant qu'il n'est pas acheté. Log : « Recette du jeu Recipe_FicsoniumFuelRod » (charges de neutrons au lieu des barres de contrôle). Chaîne : matière exotique (accélérateur) → trou noir (accumulateur) → trou noir encapsulé (assembleuse) ; émetteur laser et batterie photonique (encodeur quantique) ; refroidisseur à la matière photonique (250 °C).
+17. **Hautes énergies** (2026-12-11 soir) : jalon « Projet Fusion IV : Hautes énergies » au palier 9, après « Fusion ». Le jalon 9-5 du jeu (« Efficacité maximale ») est verrouillé tant qu'il n'est pas acheté. Log : « Recette du jeu Recipe_FicsoniumFuelRod » (charges de neutrons au lieu des barres de contrôle). Chaîne : plasma (convertisseur : lingot de SAM + hydrogène) → charges de neutrons (accumulateur) ; matière exotique (accélérateur) → trou noir (accumulateur) → trou noir encapsulé (assembleuse) ; émetteur laser et batterie photonique (encodeur quantique) ; refroidisseur à la matière photonique (250 °C).
 18. **Trou noir nu** : à moins de 5 m d'une machine ou d'un conteneur qui en contient un, ou en en portant un, le joueur est téléporté au hasard sur la carte (message violet dans le chat, puis 10 s de répit). S'il le portait, le trou noir disparaît. Log : « [Trou noir] ».
 
 ---

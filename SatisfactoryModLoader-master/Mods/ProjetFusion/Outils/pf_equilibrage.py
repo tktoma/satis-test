@@ -350,7 +350,8 @@ def lire_mod(contenu_cpp, items_cpp, balance_h):
             machines_var[var] = {"Smelter": "Smelter", "Foundry": "Foundry", "Constructor": "Constructor",
                                  "Assembler": "Assembler", "Manufacturer": "Manufacturer", "Refinery": "Refinery",
                                  "Blender": "Blender", "Packager": "Packager",
-                                 "Accelerator": "ParticleAccelerator"}.get(fonction, fonction)
+                                 "Accelerator": "ParticleAccelerator", "Converter": "Converter",
+                                 "QuantumEncoder": "QuantumEncoder"}.get(fonction, fonction)
 
     def quantites(txt):
         q = {}

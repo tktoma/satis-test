@@ -101,6 +101,8 @@ namespace PFPaths
 	static FString FuelGenerator() { return Building(TEXT("GeneratorFuel"), TEXT("Build_GeneratorFuel")); }
 	static FString Packager() { return Building(TEXT("Packager"), TEXT("Build_Packager")); }
 	static FString Accelerator() { return Building(TEXT("HadronCollider"), TEXT("Build_HadronCollider")); }
+	static FString Converter() { return Building(TEXT("Converter"), TEXT("Build_Converter")); }
+	static FString QuantumEncoder() { return Building(TEXT("QuantumEncoder"), TEXT("Build_QuantumEncoder")); }
 
 	/** Classe du jeu sous /Game/FactoryGame/ (ex. "Recipes/Blender/Recipe_CoolingSystem"). */
 	static FString Game(const FString& RelativePath)
@@ -394,6 +396,7 @@ void FPFContent::Apply()
 	const auto QuantumOscillator = LoadItem(Part(TEXT("QuantumOscillator")));
 	const auto TemporalProcessor = LoadItem(Part(TEXT("TemporalProcessor")));
 	const auto SingularityCell = LoadItem(Part(TEXT("SingularityCell")));
+	const auto SAMIngot = LoadItem(Part(TEXT("SAMIngot")));
 	const auto UraniumCell = LoadItem(Part(TEXT("UraniumCell")));
 	const auto CopperIngot = LoadItem(Part(TEXT("CopperIngot")));
 	const auto PetroleumCoke = LoadItem(Part(TEXT("PetroleumCoke")));
@@ -471,6 +474,7 @@ void FPFContent::Apply()
 	const auto TrouNoirEncapsule = I<UPFDesc_TrouNoirEncapsule>();
 	const auto EmetteurLaser = I<UPFDesc_EmetteurLaser>();
 	const auto BatteriePhotonique = I<UPFDesc_BatteriePhotonique>();
+	const auto Plasma = I<UPFDesc_Plasma>();
 
 	// --------------------------------------------------------------- Machines
 	const TArray<TSoftClassPtr<UObject>> M_Collecteur = { In(BuildPath(TEXT("CollecteurGaz"))) };
@@ -491,7 +495,8 @@ void FPFContent::Apply()
 	const TArray<TSoftClassPtr<UObject>> M_Packager = { In(Packager()) };
 	const TArray<TSoftClassPtr<UObject>> M_Accelerator = { In(Accelerator()) };
 	const TArray<TSoftClassPtr<UObject>> M_Accu = { In(BuildPath(TEXT("Accumulateur"))) };
-	const TArray<TSoftClassPtr<UObject>> M_Encoder = { In(PFPaths::Building(TEXT("QuantumEncoder"), TEXT("Build_QuantumEncoder"))) };
+	const TArray<TSoftClassPtr<UObject>> M_Converter = { In(Converter()) };
+	const TArray<TSoftClassPtr<UObject>> M_Encoder = { In(QuantumEncoder()) };
 	const FText NoName = FText::GetEmpty();
 
 	// ========================================================== Recettes
@@ -618,6 +623,7 @@ void FPFContent::Apply()
 			}
 		};
 		CopyVariablePower(CDO<UPFRecipe_PlutoniumIrradie>(), TEXT("Recipes/HadronCollider/Recipe_Plutonium"));
+		CopyVariablePower(CDO<UPFRecipe_Plasma>(), TEXT("Recipes/Converter/Recipe_DarkEnergy")); // convertisseur (2026-12-11 soir)
 	}
 
 	// ------------------------------------ Contenu du 2026-12-11 (tktoma : « fait le »)
@@ -666,8 +672,10 @@ void FPFContent::Apply()
 	// Matière exotique : SAM + cristaux de matière noire du jeu dans l'accélérateur (électricité variable).
 	CDO<UPFRecipe_MatiereExotique>()->PFSet(NoName, { Amt(SAMOre, 10), Amt(DarkMatter, 2) }, { Amt(MatiereExotique, 1) }, 30.f, M_Accelerator);
 	CDO<UPFRecipe_MatiereExotique>()->PFSetVariablePower(PFBalance::ExotiqueMinMW, PFBalance::ExotiquePlageMW);
-	// Charge de neutrons : ressources du jeu classique (cellules d'uranium, poutres encastrées), modérées à l'eau lourde.
-	CDO<UPFRecipe_ChargeNeutrons>()->PFSet(NoName, { Amt(UraniumCell, 5), Amt(EncasedBeam, 4), Amt(EauLourde, 10) }, { Amt(ChargeNeutrons, 2) }, 20.f, M_Accu);
+	// Plasma (tktoma, 2026-12-11 soir : remplace les cellules d'uranium) : hydrogène ionisé par le SAM, dans le convertisseur.
+	CDO<UPFRecipe_Plasma>()->PFSet(NoName, { Amt(SAMIngot, 1), Amt(Hydrogene, 20) }, { Amt(Plasma, 10) }, 6.f, M_Converter);
+	// Charge de neutrons : plasma + pièces du jeu classique (barre de contrôle, poutres encastrées).
+	CDO<UPFRecipe_ChargeNeutrons>()->PFSet(NoName, { Amt(ControlRod, 1), Amt(EncasedBeam, 4), Amt(Plasma, 10) }, { Amt(ChargeNeutrons, 2) }, 20.f, M_Accu);
 	CDO<UPFRecipe_ChargeNeutrons>()->PFSetVariablePower(PFBalance::AccuChargeNeutronsMW, 0.f);
 	CDO<UPFRecipe_CapsuleTrouNoir>()->PFSet(NoName, { Amt(AimantSupra, 2), Amt(Stabilisateur, 1), Amt(FicsiteMesh, 20), Amt(QuantumOscillator, 1) }, { Amt(CapsuleTrouNoir, 1) }, 60.f, M_Manufacturer);
 	// Trou noir : la matière exotique s'effondre ; une partie ressort (sous-produit).
@@ -959,7 +967,7 @@ void FPFContent::Apply()
 		9,
 		{ Amt(Stabilisateur, 50), Amt(QuantumOscillator, 100), Amt(FicsiteMesh, 500) },
 		{ UPFBuild_Accumulateur::StaticClass(),
-		  UPFRecipe_MatiereExotique::StaticClass(), UPFRecipe_ChargeNeutrons::StaticClass(), UPFRecipe_CapsuleTrouNoir::StaticClass(),
+		  UPFRecipe_MatiereExotique::StaticClass(), UPFRecipe_Plasma::StaticClass(), UPFRecipe_ChargeNeutrons::StaticClass(), UPFRecipe_CapsuleTrouNoir::StaticClass(),
 		  UPFRecipe_TrouNoir::StaticClass(), UPFRecipe_TrouNoirEncapsule::StaticClass(), UPFRecipe_EmetteurLaser::StaticClass(),
 		  UPFRecipe_BatteriePhotonique::StaticClass(), UPFRecipe_AltSingulariteTrouNoir::StaticClass(), UPFRecipe_Refroid_Photonique::StaticClass() },
 		900.f);
@@ -1152,6 +1160,7 @@ void FPFContent::Apply()
 			{ UPFDesc_CarburantOxygene::StaticClass(), TurboFuel },
 			{ UPFDesc_MethaneBrut::StaticClass(), Nitrogen },
 			{ UPFDesc_Hydrogene::StaticClass(), Nitrogen },
+			{ UPFDesc_Plasma::StaticClass(), QuantumEnergy },
 			{ UPFDesc_Ammoniac::StaticClass(), NitricAcid },
 		};
 		for (const TPair<UClass*, TSubclassOf<UFGItemDescriptor>>& Pair : FluidIcons)

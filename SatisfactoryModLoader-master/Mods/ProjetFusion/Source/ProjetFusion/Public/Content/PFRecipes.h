@@ -441,6 +441,11 @@ class PROJETFUSION_API UPFRecipe_Refroid_Photonique : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
+class PROJETFUSION_API UPFRecipe_Plasma : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
 class PROJETFUSION_API UPFBuild_Accumulateur : public UPFRecipeBase
 {
 	GENERATED_BODY()

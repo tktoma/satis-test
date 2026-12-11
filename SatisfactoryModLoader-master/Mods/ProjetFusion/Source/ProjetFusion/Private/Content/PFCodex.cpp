@@ -121,7 +121,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_HE", "Projet Fusion : hautes énergies"),
 		LOCTEXT("Codex_HE_T", "L'accumulateur concentre l'énergie de vos centrales à fusion.\n\n"
 			"• Matière exotique : SAM + cristaux de matière noire, dans l'accélérateur de particules.\n"
-			"• Charges de neutrons : cellules d'uranium, poutres encastrées et eau lourde, dans l'accumulateur (2 000 MW).\n"
+			"• Plasma : hydrogène + lingot de SAM, dans le convertisseur. Charges de neutrons : plasma, barre de contrôle et poutres encastrées, dans l'accumulateur (2 000 MW).\n"
 			"• Trou noir : 4 matières exotiques dans l'accumulateur, de 5 000 à 20 000 MW pendant 2 minutes ; une matière exotique ressort.\n"
 			"• DANGER : un trou noir nu aspire quiconque s'en approche à moins de 5 m. Encapsulez-le tout de suite (assembleuse).\n"
 			"• Émetteurs laser et batteries photoniques : encodeur quantique, avec la matière photonique du convertisseur.\n"

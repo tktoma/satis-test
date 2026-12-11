@@ -170,7 +170,7 @@ UPFDesc_MatiereExotique::UPFDesc_MatiereExotique()
 UPFDesc_ChargeNeutrons::UPFDesc_ChargeNeutrons()
 {
 	IconName = TEXT("ChargeNeutrons");
-	PFSetup(LOCTEXT("ChargeNeutrons", "Charge de neutrons"), LOCTEXT("ChargeNeutrons_D", "Source de neutrons compacte : cellules d'uranium modérées à l'eau lourde. Sert aux émetteurs laser, aux barres de ficsonium et aux bombes à neutrons."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+	PFSetup(LOCTEXT("ChargeNeutrons", "Charge de neutrons"), LOCTEXT("ChargeNeutrons_D", "Source de neutrons compacte : plasma d'hydrogène bombardé dans une barre de contrôle. Sert aux émetteurs laser, aux barres de ficsonium et aux bombes à neutrons."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
 }
 
 UPFDesc_CapsuleTrouNoir::UPFDesc_CapsuleTrouNoir()
@@ -205,11 +205,17 @@ UPFDesc_BatteriePhotonique::UPFDesc_BatteriePhotonique()
 	mEnergyValue = PFBalance::BatteriePhotoniqueMJ;
 }
 
+UPFDesc_Plasma::UPFDesc_Plasma()
+{
+	IconName = TEXT("Plasma");
+	PFSetup(LOCTEXT("Plasma", "Plasma"), LOCTEXT("Plasma_D", "Hydrogène ionisé par le SAM dans le convertisseur. Matière première des charges de neutrons."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 90, 220));
+}
+
 // 2026-12-11 : hydrogène (électrolyse de l'eau) et ammoniac (procédé Haber-Bosch)
 UPFDesc_Hydrogene::UPFDesc_Hydrogene()
 {
 	IconName = TEXT("Hydrogene");
-	PFSetup(LOCTEXT("Hydrogene", "Hydrogène"), LOCTEXT("Hydrogene_D", "Gaz très léger, obtenu par électrolyse de l'eau. Sert à l'ammoniac et à l'hydrocraquage du résidu de pétrole lourd."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(235, 240, 255));
+	PFSetup(LOCTEXT("Hydrogene", "Hydrogène"), LOCTEXT("Hydrogene_D", "Gaz très léger, obtenu par électrolyse de l'eau. Sert à l'ammoniac, à l'hydrocraquage du résidu de pétrole lourd et au plasma."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(235, 240, 255));
 }
 
 UPFDesc_Ammoniac::UPFDesc_Ammoniac()
