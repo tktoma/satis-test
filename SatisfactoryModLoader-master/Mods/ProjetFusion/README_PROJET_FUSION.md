@@ -180,9 +180,9 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 3. **La chaleur** : overclocke un constructeur à 250 %, attends une minute, puis tape `/pf_chaleur`. Il doit ralentir, puis s'arrêter.
 4. **Le refroidissement** : pose un radiateur à côté, puis relance `/pf_chaleur`.
 5. **Le module de foreuse** : pose-le près d'une foreuse Mk3 sur du fer, et vérifie qu'il sort du laitier.
+6. **Les Power Shards renforcés** : achète « Thermodynamique avancée », chaque emplacement doit afficher « x/2 » ; avec 6 shards l'overclock monte jusqu'à 400 %.
 7. **Le gaz du marais** (2026-12-11) : sans masque à gaz, le joueur perd 2 PV toutes les 2 s dans le marais (pas en véhicule). Avec le masque : rien (ses filtres ne s'usent pas, version simple). Réglage : `PFBalance::SwampGasDamage` (0 = désactivé). Log : « [Marais] gaz du marais actif ».
 8. **Nucléaire** : log « Barre d'uranium : 600000 MJ (x 0.80) » ; une barre dure 4 min au lieu de 5.
-6. **Les Power Shards renforcés** : achète « Thermodynamique avancée », chaque emplacement doit afficher « x/2 » ; avec 6 shards l'overclock monte jusqu'à 400 %.
 
 ---
 
