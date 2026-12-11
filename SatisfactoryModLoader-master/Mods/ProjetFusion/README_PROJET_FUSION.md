@@ -277,17 +277,9 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 16. **Hydrogène et ammoniac** : « Électrolyse de l'eau » dans l'électrolyseur (jalon Gaz), « Synthèse de l'ammoniac » et l'acide nitrique Ostwald dans le mélangeur (jalon Nucléaire avancé). Les pièces de l'ascenseur : moteur modulaire + 10 tiges de cuivre, générateur de champ magnétique avec 4 aimants au lieu des 2 barres de contrôle, pâte nucléaire + 10 m³ d'azote liquide (log « Recette du jeu Recipe_SpaceElevatorPart_… »).
 17. **Hautes énergies** (2026-12-11 soir ; alternatives éclat de puissance à la matière exotique et cristal de temps au plasma) : jalon « Projet Fusion IV : Hautes énergies » au palier 9, après « Fusion ». Le jalon 9-5 du jeu (« Efficacité maximale ») est verrouillé tant qu'il n'est pas acheté. Log : « Recette du jeu Recipe_FicsoniumFuelRod » (charges de neutrons au lieu des barres de contrôle). Chaîne : plasma (convertisseur : lingot de SAM + hydrogène) → charges de neutrons (accumulateur) ; matière exotique (accélérateur) → trou noir (accumulateur) → trou noir encapsulé (assembleuse) ; émetteur laser et batterie photonique (encodeur quantique) ; refroidisseur à la matière photonique (250 °C).
 18. **Trou noir nu** : à moins de 5 m d'une machine ou d'un conteneur qui en contient un, ou en en portant un, le joueur est téléporté au hasard sur la carte, ou, une fois sur 7 environ (15 %), **hors de la carte** (chute sans fin : mort et inventaire perdu). Message violet dans le chat, puis 10 s de répit. S'il le portait, le trou noir disparaît. Log : « [Trou noir] ».
-
----
-
-## 7. Points à surveiller (je n'ai pas pu les tester sans le jeu)
-
-- **Hooks de chaleur** : ils réduisent la vitesse de production via `Factory_TickProducing`. Si une machine ne ralentit pas, envoie-moi le log.
-- **Shards renforcés** : la barre d'overclock du jeu a des graduations fixes (100 à 250 %) et se décale au-delà ; le champ « Clock Speed » reste exact.
-- **Arrêt de sécurité** : la machine s'arrête vraiment (animation et consommation coupées) jusqu'à redescendre à 110 °C.
-- **Turbine à vapeur** : elle produit de l'électricité via son composant électrique. Si elle n'apparaît pas comme générateur sur le réseau, dis-le-moi.
-- **Allumage de la fusion** : la centrale consomme 1 500 MW pendant 60 s avant de produire. À vérifier sur un réseau qui a assez de puissance.
-- **Collecteur de gaz** : ses recettes n'ont aucun ingrédient. Si le jeu refuse de les lancer, je lui ajouterai un ingrédient symbolique.
-- **Affichage multijoueur** : les infos du module et de la chaleur peuvent se mettre à jour avec un petit retard chez les clients.
-
-Toutes les valeurs d'équilibrage (températures, rayons, débits, puissances) sont dans `Source/ProjetFusion/Public/PFBalance.h`.
+19. **Prototype « L'Arche » dans l'ascenseur spatial** (2026-12-11, sur une **sauvegarde de test** : ça peut abîmer la progression). Au démarrage, le log doit montrer « [Arche] … phase « L'Arche » insérée » puis la liste des phases (l'Arche juste avant la victoire, palier max 11). En jeu :
+   - `/pf_phases` : liste des phases (numéro, nom, palier max, ACTUELLE / CIBLE) ;
+   - `/pf_phases <numéro>` : passe à cette phase. Mets-toi sur la phase 5 (celle juste avant l'Arche), puis livre-la à l'ascenseur (`/pf_donner` pour les objets) ;
+   - à vérifier : après la phase 5, le jeu doit passer à « Phase 6 : L'Arche » **sans** lancer la fin ; l'écran de l'ascenseur doit montrer les 4 pièces (`/pf_donner ArcheCoque 400`, `ArchePropulseur 100`, `ArcheMoteur 50`, `ArcheCoeur 50`) ; le visuel de l'ascenseur ne doit pas changer ; le HUB doit montrer le jalon « Test : palier 10 » ;
+   - après la livraison de l'Arche : la fin normale du jeu.
+   Envoie le log quoi qu'il arrive (lignes « [Arche] »).

@@ -942,6 +942,12 @@ class PROJETFUSION_API UPFSchematic_ThermoAvancee : public UPFSchematicBase
 {
 	GENERATED_BODY()
 };
+/** Jalon de test (prototype de l'Arche) : vérifie que le HUB affiche un palier 10. À retirer ensuite. */
+UCLASS()
+class PROJETFUSION_API UPFSchematic_TestPalier10 : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
 UCLASS()
 class PROJETFUSION_API UPFSchematic_HautesEnergies : public UPFSchematicBase
 {

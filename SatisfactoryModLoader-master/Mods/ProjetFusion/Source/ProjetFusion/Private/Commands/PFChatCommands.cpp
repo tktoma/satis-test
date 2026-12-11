@@ -23,6 +23,8 @@
 #include "FGVolumeMapArea.h"
 #include "World/PFMapArea.h"
 #include "FGMapArea.h"
+#include "FGGamePhaseManager.h"
+#include "Content/PFArche.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -487,6 +489,34 @@ EExecutionStatus APFCommand_Zone::ExecuteCommand_Implementation(UCommandSender* 
 		++Count;
 	}
 	Sender->SendChatMessage(FString::Printf(TEXT("%d volume(s) d'atmosphère sur la carte, relevé dans le log ([Zone])."), Count));
+	return EExecutionStatus::COMPLETED;
+}
+
+APFCommand_Phases::APFCommand_Phases()
+{
+	CommandName = TEXT("pf_phases");
+	Usage = LOCTEXT("Usage_Phases", "/pf_phases : phases de l'ascenseur spatial ; /pf_phases <numéro> : passer à cette phase (sauvegarde de test seulement)");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = false;
+}
+
+EExecutionStatus APFCommand_Phases::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGGamePhaseManager* Manager = AFGGamePhaseManager::Get(this);
+	if (!Manager) { Sender->SendChatMessage(TEXT("Gestionnaire de phases introuvable")); return EExecutionStatus::UNCOMPLETED; }
+	if (Arguments.Num() > 0)
+	{
+		if (!Arguments[0].IsNumeric()) { return EExecutionStatus::BAD_ARGUMENTS; }
+		const int32 Index = FCString::Atoi(*Arguments[0]);
+		const bool bDone = Manager->SetGamePhaseFromGamePhaseIndex(Index);
+		Sender->SendChatMessage(FString::Printf(TEXT("Passage à la phase %d : %s"), Index, bDone ? TEXT("fait") : TEXT("refusé par le jeu")));
+		UE_LOG(LogProjetFusion, Display, TEXT("[Arche] /pf_phases %d : %s"), Index, bDone ? TEXT("fait") : TEXT("refusé"));
+	}
+	for (const FString& Line : PFArche::Describe(Manager))
+	{
+		Sender->SendChatMessage(Line);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Arche] %s"), *Line);
+	}
 	return EExecutionStatus::COMPLETED;
 }
 

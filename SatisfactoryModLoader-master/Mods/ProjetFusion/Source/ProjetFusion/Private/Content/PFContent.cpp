@@ -1,4 +1,5 @@
 ﻿#include "Content/PFContent.h"
+#include "Content/PFArche.h"
 #include "Content/PFItems.h"
 #include "Content/PFCodex.h"
 #include "Content/PFResearch.h"
@@ -986,6 +987,18 @@ void FPFContent::Apply()
 		900.f);
 	CDO<UPFSchematic_HautesEnergies>()->PFSetDependencies({ UPFSchematic_Fusion::StaticClass() });
 
+	// Phase « L'Arche » créée tôt : une sauvegarde qui la référence doit la retrouver au chargement.
+	PFArche::GetOrCreatePhase();
+
+	// Test du prototype de l'Arche (2026-12-11) : un jalon de palier 10 qui ne débloque rien.
+	CDO<UPFSchematic_TestPalier10>()->PFSet(
+		LOCTEXT("S_TestP10", "Test : palier 10"),
+		LOCTEXT("S_TestP10_D", "Jalon de test du prototype de l'Arche : s'il apparaît dans le HUB, les paliers 10 et 11 fonctionnent. Ne débloque rien."),
+		10,
+		{ Amt(Concrete, 1) },
+		{},
+		10.f);
+
 	// ------------------------------------------------ Jalons du jeu modifiés (2026-12-10)
 	{
 		const auto Schematic = [](const TCHAR* Name) { return LoadGameCDO<UFGSchematic>(PFPaths::Game(FString(TEXT("Schematics/Progression/")) + Name)); };
@@ -1041,6 +1054,7 @@ void FPFContent::Apply()
 			{ CDO<UPFSchematic_ThermoAvancee>(), TEXT("Schematic_ThermoAvancee"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_Fusion>(), TEXT("Schematic_Fusion"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_HautesEnergies>(), TEXT("Schematic_HautesEnergies"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_TestPalier10>(), TEXT("Schematic_TestPalier10"), TEXT("Schematic_9-5") },
 		};
 		for (const FLook& Look : Looks)
 		{
@@ -1117,6 +1131,10 @@ void FPFContent::Apply()
 			{ UPFDesc_LaineRoche::StaticClass(), PFPaths::Part(TEXT("Fabric")) },
 			// 2026-12-11 soir
 			{ UPFDesc_MatiereExotique::StaticClass(), PFPaths::Part(TEXT("DarkMatter")) },
+			{ UPFDesc_ArcheCoque::StaticClass(), PFPaths::Part(TEXT("ModularFrameFused")) },
+			{ UPFDesc_ArchePropulseur::StaticClass(), PFPaths::Part(TEXT("MotorLightweight")) },
+			{ UPFDesc_ArcheMoteur::StaticClass(), PFPaths::Part(TEXT("SingularityCell")) },
+			{ UPFDesc_ArcheCoeur::StaticClass(), PFPaths::Part(TEXT("TemporalProcessor")) },
 			{ UPFDesc_ChargeNeutrons::StaticClass(), PFPaths::Part(TEXT("UraniumCell")) },
 			{ UPFDesc_CapsuleTrouNoir::StaticClass(), PFPaths::Part(TEXT("SingularityCell")) },
 			{ UPFDesc_TrouNoir::StaticClass(), PFPaths::Part(TEXT("SingularityCell")) },

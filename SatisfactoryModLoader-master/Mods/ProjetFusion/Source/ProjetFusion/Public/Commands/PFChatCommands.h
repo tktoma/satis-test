@@ -93,3 +93,13 @@ public:
 	APFCommand_Zone();
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
+
+/** /pf_phases [numéro] : phases de l'ascenseur spatial (prototype de l'Arche) ; avec un numéro, passe à cette phase (SAUVEGARDE DE TEST). */
+UCLASS()
+class PROJETFUSION_API APFCommand_Phases : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Phases();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};

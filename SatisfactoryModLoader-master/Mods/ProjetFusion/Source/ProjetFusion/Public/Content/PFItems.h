@@ -185,6 +185,35 @@ class PROJETFUSION_API UPFDesc_Oxygene : public UPFItemBase
 public:
 	UPFDesc_Oxygene();
 };
+// 2026-12-11 soir : pièces de l'Arche (prototype de la 6e phase de l'ascenseur)
+UCLASS()
+class PROJETFUSION_API UPFDesc_ArcheCoque : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_ArcheCoque();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_ArchePropulseur : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_ArchePropulseur();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_ArcheMoteur : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_ArcheMoteur();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_ArcheCoeur : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_ArcheCoeur();
+};
 // 2026-12-11 soir : palier « Hautes énergies »
 UCLASS()
 class PROJETFUSION_API UPFDesc_MatiereExotique : public UPFItemBase

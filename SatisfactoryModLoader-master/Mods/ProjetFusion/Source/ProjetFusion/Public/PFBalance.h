@@ -246,6 +246,15 @@ namespace PFBalance
 	/** Probabilité d'être recraché HORS de la carte (chute sans fin : mort, inventaire perdu). tktoma : 10 à 20 %. */
 	constexpr float BlackHoleOutsideChance = 0.15f;
 
+	// ---------------------------------------------------------- Phase 6 « L'Arche » (prototype, 2026-12-11)
+	/** Dernier palier ouvert par la phase de l'Arche (paliers 10 et 11 du mod). */
+	constexpr int32 ArcheLastTier = 11;
+	/** Coût de la phase (pièces à livrer par l'ascenseur spatial). */
+	constexpr int32 ArcheCoque = 400;
+	constexpr int32 ArchePropulseur = 100;
+	constexpr int32 ArcheMoteur = 50;
+	constexpr int32 ArcheCoeur = 50;
+
 	// ---------------------------------------------------------- Recherches du M.A.M. « thermique » (2026-12-11)
 	/** Dissipation I à IV : chaleur produite en moins par niveau (4 niveaux → -20 %). */
 	constexpr float ResearchHeatReductionStep = 0.05f;

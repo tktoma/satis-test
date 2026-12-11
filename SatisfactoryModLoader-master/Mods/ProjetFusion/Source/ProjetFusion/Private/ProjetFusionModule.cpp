@@ -1,6 +1,7 @@
 ﻿#include "ProjetFusionModule.h"
 #include "PFBalance.h"
 #include "Heat/PFHeatHooks.h"
+#include "Content/PFArche.h"
 
 DEFINE_LOG_CATEGORY(LogProjetFusion);
 
@@ -11,6 +12,7 @@ void FProjetFusionModule::StartupModule()
 	// Les hooks natifs ne s'installent que dans le jeu, jamais dans l'éditeur.
 #if !WITH_EDITOR
 	PFHeatHooks::Install();
+	PFArche::InstallHooks();
 #endif
 }
 

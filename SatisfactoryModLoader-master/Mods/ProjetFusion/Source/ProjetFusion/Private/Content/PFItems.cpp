@@ -160,6 +160,31 @@ UPFDesc_Oxygene::UPFDesc_Oxygene()
 	PFSetup(LOCTEXT("Oxygene", "Oxygène"), LOCTEXT("Oxygene_D", "Comburant : améliore l'acier, l'oxycoupage de l'aluminium et les carburants."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 190, 255));
 }
 
+// ============================================ Pièces de l'Arche (prototype, 2026-12-11)
+UPFDesc_ArcheCoque::UPFDesc_ArcheCoque()
+{
+	IconName = TEXT("ArcheCoque");
+	PFSetup(LOCTEXT("ArcheCoque", "Section de coque de l'Arche"), LOCTEXT("ArcheCoque_D", "Pièce de l'Arche : une section de coque en alliage iridium-neutronium. À livrer par l'ascenseur spatial."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_ArchePropulseur::UPFDesc_ArchePropulseur()
+{
+	IconName = TEXT("ArchePropulseur");
+	PFSetup(LOCTEXT("ArchePropulseur", "Propulseur à antimatière"), LOCTEXT("ArchePropulseur_D", "Pièce de l'Arche : propulseur alimenté par des charges d'antimatière. À livrer par l'ascenseur spatial."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_ArcheMoteur::UPFDesc_ArcheMoteur()
+{
+	IconName = TEXT("ArcheMoteur");
+	PFSetup(LOCTEXT("ArcheMoteur", "Moteur à distorsion à singularité"), LOCTEXT("ArcheMoteur_D", "Pièce de l'Arche : un trou noir encapsulé tenu par des stabilisateurs de champ. À livrer par l'ascenseur spatial."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_ArcheCoeur::UPFDesc_ArcheCoeur()
+{
+	IconName = TEXT("ArcheCoeur");
+	PFSetup(LOCTEXT("ArcheCoeur", "Cœur d'IA chronique"), LOCTEXT("ArcheCoeur_D", "Pièce de l'Arche : l'intelligence qui pilotera le voyage. À livrer par l'ascenseur spatial."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
 // ============================================ Palier « Hautes énergies » (2026-12-11 soir)
 UPFDesc_MatiereExotique::UPFDesc_MatiereExotique()
 {
