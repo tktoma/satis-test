@@ -7,6 +7,7 @@
 #include "Resources/FGBuildingDescriptor.h"
 #include "FGItemCategory.h"
 #include "AvailabilityDependencies/FGSchematicPurchasedDependency.h"
+#include "AvailabilityDependencies/FGActorsBuiltDependency.h"
 #include "Unlocks/FGUnlockInfoOnly.h"
 #include "FGQuickSwitchGroup.h" // type complet pour TSubclassOf<UFGQuickSwitchGroup> (erreur C2027, 2026-12-11)
 #include "PFContentBase.generated.h"
@@ -88,6 +89,20 @@ class PROJETFUSION_API UPFSchematicPurchasedDependency : public UFGSchematicPurc
 	GENERATED_BODY()
 public:
 	void PFSetSchematics(const TArray<TSubclassOf<UFGSchematic>>& Schematics) { mSchematics = Schematics; mRequireAllSchematicsToBePurchased = true; }
+};
+
+/** Prérequis « bâtiment construit » (2026-12-11, messages du codex) : la classe du jeu est abstraite et sans setter. */
+UCLASS(EditInlineNew, DefaultToInstanced)
+class PROJETFUSION_API UPFActorsBuiltDependency : public UFGActorsBuiltDependency
+{
+	GENERATED_BODY()
+public:
+	void PFSetActor(TSubclassOf<AActor> Actor, int32 Count = 1)
+	{
+		mActorsBuiltCount.Add(Actor, Count);
+		mType = EActorBuiltDependencyType::ABT_BuiltTotal;
+		mIsPlayerSpecific = false;
+	}
 };
 
 /** Jalon (milestone) du mod. */

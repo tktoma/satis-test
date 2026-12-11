@@ -98,7 +98,7 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 {
 	for (AFGBuildableFactory* Factory : AllFactories)
 	{
-		if (!IsValid(Factory) || (!IsThermalLoad(Factory) && !IsCoolerDevice(Factory))) { continue; }
+		if (!IsValid(Factory) || (!IsThermalLoad(Factory) && !IsCoolerDevice(Factory) && !Factory->IsA<APFColdReservoir>())) { continue; }
 
 		USceneComponent* Root = Factory->GetRootComponent();
 		if (!Root) { continue; }
@@ -214,12 +214,12 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 	OrientSnapPoints(Cables);
 
 	// ---- 1. Nœuds : machines, refroidisseurs, câbles (hors surcharge), raccords
-	enum class EKind : uint8 { Machine, Cooler, Cable, Junction };
+	enum class EKind : uint8 { Machine, Cooler, Cable, Junction, Reservoir };
 	struct FNode
 	{
 		AActor* Actor = nullptr;
 		EKind Kind = EKind::Junction;
-		float Value = 0.f;      // chaleur produite (machine) ou capacité (refroidisseur)
+		float Value = 0.f;      // chaleur produite (machine), capacité (refroidisseur), échange (réservoir : + charge, - rend)
 		float Net = 0.f;        // chaleur injectée (+) ou absorbée (-) après partage
 		TArray<int32, TInlineAllocator<4>> Links;
 	};
@@ -240,6 +240,7 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 		if (!IsValid(Factory)) { continue; }
 		if (IsThermalLoad(Factory)) { AddNode(Factory, EKind::Machine, HeatProduced.FindRef(Factory)); }
 		else if (IsCoolerDevice(Factory)) { AddNode(Factory, EKind::Cooler, FMath::Max(GetCoolerCapacity(Factory), 0.f)); }
+		else if (Factory->IsA<APFColdReservoir>()) { AddNode(Factory, EKind::Reservoir, 0.f); }
 	}
 	for (APFThermalCable* Cable : Cables)
 	{
@@ -353,6 +354,7 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 		}
 
 		// Bilan du réseau
+		TArray<int32, TInlineAllocator<2>> ReservoirNodes;
 		for (int32 Cursor = OrderBegin; Cursor < Order.Num(); ++Cursor)
 		{
 			const FNode& Node = Nodes[Order[Cursor]];
@@ -361,8 +363,33 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 			case EKind::Machine: Net.Demand += Node.Value; Net.Machines.Add(Cast<AFGBuildableFactory>(Node.Actor)); break;
 			case EKind::Cooler:  Net.Supply += Node.Value; Net.Coolers.Add(Cast<AFGBuildableFactory>(Node.Actor)); break;
 			case EKind::Cable:   ++Net.CableCount; break;
+			case EKind::Reservoir: ReservoirNodes.Add(Order[Cursor]); break;
 			default: break;
 			}
+		}
+
+		// Réservoirs de froid (2026-12-11) : ils comblent le manque de refroidissement avec leur réserve,
+		// ou se chargent avec le surplus des refroidisseurs. Le surplus seulement : les machines passent d'abord.
+		for (const int32 R : ReservoirNodes)
+		{
+			FNode& Node = Nodes[R];
+			APFColdReservoir* Reservoir = static_cast<APFColdReservoir*>(Node.Actor);
+			const float Gap = Net.Demand - Net.Supply;
+			if (Gap > KINDA_SMALL_NUMBER)
+			{
+				const float Give = FMath::Min(Gap, Reservoir->GetAvailableRelease(Dt));
+				Node.Value = -Give;
+				Net.Supply += Give;
+			}
+			else if (Gap < -KINDA_SMALL_NUMBER)
+			{
+				const float Take = FMath::Min(-Gap, Reservoir->GetAvailableCharge(Dt));
+				Node.Value = Take;
+				Net.Demand += Take;
+			}
+			// Bornes ci-dessus : l'échange est entièrement servi (Flow = min(Demand, Supply)).
+			Node.Net = Node.Value;
+			Reservoir->ApplyExchange(Node.Value, Dt, HasAuthority());
 		}
 		Net.Flow = FMath::Min(Net.Demand, Net.Supply);
 

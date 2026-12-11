@@ -186,6 +186,20 @@ public:
 	UPFDesc_Oxygene();
 };
 UCLASS()
+class PROJETFUSION_API UPFDesc_Hydrogene : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Hydrogene();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_Ammoniac : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Ammoniac();
+};
+UCLASS()
 class PROJETFUSION_API UPFDesc_Argon : public UPFItemBase
 {
 	GENERATED_BODY()

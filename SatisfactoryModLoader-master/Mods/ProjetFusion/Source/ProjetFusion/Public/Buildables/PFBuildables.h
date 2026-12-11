@@ -35,6 +35,39 @@ protected:
 };
 
 /**
+ * Réservoir de froid (2026-12-11) : sur un réseau thermique, il stocke le refroidissement en trop
+ * (refroidisseurs plus forts que la chaleur des machines) et le rend quand les machines en demandent plus
+ * que les refroidisseurs n'en donnent (pics, démarrage). Sans électricité. Parent du Blueprint Build_ReservoirFroid.
+ */
+UCLASS()
+class PROJETFUSION_API APFColdReservoir : public AFGBuildableFactory
+{
+	GENERATED_BODY()
+public:
+	/** Froid stocké, en °C·s. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
+	float GetStoredCold() const { return StoredCold; }
+	/** Remplissage de 0 à 1. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
+	float GetFillRatio() const;
+	/** Dernier échange avec le réseau, en °C : positif = en charge, négatif = rend du froid. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
+	float GetLastExchange() const { return LastExchange; }
+
+	/** Ce que le réservoir peut rendre (°C) pendant Dt secondes. */
+	float GetAvailableRelease(float Dt) const;
+	/** Ce que le réservoir peut encore absorber (°C) pendant Dt secondes. */
+	float GetAvailableCharge(float Dt) const;
+	/** Échange du pas de calcul : Exchange en °C (+ charge, - décharge). Le stock ne change que sur le serveur. */
+	void ApplyExchange(float Exchange, float Dt, bool bAuthority);
+protected:
+	virtual bool CanProduce_Implementation() const override { return true; }
+	UPROPERTY(SaveGame)
+	float StoredCold = 0.f;
+	float LastExchange = 0.f;
+};
+
+/**
  * Refroidisseur à fluide : une machine à recettes (fluide froid -> fluide chaud).
  * Tant qu'une recette de refroidissement tourne, il refroidit les machines de son réseau thermique.
  * Parent du Blueprint Build_Refroidisseur.

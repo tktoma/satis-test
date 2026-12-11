@@ -1,5 +1,7 @@
-#include "Content/PFCodex.h"
+﻿#include "Content/PFCodex.h"
 #include "Content/PFContentBase.h"
+#include "Content/PFContent.h"
+#include "Buildables/FGBuildable.h"
 #include "Content/PFRecipes.h"
 #include "PFBalance.h"
 #include "Narrative/FGMessage.h"
@@ -17,7 +19,7 @@ namespace
 		return List;
 	}
 
-	void AddMessage(const TCHAR* Name, TSubclassOf<UFGSchematic> Schematic, const FText& Title, const FText& Text)
+	UFGMessage* NewMessage(const TCHAR* Name, const FText& Title, const FText& Text)
 	{
 		// Nom et propriétaire fixes : la sauvegarde retrouve le message par son chemin (messages déjà joués).
 		UObject* Outer = GetMutableDefault<UPFSchematic_Thermodynamique>();
@@ -32,10 +34,33 @@ namespace
 		static UClass* Ada = LoadClass<UObject>(nullptr, TEXT("/Game/FactoryGame/Interface/UI/Message/Sender/Sender_ADA.Sender_ADA_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		PFKeepAlive(Ada);
 		Message->mSubtitles.Add(FMessageSubtitle(Text, TSubclassOf<UFGMessageSender>(Ada)));
+		Messages().Add(Message);
+		return Message;
+	}
+
+	/** Message joué à l'achat d'un jalon. */
+	void AddMessage(const TCHAR* Name, TSubclassOf<UFGSchematic> Schematic, const FText& Title, const FText& Text)
+	{
+		UFGMessage* Message = NewMessage(Name, Title, Text);
 		UPFSchematicPurchasedDependency* Trigger = NewObject<UPFSchematicPurchasedDependency>(Message);
 		Trigger->PFSetSchematics({ Schematic });
 		Message->mTrigger = Trigger;
-		Messages().Add(Message);
+	}
+
+	/** Message joué à la construction du premier exemplaire d'un bâtiment du mod (2026-12-11). */
+	void AddBuiltMessage(const TCHAR* Name, const TCHAR* AssetName, const FText& Title, const FText& Text)
+	{
+		UClass* Building = TSoftClassPtr<AFGBuildable>(FSoftObjectPath(FPFContent::BuildPath(AssetName))).LoadSynchronous();
+		if (!Building)
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("Codex : Blueprint Build_%s introuvable, message %s ignoré"), AssetName, Name);
+			return;
+		}
+		PFKeepAlive(Building);
+		UFGMessage* Message = NewMessage(Name, Title, Text);
+		UPFActorsBuiltDependency* Trigger = NewObject<UPFActorsBuiltDependency>(Message);
+		Trigger->PFSetActor(Building);
+		Message->mTrigger = Trigger;
 	}
 }
 
@@ -91,6 +116,43 @@ void PFCodex::CreateMessages()
 			"ou déchets de plutonium (moins de lithium).\n"
 			"• Deutérium : eau lourde → électrolyse. Variante deutérium-deutérium : sans tritium, mais plus de deutérium et de bore.\n"
 			"• Les aimants supraconducteurs s'usent, plus vite en surchauffe. Construction : 10 stabilisateurs de plasma."));
+
+	// ---------------------------------------------- Premier bâtiment construit (2026-12-11)
+	AddBuiltMessage(TEXT("PFCodex_PremierRadiateur"), TEXT("Radiateur"),
+		LOCTEXT("Codex_Radiateur", "Projet Fusion : premier radiateur"),
+		LOCTEXT("Codex_Radiateur_T", "Un radiateur retire 30 °C, partagés entre toutes les machines de son réseau thermique.\n\n"
+			"• Reliez-le aux machines avec des câbles thermiques : un câble trop chargé coupe le réseau.\n"
+			"• Le curseur règle sa puissance : moins de froid, moins d'électricité.\n"
+			"• Plus tard : refroidisseur à fluide (eau, glace, azote liquide) et réservoir de froid pour les pics.\n"
+			"Commande : /pf_chaleur près d'une machine pour voir son réseau."));
+
+	AddBuiltMessage(TEXT("PFCodex_PremierReservoir"), TEXT("ReservoirFroid"),
+		LOCTEXT("Codex_Reservoir", "Projet Fusion : réservoir de froid"),
+		LOCTEXT("Codex_Reservoir_T", "Le réservoir de froid se charge quand vos refroidisseurs donnent plus que ce que les machines demandent.\n\n"
+			"• Il rend ce froid pendant les pics, jusqu'à 60 °C, pendant 5 minutes au plus.\n"
+			"• Il ne remplace pas les refroidisseurs : il lisse seulement les variations.\n"
+			"• Sans électricité. /pf_chaleur à côté indique son remplissage."));
+
+	AddBuiltMessage(TEXT("PFCodex_PremierCollecteur"), TEXT("CollecteurGaz"),
+		LOCTEXT("Codex_Collecteur", "Projet Fusion : premier collecteur"),
+		LOCTEXT("Codex_Collecteur_T", "Le collecteur aspire l'air partout. Il capte le gaz toxique près des piliers de gaz, et le gaz riche en hélium près des évents d'hélium.\n\n"
+			"• L'air passe par la machine de tri : oxygène et argon.\n"
+			"• L'électrolyseur décompose l'eau en hydrogène et oxygène, ou l'eau lourde en deutérium."));
+
+	AddBuiltMessage(TEXT("PFCodex_PremiereChambre"), TEXT("ChambreIrradiation"),
+		LOCTEXT("Codex_Chambre", "Projet Fusion : chambre d'irradiation"),
+		LOCTEXT("Codex_Chambre_T", "La chambre d'irradiation transforme le lithium en tritium, au contact des déchets nucléaires.\n\n"
+			"• Les déchets d'uranium ressortent irradiés : ils donnent moitié moins de plutonium.\n"
+			"• Avec des déchets de plutonium, il faut moins de lithium.\n"
+			"• Les déchets irradiés ne vont pas au puits AWESOME : vitrifiez-les ou recyclez-les en plutonium."));
+
+	AddBuiltMessage(TEXT("PFCodex_PremiereCentrale"), TEXT("CentraleFusion"),
+		LOCTEXT("Codex_Centrale", "Projet Fusion : avant l'allumage"),
+		LOCTEXT("Codex_Centrale_T", "Avant d'allumer la centrale à fusion, vérifiez trois choses.\n\n"
+			"• Électricité : l'allumage demande 1 500 MW pendant 60 s.\n"
+			"• Refroidissement : branchez-la à un réseau thermique assez puissant avant l'allumage.\n"
+			"• Hélium : 20 m³/min pour les aimants, sinon le plasma s'éteint.\n"
+			"Ensuite : une pastille D-T toutes les 2 minutes, et 7 500 MW."));
 
 	UE_LOG(LogProjetFusion, Display, TEXT("Codex : %d entrée(s) du mod"), Messages().Num());
 }

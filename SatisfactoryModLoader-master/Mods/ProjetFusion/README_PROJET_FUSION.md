@@ -16,7 +16,7 @@ Le mod s'appelle `ProjetFusion`. Tous les chemins ci-dessous sont relatifs au do
 
 ## 2. Les bâtiments à créer
 
-(Machines du jeu réutilisées : **raffinerie** pour la glace, la glace carbonique, l'UF6 et l'azote liquide ; **mélangeur** pour le lavage du gaz toxique ; **réservoirs tampons** du jeu pour stocker les gaz. Pas de congélateur, convertisseur, laveur ni réservoir du mod.)
+(Machines du jeu réutilisées : **raffinerie** pour la glace, la glace carbonique, l'UF6 et l'azote liquide ; **mélangeur** pour le lavage du gaz toxique ; **réservoirs tampons** du jeu pour stocker les gaz. Pas de congélateur, convertisseur ni laveur du mod. Le seul réservoir du mod est le **réservoir de froid** du réseau thermique, voir 3 sexies.)
 
 Pour chaque ligne : crée un **Blueprint Class** avec la **classe parente** indiquée, nomme-le **exactement** `Build_<Nom>`, et range-le dans `/ProjetFusion/Buildings/<Nom>/`.
 
@@ -35,6 +35,7 @@ Le code charge ces Blueprints par leur chemin. Un nom faux = bâtiment introuvab
 | `ModuleForeuse` | `PFDrillModule` | 1 tapis **sortie**, 1 tuyau **sortie**, électricité |
 | `ChambreIrradiation` | `PFIrradiationChamber` | 1 tapis entrée, 1 tuyau sortie, électricité |
 | `CentraleFusion` | `PFFusionReactor` | 1 tapis entrée (pastilles), 1 tuyau entrée (hélium), électricité |
+| `ReservoirFroid` | `PFColdReservoir` | **aucun** (pas d'électricité ; le port thermique est ajouté par le code), voir 3 sexies |
 
 ### Le plus simple pour démarrer
 
@@ -169,6 +170,31 @@ Sans ce matériau, il n'y a simplement pas d'effet.
 Pour un autre rendu sur un câble précis : dans son Blueprint, **Class Defaults** > **Effect Material**, choisis un autre
 matériau qui a les mêmes paramètres `Couleur` et `Intensite`.
 
+## 3 sexies. Le réservoir de froid (Build_ReservoirFroid)
+
+Il se branche au réseau thermique comme un radiateur, mais sans électricité : il se charge avec le froid en trop et le rend pendant les pics (60 °C au plus, 5 minutes de réserve).
+
+Le plus rapide : partir du radiateur.
+
+1. Content Browser : `ProjetFusion Content` > `Buildings`. Clic droit dans le vide > **New Folder** > `ReservoirFroid`.
+2. Ouvre `Buildings/Radiateur`. Clic droit sur `Build_Radiateur` > **Duplicate**. Nomme la copie exactement `Build_ReservoirFroid`.
+3. Glisse `Build_ReservoirFroid` dans le dossier `ReservoirFroid` > **Move Here**.
+4. Double-clic dessus. En haut : **File** > **Reparent Blueprint** > tape `PFColdReservoir` > clic dessus.
+5. Dans **Components** (à gauche) : clic sur le composant électrique (`FGPowerConnection...`), puis touche **Suppr**. Puis **Class Defaults** > cherche `Interact Widget` > mets **None** (le réservoir n'a pas de curseur ; son état se lit avec `/pf_chaleur`).
+6. Remplace le mesh par deux formes simples (bouton **+ Add** > `Static Mesh`, puis **Static Mesh** = `Cylinder` ou `Cube` dans Details) :
+
+| Pièce | Mesh | Location (X, Y, Z) | Rotation (X, Y, Z) | Scale (X, Y, Z) |
+|---|---|---|---|---|
+| Socle | `Cube` | 0, 0, 25 | 0, 0, 0 | 4, 4, 0,5 |
+| Cuve | `Cylinder` | 0, 0, 275 | 0, 0, 0 | 3,5, 3,5, 4,5 |
+
+(Les formes de base font 1 m : la cuve fait 3,5 m de large et 4,5 m de haut, posée sur un socle de 4 × 4 m.)
+
+7. La boîte de **Clearance** : **Box Extent** = 200, 200, 250 et **Location** = 0, 0, 250.
+8. **Class Defaults** > **Display Name** = `Réservoir de froid`. **Compile**, **Save**.
+
+Le port thermique apparaît tout seul sur le côté droit (+Y), comme sur les machines. Pour le placer ailleurs : ajoute toi-même un composant `PFThermalConnection` dans le Blueprint.
+
 ---
 
 ## 4. Les sites sur la carte
@@ -193,7 +219,7 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 
 | Commande | Effet |
 |---|---|
-| `/pf_chaleur` | Température, refroidissement et vitesse de la machine la plus proche |
+| `/pf_chaleur` | Température, refroidissement et vitesse de la machine la plus proche ; remplissage du réservoir de froid le plus proche |
 | `/pf_difficulte off\|facile\|realiste` | Règle le système de chaleur |
 | `/pf_position [type] [pureté]` | Affiche ta position au format de `PFSites.cpp` |
 | `/pf_ajouter <type> [pureté]` | Pose un site devant toi |
@@ -210,10 +236,14 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 6. **Les Power Shards renforcés** : achète « Thermodynamique avancée », chaque emplacement doit afficher « x/2 » ; avec 6 shards l'overclock monte jusqu'à 400 %.
 7. **Le gaz du marais** (2026-12-11) : sans masque à gaz, le joueur perd 2 PV toutes les 2 s dans le marais (pas en véhicule). Avec le masque : rien (ses filtres ne s'usent pas, version simple). Réglage : `PFBalance::SwampGasDamage` (0 = désactivé). Log : « [Marais] gaz du marais actif ».
 8. **Nucléaire** : log « Barre d'uranium : 600000 MJ (x 0.80) » ; une barre dure 4 min au lieu de 5.
-9. **Codex** (2026-12-11) : à l'achat de chaque jalon du mod, un message d'ADA (texte seul, sans voix) explique le système, puis il doit rester dans le codex du jeu. Log : « Codex : 6 entrée(s) du mod » puis « Codex : 6 message(s) du mod ajouté(s) à la partie ». Les jalons déjà achetés avant cette version ne rejouent pas leur message.
+9. **Codex** (2026-12-11) : à l'achat de chaque jalon du mod, un message d'ADA (texte seul, sans voix) explique le système, puis il doit rester dans le codex du jeu. Log : « Codex : 11 entrée(s) du mod » puis « Codex : 11 message(s) du mod ajouté(s) à la partie » (6 jalons + 5 « premier bâtiment » : radiateur, réservoir de froid, collecteur, chambre d'irradiation, centrale à fusion ; un Blueprint manquant = « Codex : Blueprint Build_X introuvable »). Les jalons déjà achetés avant cette version ne rejouent pas leur message.
 10. **M.A.M.** (2026-12-11) : après « Projet Fusion I : Thermodynamique », un arbre « Projet Fusion : thermique » apparaît dans le M.A.M. (Dissipation I à IV, Seuil thermique I à IV). Log : « [M.A.M.] arbre « thermique » : 8 nœud(s), 8 rempli(s) » et « [M.A.M.] chaleur -x %, seuil de charge +y % ». Les nœuds ne sont pas reliés par des traits (pas de « routes »).
 11. **Somersloop** : une machine amplifiée chauffe 1,5 fois plus (`/pf_chaleur`).
 12. **Effet des câbles** : avec `M_PFEffetCable`, un câble qui transporte du froid brille en bleu. Log : « [Câble] effet visuel : matériau trouvé ».
+13. **Alerte de surchauffe** (2026-12-11) : laisse une machine monter à 150 °C. Un message orange « Surchauffe : … en arrêt d'urgence (X … m, Y … m, Z … m) » arrive dans le chat, au plus un toutes les 30 s (les suivants sont regroupés).
+14. **Réservoir de froid** : relie-le avec un radiateur et une seule machine peu chargée. `/pf_chaleur` à côté : « se charge de … °C ». Pousse la machine (overclock) : « rend … °C » et le remplissage baisse.
+15. **Premier bâtiment** : en construisant ton premier radiateur (ou réservoir, collecteur, chambre, centrale), ADA joue un message qui reste dans le codex. Seulement pour une construction faite après cette version.
+16. **Hydrogène et ammoniac** : « Électrolyse de l'eau » dans l'électrolyseur (jalon Gaz), « Synthèse de l'ammoniac » et l'acide nitrique Ostwald dans le mélangeur (jalon Nucléaire avancé). Les pièces de l'ascenseur : moteur modulaire + 10 tiges de cuivre, générateur de champ magnétique avec 4 aimants au lieu des 2 barres de contrôle, pâte nucléaire + 10 m³ d'azote liquide (log « Recette du jeu Recipe_SpaceElevatorPart_… »).
 
 ---
 

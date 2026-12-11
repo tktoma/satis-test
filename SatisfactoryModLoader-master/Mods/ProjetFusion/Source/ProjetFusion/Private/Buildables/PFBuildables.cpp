@@ -160,6 +160,28 @@ float APFRadiator::GetCoolingCapacity() const
 	return IsProducing() ? PFBalance::RadiatorCooling * GetCurrentPotential() : 0.f;
 }
 
+// ===================================================== Réservoir de froid (2026-12-11)
+float APFColdReservoir::GetFillRatio() const
+{
+	return FMath::Clamp(StoredCold / PFBalance::ColdReservoirCapacity, 0.f, 1.f);
+}
+
+float APFColdReservoir::GetAvailableRelease(float Dt) const
+{
+	return (Dt > KINDA_SMALL_NUMBER) ? FMath::Min(PFBalance::ColdReservoirMaxRate, StoredCold / Dt) : 0.f;
+}
+
+float APFColdReservoir::GetAvailableCharge(float Dt) const
+{
+	return (Dt > KINDA_SMALL_NUMBER) ? FMath::Min(PFBalance::ColdReservoirMaxRate, (PFBalance::ColdReservoirCapacity - StoredCold) / Dt) : 0.f;
+}
+
+void APFColdReservoir::ApplyExchange(float Exchange, float Dt, bool bAuthority)
+{
+	LastExchange = Exchange;
+	if (bAuthority) { StoredCold = FMath::Clamp(StoredCold + Exchange * Dt, 0.f, PFBalance::ColdReservoirCapacity); }
+}
+
 // ===================================================== Refroidisseur à fluide
 APFFluidCooler::APFFluidCooler()
 {

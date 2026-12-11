@@ -29,6 +29,8 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/ScopeRWLock.h"
 #include "EngineUtils.h"
+#include "FGChatManager.h"
+#include "Resources/FGItemDescriptor.h"
 
 FRWLock APFHeatSubsystem::SpeedLock;
 TMap<const AFGBuildableFactory*, float> APFHeatSubsystem::SpeedMap;
@@ -385,6 +387,43 @@ bool APFHeatSubsystem::IsHeatedMachine(const AFGBuildableFactory* Factory)
 	return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>();
 }
 
+void APFHeatSubsystem::AlertOverheat(const TArray<AFGBuildableFactory*>& NewShutdowns)
+{
+	UWorld* World = GetWorld();
+	if (!World) { return; }
+	PendingOverheatCount += NewShutdowns.Num();
+	const double Now = World->GetTimeSeconds();
+	if (PendingOverheatCount == 0 || Now - LastOverheatAlertTime < PFBalance::OverheatAlertInterval) { return; }
+	AFGChatManager* Chat = AFGChatManager::Get(World);
+	if (!Chat) { return; }
+
+	// Machine nommée : la dernière arrêtée (sinon, seulement le nombre).
+	FString Text;
+	const AFGBuildableFactory* Named = NewShutdowns.Num() > 0 ? NewShutdowns.Last() : nullptr;
+	if (IsValid(Named))
+	{
+		const FVector Loc = Named->GetActorLocation() / 100.f; // en mètres (coordonnées Unreal / 100)
+		Text = FString::Printf(TEXT("Surchauffe : %s en arrêt d'urgence (X %.0f m, Y %.0f m, Z %.0f m). Redémarrage à %.0f °C."),
+			*UFGItemDescriptor::GetItemName(Named->GetBuiltWithDescriptor()).ToString(), Loc.X, Loc.Y, Loc.Z, PFBalance::RestartTemp);
+		if (PendingOverheatCount > 1) { Text += FString::Printf(TEXT(" (%d machines arrêtées depuis la dernière alerte)"), PendingOverheatCount); }
+	}
+	else
+	{
+		Text = FString::Printf(TEXT("Surchauffe : %d machine(s) en arrêt d'urgence depuis la dernière alerte. /pf_chaleur près d'une machine pour le détail."), PendingOverheatCount);
+	}
+
+	FChatMessageStruct Message;
+	Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
+	Message.MessageText = FText::FromString(Text);
+	Message.MessageSender = FText::FromString(TEXT("Projet Fusion"));
+	Message.MessageSenderColor = FLinearColor(1.f, 0.35f, 0.1f);
+	Chat->BroadcastChatMessage(Message);
+	UE_LOG(LogProjetFusion, Display, TEXT("%s"), *Text);
+
+	LastOverheatAlertTime = Now;
+	PendingOverheatCount = 0;
+}
+
 bool APFHeatSubsystem::IsThermalLoad(const AFGBuildableFactory* Factory)
 {
 	return IsValid(Factory) && (Factory->IsA<APFFusionReactor>() || IsHeatedMachine(Factory));
@@ -491,6 +530,7 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 	TMap<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat> NewStates;
 	NewStates.Reserve(Machines.Num());
 	TMap<const AFGBuildableFactory*, float> NewSpeeds;
+	TArray<AFGBuildableFactory*> NewShutdowns;
 
 	for (AFGBuildableFactory* Machine : Machines)
 	{
@@ -506,7 +546,7 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		State.Temperature += (State.TargetTemperature - State.Temperature) * (1.f - FMath::Exp(-Dt / FMath::Max(Tau, 0.05f)));
 
 		if (State.bShutdown && State.Temperature <= PFBalance::RestartTemp) { State.bShutdown = false; }
-		if (!State.bShutdown && State.Temperature >= PFBalance::ShutdownTemp) { State.bShutdown = true; }
+		if (!State.bShutdown && State.Temperature >= PFBalance::ShutdownTemp) { State.bShutdown = true; NewShutdowns.Add(Machine); }
 
 		if (State.bShutdown)
 		{
@@ -528,6 +568,7 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 
 	HeatStates = MoveTemp(NewStates);
 	PublishSpeeds(MoveTemp(NewSpeeds));
+	if (HasAuthority() && (NewShutdowns.Num() > 0 || PendingOverheatCount > 0)) { AlertOverheat(NewShutdowns); }
 
 	// Centrale à fusion : état thermique calculé ici (thread de jeu) et lu par son Factory_Tick (autre thread),
 	// qui ne doit ni chercher le sous-système ni lire les réseaux (2026-12-09 : allumage lancé sans refroidissement).

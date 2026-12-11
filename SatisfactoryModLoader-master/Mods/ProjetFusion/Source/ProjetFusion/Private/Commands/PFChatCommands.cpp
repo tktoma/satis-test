@@ -171,11 +171,18 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 	// Machine qui chauffe la plus proche, et appareil de refroidissement le plus proche.
 	AFGBuildableFactory* Nearest = nullptr;
 	AFGBuildableFactory* NearestCooler = nullptr;
+	const APFColdReservoir* NearestReservoir = nullptr;
+	float BestReservoirSq = FMath::Square(3000.f);
 	float BestSq = FMath::Square(3000.f);
 	float BestCoolerSq = FMath::Square(3000.f);
 	for (AFGBuildableFactory* Factory : Factories)
 	{
 		const float DistSq = FVector::DistSquared(Factory->GetActorLocation(), Pawn->GetActorLocation());
+		if (const APFColdReservoir* Reservoir = Cast<APFColdReservoir>(Factory))
+		{
+			if (DistSq < BestReservoirSq) { BestReservoirSq = DistSq; NearestReservoir = Reservoir; }
+			continue;
+		}
 		// Mêmes règles que le calcul de chaleur (une seule source de vérité).
 		if (APFHeatSubsystem::IsCoolerDevice(Factory))
 		{
@@ -194,6 +201,15 @@ EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSende
 		else if (const APFFluidCooler* Cooler = Cast<APFFluidCooler>(NearestCooler)) { Capacity = Cooler->GetCoolingCapacity(); }
 		Sender->SendChatMessage(FString::Printf(TEXT("%s : refroidit de %.0f °C (%s)"), *NearestCooler->GetName(), Capacity,
 			NearestCooler->IsProducing() ? TEXT("en marche") : TEXT("à l'arrêt : électricité ?")));
+	}
+
+	if (NearestReservoir)
+	{
+		const float Exchange = NearestReservoir->GetLastExchange();
+		Sender->SendChatMessage(FString::Printf(TEXT("Réservoir de froid : %.0f %% (%s)"), NearestReservoir->GetFillRatio() * 100.f,
+			Exchange > 0.5f ? *FString::Printf(TEXT("se charge de %.0f °C"), Exchange)
+			: Exchange < -0.5f ? *FString::Printf(TEXT("rend %.0f °C"), -Exchange)
+			: TEXT("au repos")));
 	}
 
 	if (!Nearest)

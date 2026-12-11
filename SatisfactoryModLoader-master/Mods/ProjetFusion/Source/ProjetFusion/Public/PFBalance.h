@@ -232,6 +232,14 @@ namespace PFBalance
 	/** Machine amplifiée par un Somersloop : chaleur × ce facteur. */
 	constexpr float SomersloopHeatFactor = 1.5f;
 
+	// ------------------------------------------------- Réservoir de froid et alerte (2026-12-11)
+	/** Réservoir de froid : réserve en °C·s (60 °C pendant 5 minutes). */
+	constexpr float ColdReservoirCapacity = 18000.f;
+	/** Réservoir de froid : débit maximal de charge et de décharge (°C, comme un refroidisseur). Deux radiateurs. */
+	constexpr float ColdReservoirMaxRate = 60.f;
+	/** Alerte de surchauffe dans le chat : au plus une toutes les N secondes. */
+	constexpr float OverheatAlertInterval = 30.f;
+
 	// ---------------------------------------------------------- Effet visuel des câbles thermiques (2026-12-11)
 	/** Matériau ajouté par-dessus les câbles (overlay) : paramètres « Couleur » (vecteur) et « Intensite » (scalaire). */
 	inline const TCHAR* CableEffectMaterialPath = TEXT("/ProjetFusion/Materials/M_PFEffetCable.M_PFEffetCable");

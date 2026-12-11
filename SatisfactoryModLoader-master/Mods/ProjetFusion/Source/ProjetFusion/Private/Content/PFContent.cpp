@@ -220,6 +220,7 @@ namespace PFCat
 }
 
 UPFDescB_Radiateur::UPFDescB_Radiateur() { PFSetup(TEXT("Radiateur"), LOCTEXT("B_Radiateur", "Radiateur"), LOCTEXT("B_Radiateur_D", "Refroidit les machines reliées par câble thermique, contre de l'électricité. Puissance réglable avec le curseur."), PFCat::Manufacturers()); }
+UPFDescB_ReservoirFroid::UPFDescB_ReservoirFroid() { PFSetup(TEXT("ReservoirFroid"), LOCTEXT("B_ResFroid", "Réservoir de froid"), LOCTEXT("B_ResFroid_D", "Sur un réseau thermique : stocke le refroidissement en trop et le rend pendant les pics de chaleur (jusqu'à 60 °C, réserve de 5 minutes). Sans électricité."), PFCat::Manufacturers()); }
 UPFDescB_Refroidisseur::UPFDescB_Refroidisseur() { PFSetup(TEXT("Refroidisseur"), LOCTEXT("B_Refroidisseur", "Refroidisseur à fluide"), LOCTEXT("B_Refroidisseur_D", "Refroidit les machines reliées par câble thermique, avec un fluide. Plus le fluide est froid, plus il refroidit."), PFCat::Manufacturers()); }
 UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("TourRefroidissement"), LOCTEXT("B_Tour", "Tour de refroidissement"), LOCTEXT("B_Tour_D", "Ramène l'eau chaude à froid, sans perte d'eau."), PFCat::Manufacturers()); }
 UPFDescB_TurbineVapeur::UPFDescB_TurbineVapeur() { PFSetup(TEXT("TurbineVapeur"), LOCTEXT("B_Turbine", "Turbine à vapeur"), LOCTEXT("B_Turbine_D", "Récupère l'énergie de l'eau chaude : produit de l'électricité, mais ne rend que la moitié de l'eau."), PFCat::Generators()); }
@@ -397,6 +398,8 @@ void FPFContent::Apply()
 	const auto ReinforcedPlate = LoadItem(Part(TEXT("IronPlateReinforced")));
 	const auto CrystalOscillator = LoadItem(Part(TEXT("CrystalOscillator")));
 	const auto GasFilter = LoadItem(Part(TEXT("Filter")));
+	const auto HeavyOilResidue = LoadItem(Part(TEXT("HeavyOilResidue")));
+	const auto NitricAcid = LoadItem(Part(TEXT("NitricAcid")));
 
 	// ---------------------------------------------------------- Objets du mod
 	const auto Lithium = I<UPFDesc_Lithium>();
@@ -447,6 +450,8 @@ void FPFContent::Apply()
 	const auto Stabilisateur = I<UPFDesc_StabilisateurPlasma>();
 	const auto BidonAzote = I<UPFDesc_BidonAzoteLiquide>();
 	const auto LaineRoche = I<UPFDesc_LaineRoche>();
+	const auto Hydrogene = I<UPFDesc_Hydrogene>();
+	const auto Ammoniac = I<UPFDesc_Ammoniac>();
 
 	// --------------------------------------------------------------- Machines
 	const TArray<TSoftClassPtr<UObject>> M_Collecteur = { In(BuildPath(TEXT("CollecteurGaz"))) };
@@ -629,6 +634,12 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_AltOscillateurLithium>()->PFSet(LOCTEXT("R_AltOsc", "Alternative : oscillateur au niobate de lithium"), { Amt(QuartzCrystal, 18), Amt(Carbonate, 4), Amt(Cable, 20), Amt(ReinforcedPlate, 4) }, { Amt(CrystalOscillator, 2) }, 90.f, M_Manufacturer);
 	CDO<UPFRecipe_AltFerOxygene>()->PFSet(LOCTEXT("R_AltFerO2", "Alternative : haut fourneau à l'oxygène"), { Amt(IronOre, 6), Amt(Oxygene, 3) }, { Amt(IronIngot, 9), Amt(CO2, 1) }, 6.f, M_Refinery);
 	CDO<UPFRecipe_AltBoitierArgon>()->PFSet(LOCTEXT("R_AltBoitAr", "Alternative : boîtier soudé à l'argon"), { Amt(AluminumIngot, 6), Amt(Argon, 1) }, { Amt(AluminumCasing, 6) }, 4.f, M_Blender); // jeu : 3 → 2
+	// Hydrogène et ammoniac (2026-12-11). Pas d'ammoniac carburant : l'hydrogène vient de l'électricité (pas de boucle d'énergie).
+	CDO<UPFRecipe_ElectrolyseEau>()->PFSet(LOCTEXT("R_ElectroEau", "Électrolyse de l'eau"), { Amt(Water, 10) }, { Amt(Hydrogene, 10), Amt(Oxygene, 5) }, 6.f, M_Electro);
+	CDO<UPFRecipe_SyntheseAmmoniac>()->PFSet(LOCTEXT("R_Ammoniac", "Synthèse de l'ammoniac (Haber-Bosch)"), { Amt(Hydrogene, 6), Amt(Nitrogen, 2) }, { Amt(Ammoniac, 4) }, 4.f, M_Blender);
+	CDO<UPFRecipe_AltAcideOstwald>()->PFSet(LOCTEXT("R_AltOstwald", "Alternative : acide nitrique (procédé Ostwald)"), { Amt(Ammoniac, 4), Amt(Oxygene, 6) }, { Amt(NitricAcid, 4) }, 6.f, M_Blender);
+	// Le résidu de pétrole lourd reste la limite (pétrole) : 2,25 carburants par résidu contre 2 pour le carburant dilué du jeu.
+	CDO<UPFRecipe_AltCarburantHydrocraquage>()->PFSet(LOCTEXT("R_AltHydrocraq", "Alternative : carburant par hydrocraquage"), { Amt(HeavyOilResidue, 4), Amt(Hydrogene, 4) }, { Amt(LiquidFuel, 9) }, 6.f, M_Blender);
 
 	// ------------------------------------ Nucléaire classique un peu affaibli (2026-12-11)
 	if (FuelRod)
@@ -689,6 +700,10 @@ void FPFContent::Apply()
 		// Machines du jeu (2026-12-11) : centrale nucléaire au carbure de bore, accélérateur aux aimants permanents.
 		PFChangeIngredient(Recipe(TEXT("Recipes/Buildings/Recipe_GeneratorNuclear")), nullptr, Amt(CarbureBore, 20));
 		PFChangeIngredient(Recipe(TEXT("Recipes/Buildings/Recipe_HadronCollider")), nullptr, Amt(Aimant, 20));
+		// Pièces de l'ascenseur spatial (2026-12-11) : le contenu du mod entre dans les livraisons.
+		PFChangeIngredient(Recipe(TEXT("Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_4")), nullptr, Amt(TigeCu, 10));     // moteur modulaire (phase 2 : avant les aimants) : bobinages
+		PFChangeIngredient(Recipe(TEXT("Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_6")), ControlRod, Amt(Aimant, 4));    // générateur de champ magnétique : 2 aimants par barre de contrôle remplacée
+		PFChangeIngredient(Recipe(TEXT("Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_9")), nullptr, Amt(AzoteLiquide, 10)); // pâte nucléaire : place fluide libre
 	}
 
 	// ========================================================== Bâtiments
@@ -697,6 +712,7 @@ void FPFContent::Apply()
 		// 2026-12-11 : tiges de cuivre (conduction) à la place des tôles de cuivre
 		{ CDO<UPFDescB_Radiateur>(), CDO<UPFBuild_Radiateur>(), { Amt(TigeCu, 10), Amt(Rotor, 4), Amt(Wire, 20) } },
 		{ CDO<UPFDescB_Refroidisseur>(), CDO<UPFBuild_Refroidisseur>(), { Amt(SteelPipe, 10), Amt(Motor, 4), Amt(TigeCu, 10) } },
+		{ CDO<UPFDescB_ReservoirFroid>(), CDO<UPFBuild_ReservoirFroid>(), { Amt(HeavyFrame, 4), Amt(SteelPipe, 20), Amt(LaineRoche, 20), Amt(TigeCu, 10) } }, // 2026-12-11 : isolé à la laine de roche
 		{ CDO<UPFDescB_TourRefroidissement>(), CDO<UPFBuild_TourRefroidissement>(), { Amt(Concrete, 30), Amt(SteelPipe, 10), Amt(Motor, 4) } },
 		{ CDO<UPFDescB_TurbineVapeur>(), CDO<UPFBuild_TurbineVapeur>(), { Amt(HeavyFrame, 4), Amt(Motor, 8), Amt(Rotor, 10), Amt(LaineRoche, 10) } }, // 2026-12-11 : isolation
 		{ CDO<UPFDescB_CollecteurGaz>(), CDO<UPFBuild_CollecteurGaz>(), { Amt(SteelPipe, 10), Amt(Motor, 5), Amt(Rubber, 10), Amt(GasFilter, 2) } }, // 2026-12-11 : filtres
@@ -835,7 +851,7 @@ void FPFContent::Apply()
 		7,
 		{ Amt(Computer, 200), Amt(AluminumCasing, 500), Amt(HeavyFrame, 100) },
 		{ UPFBuild_CableThermiqueMk2::StaticClass(), UPFBuild_TurbineVapeur::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass(), UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(),
-		  UPFBuild_MachineTri::StaticClass(),
+		  UPFBuild_MachineTri::StaticClass(), UPFBuild_ReservoirFroid::StaticClass(),
 		  UPFBuild_Electrolyseur::StaticClass(), UPFBuild_ModuleForeuse::StaticClass(),
 		  UPFRecipe_AirAmbiant::StaticClass(), UPFRecipe_GazToxique::StaticClass(), UPFRecipe_GazHelium::StaticClass(),
 		  UPFRecipe_TriAir::StaticClass(), UPFRecipe_TriEauLourde::StaticClass(), UPFRecipe_TriHelium::StaticClass(),
@@ -852,7 +868,7 @@ void FPFContent::Apply()
 		  UPFRecipe_AltDissipateurArgon::StaticClass(), UPFRecipe_AltPlastiqueCO2::StaticClass(),
 		  UPFRecipe_MullerKuehne::StaticClass(), UPFRecipe_FerBoueRouge::StaticClass(), UPFRecipe_LaineRoche::StaticClass(),
 		  UPFRecipe_AltFiltreLaine::StaticClass(), UPFRecipe_AltRefroidissementIsole::StaticClass(), UPFRecipe_AltFerOxygene::StaticClass(),
-		  UPFRecipe_AltBoitierArgon::StaticClass() },
+		  UPFRecipe_AltBoitierArgon::StaticClass(), UPFRecipe_ElectrolyseEau::StaticClass(), UPFRecipe_AltCarburantHydrocraquage::StaticClass() },
 		600.f);
 
 	// Palier 8 (nouveau, 2026-12-10, B3) : demande « Gaz » (machine de tri), prérequis du jalon 8-1 du jeu
@@ -866,7 +882,8 @@ void FPFContent::Apply()
 		  UPFRecipe_VitrificationUranium::StaticClass(),
 		  UPFRecipe_CelluleThorium::StaticClass(), UPFRecipe_AcideBorique::StaticClass(), UPFRecipe_CarbureBore::StaticClass(),
 		  UPFRecipe_AltBarreControleBore::StaticClass(), UPFRecipe_AltBarreUranium::StaticClass(), UPFRecipe_AltBarreThorium::StaticClass(),
-		  UPFRecipe_AltCelluleBoree::StaticClass(), UPFRecipe_AltCadreHelium::StaticClass() },
+		  UPFRecipe_AltCelluleBoree::StaticClass(), UPFRecipe_AltCadreHelium::StaticClass(),
+		  UPFRecipe_SyntheseAmmoniac::StaticClass(), UPFRecipe_AltAcideOstwald::StaticClass() },
 		600.f);
 	CDO<UPFSchematic_NucleaireAvance>()->PFSetDependencies({ UPFSchematic_Gaz::StaticClass() });
 
@@ -1063,6 +1080,8 @@ void FPFContent::Apply()
 			{ UPFDesc_AcideBorique::StaticClass(), SulfuricAcid },
 			{ UPFDesc_CarburantOxygene::StaticClass(), TurboFuel },
 			{ UPFDesc_MethaneBrut::StaticClass(), Nitrogen },
+			{ UPFDesc_Hydrogene::StaticClass(), Nitrogen },
+			{ UPFDesc_Ammoniac::StaticClass(), NitricAcid },
 		};
 		for (const TPair<UClass*, TSubclassOf<UFGItemDescriptor>>& Pair : FluidIcons)
 		{

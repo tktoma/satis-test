@@ -394,6 +394,27 @@ class PROJETFUSION_API UPFRecipe_AltBoitierArgon : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+// 2026-12-11 : hydrogène et ammoniac
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ElectrolyseEau : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_SyntheseAmmoniac : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltAcideOstwald : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AltCarburantHydrocraquage : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
 UCLASS()
 class PROJETFUSION_API UPFRecipe_AltFilEtire : public UPFRecipeBase
 {
@@ -576,6 +597,11 @@ class PROJETFUSION_API UPFBuild_Radiateur : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
+class PROJETFUSION_API UPFBuild_ReservoirFroid : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
 class PROJETFUSION_API UPFBuild_Refroidisseur : public UPFRecipeBase
 {
 	GENERATED_BODY()
@@ -675,6 +701,13 @@ class PROJETFUSION_API UPFBuild_FusionneurThermique : public UPFRecipeBase
 };
 
 // ---------------------------------------------------- Descripteurs de bâtiments
+UCLASS()
+class PROJETFUSION_API UPFDescB_ReservoirFroid : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_ReservoirFroid();
+};
 UCLASS()
 class PROJETFUSION_API UPFDescB_Radiateur : public UPFBuildingDescBase
 {

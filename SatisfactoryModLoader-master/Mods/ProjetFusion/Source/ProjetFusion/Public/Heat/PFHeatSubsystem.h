@@ -214,6 +214,12 @@ private:
 	float ResearchHeatReduction = 0.f;
 	float ResearchLoadThreshold = 0.f;
 
+	/** Alerte de surchauffe dans le chat (serveur, 2026-12-11) : au plus une toutes les OverheatAlertInterval secondes. */
+	void AlertOverheat(const TArray<AFGBuildableFactory*>& NewShutdowns);
+	double LastOverheatAlertTime = -1.0e9;
+	/** Arrêts d'urgence non annoncés depuis la dernière alerte (regroupés dans la suivante). */
+	int32 PendingOverheatCount = 0;
+
 	TMap<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat> HeatStates;
 
 	/** Réseaux thermiques de la dernière mise à jour. */

@@ -160,6 +160,19 @@ UPFDesc_Oxygene::UPFDesc_Oxygene()
 	PFSetup(LOCTEXT("Oxygene", "Oxygène"), LOCTEXT("Oxygene_D", "Comburant : améliore l'acier, l'oxycoupage de l'aluminium et les carburants."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 190, 255));
 }
 
+// 2026-12-11 : hydrogène (électrolyse de l'eau) et ammoniac (procédé Haber-Bosch)
+UPFDesc_Hydrogene::UPFDesc_Hydrogene()
+{
+	IconName = TEXT("Hydrogene");
+	PFSetup(LOCTEXT("Hydrogene", "Hydrogène"), LOCTEXT("Hydrogene_D", "Gaz très léger, obtenu par électrolyse de l'eau. Sert à l'ammoniac et à l'hydrocraquage du résidu de pétrole lourd."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(235, 240, 255));
+}
+
+UPFDesc_Ammoniac::UPFDesc_Ammoniac()
+{
+	IconName = TEXT("Ammoniac");
+	PFSetup(LOCTEXT("Ammoniac", "Ammoniac"), LOCTEXT("Ammoniac_D", "Hydrogène + azote (procédé Haber-Bosch). Brûlé avec de l'oxygène, il donne de l'acide nitrique (procédé Ostwald)."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(170, 220, 200));
+}
+
 UPFDesc_Argon::UPFDesc_Argon()
 {
 	IconName = TEXT("Argon");
