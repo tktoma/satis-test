@@ -80,6 +80,7 @@ void UPFSchematicBase::PFSetResearch(const FText& Name, const FText& Desc, const
 	mMenuPriority = 100.f;
 	mUnlocks.Reset();
 	UPFUnlockInfo* Info = NewObject<UPFUnlockInfo>(this);
+	PFKeepAlive(Info); // sans ça, le ramasse-miettes le détruit : crash de SML au chargement d'une partie (2026-12-12)
 	Info->PFSet(Name, Desc, Icon);
 	PFKeepAlive(Icon);
 	mUnlocks.Add(Info);

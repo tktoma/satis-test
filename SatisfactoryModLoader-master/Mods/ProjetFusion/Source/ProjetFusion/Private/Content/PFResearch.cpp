@@ -1,4 +1,4 @@
-#include "Content/PFResearch.h"
+﻿#include "Content/PFResearch.h"
 #include "Content/PFItems.h"
 #include "Content/PFRecipes.h"
 #include "FGResearchTreeNode.h"
@@ -128,6 +128,7 @@ void UPFResearchTree::PFBuild()
 	Tree->mPostUnlockDescription = LOCTEXT("MAM_Tree_D", "Recherches sur la chaleur des machines : en produire moins, et chauffer plus tard.");
 	if (Icon) { Tree->mResearchTreeIcon.SetResourceObject(Icon); }
 	UPFSchematicPurchasedDependency* Unlock = NewObject<UPFSchematicPurchasedDependency>(Tree);
+	PFKeepAlive(Unlock);
 	Unlock->PFSetSchematics({ UPFSchematic_Thermodynamique::StaticClass() });
 	Tree->mUnlockDependencies = { Unlock };
 
@@ -150,6 +151,7 @@ void UPFResearchTree::PFBuild()
 	for (const FNodeDef& Def : Defs)
 	{
 		UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
+		PFKeepAlive(Node); // objets rangés dans un CDO natif : à protéger du ramasse-miettes
 		if (FillNode(Node, Def.Schematic, Def.At, Def.Parents)) { ++Filled; }
 		Tree->mNodes.Add(Node);
 	}
