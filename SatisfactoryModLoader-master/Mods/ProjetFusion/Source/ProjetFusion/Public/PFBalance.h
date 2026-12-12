@@ -232,6 +232,10 @@ namespace PFBalance
 	/** Batterie photonique : énergie (MJ), 4 fois la batterie du jeu (6 000). */
 	constexpr float BatteriePhotoniqueMJ = 24000.f;
 	/** Accumulateur : charge de neutrons à puissance fixe ; trou noir de Min à Min + Plage MW au fil du cycle. */
+	/** Fenêtre d'ADA des messages du mod : durée d'affichage d'une ligne (s), selon sa longueur. */
+	constexpr float CodexMinLineSeconds = 4.f;
+	constexpr float CodexMaxLineSeconds = 12.f;
+
 	constexpr float AccuChargeNeutronsMW = 2000.f;
 	constexpr float AccuTrouNoirMinMW = 5000.f;
 	constexpr float AccuTrouNoirPlageMW = 15000.f;

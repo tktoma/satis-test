@@ -33,7 +33,22 @@ namespace
 		Message->mTriggerDelay = 2.f;
 		static UClass* Ada = LoadClass<UObject>(nullptr, TEXT("/Game/FactoryGame/Interface/UI/Message/Sender/Sender_ADA.Sender_ADA_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		PFKeepAlive(Ada);
-		Message->mSubtitles.Add(FMessageSubtitle(Text, TSubclassOf<UFGMessageSender>(Ada)));
+		// Fenêtre d'ADA (2026-12-12 : rectangle noir vide qui disparaît aussitôt). Sans voix, la durée d'un sous-titre
+		// vient de l'écart avec le sous-titre suivant ; le dernier dure la longueur de l'audio, soit 0. Donc :
+		// une ligne courte par sous-titre (le texte entier ne tient pas dans la fenêtre), des horodatages espacés
+		// selon la longueur de la ligne, et un dernier sous-titre vide qui ferme la fenêtre.
+		// Le texte complet reste dans mMessage (codex).
+		TArray<FString> Lines;
+		Text.ToString().ParseIntoArrayLines(Lines, true);
+		float At = 0.f;
+		for (const FString& Raw : Lines)
+		{
+			const FString Line = Raw.TrimStartAndEnd();
+			if (Line.IsEmpty()) { continue; }
+			Message->mSubtitles.Add(FMessageSubtitle(FText::FromString(Line), TSubclassOf<UFGMessageSender>(Ada), At, nullptr));
+			At += FMath::Clamp(2.f + Line.Len() / 14.f, PFBalance::CodexMinLineSeconds, PFBalance::CodexMaxLineSeconds);
+		}
+		Message->mSubtitles.Add(FMessageSubtitle(FText::GetEmpty(), TSubclassOf<UFGMessageSender>(Ada), At, nullptr));
 		Messages().Add(Message);
 		return Message;
 	}
