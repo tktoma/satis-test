@@ -2,6 +2,7 @@
 #include "FGCategory.h"
 #include "FGSchematicCategory.h"
 #include "Engine/Texture2D.h"
+#include "PFBalance.h" // LogProjetFusion
 
 namespace
 {
