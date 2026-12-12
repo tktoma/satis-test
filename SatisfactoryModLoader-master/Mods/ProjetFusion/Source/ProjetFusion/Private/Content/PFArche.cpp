@@ -54,11 +54,12 @@ namespace PFArche
 		UFGGamePhase* Assembly = Phases[AssemblyIndex];
 		KnownAssembly = Assembly;
 
-		// Échange fait une seule fois (les passages suivants trouvent déjà les coûts de l'Arche sur Assembly).
-		static bool bSwapped = false;
-		if (!bSwapped)
+		// Échange des coûts. Test du 2026-12-12 19:25 : avec un simple drapeau « déjà fait », l'échange était perdu (les
+		// assets de phase sont rechargés entre le menu et la partie) → la phase 6 redevenait la phase 5 du jeu. On regarde
+		// donc l'asset lui-même : tant que ses coûts ne sont pas ceux de l'Arche, on (re)fait l'échange.
+		const bool bAssemblyIsArche = Assembly->mCosts.ContainsByPredicate([](const FItemAmount& Cost) { return Cost.ItemClass == UPFDesc_ArcheCoque::StaticClass(); });
+		if (!bAssemblyIsArche)
 		{
-			bSwapped = true;
 			Copy->mCosts = Assembly->mCosts;
 			Copy->mPhaseTag = Assembly->mPhaseTag; // même visuel et même titre (« PHASE 5 ASSEMBLY »)
 			Assembly->mDisplayName = LOCTEXT("Phase_Arche", "Phase 6 : L'Arche");
@@ -68,6 +69,7 @@ namespace PFArche
 				FItemAmount(UPFDesc_ArcheMoteur::StaticClass(), PFBalance::ArcheMoteur),
 				FItemAmount(UPFDesc_ArcheCoeur::StaticClass(), PFBalance::ArcheCoeur),
 			};
+			UE_LOG(LogProjetFusion, Display, TEXT("[Arche] coûts échangés : %s = copie d'Assembly, %s = l'Arche"), *Copy->GetName(), *Assembly->GetPathName());
 		}
 		// Tri du jeu : palier max, puis priorité. Copie et Arche au palier 11 (paliers ouverts = palier max de la phase
 		// actuelle), copie juste avant l'Arche ; Launch et Completed passent au palier 11 pour rester derrière.
