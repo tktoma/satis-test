@@ -46,7 +46,27 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
 	float GetByproductPerMinute() const { return ByproductPerMinute; }
 
+	/** Niveau du module : 1, 2 ou 3 (fixé par la classe C++ parente du Blueprint). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	int32 GetModuleTier() const { return ModuleTier; }
+	/** Module d'extracteur de pétrole (fluide) plutôt que de foreuse. */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	bool IsFluidModule() const { return bFluidModule; }
+	/** Sorties ajoutées à l'extracteur laser : tapis de sortie (foreuse) ou tuyaux de sortie (extracteur) du Blueprint. */
+	int32 GetExtraOutputs() const;
+	/** Électricité ajoutée à l'extracteur rattaché (MW à 100 %). */
+	float GetModulePowerMW() const;
+	/** Vrai si ce module peut se fixer sur cet extracteur (Mk3 ou laser selon le niveau). */
+	bool CanAttachTo(const AActor* Extractor) const;
+
+	/** Foreuse laser ou extracteur de pétrole laser (Blueprints du mod enfants de Build_MinerMk3 / Build_OilPump). */
+	static bool IsLaserDrill(const AActor* Actor);
+	static bool IsLaserPump(const AActor* Actor);
+
 protected:
+	int32 ModuleTier = 1;
+	bool bFluidModule = false;
+
 	virtual bool CanProduce_Implementation() const override;
 	void TryLinkMiner();
 
@@ -58,8 +78,8 @@ protected:
 	UPROPERTY(SaveGame, VisibleAnywhere, Category = "Projet Fusion")
 	TObjectPtr<UFGInventoryComponent> GasInventory;
 
-	UPROPERTY() TObjectPtr<UFGFactoryConnectionComponent> BeltOutput;
-	UPROPERTY() TObjectPtr<UFGPipeConnectionComponent> PipeOutput;
+	UPROPERTY() TArray<TObjectPtr<UFGFactoryConnectionComponent>> BeltOutputs;
+	UPROPERTY() TArray<TObjectPtr<UFGPipeConnectionComponent>> PipeOutputs;
 
 	UPROPERTY(Replicated) TSubclassOf<class UFGItemDescriptor> CurrentByproduct;
 	UPROPERTY(Replicated) float ByproductPerMinute = 0.f;
@@ -69,4 +89,40 @@ protected:
 	bool bMinerProducing = false;
 	float LinkTimer = 0.f;
 	float Accumulated = 0.f;
+};
+
+/** Module de foreuse Mk2 (2026-12-12) : sur une foreuse laser seulement, 2 sorties tapis (+ sous-produits). Parent de Build_ModuleForeuseMk2. */
+UCLASS()
+class PROJETFUSION_API APFDrillModuleMk2 : public APFDrillModule
+{
+	GENERATED_BODY()
+public:
+	APFDrillModuleMk2() { ModuleTier = 2; }
+};
+
+/** Module de foreuse Mk3 (2026-12-12) : sur une foreuse laser seulement, 3 sorties tapis (+ sous-produits). Parent de Build_ModuleForeuseMk3. */
+UCLASS()
+class PROJETFUSION_API APFDrillModuleMk3 : public APFDrillModule
+{
+	GENERATED_BODY()
+public:
+	APFDrillModuleMk3() { ModuleTier = 3; }
+};
+
+/** Module d'extracteur Mk1 (2026-12-12) : sur un extracteur laser, 1 sortie tuyau, sans sous-produit. Parent de Build_ModuleExtracteurMk1. */
+UCLASS()
+class PROJETFUSION_API APFExtractorModuleMk1 : public APFDrillModule
+{
+	GENERATED_BODY()
+public:
+	APFExtractorModuleMk1() { ModuleTier = 1; bFluidModule = true; }
+};
+
+/** Module d'extracteur Mk2 (2026-12-12) : sur un extracteur laser, 2 sorties tuyau. Parent de Build_ModuleExtracteurMk2. */
+UCLASS()
+class PROJETFUSION_API APFExtractorModuleMk2 : public APFDrillModule
+{
+	GENERATED_BODY()
+public:
+	APFExtractorModuleMk2() { ModuleTier = 2; bFluidModule = true; }
 };

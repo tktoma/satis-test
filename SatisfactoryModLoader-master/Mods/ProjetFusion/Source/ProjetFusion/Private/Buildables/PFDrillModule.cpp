@@ -34,26 +34,69 @@ void APFDrillModule::BeginPlay()
 	if (OutputInventory && OutputInventory->GetSizeLinear() < 4) { OutputInventory->Resize(4); }
 	if (GasInventory && GasInventory->GetSizeLinear() < 1) { GasInventory->Resize(1); }
 
-	// Les connexions sont placées dans le Blueprint : on prend la première sortie tapis et le premier tuyau.
+	// Les connexions sont placées dans le Blueprint : toutes les sorties tapis et tous les tuyaux servent.
 	TArray<UFGFactoryConnectionComponent*> Belts;
 	GetComponents<UFGFactoryConnectionComponent>(Belts);
+	BeltOutputs.Reset();
 	for (UFGFactoryConnectionComponent* Belt : Belts)
 	{
-		if (Belt && Belt->GetDirection() == EFactoryConnectionDirection::FCD_OUTPUT) { BeltOutput = Belt; break; }
+		if (Belt && Belt->GetDirection() == EFactoryConnectionDirection::FCD_OUTPUT && OutputInventory)
+		{
+			Belt->SetInventory(OutputInventory);
+			Belt->SetInventoryAccessIndex(-1);
+			BeltOutputs.Add(Belt);
+		}
 	}
-	if (BeltOutput && OutputInventory)
-	{
-		BeltOutput->SetInventory(OutputInventory);
-		BeltOutput->SetInventoryAccessIndex(-1);
-	}
-	else
+	if (BeltOutputs.Num() == 0 && !bFluidModule)
 	{
 		UE_LOG(LogProjetFusion, Warning, TEXT("%s : aucune sortie tapis trouvée dans le Blueprint"), *GetName());
 	}
 
 	TArray<UFGPipeConnectionComponent*> Pipes;
 	GetComponents<UFGPipeConnectionComponent>(Pipes);
-	if (Pipes.Num() > 0) { PipeOutput = Pipes[0]; }
+	PipeOutputs.Reset();
+	for (UFGPipeConnectionComponent* Pipe : Pipes)
+	{
+		if (Pipe && Pipe->GetPipeConnectionType() != EPipeConnectionType::PCT_CONSUMER) { PipeOutputs.Add(Pipe); }
+	}
+	if (bFluidModule)
+	{
+		if (PipeOutputs.Num() == 0) { UE_LOG(LogProjetFusion, Warning, TEXT("%s : aucune sortie tuyau (Producer) dans le Blueprint"), *GetName()); }
+		// Réserve de fluide plus grande qu'une case normale (le surplus d'un extracteur laser est énorme).
+		if (GasInventory) { GasInventory->AddArbitrarySlotSize(0, FMath::RoundToInt(PFBalance::ExtractorModuleBufferM3 * 1000.f)); }
+	}
+}
+
+int32 APFDrillModule::GetExtraOutputs() const
+{
+	if (bFluidModule) { return PipeOutputs.Num(); }
+	return BeltOutputs.Num();
+}
+
+float APFDrillModule::GetModulePowerMW() const
+{
+	if (bFluidModule) { return ModuleTier >= 2 ? PFBalance::ExtractorModuleMk2PowerMW : PFBalance::ExtractorModuleMk1PowerMW; }
+	if (ModuleTier >= 3) { return PFBalance::DrillModuleMk3PowerMW; }
+	if (ModuleTier == 2) { return PFBalance::DrillModuleMk2PowerMW; }
+	return PFBalance::DrillModulePowerMW;
+}
+
+bool APFDrillModule::IsLaserDrill(const AActor* Actor)
+{
+	return Actor && Actor->IsA<AFGBuildableResourceExtractor>() && Actor->GetClass()->GetName().Contains(TEXT("ForeuseLaser"));
+}
+
+bool APFDrillModule::IsLaserPump(const AActor* Actor)
+{
+	return Actor && Actor->IsA<AFGBuildableResourceExtractor>() && Actor->GetClass()->GetName().Contains(TEXT("ExtracteurLaser"));
+}
+
+bool APFDrillModule::CanAttachTo(const AActor* Extractor) const
+{
+	if (!Extractor || !Extractor->IsA<AFGBuildableResourceExtractor>()) { return false; }
+	if (bFluidModule) { return IsLaserPump(Extractor); }
+	if (ModuleTier >= 2) { return IsLaserDrill(Extractor); }
+	return IsLaserDrill(Extractor) || Extractor->GetClass()->GetName().Contains(TEXT("MinerMk3"));
 }
 
 bool APFDrillModule::CanProduce_Implementation() const
@@ -74,8 +117,8 @@ void APFDrillModule::TryLinkMiner()
 	float BestDistSq = FMath::Square(PFBalance::DrillModuleLinkRadius);
 	for (AFGBuildableResourceExtractor* Extractor : Extractors)
 	{
-		// Seules les foreuses Mk3 acceptent le module.
-		if (!Extractor->GetClass()->GetName().Contains(TEXT("MinerMk3"))) { continue; }
+		// Mk1 : foreuse Mk3 ou laser ; Mk2-Mk3 : foreuse laser ; modules d'extracteur : extracteur laser.
+		if (!CanAttachTo(Extractor)) { continue; }
 		const float DistSq = FVector::DistSquared(Extractor->GetActorLocation(), GetActorLocation());
 		if (DistSq < BestDistSq) { BestDistSq = DistSq; Best = Extractor; }
 	}
@@ -103,7 +146,8 @@ void APFDrillModule::GameThreadUpdate(float Dt)
 	// ---- Sous-produit de la ressource extraite
 	const TScriptInterface<IFGExtractableResourceInterface> Resource = Miner->GetExtractableResource();
 	const TSubclassOf<UFGResourceDescriptor> ResourceClass = Resource.GetInterface() ? Resource->GetResourceClass() : nullptr;
-	const FPFByproduct Byproduct = FPFContent::GetDrillByproduct(ResourceClass);
+	// Modules d'extracteur : pas de sous-produit.
+	const FPFByproduct Byproduct = bFluidModule ? FPFByproduct() : FPFContent::GetDrillByproduct(ResourceClass);
 	CurrentByproduct = Byproduct.Item;
 
 	if (bMinerProducing && Byproduct.Item)
@@ -135,16 +179,21 @@ void APFDrillModule::GameThreadUpdate(float Dt)
 	if (UFGInventoryComponent* MinerInventory = Miner->GetOutputInventory())
 	{
 		FInventoryStack Stack;
-		if (MinerInventory->GetSizeLinear() > 0 && MinerInventory->GetStackFromIndex(0, Stack) && Stack.HasItems()
-			&& UFGItemDescriptor::GetForm(Stack.Item.GetItemClass()) == EResourceForm::RF_SOLID)
+		if (MinerInventory->GetSizeLinear() > 0 && MinerInventory->GetStackFromIndex(0, Stack) && Stack.HasItems())
 		{
-			const int32 SlotSize = MinerInventory->GetSlotSize(0, Stack.Item.GetItemClass());
-			const int32 Threshold = FMath::RoundToInt(SlotSize * PFBalance::DrillOverflowThreshold);
-			const int32 Excess = Stack.NumItems - Threshold;
-			if (Excess > 0)
+			const bool bSolid = UFGItemDescriptor::GetForm(Stack.Item.GetItemClass()) == EResourceForm::RF_SOLID;
+			// Module de foreuse : surplus solide par ses tapis ; module d'extracteur : surplus de fluide par ses tuyaux.
+			UFGInventoryComponent* Target = bFluidModule ? GasInventory.Get() : OutputInventory.Get();
+			if (bSolid != bFluidModule && Target)
 			{
-				const int32 Moved = OutputInventory->AddStack(FInventoryStack(Excess, Stack.Item.GetItemClass()), true);
-				if (Moved > 0) { MinerInventory->RemoveFromIndex(0, Moved); }
+				const int32 SlotSize = MinerInventory->GetSlotSize(0, Stack.Item.GetItemClass());
+				const int32 Threshold = FMath::RoundToInt(SlotSize * PFBalance::DrillOverflowThreshold);
+				const int32 Excess = Stack.NumItems - Threshold;
+				if (Excess > 0)
+				{
+					const int32 Moved = Target->AddStack(FInventoryStack(Excess, Stack.Item.GetItemClass()), true);
+					if (Moved > 0) { MinerInventory->RemoveFromIndex(0, Moved); }
+				}
 			}
 		}
 	}
@@ -155,14 +204,14 @@ void APFDrillModule::Factory_Tick(float dt)
 	Super::Factory_Tick(dt);
 	if (!HasAuthority() || !GasInventory || GasInventory->GetSizeLinear() < 1) { return; }
 
-	// Sortie gaz : on ne touche qu'à l'inventaire et au tuyau du module (sûr en parallèle).
-	if (PipeOutput && PipeOutput->IsConnected())
+	// Sortie fluide (gaz du sous-produit, ou pétrole d'un module d'extracteur) : on ne touche qu'à l'inventaire
+	// et aux tuyaux du module (sûr en parallèle).
+	for (UFGPipeConnectionComponent* Pipe : PipeOutputs)
 	{
-		FInventoryStack GasStack;
-		if (GasInventory->GetStackFromIndex(0, GasStack) && GasStack.HasItems())
-		{
-			const int32 Pushed = PipeOutput->Factory_PushPipeOutput(dt, GasStack);
-			if (Pushed > 0) { GasInventory->RemoveFromIndex(0, Pushed); }
-		}
+		if (!Pipe || !Pipe->IsConnected()) { continue; }
+		FInventoryStack FluidStack;
+		if (!GasInventory->GetStackFromIndex(0, FluidStack) || !FluidStack.HasItems()) { break; }
+		const int32 Pushed = Pipe->Factory_PushPipeOutput(dt, FluidStack);
+		if (Pushed > 0) { GasInventory->RemoveFromIndex(0, Pushed); }
 	}
 }

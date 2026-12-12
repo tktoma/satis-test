@@ -151,6 +151,35 @@ void PFCodex::CreateMessages()
 			"• Les barres de ficsonium demandent maintenant des charges de neutrons."));
 
 	// ---------------------------------------------- Paliers 10 et 11 (2026-12-12)
+	AddMessage(TEXT("PFCodex_Laser"), UPFSchematic_ExtractionLaser1::StaticClass(),
+		LOCTEXT("Codex_Laser", "Projet Fusion : extraction laser"),
+		LOCTEXT("Codex_Laser_T", "La foreuse laser ne prend pas de Power Shard : elle sort 1 200 objets par minute et par sortie, quel que soit le gisement.\n\n"
+			"• Les modules ajoutent des sorties : Mk1 +1, Mk2 +2, Mk3 +3, jusqu'à 4 800 /min. Même principe pour l'extracteur de pétrole laser (1 200 m³/min par tuyau).\n"
+			"• L'électricité et la chaleur montent très vite quand le gisement est pauvre : gardez les gisements impurs pour la fin.\n"
+			"• La foreuse laser refuse l'uranium."));
+
+	AddMessage(TEXT("PFCodex_Antimatiere"), UPFSchematic_Antimatiere::StaticClass(),
+		LOCTEXT("Codex_Anti", "Projet Fusion : antimatière"),
+		LOCTEXT("Codex_Anti_T", "L'antimatière détruit toute matière qu'elle touche. Une seule erreur et il ne reste personne.\n\n"
+			"• Elle sort de l'accumulateur et ne voyage que sur un convoyeur magnétique, jusqu'à un piège magnétique ou une machine.\n"
+			"• Un tapis normal, un répartiteur, un conteneur, votre inventaire : explosion, tous les pionniers meurent.\n"
+			"• Le piège consomme 500 MW en permanence. S'il perd son courant avec de l'antimatière dedans : explosion.\n"
+			"• Les bâtiments ne sont pas détruits, l'antimatière disparaît."));
+
+	AddMessage(TEXT("PFCodex_Catapulte"), UPFSchematic_Catapulte::StaticClass(),
+		LOCTEXT("Codex_Cata", "Projet Fusion : catapulte orbitale"),
+		LOCTEXT("Codex_Cata_T", "La catapulte orbitale envoie des capsules en orbite basse. Elles ne reviennent pas où on les attend.\n\n"
+			"• Chaque lancement consomme 1 capsule et 1 charge de propulsion.\n"
+			"• La capsule retombe au hasard sur la carte : la caisse apparaît sur la boussole et la carte, avec sa position dans le chat.\n"
+			"• Dedans : Somersloops, sphères de Mercer, limaces de puissance, un disque dur."));
+
+	AddMessage(TEXT("PFCodex_Prospection"), UPFSchematic_Prospection::StaticClass(),
+		LOCTEXT("Codex_Prosp", "Projet Fusion : prospection spatiale"),
+		LOCTEXT("Codex_Prosp_T", "Les sondes d'extraction vont chercher dans les astéroïdes ce que la planète n'a pas.\n\n"
+			"• Une mission dure 10 minutes et consomme 2 charges de propulsion ; la sonde revient.\n"
+			"• Iridium (200), poussière d'étoile (100) ou hélium-3 (300 m³) : choisissez la recette de la catapulte.\n"
+			"• Ces ressources ouvrent les matériaux spatiaux, puis l'Arche."));
+
 	AddMessage(TEXT("PFCodex_Degeneree"), UPFSchematic_MatiereDegeneree::StaticClass(),
 		LOCTEXT("Codex_Degen", "Projet Fusion : matière dégénérée"),
 		LOCTEXT("Codex_Degen_T", "Au-delà des atomes : la matière dont l'Arche sera faite.\n\n"

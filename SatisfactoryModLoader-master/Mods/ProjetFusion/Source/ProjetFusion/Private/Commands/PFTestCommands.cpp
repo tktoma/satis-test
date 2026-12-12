@@ -44,6 +44,9 @@
 #include "Buildables/FGBuildableManufacturerVariablePower.h"
 #include "Buildables/FGBuildablePipeline.h"
 #include "Buildables/PFFusionReactor.h"
+#include "Buildables/PFSpaceBuildables.h"
+#include "Buildables/PFDrillModuleHologram.h"
+#include "Buildables/FGBuildableConveyorBase.h"
 #include "Buildables/PFDrillModule.h"
 #include "Thermal/PFThermal.h"
 #include "FGClearanceData.h"
@@ -681,6 +684,14 @@ namespace
 		if (Name == TEXT("Cheminee")) { return APFGasVent::StaticClass(); }
 		if (Name == TEXT("ChambreIrradiation")) { return APFIrradiationChamber::StaticClass(); }
 		if (Name == TEXT("ModuleForeuse")) { return APFDrillModule::StaticClass(); }
+		if (Name == TEXT("ModuleForeuseMk2")) { return APFDrillModuleMk2::StaticClass(); }
+		if (Name == TEXT("ModuleForeuseMk3")) { return APFDrillModuleMk3::StaticClass(); }
+		if (Name == TEXT("ModuleExtracteurMk1")) { return APFExtractorModuleMk1::StaticClass(); }
+		if (Name == TEXT("ModuleExtracteurMk2")) { return APFExtractorModuleMk2::StaticClass(); }
+		if (Name == TEXT("ForeuseLaser") || Name == TEXT("ExtracteurLaser")) { return AFGBuildableResourceExtractor::StaticClass(); }
+		if (Name == TEXT("PiegeMagnetique")) { return APFMagneticTrap::StaticClass(); }
+		if (Name == TEXT("CatapulteOrbitale")) { return APFOrbitalCatapult::StaticClass(); }
+		if (Name == TEXT("ConvoyeurMagnetique")) { return AFGBuildableConveyorBase::StaticClass(); }
 		if (Name == TEXT("CentraleFusion")) { return APFFusionReactor::StaticClass(); }
 		if (Name == TEXT("Accumulateur")) { return AFGBuildableManufacturerVariablePower::StaticClass(); }
 		if (Name == TEXT("MachineTri") || Name == TEXT("Electrolyseur")) { return AFGBuildableManufacturer::StaticClass(); }
@@ -698,7 +709,8 @@ namespace
 	bool PFNeedsPower(const FString& Name)
 	{
 		static const TArray<FString> Powered = { TEXT("Radiateur"), TEXT("Refroidisseur"), TEXT("TourRefroidissement"), TEXT("TurbineVapeur"),
-			TEXT("CollecteurGaz"), TEXT("Cheminee"), TEXT("MachineTri"), TEXT("Electrolyseur"), TEXT("ChambreIrradiation"), TEXT("CentraleFusion"), TEXT("Accumulateur") };
+			TEXT("CollecteurGaz"), TEXT("Cheminee"), TEXT("MachineTri"), TEXT("Electrolyseur"), TEXT("ChambreIrradiation"), TEXT("CentraleFusion"), TEXT("Accumulateur"),
+			TEXT("ForeuseLaser"), TEXT("ExtracteurLaser"), TEXT("PiegeMagnetique"), TEXT("CatapulteOrbitale") };
 		return Powered.Contains(Name);
 	}
 
@@ -772,6 +784,28 @@ namespace
 			return Check; // tuyaux : le reste vient du tuyau du jeu
 		}
 		if (Build->IsChildOf(APFThermalCable::StaticClass())) { return Check; }
+		// Enfants d'un bâtiment du jeu (2026-12-12) : seul le parent compte, le reste vient du jeu.
+		{
+			const FString Super = GetNameSafe(Build->GetSuperClass());
+			const TCHAR* Wanted = Check.Name == TEXT("ForeuseLaser") ? TEXT("Build_MinerMk3")
+				: Check.Name == TEXT("ExtracteurLaser") ? TEXT("Build_OilPump")
+				: Check.Name == TEXT("ConvoyeurMagnetique") ? TEXT("Build_ConveyorBeltMk1") : nullptr;
+			if (Wanted)
+			{
+				if (!Super.StartsWith(Wanted)) { Check.Errors.Add(FString::Printf(TEXT("parent : %s, attendu %s"), *Super, Wanted)); }
+				return Check;
+			}
+		}
+		// Modules : l'hologramme qui les colle à la foreuse.
+		if (Build->IsChildOf(APFDrillModule::StaticClass()))
+		{
+			const FClassProperty* Holo = FindFProperty<FClassProperty>(Build, TEXT("mHologramClass"));
+			const UClass* HoloClass = Holo ? Cast<UClass>(Holo->GetObjectPropertyValue_InContainer(Build->GetDefaultObject())) : nullptr;
+			if (Holo && (!HoloClass || !HoloClass->IsChildOf(APFDrillModuleHologram::StaticClass())))
+			{
+				Check.Errors.Add(FString::Printf(TEXT("hologramme : %s, attendu PFDrillModuleHologram (Class Defaults > Hologram Class)"), *GetNameSafe(HoloClass)));
+			}
+		}
 
 		// 2. Composants.
 		bool bFromWorld = false;

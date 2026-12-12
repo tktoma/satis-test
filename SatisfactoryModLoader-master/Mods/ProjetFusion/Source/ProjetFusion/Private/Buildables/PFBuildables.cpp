@@ -133,6 +133,22 @@ void PFSetFactoryExtraPower(AFGBuildableFactory* Factory, float ExtraMW)
 		*Factory->GetName(), Wanted, Base, ExtraMW);
 }
 
+void PFSetFactoryTotalPower(AFGBuildableFactory* Factory, float MW)
+{
+	static FFloatProperty* Prop = FindFProperty<FFloatProperty>(AFGBuildableFactory::StaticClass(), TEXT("mPowerConsumption"));
+	if (!Factory || !Prop) { return; }
+	const float Current = Prop->GetPropertyValue_InContainer(Factory);
+	if (FMath::Abs(Current - MW) <= FMath::Max(0.01f * MW, 0.1f)) { return; }
+	Prop->SetPropertyValue_InContainer(Factory, MW);
+	FPFFactoryAccess::RecalculatePower(Factory);
+	if (UFGPowerInfoComponent* Info = Factory->GetPowerInfo())
+	{
+		const float Producing = Factory->GetProducingPowerConsumption();
+		Info->SetMaximumTargetConsumption(Producing);
+		if (Factory->IsProducing()) { Info->SetTargetConsumption(Producing); }
+	}
+}
+
 // ================================================================= Radiateur
 APFRadiator::APFRadiator()
 {

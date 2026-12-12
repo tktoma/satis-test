@@ -5,6 +5,7 @@
 #include "Content/PFResearch.h"
 #include "Heat/PFHeatSubsystem.h"
 #include "World/PFSitesSubsystem.h"
+#include "World/PFSpaceSubsystem.h"
 #include "Commands/PFChatCommands.h"
 #include "Commands/PFTestCommands.h"
 
@@ -24,6 +25,11 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mSchematics.Add(UPFSchematic_Magnetisme::StaticClass());
 	mSchematics.Add(UPFSchematic_MateriauxSpatiaux::StaticClass());
 	mSchematics.Add(UPFSchematic_Arche::StaticClass());
+	mSchematics.Add(UPFSchematic_ExtractionLaser1::StaticClass());
+	mSchematics.Add(UPFSchematic_Antimatiere::StaticClass());
+	mSchematics.Add(UPFSchematic_ExtractionLaser2::StaticClass());
+	mSchematics.Add(UPFSchematic_Catapulte::StaticClass());
+	mSchematics.Add(UPFSchematic_Prospection::StaticClass());
 	mChatCommands.Add(APFCommand_Phases::StaticClass());
 	mChatCommands.Add(APFCommand_Aide::StaticClass());
 	mChatCommands.Add(APFCommand_Jalon::StaticClass());
@@ -52,6 +58,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 
 	ModSubsystems.Add(APFHeatSubsystem::StaticClass());
 	ModSubsystems.Add(APFSitesSubsystem::StaticClass());
+	ModSubsystems.Add(APFSpaceSubsystem::StaticClass()); // lasers, antimatière, capsules (2026-12-12)
 
 	mChatCommands.Add(APFCommand_Position::StaticClass());
 	mChatCommands.Add(APFCommand_Ajouter::StaticClass());

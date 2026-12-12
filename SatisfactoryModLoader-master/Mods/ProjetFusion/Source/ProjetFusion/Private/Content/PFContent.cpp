@@ -12,6 +12,7 @@
 #include "Buildables/FGBuildable.h"
 #include "Buildables/FGBuildableGeneratorFuel.h"
 #include "Buildables/FGBuildablePipeline.h"
+#include "Buildables/FGBuildableResourceExtractor.h"
 #include "Engine/Texture2D.h"
 #include "UObject/UObjectHash.h"
 
@@ -219,6 +220,7 @@ namespace PFCat
 	static FString Storage() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Organisation/SC_Storage.SC_Storage_C"); }
 	static FString Logistics() { return FString(PFPaths::BuildMenu) + TEXT("BC_Logistics.BC_Logistics_C"); }
 	static FString Pipes() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_Pipes.SC_Pipes_C"); }
+	static FString Belts() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_ConveyorBelts.SC_ConveyorBelts_C"); }
 	static FString PipeSupports() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_PipeSupport.SC_PipeSupport_C"); }
 }
 
@@ -243,6 +245,15 @@ UPFDescB_CableThermiqueMk2::UPFDescB_CableThermiqueMk2() { PFSetup(TEXT("CableTh
 UPFDescB_CableThermiqueMk3::UPFDescB_CableThermiqueMk3() { PFSetup(TEXT("CableThermiqueMk3"), LOCTEXT("B_CabMk3", "Câble thermique Mk3"), LOCTEXT("B_CabMk3_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 600 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
 // Tuyau Mk3 (2026-12-10, idée de tktoma : sortir le surplus des extracteurs de pétrole à 6 Power Shards)
 UPFDescB_TuyauMk3SansIndicateur::UPFDescB_TuyauMk3SansIndicateur() { PFSetup(TEXT("TuyauMk3SansIndicateur"), LOCTEXT("B_TuyauMk3SI", "Tuyau Mk3 (sans indicateur)"), LOCTEXT("B_TuyauMk3SI_D", "Tuyau Mk3, 1 200 m³/min, sans l'indicateur de débit : plus discret."), PFCat::Pipes()); }
+UPFDescB_ForeuseLaser::UPFDescB_ForeuseLaser() { PFSetup(TEXT("ForeuseLaser"), LOCTEXT("B_ForeuseLaser", "Foreuse laser"), LOCTEXT("B_ForeuseLaser_D", "Fore au laser, sans Power Shard : 1 200 objets/min par sortie (jusqu'à 4 800 avec un module Mk3), quel que soit le gisement. L'électricité et la chaleur montent très vite sur les gisements pauvres. Refuse l'uranium."), PFCat::Miners()); }
+UPFDescB_ExtracteurLaser::UPFDescB_ExtracteurLaser() { PFSetup(TEXT("ExtracteurLaser"), LOCTEXT("B_ExtracteurLaser", "Extracteur de pétrole laser"), LOCTEXT("B_ExtracteurLaser_D", "Pompe au laser, sans Power Shard : 1 200 m³/min par sortie (jusqu'à 3 600 avec un module Mk2), quel que soit le gisement. Électricité et chaleur selon le gisement."), PFCat::Miners()); }
+UPFDescB_ModuleForeuseMk2::UPFDescB_ModuleForeuseMk2() { PFSetup(TEXT("ModuleForeuseMk2"), LOCTEXT("B_ModuleForeuseMk2", "Module de foreuse Mk2"), LOCTEXT("B_ModuleForeuseMk2_D", "À fixer sur une foreuse laser : 2 sorties tapis de plus (surplus de minerai + sous-produit) et un port de gaz. +100 MW."), PFCat::Miners()); }
+UPFDescB_ModuleForeuseMk3::UPFDescB_ModuleForeuseMk3() { PFSetup(TEXT("ModuleForeuseMk3"), LOCTEXT("B_ModuleForeuseMk3", "Module de foreuse Mk3 (laser)"), LOCTEXT("B_ModuleForeuseMk3_D", "À fixer sur une foreuse laser : 3 sorties tapis de plus (surplus de minerai + sous-produit) et un port de gaz. +250 MW."), PFCat::Miners()); }
+UPFDescB_ModuleExtracteurMk1::UPFDescB_ModuleExtracteurMk1() { PFSetup(TEXT("ModuleExtracteurMk1"), LOCTEXT("B_ModuleExtracteurMk1", "Module d'extracteur Mk1"), LOCTEXT("B_ModuleExtracteurMk1_D", "À fixer sur un extracteur de pétrole laser : 1 sortie tuyau de plus. +100 MW."), PFCat::Miners()); }
+UPFDescB_ModuleExtracteurMk2::UPFDescB_ModuleExtracteurMk2() { PFSetup(TEXT("ModuleExtracteurMk2"), LOCTEXT("B_ModuleExtracteurMk2", "Module d'extracteur Mk2"), LOCTEXT("B_ModuleExtracteurMk2_D", "À fixer sur un extracteur de pétrole laser : 2 sorties tuyau de plus. +250 MW."), PFCat::Miners()); }
+UPFDescB_PiegeMagnetique::UPFDescB_PiegeMagnetique() { PFSetup(TEXT("PiegeMagnetique"), LOCTEXT("B_PiegeMagnetique", "Piège magnétique"), LOCTEXT("B_PiegeMagnetique_D", "Stocke jusqu'à 50 antimatières. 500 MW en permanence. DANGER : une coupure de courant avec de l'antimatière dedans tue tous les pionniers."), PFCat::Manufacturers()); }
+UPFDescB_ConvoyeurMagnetique::UPFDescB_ConvoyeurMagnetique() { PFSetup(TEXT("ConvoyeurMagnetique"), LOCTEXT("B_ConvoyeurMagnetique", "Convoyeur magnétique"), LOCTEXT("B_ConvoyeurMagnetique_D", "Seul tapis qui peut transporter l'antimatière (60 objets/min). Sur un tapis normal, dans un répartiteur ou un conteneur, l'antimatière explose."), PFCat::Belts()); }
+UPFDescB_CatapulteOrbitale::UPFDescB_CatapulteOrbitale() { PFSetup(TEXT("CatapulteOrbitale"), LOCTEXT("B_CatapulteOrbitale", "Catapulte orbitale"), LOCTEXT("B_CatapulteOrbitale_D", "Lance des capsules (butin extraterrestre au hasard sur la carte) et des sondes d'extraction (iridium, poussière d'étoile, hélium-3). De 2 000 à 30 000 MW."), PFCat::Manufacturers()); }
 UPFDescB_TuyauMk3::UPFDescB_TuyauMk3() { PFSetup(TEXT("TuyauMk3"), LOCTEXT("B_TuyauMk3", "Tuyau Mk3"), LOCTEXT("B_TuyauMk3_D", "Transporte les liquides et les gaz : jusqu'à 1 200 m³/min, le double du Mk2. Pour les extracteurs de pétrole poussés à 400 %. Les pompes et les vannes suivent le débit du tuyau."), PFCat::Pipes()); }
 UPFDescB_SupportCable::UPFDescB_SupportCable() { PFSetup(TEXT("SupportCable"), LOCTEXT("B_SupCab", "Support de câble thermique"), LOCTEXT("B_SupCab_D", "Support au sol pour câble thermique."), PFCat::PipeSupports()); }
 UPFDescB_SupportCableMural::UPFDescB_SupportCableMural() { PFSetup(TEXT("SupportCableMural"), LOCTEXT("B_SupCabM", "Support mural de câble thermique"), LOCTEXT("B_SupCabM_D", "Support à fixer au mur pour câble thermique."), PFCat::PipeSupports()); }
@@ -478,6 +489,8 @@ void FPFContent::Apply()
 	const auto BatteriePhotonique = I<UPFDesc_BatteriePhotonique>();
 	const auto Plasma = I<UPFDesc_Plasma>();
 	const auto ArcheCoque = I<UPFDesc_ArcheCoque>();
+	const auto CapsuleOrbitale = I<UPFDesc_CapsuleOrbitale>();
+	const auto SondeExtraction = I<UPFDesc_SondeExtraction>();
 	const auto ArchePropulseur = I<UPFDesc_ArchePropulseur>();
 	const auto ArcheMoteur = I<UPFDesc_ArcheMoteur>();
 	const auto ArcheCoeur = I<UPFDesc_ArcheCoeur>();
@@ -524,6 +537,7 @@ void FPFContent::Apply()
 	const TArray<TSoftClassPtr<UObject>> M_Packager = { In(Packager()) };
 	const TArray<TSoftClassPtr<UObject>> M_Accelerator = { In(Accelerator()) };
 	const TArray<TSoftClassPtr<UObject>> M_Accu = { In(BuildPath(TEXT("Accumulateur"))) };
+	const TArray<TSoftClassPtr<UObject>> M_Catapulte = { In(BuildPath(TEXT("CatapulteOrbitale"))) };
 	const TArray<TSoftClassPtr<UObject>> M_Converter = { In(Converter()) };
 	const TArray<TSoftClassPtr<UObject>> M_Encoder = { In(QuantumEncoder()) };
 	const FText NoName = FText::GetEmpty();
@@ -755,6 +769,21 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_AlliageIrNeutronium>()->PFSet(NoName, { Amt(Iridium, 2), Amt(Neutronium, 1) }, { Amt(AlliageIrNeutronium, 2) }, 20.f, M_Foundry);
 	CDO<UPFRecipe_CristalStellaire>()->PFSet(NoName, { Amt(PoussiereEtoile, 5), Amt(TimeCrystal, 1), Amt(PlasmaQG, 10) }, { Amt(CristalStellaire, 1) }, 30.f, M_Converter);
 	CDO<UPFRecipe_PastilleDHe3>()->PFSet(NoName, { Amt(Deuterium, 2), Amt(Helium3, 2), Amt(Bore, 1) }, { Amt(PastilleDHe3, 1) }, 24.f, M_Blender);
+	// Antimatière (10-4) : piège magnétique et convoyeur magnétique obligatoires (voir APFSpaceSubsystem)
+	CDO<UPFRecipe_Antimatiere>()->PFSet(NoName, { Amt(PlasmaQG, 20), Amt(Monopole, 2) }, { Amt(Antimatiere, 1) }, 120.f, M_Accu);
+	CDO<UPFRecipe_Antimatiere>()->PFSetVariablePower(PFBalance::AntimatiereMinMW, PFBalance::AntimatierePlageMW);
+	CDO<UPFRecipe_ChargePropulsion>()->PFSet(NoName, { Amt(Antimatiere, 1), Amt(PlaqueNeutronium, 2), Amt(BobineMonopolaire, 1) }, { Amt(ChargePropulsion, 1) }, 60.f, M_Manufacturer);
+	// Catapulte orbitale (11-1) et prospection spatiale (11-2)
+	CDO<UPFRecipe_CapsuleOrbitale>()->PFSet(NoName, { Amt(PlaqueNeutronium, 10), Amt(BlindageEtrange, 2), Amt(ProcesseurQuarks, 1), Amt(FicsiteMesh, 50) }, { Amt(CapsuleOrbitale, 1) }, 120.f, M_Manufacturer);
+	CDO<UPFRecipe_SondeExtraction>()->PFSet(NoName, { Amt(PlaqueNeutronium, 4), Amt(ProcesseurQuarks, 1), Amt(TurboMotor, 2), Amt(BatteriePhotonique, 10) }, { Amt(SondeExtraction, 1) }, 120.f, M_Manufacturer);
+	CDO<UPFRecipe_LancementCapsule>()->PFSet(LOCTEXT("R_Lancement", "Lancement d'une capsule orbitale"), { Amt(CapsuleOrbitale, 1), Amt(ChargePropulsion, 1) }, {}, 60.f, M_Catapulte);
+	CDO<UPFRecipe_MissionIridium>()->PFSet(LOCTEXT("R_MissionIr", "Mission : iridium"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(Iridium, 200) }, 600.f, M_Catapulte);
+	CDO<UPFRecipe_MissionPoussiere>()->PFSet(LOCTEXT("R_MissionPous", "Mission : poussière d'étoile"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(PoussiereEtoile, 100) }, 600.f, M_Catapulte);
+	CDO<UPFRecipe_MissionHelium3>()->PFSet(LOCTEXT("R_MissionHe3", "Mission : hélium-3"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(Helium3, 300) }, 600.f, M_Catapulte);
+	for (UPFRecipeBase* Launch : { (UPFRecipeBase*)CDO<UPFRecipe_LancementCapsule>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionIridium>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionPoussiere>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionHelium3>() })
+	{
+		Launch->PFSetVariablePower(PFBalance::CatapultMinMW, PFBalance::CatapultPlageMW);
+	}
 	// L'Arche (11-4) : les 4 pièces à livrer par l'ascenseur (phase 6)
 	CDO<UPFRecipe_ArcheCoque>()->PFSet(NoName, { Amt(AlliageIrNeutronium, 10), Amt(BlindageEtrange, 4), Amt(FusedFrame, 20), Amt(StabilisateurChamp, 1) }, { Amt(ArcheCoque, 1) }, 120.f, M_Manufacturer);
 	CDO<UPFRecipe_ArchePropulseur>()->PFSet(NoName, { Amt(ChargePropulsion, 4), Amt(BobineMonopolaire, 2), Amt(CoolingSystem, 10), Amt(AlliageIrNeutronium, 2) }, { Amt(ArchePropulseur, 1) }, 120.f, M_Manufacturer);
@@ -861,6 +890,16 @@ void FPFContent::Apply()
 		{ CDO<UPFDescB_SupportCableMural>(), CDO<UPFBuild_SupportCableMural>(), { Amt(TigeCu, 2), Amt(Concrete, 1) } },
 		{ CDO<UPFDescB_SupportCablePlafond>(), CDO<UPFBuild_SupportCablePlafond>(), { Amt(TigeCu, 2), Amt(Concrete, 1) } },
 		{ CDO<UPFDescB_FusionneurThermique>(), CDO<UPFBuild_FusionneurThermique>(), { Amt(TigeCu, 4), Amt(Rotor, 1), Amt(Concrete, 1) } },
+		// Paliers 10 et 11 (2026-12-12, PLAN_CONTENU section 9)
+		{ CDO<UPFDescB_ForeuseLaser>(), CDO<UPFBuild_ForeuseLaser>(), { Amt(TrouNoirEncapsule, 2), Amt(EmetteurLaser, 4), Amt(FusedFrame, 20), Amt(TemporalProcessor, 10), Amt(CoolingSystem, 50) } },
+		{ CDO<UPFDescB_ExtracteurLaser>(), CDO<UPFBuild_ExtracteurLaser>(), { Amt(TrouNoirEncapsule, 1), Amt(EmetteurLaser, 2), Amt(FusedFrame, 10), Amt(TemporalProcessor, 5), Amt(CoolingSystem, 30) } },
+		{ CDO<UPFDescB_ModuleForeuseMk2>(), CDO<UPFBuild_ModuleForeuseMk2>(), { Amt(EmetteurLaser, 1), Amt(FusedFrame, 10), Amt(ComputerSuper, 10), Amt(CoolingSystem, 20) } },
+		{ CDO<UPFDescB_ModuleForeuseMk3>(), CDO<UPFBuild_ModuleForeuseMk3>(), { Amt(TrouNoirEncapsule, 1), Amt(EmetteurLaser, 2), Amt(FusedFrame, 20), Amt(TemporalProcessor, 10) } },
+		{ CDO<UPFDescB_ModuleExtracteurMk1>(), CDO<UPFBuild_ModuleExtracteurMk1>(), { Amt(EmetteurLaser, 1), Amt(HeavyFrame, 10), Amt(ComputerSuper, 10) } },
+		{ CDO<UPFDescB_ModuleExtracteurMk2>(), CDO<UPFBuild_ModuleExtracteurMk2>(), { Amt(TrouNoirEncapsule, 1), Amt(EmetteurLaser, 2), Amt(FusedFrame, 20) } },
+		{ CDO<UPFDescB_PiegeMagnetique>(), CDO<UPFBuild_PiegeMagnetique>(), { Amt(BobineMonopolaire, 4), Amt(PlaqueNeutronium, 20), Amt(ComputerSuper, 10) } },
+		{ CDO<UPFDescB_ConvoyeurMagnetique>(), CDO<UPFBuild_ConvoyeurMagnetique>(), { Amt(AimantSupra, 1), Amt(FicsiteMesh, 2) } }, // par mètre
+		{ CDO<UPFDescB_CatapulteOrbitale>(), CDO<UPFBuild_CatapulteOrbitale>(), { Amt(PlaqueNeutronium, 50), Amt(BobineMonopolaire, 20), Amt(ProcesseurQuarks, 20), Amt(FusedFrame, 100), Amt(StabilisateurChamp, 10) } },
 	};
 
 	for (const FBuildingDef& Def : Buildings)
@@ -905,6 +944,50 @@ void FPFContent::Apply()
 					UE_LOG(LogProjetFusion, Error, TEXT("Tuyau Mk3 : %s n'est pas un tuyau (classe parente attendue : Build_PipelineMK2)"), *BuildClass->GetName());
 				}
 			}
+			// Bâtiments enfants d'un Blueprint du jeu (2026-12-12) : nom du descripteur ; réglages des lasers.
+			const bool bLaser = Desc->AssetName == TEXT("ForeuseLaser") || Desc->AssetName == TEXT("ExtracteurLaser");
+			if (bLaser || Desc->AssetName == TEXT("ConvoyeurMagnetique"))
+			{
+				AFGBuildable* Child = BuildClass->GetDefaultObject<AFGBuildable>();
+				if (FTextProperty* NameProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDisplayName")))
+				{
+					NameProp->SetPropertyValue_InContainer(Child, UFGItemDescriptor::GetItemName(Desc->GetClass()));
+				}
+				if (FTextProperty* DescProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDescription")))
+				{
+					DescProp->SetPropertyValue_InContainer(Child, UFGItemDescriptor::GetItemDescription(Desc->GetClass()));
+				}
+			}
+			if (bLaser)
+			{
+				if (BuildClass->IsChildOf(AFGBuildableResourceExtractor::StaticClass()))
+				{
+					AFGBuildableFactory* Laser = BuildClass->GetDefaultObject<AFGBuildableFactory>();
+					PFSetFactoryPowerConsumption(Laser, PFBalance::LaserBaseMW);
+					if (FFloatProperty* Exponent = FindFProperty<FFloatProperty>(AFGBuildableFactory::StaticClass(), TEXT("mPowerConsumptionExponent")))
+					{
+						Exponent->SetPropertyValue_InContainer(Laser, PFBalance::LaserPowerExponent);
+					}
+					// Sans Power Shard ni Somersloop : le débit vient des sorties (APFSpaceSubsystem).
+					if (FBoolProperty* Override = FindFProperty<FBoolProperty>(AFGBuildableFactory::StaticClass(), TEXT("mOverridePotentialShardSlots")))
+					{
+						Override->SetPropertyValue_InContainer(Laser, true);
+					}
+					if (FIntProperty* Slots = FindFProperty<FIntProperty>(AFGBuildableFactory::StaticClass(), TEXT("mPotentialShardSlots")))
+					{
+						Slots->SetPropertyValue_InContainer(Laser, 0);
+					}
+					if (FBoolProperty* Boost = FindFProperty<FBoolProperty>(AFGBuildableFactory::StaticClass(), TEXT("mCanChangeProductionBoost")))
+					{
+						Boost->SetPropertyValue_InContainer(Laser, false);
+					}
+					UE_LOG(LogProjetFusion, Display, TEXT("%s : laser, %.0f MW de base, exposant %.1f, sans Power Shard"), *Desc->AssetName, PFBalance::LaserBaseMW, PFBalance::LaserPowerExponent);
+				}
+				else
+				{
+					UE_LOG(LogProjetFusion, Error, TEXT("%s doit être enfant de Build_MinerMk3 (foreuse) ou Build_OilPump (extracteur)"), *Desc->AssetName);
+				}
+			}
 		}
 		else
 		{
@@ -936,6 +1019,25 @@ void FPFContent::Apply()
 				{
 					UFGItemDescriptor::SetSmallIcon(Desc->GetClass(), UFGItemDescriptor::GetSmallIcon(PipeMk2));
 					UFGItemDescriptor::SetBigIcon(Desc->GetClass(), UFGItemDescriptor::GetBigIcon(PipeMk2));
+				}
+			}
+		}
+
+		// Enfants d'un bâtiment du jeu (2026-12-12) : rangés juste après lui, même groupe de changement rapide, son icône à défaut.
+		{
+			FString Folder, GameDesc;
+			if (Desc->AssetName == TEXT("ForeuseLaser")) { Folder = TEXT("MinerMK3"); GameDesc = TEXT("Desc_MinerMk3"); }
+			else if (Desc->AssetName == TEXT("ExtracteurLaser")) { Folder = TEXT("OilPump"); GameDesc = TEXT("Desc_OilPump"); }
+			else if (Desc->AssetName == TEXT("ConvoyeurMagnetique")) { Folder = TEXT("ConveyorBeltMk1"); GameDesc = TEXT("Desc_ConveyorBeltMk1"); }
+			const TSubclassOf<UFGItemDescriptor> Parent = Folder.IsEmpty() ? nullptr : LoadItem(Building(Folder, GameDesc));
+			if (Parent)
+			{
+				Desc->PFSetMenuPriority(UFGItemDescriptor::GetMenuPriority(Parent) + 0.5f);
+				if (Desc->AssetName != TEXT("ConvoyeurMagnetique")) { Desc->PFSetQuickSwitchGroup(UFGItemDescriptor::GetQuickSwitchGroup(Parent)); }
+				if (!UFGItemDescriptor::GetSmallIcon(Desc->GetClass()))
+				{
+					UFGItemDescriptor::SetSmallIcon(Desc->GetClass(), UFGItemDescriptor::GetSmallIcon(Parent));
+					UFGItemDescriptor::SetBigIcon(Desc->GetClass(), UFGItemDescriptor::GetBigIcon(Parent));
 				}
 			}
 		}
@@ -1069,7 +1171,7 @@ void FPFContent::Apply()
 
 	// Paliers 10 et 11 (2026-12-12) : ouverts par la livraison de la phase 5 du jeu (copie), voir PFArche.
 	CDO<UPFSchematic_MatiereDegeneree>()->PFSet(
-		LOCTEXT("S_Degeneree", "Projet Fusion V : Matière dégénérée"),
+		LOCTEXT("S_Degeneree", "Projet Fusion VI : Matière dégénérée"),
 		LOCTEXT("S_Degeneree_D", "Plasma quark-gluon, blocs de matière compressée et neutronium : la matière poussée au-delà des atomes."),
 		10,
 		{ Amt(ChargeNeutrons, 100), Amt(FusedFrame, 200), Amt(ComputerSuper, 100) },
@@ -1079,8 +1181,53 @@ void FPFContent::Apply()
 		900.f);
 	CDO<UPFSchematic_MatiereDegeneree>()->PFSetDependencies({ UPFSchematic_HautesEnergies::StaticClass() });
 
+	CDO<UPFSchematic_ExtractionLaser1>()->PFSet(
+		LOCTEXT("S_Laser1", "Projet Fusion V : Extraction laser I"),
+		LOCTEXT("S_Laser1_D", "Foreuse laser et extracteur de pétrole laser : 1 200 par sortie, sans Power Shard ; module de foreuse Mk2 et module d'extracteur Mk1 pour ajouter des sorties."),
+		10,
+		{ Amt(EmetteurLaser, 10), Amt(FusedFrame, 100), Amt(ComputerSuper, 50) },
+		{ UPFBuild_ForeuseLaser::StaticClass(), UPFBuild_ExtracteurLaser::StaticClass(), UPFBuild_ModuleForeuseMk2::StaticClass(), UPFBuild_ModuleExtracteurMk1::StaticClass() },
+		900.f);
+	CDO<UPFSchematic_ExtractionLaser1>()->PFSetDependencies({ UPFSchematic_HautesEnergies::StaticClass() });
+
+	CDO<UPFSchematic_Antimatiere>()->PFSet(
+		LOCTEXT("S_Antimatiere", "Projet Fusion VIII : Antimatière"),
+		LOCTEXT("S_Antimatiere_D", "Antimatière (accumulateur), piège magnétique, convoyeur magnétique et charges de propulsion. DANGER : hors du circuit magnétique, l'antimatière tue tous les pionniers."),
+		10,
+		{ Amt(Monopole, 20), Amt(PlaqueNeutronium, 50), Amt(ProcesseurQuarks, 20) },
+		{ UPFRecipe_Antimatiere::StaticClass(), UPFRecipe_ChargePropulsion::StaticClass(), UPFBuild_PiegeMagnetique::StaticClass(), UPFBuild_ConvoyeurMagnetique::StaticClass() },
+		900.f);
+	CDO<UPFSchematic_Antimatiere>()->PFSetDependencies({ UPFSchematic_Magnetisme::StaticClass() });
+
+	CDO<UPFSchematic_ExtractionLaser2>()->PFSet(
+		LOCTEXT("S_Laser2", "Projet Fusion IX : Extraction laser II"),
+		LOCTEXT("S_Laser2_D", "Module de foreuse Mk3 (4 800 objets/min avec la foreuse laser) et module d'extracteur Mk2 (3 600 m³/min)."),
+		10,
+		{ Amt(TrouNoirEncapsule, 10), Amt(EmetteurLaser, 20), Amt(TemporalProcessor, 50) },
+		{ UPFBuild_ModuleForeuseMk3::StaticClass(), UPFBuild_ModuleExtracteurMk2::StaticClass() },
+		900.f);
+	CDO<UPFSchematic_ExtractionLaser2>()->PFSetDependencies({ UPFSchematic_ExtractionLaser1::StaticClass(), UPFSchematic_Magnetisme::StaticClass() });
+
+	CDO<UPFSchematic_Catapulte>()->PFSet(
+		LOCTEXT("S_Catapulte", "Projet Fusion X : Catapulte orbitale"),
+		LOCTEXT("S_Catapulte_D", "Catapulte orbitale et capsules : chaque capsule retombe au hasard sur la carte avec un butin extraterrestre (Somersloops, sphères de Mercer, limaces, disque dur)."),
+		11,
+		{ Amt(ChargePropulsion, 20), Amt(BlindageEtrange, 50), Amt(StabilisateurChamp, 20) },
+		{ UPFBuild_CatapulteOrbitale::StaticClass(), UPFRecipe_CapsuleOrbitale::StaticClass(), UPFRecipe_LancementCapsule::StaticClass() },
+		1200.f);
+	CDO<UPFSchematic_Catapulte>()->PFSetDependencies({ UPFSchematic_Antimatiere::StaticClass() });
+
+	CDO<UPFSchematic_Prospection>()->PFSet(
+		LOCTEXT("S_Prospection", "Projet Fusion XI : Prospection spatiale"),
+		LOCTEXT("S_Prospection_D", "Sondes d'extraction : lancées par la catapulte, elles reviennent après 10 minutes avec de l'iridium, de la poussière d'étoile ou de l'hélium-3."),
+		11,
+		{ Amt(CapsuleOrbitale, 10), Amt(BatteriePhotonique, 100), Amt(ChargePropulsion, 20) },
+		{ UPFRecipe_SondeExtraction::StaticClass(), UPFRecipe_MissionIridium::StaticClass(), UPFRecipe_MissionPoussiere::StaticClass(), UPFRecipe_MissionHelium3::StaticClass() },
+		1200.f);
+	CDO<UPFSchematic_Prospection>()->PFSetDependencies({ UPFSchematic_Catapulte::StaticClass() });
+
 	CDO<UPFSchematic_Magnetisme>()->PFSet(
-		LOCTEXT("S_Magnetisme", "Projet Fusion VI : Magnétisme extrême"),
+		LOCTEXT("S_Magnetisme", "Projet Fusion VII : Magnétisme extrême"),
 		LOCTEXT("S_Magnetisme_D", "Monopôles magnétiques, bobines monopolaires, matière étrange et blindage étrange ; processeurs à quarks et stabilisateurs de champ."),
 		10,
 		{ Amt(Neutronium, 10), Amt(AimantSupra, 100), Amt(TemporalProcessor, 50) },
@@ -1090,16 +1237,16 @@ void FPFContent::Apply()
 	CDO<UPFSchematic_Magnetisme>()->PFSetDependencies({ UPFSchematic_MatiereDegeneree::StaticClass() });
 
 	CDO<UPFSchematic_MateriauxSpatiaux>()->PFSet(
-		LOCTEXT("S_Spatiaux", "Projet Fusion VII : Matériaux spatiaux"),
+		LOCTEXT("S_Spatiaux", "Projet Fusion XII : Matériaux spatiaux"),
 		LOCTEXT("S_Spatiaux_D", "Alliage iridium-neutronium, cristal stellaire et pastille D-³He, à partir des ressources rapportées par les sondes."),
 		11,
 		{ Amt(BlindageEtrange, 20), Amt(BobineMonopolaire, 20), Amt(ProcesseurQuarks, 10) },
 		{ UPFRecipe_AlliageIrNeutronium::StaticClass(), UPFRecipe_CristalStellaire::StaticClass(), UPFRecipe_PastilleDHe3::StaticClass() },
 		900.f);
-	CDO<UPFSchematic_MateriauxSpatiaux>()->PFSetDependencies({ UPFSchematic_Magnetisme::StaticClass() });
+	CDO<UPFSchematic_MateriauxSpatiaux>()->PFSetDependencies({ UPFSchematic_Prospection::StaticClass() }); // iridium, poussière d'étoile, hélium-3 des sondes
 
 	CDO<UPFSchematic_Arche>()->PFSet(
-		LOCTEXT("S_Arche", "Projet Fusion VIII : L'Arche"),
+		LOCTEXT("S_Arche", "Projet Fusion XIII : L'Arche"),
 		LOCTEXT("S_Arche_D", "Sections de coque, propulseurs à antimatière, moteurs à distorsion et cœurs d'IA chroniques : les pièces de l'Arche, à livrer par l'ascenseur spatial."),
 		11,
 		{ Amt(StabilisateurChamp, 10), Amt(AlliageIrNeutronium, 50), Amt(CristalStellaire, 10) },
@@ -1143,7 +1290,8 @@ void FPFContent::Apply()
 			UPFSchematic_Refroidissement::StaticClass(), UPFSchematic_Thermodynamique::StaticClass(), UPFSchematic_Chimie::StaticClass(), UPFSchematic_Gaz::StaticClass(),
 			UPFSchematic_NucleaireAvance::StaticClass(), UPFSchematic_ThermoAvancee::StaticClass(), UPFSchematic_Fusion::StaticClass(),
 			UPFSchematic_HautesEnergies::StaticClass(), UPFSchematic_MatiereDegeneree::StaticClass(), UPFSchematic_Magnetisme::StaticClass(),
-			UPFSchematic_MateriauxSpatiaux::StaticClass(), UPFSchematic_Arche::StaticClass() };
+			UPFSchematic_MateriauxSpatiaux::StaticClass(), UPFSchematic_Arche::StaticClass(), UPFSchematic_ExtractionLaser1::StaticClass(),
+			UPFSchematic_Antimatiere::StaticClass(), UPFSchematic_ExtractionLaser2::StaticClass(), UPFSchematic_Catapulte::StaticClass(), UPFSchematic_Prospection::StaticClass() };
 		for (UFGSchematic* Vanilla : { S_8_2, S_8_5 })
 		{
 			if (Vanilla) { SchematicsWithModRecipes.Add(Vanilla->GetClass()); }
@@ -1170,6 +1318,11 @@ void FPFContent::Apply()
 			{ CDO<UPFSchematic_Magnetisme>(), TEXT("Schematic_Magnetisme"), TEXT("Schematic_9-5") },
 			{ CDO<UPFSchematic_MateriauxSpatiaux>(), TEXT("Schematic_MateriauxSpatiaux"), TEXT("Schematic_9-5") },
 			{ CDO<UPFSchematic_Arche>(), TEXT("Schematic_Arche"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_ExtractionLaser1>(), TEXT("Schematic_ExtractionLaser1"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_Antimatiere>(), TEXT("Schematic_Antimatiere"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_ExtractionLaser2>(), TEXT("Schematic_ExtractionLaser2"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_Catapulte>(), TEXT("Schematic_Catapulte"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_Prospection>(), TEXT("Schematic_Prospection"), TEXT("Schematic_9-5") },
 		};
 		for (const FLook& Look : Looks)
 		{
@@ -1247,6 +1400,8 @@ void FPFContent::Apply()
 			// 2026-12-11 soir
 			{ UPFDesc_MatiereExotique::StaticClass(), PFPaths::Part(TEXT("DarkMatter")) },
 			{ UPFDesc_ArcheCoque::StaticClass(), PFPaths::Part(TEXT("ModularFrameFused")) },
+			{ UPFDesc_CapsuleOrbitale::StaticClass(), PFPaths::Part(TEXT("ModularFrameFused")) },
+			{ UPFDesc_SondeExtraction::StaticClass(), PFPaths::Part(TEXT("CrystalOscillator")) },
 			{ UPFDesc_ArchePropulseur::StaticClass(), PFPaths::Part(TEXT("MotorLightweight")) },
 			{ UPFDesc_ArcheMoteur::StaticClass(), PFPaths::Part(TEXT("SingularityCell")) },
 			{ UPFDesc_ArcheCoeur::StaticClass(), PFPaths::Part(TEXT("TemporalProcessor")) },

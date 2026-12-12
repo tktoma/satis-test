@@ -1098,3 +1098,178 @@ class PROJETFUSION_API UPFSchematic_Arche : public UPFSchematicBase
 {
 	GENERATED_BODY()
 };
+
+// ------------------------------------------------------------------ Bâtiments des paliers 10 et 11 (2026-12-12)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_Antimatiere : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ChargePropulsion : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CapsuleOrbitale : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_SondeExtraction : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_LancementCapsule : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_MissionIridium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_MissionPoussiere : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_MissionHelium3 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_ExtractionLaser1 : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_Antimatiere : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_ExtractionLaser2 : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_Catapulte : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_Prospection : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_ForeuseLaser : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_ForeuseLaser : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_ForeuseLaser();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_ExtracteurLaser : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_ExtracteurLaser : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_ExtracteurLaser();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_ModuleForeuseMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_ModuleForeuseMk2 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_ModuleForeuseMk2();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_ModuleForeuseMk3 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_ModuleForeuseMk3 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_ModuleForeuseMk3();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_ModuleExtracteurMk1 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_ModuleExtracteurMk1 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_ModuleExtracteurMk1();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_ModuleExtracteurMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_ModuleExtracteurMk2 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_ModuleExtracteurMk2();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_PiegeMagnetique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_PiegeMagnetique : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_PiegeMagnetique();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_ConvoyeurMagnetique : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_ConvoyeurMagnetique : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_ConvoyeurMagnetique();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_CatapulteOrbitale : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_CatapulteOrbitale : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_CatapulteOrbitale();
+};

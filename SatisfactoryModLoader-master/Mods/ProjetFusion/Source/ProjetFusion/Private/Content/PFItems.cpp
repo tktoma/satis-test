@@ -589,4 +589,16 @@ UPFDesc_ChargePropulsion::UPFDesc_ChargePropulsion()
 	PFSetup(LOCTEXT("ChargePropulsion", "Charge de propulsion"), LOCTEXT("ChargePropulsion_D", "Antimatière confinée entre deux plaques de neutronium : le carburant du propulseur de l'Arche."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
 }
 
+UPFDesc_CapsuleOrbitale::UPFDesc_CapsuleOrbitale()
+{
+	IconName = TEXT("CapsuleOrbitale");
+	PFSetup(LOCTEXT("CapsuleOrbitale", "Capsule orbitale"), LOCTEXT("CapsuleOrbitale_D", "Capsule blindée lancée par la catapulte orbitale. Elle retombe au hasard sur la carte avec un butin extraterrestre."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_SondeExtraction::UPFDesc_SondeExtraction()
+{
+	IconName = TEXT("SondeExtraction");
+	PFSetup(LOCTEXT("SondeExtraction", "Sonde d'extraction"), LOCTEXT("SondeExtraction_D", "Sonde réutilisable : la catapulte la lance vers les astéroïdes ; elle revient avec de l'iridium, de la poussière d'étoile ou de l'hélium-3."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
 #undef LOCTEXT_NAMESPACE

@@ -678,3 +678,17 @@ class PROJETFUSION_API UPFDesc_ChargePropulsion : public UPFItemBase
 public:
 	UPFDesc_ChargePropulsion();
 };
+UCLASS()
+class PROJETFUSION_API UPFDesc_CapsuleOrbitale : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CapsuleOrbitale();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_SondeExtraction : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_SondeExtraction();
+};

@@ -176,6 +176,11 @@ namespace PFBalance
 			{ TEXT("ModuleForeuse"), 0.f },     // ses 10 MW passent par la foreuse (DrillModulePowerMW)
 			{ TEXT("ChambreIrradiation"), 50.f },
 			{ TEXT("Cheminee"), 5.f },          // s'arrête sans électricité
+			{ TEXT("PiegeMagnetique"), MagneticTrapPowerMW }, // coupure avec de l'antimatière = explosion
+			{ TEXT("ModuleForeuseMk2"), 0.f },  // leur électricité passe par la foreuse
+			{ TEXT("ModuleForeuseMk3"), 0.f },
+			{ TEXT("ModuleExtracteurMk1"), 0.f },
+			{ TEXT("ModuleExtracteurMk2"), 0.f },
 		};
 		const float* Found = Table.Find(AssetName);
 		return Found ? *Found : -1.f;
@@ -200,6 +205,9 @@ namespace PFBalance
 			{ TEXT("Electrolyseur"), 1 },
 			{ TEXT("Cheminee"), 1 },
 			{ TEXT("ModuleForeuse"), 1 },
+			{ TEXT("ModuleForeuseMk2"), 1 },
+			{ TEXT("ModuleForeuseMk3"), 1 },
+			{ TEXT("CatapulteOrbitale"), 12 },  // 300 m³ d'hélium-3 par mission
 			{ TEXT("ChambreIrradiation"), 1 },
 		};
 		const int32* Found = Table.Find(AssetName);
@@ -259,6 +267,42 @@ namespace PFBalance
 	constexpr float MonopolePlageMW = 4000.f;
 	constexpr float EtrangeMinMW = 3000.f;
 	constexpr float EtrangePlageMW = 3000.f;
+
+	// ---------------------------------------------------------- Bâtiments des paliers 10 et 11 (2026-12-12)
+	/** Foreuse et extracteur laser : débit à 100 % = nombre de sorties × débit d'une sortie (tapis Mk6, tuyau Mk3). */
+	constexpr float LaserBeltRate = 1200.f;
+	constexpr float LaserPipeRate = 1200.f;
+	/** Débit « charge 1 » sur un gisement normal (×0,5 impur, ×2 pur) : objets/min et m³/min. */
+	constexpr float LaserDrillRefRate = 480.f;
+	constexpr float LaserPumpRefRate = 240.f;
+	/** Électricité : LaserBaseMW × charge^LaserPowerExponent (charge = débit / débit de référence du gisement). */
+	constexpr float LaserBaseMW = 25.f;
+	constexpr float LaserPowerExponent = 2.5f;
+	/** Électricité ajoutée par module à la foreuse (le module Mk1 garde DrillModulePowerMW). */
+	constexpr float DrillModuleMk2PowerMW = 100.f;
+	constexpr float DrillModuleMk3PowerMW = 250.f;
+	constexpr float ExtractorModuleMk1PowerMW = 100.f;
+	constexpr float ExtractorModuleMk2PowerMW = 250.f;
+	/** Réserve de fluide d'un module d'extracteur (m³). */
+	constexpr float ExtractorModuleBufferM3 = 400.f;
+	/** Piège magnétique : consommation permanente, capacité (antimatières). Coupure avec de l'antimatière = explosion. */
+	constexpr float MagneticTrapPowerMW = 500.f;
+	constexpr int32 MagneticTrapCapacity = 50;
+	/** Secondes sans courant tolérées avant l'explosion (évite un faux départ au chargement). */
+	constexpr float MagneticTrapGraceSeconds = 2.f;
+	/** Contrôle de l'antimatière (conteneurs, répartiteurs, inventaires, tapis non magnétiques) toutes les N secondes. */
+	constexpr float AntimatterScanInterval = 2.f;
+	/** Après une explosion, pas d'autre explosion pendant N secondes (temps de réapparaître et de réparer). */
+	constexpr float AntimatterExplosionCooldown = 60.f;
+	/** Antimatière : électricité variable dans l'accumulateur. */
+	constexpr float AntimatiereMinMW = 5000.f;
+	constexpr float AntimatierePlageMW = 15000.f;
+	/** Catapulte orbitale : de Min à Min + Plage MW au fil du cycle (pic au lancement : courbe du Blueprint). */
+	constexpr float CatapultMinMW = 2000.f;
+	constexpr float CatapultPlageMW = 28000.f;
+	/** Capsule orbitale : retombe à cette distance (cm) d'un gisement tiré au hasard. */
+	constexpr float CapsuleLandingOffsetMin = 3000.f;
+	constexpr float CapsuleLandingOffsetMax = 8000.f;
 
 	// ---------------------------------------------------------- Phase 6 « L'Arche » (prototype, 2026-12-11)
 	/** Dernier palier ouvert par la phase de l'Arche (paliers 10 et 11 du mod). */
@@ -348,6 +392,8 @@ namespace PFBalance
 			{ TEXT("AlliageIrNeutronium"), 300000 },
 			{ TEXT("CristalStellaire"), 600000 },
 			{ TEXT("PastilleDHe3"), 12000 },
+			{ TEXT("CapsuleOrbitale"), 3000000 },
+			{ TEXT("SondeExtraction"), 2000000 },
 			// Fluides conditionnés (seule façon de mettre un fluide du mod au puits).
 			{ TEXT("BidonOxygene"), 30 },
 			{ TEXT("BidonArgon"), 60 },

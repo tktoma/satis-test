@@ -9,6 +9,13 @@ bool APFDrillModuleHologram::IsMinerMk3(const AActor* Actor)
 	return Actor && Actor->IsA<AFGBuildableResourceExtractor>() && Actor->GetClass()->GetName().Contains(TEXT("MinerMk3"));
 }
 
+bool APFDrillModuleHologram::CanAttach(const AActor* Actor) const
+{
+	const UClass* Built = GetBuildClass();
+	const APFDrillModule* Module = Built ? Cast<APFDrillModule>(Built->GetDefaultObject()) : nullptr;
+	return Module ? Module->CanAttachTo(Actor) : IsMinerMk3(Actor);
+}
+
 FTransform APFDrillModuleHologram::GetAttachTransform(const AFGBuildableResourceExtractor* Miner)
 {
 	// Boîte de la vraie foreuse, dans son propre repère (les meshes du projet de mod sont vides : on mesure en jeu).
@@ -24,12 +31,12 @@ FTransform APFDrillModuleHologram::GetAttachTransform(const AFGBuildableResource
 
 bool APFDrillModuleHologram::IsValidHitResult(const FHitResult& HitResult) const
 {
-	return IsMinerMk3(HitResult.GetActor()) || Super::IsValidHitResult(HitResult);
+	return CanAttach(HitResult.GetActor()) || Super::IsValidHitResult(HitResult);
 }
 
 bool APFDrillModuleHologram::TrySnapToActor(const FHitResult& HitResult)
 {
-	if (IsMinerMk3(HitResult.GetActor()))
+	if (CanAttach(HitResult.GetActor()))
 	{
 		AFGBuildableResourceExtractor* Miner = Cast<AFGBuildableResourceExtractor>(HitResult.GetActor());
 		SnappedMiner = Miner;

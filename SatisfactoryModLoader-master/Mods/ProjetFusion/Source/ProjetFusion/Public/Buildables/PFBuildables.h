@@ -14,6 +14,8 @@ PROJETFUSION_API void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory,
 PROJETFUSION_API void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog);
 /** Consommation = valeur d'origine de la classe + ExtraMW (modules de foreuse), demande au réseau recalculée. Serveur. */
 PROJETFUSION_API void PFSetFactoryExtraPower(AFGBuildableFactory* Factory, float ExtraMW);
+/** Consommation totale imposée à 100 % (foreuse et extracteur laser), demande au réseau recalculée. Serveur, sans trace. */
+PROJETFUSION_API void PFSetFactoryTotalPower(AFGBuildableFactory* Factory, float MW);
 
 /**
  * Radiateur : refroidit les machines dans un rayon de 8 m contre de l'électricité.

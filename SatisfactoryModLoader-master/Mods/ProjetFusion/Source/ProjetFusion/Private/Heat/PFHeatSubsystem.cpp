@@ -8,6 +8,7 @@
 #include "Content/PFResearch.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFDrillModule.h"
+#include "World/PFSpaceSubsystem.h"
 #include "Buildables/PFFusionReactor.h"
 #include "Thermal/PFThermal.h"
 #include "Buildables/FGBuildableFactory.h"
@@ -305,11 +306,14 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 	// Électricité des modules : +10 MW par module sur la foreuse rattachée, valeur d'origine rendue sinon.
 	{
 		static TSet<TWeakObjectPtr<AFGBuildableFactory>> BoostedMiners;
-		TMap<AFGBuildableFactory*, int32> ModulesPerMiner;
+		TMap<AFGBuildableFactory*, float> ModulesPerMiner;
 		for (const TWeakObjectPtr<APFDrillModule>& ModulePtr : DrillModules)
 		{
 			const APFDrillModule* Module = ModulePtr.Get();
-			if (AFGBuildableFactory* Miner = Module ? Module->GetLinkedMiner() : nullptr) { ++ModulesPerMiner.FindOrAdd(Miner); }
+			AFGBuildableFactory* Miner = Module ? Module->GetLinkedMiner() : nullptr;
+			// Foreuse et extracteur laser : leur électricité (modules compris) est gérée par APFSpaceSubsystem.
+			if (!Miner || APFDrillModule::IsLaserDrill(Miner) || APFDrillModule::IsLaserPump(Miner)) { continue; }
+			ModulesPerMiner.FindOrAdd(Miner) += Module->GetModulePowerMW();
 		}
 		for (auto It = BoostedMiners.CreateIterator(); It; ++It)
 		{
@@ -317,9 +321,9 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 			if (!Miner) { It.RemoveCurrent(); continue; }
 			if (!ModulesPerMiner.Contains(Miner)) { PFSetFactoryExtraPower(Miner, 0.f); It.RemoveCurrent(); }
 		}
-		for (const TPair<AFGBuildableFactory*, int32>& Pair : ModulesPerMiner)
+		for (const TPair<AFGBuildableFactory*, float>& Pair : ModulesPerMiner)
 		{
-			PFSetFactoryExtraPower(Pair.Key, Pair.Value * PFBalance::DrillModulePowerMW);
+			PFSetFactoryExtraPower(Pair.Key, Pair.Value);
 			BoostedMiners.Add(Pair.Key);
 		}
 	}
@@ -379,6 +383,9 @@ namespace
 	float ComputeLoad(const AFGBuildableFactory* Factory)
 	{
 		if (!Factory->IsProducing()) { return 0.f; }
+		// Foreuse et extracteur laser : la chaleur suit le débit demandé au gisement (charge calculée par APFSpaceSubsystem).
+		const float LaserLoad = APFSpaceSubsystem::GetLaserHeatLoad(Factory);
+		if (LaserLoad >= 0.f) { return LaserLoad; }
 		const float Base = Factory->GetProducingPowerConsumptionBase();
 		if (Base > KINDA_SMALL_NUMBER)
 		{

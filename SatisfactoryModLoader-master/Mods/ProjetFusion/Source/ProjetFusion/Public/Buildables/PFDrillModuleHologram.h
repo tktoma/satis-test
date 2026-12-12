@@ -21,8 +21,10 @@ public:
 	virtual bool TrySnapToActor(const FHitResult& HitResult) override;
 	virtual void CheckValidPlacement() override;
 
-	/** Vrai pour une foreuse Mk3 (la seule qui accepte le module). */
+	/** Vrai pour une foreuse Mk3 (la seule qui accepte le module Mk1, avec la foreuse laser). */
 	static bool IsMinerMk3(const AActor* Actor);
+	/** Vrai si le module de cet hologramme peut se fixer sur cet extracteur (selon son niveau, voir APFDrillModule::CanAttachTo). */
+	bool CanAttach(const AActor* Actor) const;
 	/** Position et orientation du module accroché à cette foreuse. */
 	static FTransform GetAttachTransform(const AFGBuildableResourceExtractor* Miner);
 
@@ -37,7 +39,7 @@ class PROJETFUSION_API UPFCDRequiresMinerMk3 : public UFGConstructDisqualifier
 {
 	GENERATED_BODY()
 public:
-	UPFCDRequiresMinerMk3() { mDisqfualifyingText = NSLOCTEXT("ProjetFusion", "CDMinerMk3", "Visez une foreuse Mk3 pour y fixer le module"); }
+	UPFCDRequiresMinerMk3() { mDisqfualifyingText = NSLOCTEXT("ProjetFusion", "CDMinerMk3", "Visez une foreuse compatible : Mk3 ou laser (module Mk1), laser (Mk2, Mk3), extracteur laser (module d'extracteur)"); }
 };
 
 /** Refus : cette foreuse a déjà son module. */

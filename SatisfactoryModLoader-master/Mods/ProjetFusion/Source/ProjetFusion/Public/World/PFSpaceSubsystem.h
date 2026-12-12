@@ -1,0 +1,67 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystem/ModSubsystem.h"
+#include "Buildables/FGBuildableFactory.h"
+#include "Buildables/PFSpaceBuildables.h"
+#include "PFSpaceSubsystem.generated.h"
+
+/** État d'une foreuse ou d'un extracteur laser (calculé par APFSpaceSubsystem). */
+struct FPFLaserInfo
+{
+	/** Sorties : 1 + celles des modules rattachés. */
+	int32 Outputs = 1;
+	/** Débit à 100 % (objets/min ou m³/min). */
+	float TargetRate = 0.f;
+	/** Charge = débit / débit de référence du gisement (chaleur et électricité). */
+	float Load = 0.f;
+	/** Électricité à 100 % (MW), modules compris. */
+	float PowerMW = 0.f;
+	/** Foreuse posée sur de l'uranium : arrêtée. */
+	bool bUranium = false;
+};
+
+/**
+ * Bâtiments des paliers 10 et 11 (2026-12-12), sur le serveur, toutes les 0,5 s :
+ *  - foreuse et extracteur laser : débit selon le nombre de sorties, électricité et chaleur selon le gisement ;
+ *  - antimatière : pièges magnétiques sans courant, antimatière hors du circuit magnétique → explosion ;
+ *  - catapulte orbitale : chute des capsules (caisse au hasard sur la carte).
+ */
+UCLASS()
+class PROJETFUSION_API APFSpaceSubsystem : public AModSubsystem
+{
+	GENERATED_BODY()
+public:
+	APFSpaceSubsystem();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	static APFSpaceSubsystem* Get(const UObject* WorldContext);
+
+	/** Charge thermique d'une foreuse ou d'un extracteur laser ; -1 pour les autres machines. Thread de jeu. */
+	static float GetLaserHeatLoad(const AFGBuildableFactory* Factory);
+	/** État d'un laser (faux si ce n'en est pas un, ou pas encore calculé). Thread de jeu. */
+	static bool GetLaserInfo(const AFGBuildableFactory* Factory, FPFLaserInfo& OutInfo);
+
+	/** Explosion d'antimatière : flash blanc, tous les joueurs meurent. Faux si une explosion vient d'avoir lieu. */
+	bool TriggerAntimatterExplosion(const FString& Cause);
+	/** Une capsule orbitale retombe : caisse de butin au hasard sur la carte. Renvoie sa position. */
+	FVector LandCapsule();
+
+private:
+	void Update();
+	void UpdateLasers();
+	void UpdateTraps(float Dt);
+	void ScanAntimatter();
+	void UpdateCatapults();
+	/** Message dans le chat, expéditeur « Projet Fusion ». */
+	void Announce(const FString& Text, const FLinearColor& Color) const;
+
+	FTimerHandle Timer;
+	float ScanAccumulator = 0.f;
+	double StartTime = 0.0;
+	double LastExplosionTime = -1.0e9;
+	TMap<TWeakObjectPtr<APFMagneticTrap>, float> UnpoweredSeconds;
+
+	static TMap<TWeakObjectPtr<const AFGBuildableFactory>, FPFLaserInfo> LaserInfos;
+};
