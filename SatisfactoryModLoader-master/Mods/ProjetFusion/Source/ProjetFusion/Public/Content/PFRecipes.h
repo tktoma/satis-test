@@ -364,6 +364,12 @@ class PROJETFUSION_API UPFRecipe_LaineRoche : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+/** 2026-12-12 : laine de roche sans laitier (le laitier n'existe qu'avec le module de foreuse, sur foreuse Mk3 = 8-4). */
+UCLASS()
+class PROJETFUSION_API UPFRecipe_LaineRocheCalcaire : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
 UCLASS()
 class PROJETFUSION_API UPFRecipe_AltFiltreLaine : public UPFRecipeBase
 {
