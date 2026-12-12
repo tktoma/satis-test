@@ -781,7 +781,9 @@ namespace
 		if (BeltAny > 0) { Check.Warnings.Add(FString::Printf(TEXT("%d connexion(s) tapis en « Any » : mettre Input ou Output"), BeltAny)); }
 		if (PFNeedsPower(Check.Name) && Power == 0) { Check.Errors.Add(TEXT("pas de prise électrique (FGPowerConnectionComponent)")); }
 		if (!PFNeedsPower(Check.Name) && Power > 0) { Check.Warnings.Add(TEXT("prise électrique inutile (ce bâtiment ne consomme rien)")); }
-		if (Meshes == 0) { Check.Warnings.Add(TEXT("aucun mesh visible")); }
+		// Mesh : composant Static Mesh, ou instances légères du jeu (supports, poteaux : Instance Data).
+		const AFGBuildable* BuildCDO = Build->GetDefaultObject<AFGBuildable>();
+		if (Meshes == 0 && !(BuildCDO && BuildCDO->GetLightweightInstanceData())) { Check.Warnings.Add(TEXT("aucun mesh visible")); }
 		if (Check.Name.StartsWith(TEXT("SupportCable")) || Check.Name == TEXT("FusionneurThermique"))
 		{
 			if (Thermal == 0) { Check.Errors.Add(TEXT("aucun point d'accroche pour les câbles (PFThermalConnection)")); }
@@ -842,6 +844,25 @@ namespace
 			if (Array.Num() == 0 && !Check.Name.StartsWith(TEXT("SupportCable")) && Check.Name != TEXT("FusionneurThermique"))
 			{
 				Check.Warnings.Add(TEXT("pas de clearance : on peut le poser à travers d'autres bâtiments (Clearance Data)"));
+				// Boîte proposée : celle des meshes du bâtiment posé, dans son repère (cm).
+				if (bFromWorld)
+				{
+					for (TActorIterator<AActor> It(Context->GetWorld(), Build); It; ++It)
+					{
+						if (It->GetClass() != Build) { continue; }
+						const FBox Box = It->CalculateComponentsBoundingBoxInLocalSpace(true);
+						if (Box.IsValid)
+						{
+							Check.Info.Add(FString::Printf(TEXT("clearance proposée : Min (%.0f, %.0f, %.0f), Max (%.0f, %.0f, %.0f)"),
+								Box.Min.X, Box.Min.Y, Box.Min.Z, Box.Max.X, Box.Max.Y, Box.Max.Z));
+						}
+						break;
+					}
+				}
+				else
+				{
+					Check.Info.Add(TEXT("pose ce bâtiment puis relance /pf_verifier <nom> : la clearance proposée sera calculée"));
+				}
 			}
 		}
 
