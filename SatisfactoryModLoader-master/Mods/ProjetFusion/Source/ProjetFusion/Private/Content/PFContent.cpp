@@ -1010,14 +1010,7 @@ void FPFContent::Apply()
 	// Phase « L'Arche » créée tôt : une sauvegarde qui la référence doit la retrouver au chargement.
 	PFArche::GetOrCreatePhase();
 
-	// Test du prototype de l'Arche (2026-12-11) : un jalon de palier 10 qui ne débloque rien.
-	CDO<UPFSchematic_TestPalier10>()->PFSet(
-		LOCTEXT("S_TestP10", "Test : palier 10"),
-		LOCTEXT("S_TestP10_D", "Jalon de test du prototype de l'Arche : s'il apparaît dans le HUB, les paliers 10 et 11 fonctionnent. Ne débloque rien."),
-		10,
-		{ Amt(Concrete, 1) },
-		{},
-		10.f);
+	// (Jalon « Test : palier 10 » retiré le 2026-12-12 : prototype de l'Arche validé, paliers 10-11 affichés dans le HUB.)
 
 	// ------------------------------------------------ Jalons du jeu modifiés (2026-12-10)
 	{
@@ -1075,7 +1068,6 @@ void FPFContent::Apply()
 			{ CDO<UPFSchematic_ThermoAvancee>(), TEXT("Schematic_ThermoAvancee"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_Fusion>(), TEXT("Schematic_Fusion"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_HautesEnergies>(), TEXT("Schematic_HautesEnergies"), TEXT("Schematic_9-5") },
-			{ CDO<UPFSchematic_TestPalier10>(), TEXT("Schematic_TestPalier10"), TEXT("Schematic_9-5") },
 		};
 		for (const FLook& Look : Looks)
 		{

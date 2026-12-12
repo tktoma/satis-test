@@ -20,7 +20,6 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mSchematics.Add(UPFSchematic_ThermoAvancee::StaticClass());
 	mSchematics.Add(UPFSchematic_Fusion::StaticClass());
 	mSchematics.Add(UPFSchematic_HautesEnergies::StaticClass());
-	mSchematics.Add(UPFSchematic_TestPalier10::StaticClass()); // test du prototype de l'Arche
 	mChatCommands.Add(APFCommand_Phases::StaticClass());
 	mChatCommands.Add(APFCommand_Aide::StaticClass());
 	mChatCommands.Add(APFCommand_Jalon::StaticClass());
