@@ -46,6 +46,8 @@
 #include "Buildables/PFFusionReactor.h"
 #include "Buildables/PFDrillModule.h"
 #include "Thermal/PFThermal.h"
+#include "FGClearanceData.h"
+#include "Engine/StaticMesh.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -838,34 +840,71 @@ namespace
 		{
 			if (!Curve->GetObjectPropertyValue_InContainer(CDO)) { Check.Errors.Add(TEXT("courbe d'électricité variable vide (Power Consumption Curve)")); }
 		}
-		if (const FArrayProperty* Clearance = FindFProperty<FArrayProperty>(Build, TEXT("mClearanceData")))
+		// Clearance : boîte des meshes du bâtiment (posé, sinon modèles du Blueprint) comparée à la Clearance Data.
 		{
-			FScriptArrayHelper Array(Clearance, Clearance->ContainerPtrToValuePtr<void>(const_cast<AActor*>(CDO)));
-			if (Array.Num() == 0 && !Check.Name.StartsWith(TEXT("SupportCable")) && Check.Name != TEXT("FusionneurThermique"))
+			FBox MeshBox(ForceInit);
+			if (bFromWorld)
 			{
-				Check.Warnings.Add(TEXT("pas de clearance : on peut le poser à travers d'autres bâtiments (Clearance Data)"));
-				// Boîte proposée : celle des meshes du bâtiment posé, dans son repère (cm).
-				if (bFromWorld)
+				for (TActorIterator<AActor> It(Context->GetWorld(), Build); It; ++It)
 				{
-					for (TActorIterator<AActor> It(Context->GetWorld(), Build); It; ++It)
+					if (It->GetClass() == Build) { MeshBox = It->CalculateComponentsBoundingBoxInLocalSpace(true); break; }
+				}
+			}
+			else
+			{
+				for (const UActorComponent* Component : Components)
+				{
+					const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Component);
+					if (!Mesh || !Mesh->GetStaticMesh()) { continue; }
+					MeshBox += Mesh->GetStaticMesh()->GetBoundingBox().TransformBy(Mesh->GetRelativeTransform());
+				}
+			}
+			FBox ClearBox(ForceInit);
+			int32 ClearCount = 0;
+			if (const FArrayProperty* Clearance = FindFProperty<FArrayProperty>(Build, TEXT("mClearanceData")))
+			{
+				const TArray<FFGClearanceData>* Data = Clearance->ContainerPtrToValuePtr<TArray<FFGClearanceData>>(const_cast<AActor*>(CDO));
+				for (const FFGClearanceData& Entry : *Data)
+				{
+					if (!Entry.IsValid()) { continue; }
+					ClearBox += Entry.GetTransformedClearanceBox();
+					++ClearCount;
+				}
+			}
+			const bool bNoClearance = Check.Name.StartsWith(TEXT("SupportCable")) || Check.Name == TEXT("FusionneurThermique");
+			auto BoxText = [](const FBox& B) { return FString::Printf(TEXT("Min (%.0f, %.0f, %.0f), Max (%.0f, %.0f, %.0f)"), B.Min.X, B.Min.Y, B.Min.Z, B.Max.X, B.Max.Y, B.Max.Z); };
+			if (MeshBox.IsValid) { Check.Info.Add(TEXT("meshes : ") + BoxText(MeshBox)); }
+			if (ClearCount > 0) { Check.Info.Add(FString::Printf(TEXT("clearance (%d boîte(s)) : %s"), ClearCount, *BoxText(ClearBox))); }
+			if (!bNoClearance)
+			{
+				bool bClearanceIssue = ClearCount == 0;
+				if (ClearCount == 0)
+				{
+					Check.Warnings.Add(TEXT("pas de clearance : on peut le poser à travers d'autres bâtiments (Clearance Data)"));
+				}
+				else if (MeshBox.IsValid)
+				{
+					// Écart par côté (cm) : positif = les meshes dépassent la clearance, négatif = clearance plus grande.
+					const FVector Out(FMath::Max(ClearBox.Min.X - MeshBox.Min.X, MeshBox.Max.X - ClearBox.Max.X),
+						FMath::Max(ClearBox.Min.Y - MeshBox.Min.Y, MeshBox.Max.Y - ClearBox.Max.Y),
+						FMath::Max(ClearBox.Min.Z - MeshBox.Min.Z, MeshBox.Max.Z - ClearBox.Max.Z));
+					if (Out.GetMax() > 50.f)
 					{
-						if (It->GetClass() != Build) { continue; }
-						const FBox Box = It->CalculateComponentsBoundingBoxInLocalSpace(true);
-						if (Box.IsValid)
-						{
-							Check.Info.Add(FString::Printf(TEXT("clearance proposée : Min (%.0f, %.0f, %.0f), Max (%.0f, %.0f, %.0f)"),
-								Box.Min.X, Box.Min.Y, Box.Min.Z, Box.Max.X, Box.Max.Y, Box.Max.Z));
-						}
-						break;
+						Check.Warnings.Add(FString::Printf(TEXT("les meshes dépassent la clearance de %.0f cm : traverse les bâtiments voisins"), Out.GetMax()));
+						bClearanceIssue = true;
+					}
+					else if (ClearBox.GetSize().X > MeshBox.GetSize().X + 200.f || ClearBox.GetSize().Y > MeshBox.GetSize().Y + 200.f || ClearBox.GetSize().Z > MeshBox.GetSize().Z + 200.f)
+					{
+						Check.Warnings.Add(TEXT("clearance nettement plus grande que les meshes : bâtiment difficile à coller aux autres"));
+						bClearanceIssue = true;
 					}
 				}
-				else
+				if (MeshBox.IsValid && bClearanceIssue)
 				{
-					Check.Info.Add(TEXT("pose ce bâtiment puis relance /pf_verifier <nom> : la clearance proposée sera calculée"));
+					Check.Warnings.Last() += TEXT(" → mettre ") + BoxText(MeshBox);
 				}
 			}
 		}
-
 		// 5. Corrections connues.
 		if (Check.Name == TEXT("TourRefroidissement") && PowerComponent)
 		{
