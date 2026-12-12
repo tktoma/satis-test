@@ -4,6 +4,7 @@
 #include "PFBalance.h"
 #include "FGGamePhase.h"
 #include "FGGamePhaseManager.h"
+#include "Buildables/FGBuildableSpaceElevator.h"
 #include "Patching/NativeHookManager.h"
 #include "UObject/UnrealType.h"
 
@@ -65,8 +66,11 @@ namespace PFArche
 		Arche->mPhaseTag = Assembly->mPhaseTag;
 		Arche->mGamePhase = EGP_Victory;
 		Assembly->mGamePhase = EGP_FoodCourt;
+		// Paliers accessibles = palier max de la phase ACTUELLE (dernière livrée) : Assembly livrée doit ouvrir 10-11,
+		// sinon les pièces de l'Arche sont infabricables.
+		Assembly->mLastTierOfPhase = FMath::Max(Assembly->mLastTierOfPhase, Arche->mLastTierOfPhase);
 		// Tri du jeu : palier max, puis priorité. Les phases d'après (Launch, Completed) passent au palier 11 pour rester
-		// derrière l'Arche ; l'Arche prend une priorité entre Assembly et Launch. Assembly garde son palier (9).
+		// derrière l'Arche ; l'Arche prend une priorité entre Assembly et Launch.
 		const UFGGamePhase* Next = Phases.IsValidIndex(AssemblyIndex + 1) ? Phases[AssemblyIndex + 1] : nullptr;
 		Arche->mPriority = Next ? (Assembly->mPriority + Next->mPriority) * 0.5f : Assembly->mPriority + 1.f;
 		for (int32 Index = AssemblyIndex + 1; Index < Phases.Num(); ++Index)
@@ -105,6 +109,16 @@ namespace PFArche
 		for (const FString& Line : Describe(Manager)) { UE_LOG(LogProjetFusion, Display, TEXT("[Arche]   %s"), *Line); }
 	}
 
+	/** Vrai tant que l'Arche n'est pas livrée (phase actuelle avant elle dans la liste). */
+	static bool BeforeArche(AFGGamePhaseManager* Manager)
+	{
+		TArray<TObjectPtr<UFGGamePhase>>* Cached = CachedPhases(Manager);
+		if (!Cached || !Manager) { return false; }
+		const int32 ArcheIndex = Cached->IndexOfByKey(GetOrCreatePhase());
+		const int32 CurrentIndex = Cached->IndexOfByKey(Manager->GetCurrentGamePhase());
+		return ArcheIndex != INDEX_NONE && CurrentIndex != INDEX_NONE && CurrentIndex < ArcheIndex;
+	}
+
 	TArray<FString> Describe(AFGGamePhaseManager* Manager)
 	{
 		TArray<FString> Lines;
@@ -131,6 +145,18 @@ namespace PFArche
 			[](AFGGamePhaseManager* Self) { InjectInto(Self, TEXT("création")); });
 		SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGGamePhaseManager::BeginPlay, Sample,
 			[](AFGGamePhaseManager* Self) { InjectInto(Self, TEXT("démarrage")); });
+		// Terminal de lancement ouvert dès Assembly livrée (tests du 2026-12-12, ni l'enum ni l'étiquette n'y font rien) :
+		// l'ascenseur et le gestionnaire ne se disent « au bout » qu'une fois l'Arche livrée.
+		SUBSCRIBE_METHOD(AFGBuildableSpaceElevator::IsFullyUpgraded,
+			[](auto& Scope, AFGBuildableSpaceElevator* Self)
+			{
+				if (BeforeArche(AFGGamePhaseManager::Get(Self))) { Scope.Override(false); }
+			});
+		SUBSCRIBE_METHOD(AFGGamePhaseManager::IsLastGamePhaseReached,
+			[](auto& Scope, const AFGGamePhaseManager* Self)
+			{
+				if (BeforeArche(const_cast<AFGGamePhaseManager*>(Self))) { Scope.Override(false); }
+			});
 		// Liste triée utilisée ailleurs (interface de l'ascenseur ?) : même insertion.
 		SUBSCRIBE_METHOD(UFGGamePhase::GetAllGamePhaseAssetsSorted,
 			[](auto& Scope)
