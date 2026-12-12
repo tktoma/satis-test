@@ -17,6 +17,7 @@
 #include "FGPlayerController.h"
 #include "FGInventoryComponent.h"
 #include "FGRecipe.h"
+#include "FGCustomizationRecipe.h"
 #include "FGSchematic.h"
 #include "FGSchematicManager.h"
 #include "FGGamePhaseManager.h"
@@ -140,7 +141,7 @@ namespace
 			{ TEXT("/pf_jalon palier <n>"), TEXT("tous les jalons du HUB (jeu + mod) jusqu'au palier n") },
 			{ TEXT("/pf_jalon mam liste | tout | <arbre>"), TEXT("recherches M.A.M. du jeu et du mod (ex. /pf_jalon mam quartz)") },
 			{ TEXT("/pf_jalon alternatives"), TEXT("toutes les recettes alternatives (disques durs)") },
-			{ TEXT("/pf_kit liste | <bâtiment> [n]"), TEXT("matériaux pour construire n bâtiments du mod") },
+			{ TEXT("/pf_kit liste | <nom> [n]"), TEXT("ingrédients pour fabriquer n fois un bâtiment, équipement ou objet (mod ou jeu)") },
 			{ TEXT("/pf_donner <objet> [n]"), TEXT("donner un objet solide (mod ou jeu)") },
 			{ TEXT("/pf_remplir [cycles]"), TEXT("remplir l'entrée de la machine la plus proche (fluides compris) ou le réservoir de froid") },
 			{ TEXT("/pf_vider"), TEXT("vider la sortie de la machine la plus proche") },
@@ -362,9 +363,53 @@ EExecutionStatus APFCommand_Jalon::ExecuteCommand_Implementation(UCommandSender*
 APFCommand_Kit::APFCommand_Kit()
 {
 	CommandName = TEXT("pf_kit");
-	Usage = LOCTEXT("Usage_Kit", "/pf_kit liste | <bâtiment> [nombre] : matériaux pour construire un bâtiment du mod (ex. /pf_kit Accumulateur 2)");
+	Usage = LOCTEXT("Usage_Kit", "/pf_kit liste | <bâtiment, équipement ou objet> [nombre] : ingrédients pour le fabriquer, mod ou jeu (ex. /pf_kit Accumulateur 2, /pf_kit constructeur 10, /pf_kit jetpack)");
 	MinNumberOfArguments = 1;
 	bOnlyUsableByPlayer = true;
+}
+
+namespace
+{
+	/** Où se fabrique une recette : bâtiment (pistolet de construction), atelier d'équipement, établi, machine. */
+	FString KitWhere(TSubclassOf<UFGRecipe> Recipe)
+	{
+		bool bMachine = false, bBench = false;
+		for (const TSubclassOf<UObject>& Producer : UFGRecipe::GetProducedIn(Recipe))
+		{
+			const FString Name = GetNameSafe(Producer.Get());
+			if (Name.Contains(TEXT("BuildGun"))) { return TEXT("bâtiment"); }
+			if (Name.Contains(TEXT("Workshop"))) { return TEXT("équipement"); }
+			if (Name.Contains(TEXT("WorkBench"))) { bBench = true; }
+			else { bMachine = true; }
+		}
+		return bMachine ? TEXT("machine") : bBench ? TEXT("établi") : TEXT("?");
+	}
+
+	/** Nom court d'une recette : nom affiché + son premier produit, et le nom d'asset. */
+	FString KitLabel(TSubclassOf<UFGRecipe> Recipe)
+	{
+		FString Name = Recipe->GetName();
+		Name.RemoveFromEnd(TEXT("_C"));
+		return FString::Printf(TEXT("%s [%s] (%s)"), *UFGRecipe::GetRecipeName(Recipe).ToString(), *KitWhere(Recipe), *Name);
+	}
+
+	/** Toutes les recettes chargées (jeu + mod) qui ont des ingrédients, hors personnalisation. */
+	TArray<TSubclassOf<UFGRecipe>> KitRecipes(const UObject* Context)
+	{
+		TArray<UClass*> Classes;
+		GetDerivedClasses(UFGRecipe::StaticClass(), Classes);
+		TArray<TSubclassOf<UFGRecipe>> Recipes;
+		for (UClass* Class : Classes)
+		{
+			if (!Class || Class->HasAnyClassFlags(CLASS_Abstract) || Class->IsChildOf(UFGCustomizationRecipe::StaticClass())) { continue; }
+			const FString Name = Class->GetName();
+			if (Name.StartsWith(TEXT("SKEL_")) || Name.StartsWith(TEXT("REINST_")) || Name.StartsWith(TEXT("Default__"))) { continue; }
+			if (UFGRecipe::GetIngredients(Context, Class).Num() == 0) { continue; }
+			Recipes.Add(Class);
+		}
+		Recipes.Sort([](const TSubclassOf<UFGRecipe>& A, const TSubclassOf<UFGRecipe>& B) { return A->GetName() < B->GetName(); });
+		return Recipes;
+	}
 }
 
 EExecutionStatus APFCommand_Kit::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
@@ -373,36 +418,78 @@ EExecutionStatus APFCommand_Kit::ExecuteCommand_Implementation(UCommandSender* S
 	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
 	if (!Inventory) { return EExecutionStatus::UNCOMPLETED; }
 
-	TArray<UClass*> Builds = ModClasses(UPFRecipeBase::StaticClass());
-	Builds.RemoveAll([](const UClass* Class) { return !Class->GetName().StartsWith(TEXT("PFBuild_")); });
-
-	if (Arguments[0].Equals(TEXT("liste"), ESearchCase::IgnoreCase))
+	// Le dernier argument est le nombre s'il est numérique ; le reste est le nom (plusieurs mots possibles).
+	TArray<FString> Words = Arguments;
+	int32 Count = 1;
+	if (Words.Num() > 1 && Words.Last().IsNumeric())
 	{
+		Count = FMath::Clamp(FCString::Atoi(*Words.Last()), 1, 1000);
+		Words.Pop();
+	}
+	const FString Wanted = FString::Join(Words, TEXT(" ")).ToLower();
+
+	if (Wanted == TEXT("liste"))
+	{
+		TArray<UClass*> Builds = ModClasses(UPFRecipeBase::StaticClass());
 		TArray<FString> Names;
-		for (UClass* Class : Builds) { Names.Add(Class->GetName().RightChop(8)); }
-		Sender->SendChatMessage(TEXT("Bâtiments : ") + FString::Join(Names, TEXT(", ")));
+		for (UClass* Class : Builds) { if (Class->GetName().StartsWith(TEXT("PFBuild_"))) { Names.Add(Class->GetName().RightChop(8)); } }
+		Sender->SendChatMessage(TEXT("Bâtiments du mod : ") + FString::Join(Names, TEXT(", ")));
+		Sender->SendChatMessage(TEXT("Jeu et mod : /pf_kit <nom en jeu> (ex. constructeur, jetpack, plaque de fer) ; plusieurs résultats → liste."));
 		return EExecutionStatus::COMPLETED;
 	}
-	UClass* Found = nullptr;
-	for (UClass* Class : Builds)
+
+	// Ordre de recherche : nom exact (recette, produit, asset), puis nom qui contient le texte.
+	const TArray<TSubclassOf<UFGRecipe>> Recipes = KitRecipes(this);
+	TArray<TSubclassOf<UFGRecipe>> Exact, Partial;
+	for (const TSubclassOf<UFGRecipe>& Recipe : Recipes)
 	{
-		if (Class->GetName().RightChop(8).Equals(Arguments[0], ESearchCase::IgnoreCase)) { Found = Class; break; }
+		TArray<FString> Keys;
+		Keys.Add(UFGRecipe::GetRecipeName(Recipe).ToString().ToLower());
+		FString Asset = Recipe->GetName().ToLower();
+		Asset.RemoveFromEnd(TEXT("_c"));
+		Keys.Add(Asset);
+		Keys.Add(Asset.Replace(TEXT("pfbuild_"), TEXT("")).Replace(TEXT("pfrecipe_"), TEXT("")).Replace(TEXT("recipe_"), TEXT("")));
+		for (const FItemAmount& Product : UFGRecipe::GetProducts(Recipe)) { Keys.Add(ItemName(Product.ItemClass).ToLower()); }
+		if (Keys.Contains(Wanted)) { Exact.Add(Recipe); continue; }
+		for (const FString& Key : Keys) { if (Key.Contains(Wanted)) { Partial.Add(Recipe); break; } }
 	}
-	if (!Found)
+	TArray<TSubclassOf<UFGRecipe>>& Matches = Exact.Num() > 0 ? Exact : Partial;
+	// Plusieurs recettes exactes (ex. plaque de fer : constructeur et établi, ou alternatives) : la standard d'abord.
+	if (Matches.Num() > 1)
 	{
-		Sender->SendChatMessage(TEXT("Bâtiment inconnu. /pf_kit liste pour les noms."));
+		TArray<TSubclassOf<UFGRecipe>> Standard = Matches.FilterByPredicate([](const TSubclassOf<UFGRecipe>& R) { return !R->GetName().Contains(TEXT("Alternate")); });
+		if (Standard.Num() == 1) { Matches = Standard; }
+	}
+	if (Matches.Num() == 0)
+	{
+		Sender->SendChatMessage(FString::Printf(TEXT("Aucune recette pour « %s ». Essaie le nom affiché en jeu ou un morceau (ex. /pf_kit foreuse)."), *Wanted));
 		return EExecutionStatus::BAD_ARGUMENTS;
 	}
-	const int32 Count = Arguments.IsValidIndex(1) ? FMath::Max(1, FCString::Atoi(*Arguments[1])) : 1;
-	int32 Missing = 0;
-	for (const FItemAmount& Cost : UFGRecipe::GetIngredients(this, TSubclassOf<UFGRecipe>(Found)))
+	if (Matches.Num() > 1)
 	{
-		const int32 Wanted = Cost.Amount * Count;
-		const int32 Added = Inventory->AddStack(FInventoryStack(Wanted, Cost.ItemClass), true);
-		Missing += Wanted - Added;
-		Sender->SendChatMessage(FString::Printf(TEXT("%d / %d %s"), Added, Wanted, *ItemName(Cost.ItemClass)));
+		Sender->SendChatMessage(FString::Printf(TEXT("%d recettes pour « %s », précise (nom exact ou nom d'asset) :"), Matches.Num(), *Wanted));
+		for (int32 i = 0; i < FMath::Min(Matches.Num(), 12); ++i) { Sender->SendChatMessage(TEXT("  ") + KitLabel(Matches[i])); }
+		if (Matches.Num() > 12) { Sender->SendChatMessage(FString::Printf(TEXT("  … et %d autres"), Matches.Num() - 12)); }
+		return EExecutionStatus::BAD_ARGUMENTS;
 	}
-	if (Missing > 0) { Sender->SendChatMessage(FString::Printf(TEXT("Inventaire plein : %d objet(s) non donné(s)"), Missing)); }
+
+	const TSubclassOf<UFGRecipe> Recipe = Matches[0];
+	Sender->SendChatMessage(FString::Printf(TEXT("Kit × %d : %s"), Count, *KitLabel(Recipe)));
+	int32 Missing = 0;
+	for (const FItemAmount& Cost : UFGRecipe::GetIngredients(this, Recipe))
+	{
+		const int32 Needed = Cost.Amount * Count;
+		if (UFGItemDescriptor::GetForm(Cost.ItemClass) != EResourceForm::RF_SOLID)
+		{
+			Sender->SendChatMessage(FString::Printf(TEXT("%s %s : fluide, non donné (/pf_remplir sur la machine)"), *AmountText(Cost.ItemClass, Needed), *ItemName(Cost.ItemClass)));
+			continue;
+		}
+		const int32 Added = Inventory->AddStack(FInventoryStack(Needed, Cost.ItemClass), true);
+		Missing += Needed - Added;
+		Sender->SendChatMessage(FString::Printf(TEXT("%d / %d %s"), Added, Needed, *ItemName(Cost.ItemClass)));
+	}
+	if (Missing > 0) { Sender->SendChatMessage(FString::Printf(TEXT("Inventaire plein : %d objet(s) non donné(s) (/pf_inventaire vider)"), Missing)); }
+	UE_LOG(LogProjetFusion, Display, TEXT("[Test] /pf_kit : %s x%d"), *GetNameSafe(Recipe.Get()), Count);
 	return EExecutionStatus::COMPLETED;
 }
 
