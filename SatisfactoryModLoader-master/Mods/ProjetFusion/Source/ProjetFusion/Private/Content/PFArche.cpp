@@ -35,32 +35,36 @@ namespace PFArche
 
 	bool InsertInto(TArray<UFGGamePhase*>& Phases)
 	{
+		// Phases du jeu 1.0 (relevé /pf_phases du 2026-12-12) : 0 Onboarding, 1 Distribution Platform, 2 Construction Dock,
+		// 3 Main Body, 4 Propulsion Systems (enum FoodCourt), 5 Assembly (enum Victory, dernière livraison du jeu),
+		// puis Launch et Completed (sans coût, enum N/A). L'Arche se place APRÈS Assembly et AVANT Launch :
+		// livrer Assembly ouvre les paliers 10-11 sans finir la partie ; livrer l'Arche lance la fin normale.
+		// (Avant ce correctif, l'Arche était insérée avant Assembly : fin du jeu jamais atteinte, phase « 7 » invalide.)
 		UFGGamePhase* Arche = GetOrCreatePhase();
 		if (Phases.Contains(Arche)) { return false; }
-		int32 VictoryIndex = INDEX_NONE;
-		UFGGamePhase* Phase5 = nullptr;
+		int32 AssemblyIndex = INDEX_NONE;
 		for (int32 Index = 0; Index < Phases.Num(); ++Index)
 		{
-			UFGGamePhase* Phase = Phases[Index];
-			if (!Phase) { continue; }
-			if (Phase->mGamePhase == EGP_Victory && VictoryIndex == INDEX_NONE) { VictoryIndex = Index; }
-			if (Phase->mGamePhase == EGP_FoodCourt) { Phase5 = Phase; }
+			if (Phases[Index] && Phases[Index]->mGamePhase == EGP_Victory) { AssemblyIndex = Index; }
 		}
-		// Même visuel que la phase 5 (l'ascenseur au maximum) : même étiquette de phase.
-		if (Phase5) { Arche->mPhaseTag = Phase5->mPhaseTag; }
-		if (VictoryIndex != INDEX_NONE)
-		{
-			UFGGamePhase* Victory = Phases[VictoryIndex];
-			// Le tri du jeu : palier max, puis priorité. La victoire passe au palier 11, juste après l'Arche.
-			Victory->mLastTierOfPhase = FMath::Max(Victory->mLastTierOfPhase, Arche->mLastTierOfPhase);
-			Arche->mPriority = Victory->mPriority - 1.f;
-			Phases.Insert(Arche, VictoryIndex);
-		}
-		else
+		if (AssemblyIndex == INDEX_NONE)
 		{
 			Arche->mPriority = Phases.Num() > 0 && Phases.Last() ? Phases.Last()->mPriority + 1.f : 0.f;
 			Phases.Add(Arche);
+			return true;
 		}
+		UFGGamePhase* Assembly = Phases[AssemblyIndex];
+		// Même visuel que la dernière phase du jeu (l'ascenseur au maximum) : même étiquette.
+		Arche->mPhaseTag = Assembly->mPhaseTag;
+		// Tri du jeu : palier max, puis priorité. Les phases d'après (Launch, Completed) passent au palier 11 pour rester
+		// derrière l'Arche ; l'Arche prend une priorité entre Assembly et Launch. Assembly garde son palier (9).
+		const UFGGamePhase* Next = Phases.IsValidIndex(AssemblyIndex + 1) ? Phases[AssemblyIndex + 1] : nullptr;
+		Arche->mPriority = Next ? (Assembly->mPriority + Next->mPriority) * 0.5f : Assembly->mPriority + 1.f;
+		for (int32 Index = AssemblyIndex + 1; Index < Phases.Num(); ++Index)
+		{
+			if (Phases[Index]) { Phases[Index]->mLastTierOfPhase = FMath::Max(Phases[Index]->mLastTierOfPhase, Arche->mLastTierOfPhase); }
+		}
+		Phases.Insert(Arche, AssemblyIndex + 1);
 		return true;
 	}
 

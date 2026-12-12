@@ -70,7 +70,7 @@ namespace
 		const FVector Old = Box->GetUnscaledBoxExtent();
 		Box->SetBoxExtent(FVector(FMath::Max(Old.X, Extent.X * 0.9f), FMath::Max(Old.Y, Extent.Y * 0.9f), FMath::Max(Old.Z, Extent.Z)));
 		Box->SetWorldLocation(FVector(Node->GetActorLocation().X, Node->GetActorLocation().Y, Bounds.GetCenter().Z));
-		UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s : zone de récolte %s -> %s"), *Node->GetName(), *Old.ToCompactString(), *Box->GetUnscaledBoxExtent().ToCompactString());
+		UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] %s : zone de récolte %s -> %s"), *Node->GetName(), *Old.ToCompactString(), *Box->GetUnscaledBoxExtent().ToCompactString());
 	}
 
 	static const FName PFNodeVisualTag(TEXT("PFNodeVisual"));
@@ -169,7 +169,7 @@ namespace
 				OutPoint = Hit.ImpactPoint;
 				return true;
 			}
-			UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] sol ignoré à (%.0f, %.0f, %.0f) : %s / %s (invisible ou volume)"),
+			UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] sol ignoré à (%.0f, %.0f, %.0f) : %s / %s (invisible ou volume)"),
 				Hit.ImpactPoint.X, Hit.ImpactPoint.Y, Hit.ImpactPoint.Z, *GetNameSafe(Actor), *GetNameSafe(Component));
 			if (!Actor) { return false; }
 			Params.AddIgnoredActor(Actor);
