@@ -785,7 +785,9 @@ namespace
 		if (!PFNeedsPower(Check.Name) && Power > 0) { Check.Warnings.Add(TEXT("prise électrique inutile (ce bâtiment ne consomme rien)")); }
 		// Mesh : composant Static Mesh, ou instances légères du jeu (supports, poteaux : Instance Data).
 		const AFGBuildable* BuildCDO = Build->GetDefaultObject<AFGBuildable>();
-		if (Meshes == 0 && !(BuildCDO && BuildCDO->GetLightweightInstanceData())) { Check.Warnings.Add(TEXT("aucun mesh visible")); }
+		// Support au sol (poteau de tuyau du jeu) : ses meshes sont créés à la pose, selon la hauteur ; rien à lire dans le Blueprint.
+		const bool bPole = Build->IsChildOf(APFThermalSupport::StaticClass());
+		if (Meshes == 0 && !bPole && !(BuildCDO && BuildCDO->GetLightweightInstanceData())) { Check.Warnings.Add(TEXT("aucun mesh visible")); }
 		if (Check.Name.StartsWith(TEXT("SupportCable")) || Check.Name == TEXT("FusionneurThermique"))
 		{
 			if (Thermal == 0) { Check.Errors.Add(TEXT("aucun point d'accroche pour les câbles (PFThermalConnection)")); }
