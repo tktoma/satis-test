@@ -308,11 +308,31 @@ EExecutionStatus APFCommand_Jalon::ExecuteCommand_Implementation(UCommandSender*
 	}
 	else
 	{
-		// 1. Jalons du mod (nom de classe ou nom affiché).
-		for (UClass* Class : Mod)
+		// Un numéro (« 9-5 », « 1 ») ne cherche que les jalons du jeu par numéro : « 1 » débloquait tout ce qui contient un 1.
+		bool bNumber = true;
+		for (const TCHAR C : Wanted) { if (!FChar::IsDigit(C) && C != TEXT('-')) { bNumber = false; break; } }
+
+		// 1. Jalons du mod : nom exact d'abord (nom court de classe ou nom affiché), sinon nom qui contient le texte.
+		if (!bNumber)
 		{
-			const FString Name = UFGSchematic::GetSchematicDisplayName(TSubclassOf<UFGSchematic>(Class)).ToString().ToLower();
-			if (Class->GetName().ToLower().Contains(Wanted) || Name.Contains(Wanted)) { ToGive.Add(Class); }
+			TArray<TSubclassOf<UFGSchematic>> Exact, Partial;
+			for (UClass* Class : Mod)
+			{
+				const FString Short = Class->GetName().ToLower().Replace(TEXT("pfschematic_"), TEXT("")).Replace(TEXT("pfresearch_"), TEXT(""));
+				const FString Name = UFGSchematic::GetSchematicDisplayName(TSubclassOf<UFGSchematic>(Class)).ToString().ToLower();
+				if (Short == Wanted || Name == Wanted) { Exact.Add(Class); }
+				else if (Short.Contains(Wanted) || Name.Contains(Wanted)) { Partial.Add(Class); }
+			}
+			ToGive = Exact.Num() > 0 ? Exact : Partial;
+			if (ToGive.Num() > 4)
+			{
+				Sender->SendChatMessage(FString::Printf(TEXT("%d jalons du mod pour « %s », sois plus précis :"), ToGive.Num(), *Wanted));
+				for (const TSubclassOf<UFGSchematic>& S : ToGive)
+				{
+					Sender->SendChatMessage(FString::Printf(TEXT("  %s (%s)"), *UFGSchematic::GetSchematicDisplayName(S).ToString(), *S->GetName().Replace(TEXT("PFSchematic_"), TEXT("")).Replace(TEXT("PFResearch_"), TEXT(""))));
+				}
+				return EExecutionStatus::BAD_ARGUMENTS;
+			}
 		}
 		// 2. Jalon du jeu par son numéro (ex. 9-5) ou son nom d'asset (Schematic_9-5).
 		if (ToGive.Num() == 0)
@@ -324,7 +344,7 @@ EExecutionStatus APFCommand_Jalon::ExecuteCommand_Implementation(UCommandSender*
 			}
 		}
 		// 3. N'importe quel jalon ou recherche du jeu par son nom affiché (en jeu) ou son nom d'asset.
-		if (ToGive.Num() == 0)
+		if (ToGive.Num() == 0 && !bNumber)
 		{
 			for (const TSubclassOf<UFGSchematic>& S : All)
 			{
