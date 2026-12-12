@@ -762,7 +762,7 @@ void APFSitesSubsystem::BlackHoleTeleport(AFGCharacterPlayer* Player, bool bCarr
 	if (AFGChatManager* Chat = AFGChatManager::Get(World))
 	{
 		FChatMessageStruct Message;
-		Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
+		Message.MessageType = EFGChatMessageType::CMT_CustomMessage; // expéditeur et couleur affichés (violet)
 		Message.MessageText = FText::FromString(Text);
 		Message.MessageSender = FText::FromString(TEXT("Projet Fusion"));
 		Message.MessageSenderColor = FLinearColor(0.6f, 0.3f, 1.f);

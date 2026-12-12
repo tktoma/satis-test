@@ -421,7 +421,8 @@ void APFHeatSubsystem::AlertOverheat(const TArray<AFGBuildableFactory*>& NewShut
 	}
 
 	FChatMessageStruct Message;
-	Message.MessageType = EFGChatMessageType::CMT_SystemMessage;
+	// Message « personnalisé » : le chat affiche alors notre expéditeur et sa couleur (en « système », il affiche SYSTEM en bleu).
+	Message.MessageType = EFGChatMessageType::CMT_CustomMessage;
 	Message.MessageText = FText::FromString(Text);
 	Message.MessageSender = FText::FromString(TEXT("Projet Fusion"));
 	Message.MessageSenderColor = FLinearColor(1.f, 0.35f, 0.1f);
