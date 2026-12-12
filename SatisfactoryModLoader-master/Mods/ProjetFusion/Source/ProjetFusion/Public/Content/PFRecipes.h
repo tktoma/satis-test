@@ -976,3 +976,125 @@ class PROJETFUSION_API UPFSchematic_NucleaireAvance : public UPFSchematicBase
 {
 	GENERATED_BODY()
 };
+
+// ------------------------------------------------------------------ Paliers 10 et 11 (2026-12-12)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_PlasmaQG : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_BlocCompresseFer : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_BlocCompresseCuivre : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_BlocCompresseCalcaire : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_BlocCompresseCharbon : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_Neutronium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_PlaqueNeutronium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_Monopole : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_BobineMonopolaire : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_MatiereEtrange : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_BlindageEtrange : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ProcesseurQuarks : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_StabilisateurChamp : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_AlliageIrNeutronium : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CristalStellaire : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_PastilleDHe3 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ArcheCoque : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ArchePropulseur : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ArcheMoteur : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_ArcheCoeur : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_MatiereDegeneree : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_Magnetisme : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_MateriauxSpatiaux : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFSchematic_Arche : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};

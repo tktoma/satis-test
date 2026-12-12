@@ -150,6 +150,29 @@ void PFCodex::CreateMessages()
 			"• Émetteurs laser et batteries photoniques : encodeur quantique, avec la matière photonique du convertisseur.\n"
 			"• Les barres de ficsonium demandent maintenant des charges de neutrons."));
 
+	// ---------------------------------------------- Paliers 10 et 11 (2026-12-12)
+	AddMessage(TEXT("PFCodex_Degeneree"), UPFSchematic_MatiereDegeneree::StaticClass(),
+		LOCTEXT("Codex_Degen", "Projet Fusion : matière dégénérée"),
+		LOCTEXT("Codex_Degen_T", "Au-delà des atomes : la matière dont l'Arche sera faite.\n\n"
+			"• Plasma quark-gluon : 20 plasma + 1 charge de neutrons dans l'accumulateur (10 000 MW).\n"
+			"• Blocs compressés : 100 minerais (fer, cuivre, calcaire ou charbon) dans un constructeur.\n"
+			"• Neutronium : 50 blocs, 1 cellule de singularité et 10 plasma quark-gluon, dans l'accumulateur (8 000 MW).\n"
+			"• Plaques de neutronium : assembleuse, avec des poutres encastrées."));
+
+	AddMessage(TEXT("PFCodex_Magnetisme"), UPFSchematic_Magnetisme::StaticClass(),
+		LOCTEXT("Codex_Magn", "Projet Fusion : magnétisme extrême"),
+		LOCTEXT("Codex_Magn_T", "Le neutronium ouvre la voie à des champs que rien ne devrait pouvoir tenir.\n\n"
+			"• Monopôle et matière étrange : accélérateur de particules, avec du neutronium et du plasma quark-gluon.\n"
+			"• Bobines monopolaires et stabilisateurs de champ : façonneuse.\n"
+			"• Processeur à quarks : encodeur quantique, avec de la matière photonique."));
+
+	AddMessage(TEXT("PFCodex_Arche"), UPFSchematic_Arche::StaticClass(),
+		LOCTEXT("Codex_Arche", "Projet Fusion : l'Arche"),
+		LOCTEXT("Codex_Arche_T", "Les plans de l'Arche sont prêts. Il reste à la construire.\n\n"
+			"• Sections de coque, propulseurs à antimatière, moteurs à distorsion, cœurs d'IA chroniques.\n"
+			"• Livrez-les par l'ascenseur spatial : 400 coques, 100 propulseurs, 50 moteurs, 50 cœurs.\n"
+			"• Les propulseurs demandent des charges de propulsion : l'antimatière arrive avec le piège magnétique."));
+
 	// ---------------------------------------------- Premier bâtiment construit (2026-12-11)
 	AddBuiltMessage(TEXT("PFCodex_PremierRadiateur"), TEXT("Radiateur"),
 		LOCTEXT("Codex_Radiateur", "Projet Fusion : premier radiateur"),

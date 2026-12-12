@@ -479,4 +479,114 @@ UPFDesc_BidonEauLourde::UPFDesc_BidonEauLourde()
 	PFSetup(LOCTEXT("BidonEauLourde", "Eau lourde conditionnée"), LOCTEXT("BidonEauLourde_D", "Eau lourde dans un bidon."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
 }
 
+
+// ============================================ Paliers 10 et 11 (2026-12-12)
+UPFDesc_PlasmaQG::UPFDesc_PlasmaQG()
+{
+	IconName = TEXT("PlasmaQG");
+	PFSetup(LOCTEXT("PlasmaQG", "Plasma quark-gluon"), LOCTEXT("PlasmaQG_D", "État de la matière d'avant les atomes, obtenu en comprimant du plasma avec une charge de neutrons dans l'accumulateur. Base du neutronium, des monopôles et de la matière étrange."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 190, 70));
+}
+
+UPFDesc_BlocCompresse::UPFDesc_BlocCompresse()
+{
+	IconName = TEXT("BlocCompresse");
+	PFSetup(LOCTEXT("BlocCompresse", "Bloc de matière compressée"), LOCTEXT("BlocCompresse_D", "Cent minerais écrasés en un seul bloc. Matière première du neutronium."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_Neutronium::UPFDesc_Neutronium()
+{
+	IconName = TEXT("Neutronium");
+	PFSetup(LOCTEXT("Neutronium", "Neutronium"), LOCTEXT("Neutronium_D", "Matière faite uniquement de neutrons, d'une densité absurde. Coques, plaques et monopôles."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_PlaqueNeutronium::UPFDesc_PlaqueNeutronium()
+{
+	IconName = TEXT("PlaqueNeutronium");
+	PFSetup(LOCTEXT("PlaqueNeutronium", "Plaque de neutronium"), LOCTEXT("PlaqueNeutronium_D", "Poutres encastrées plaquées de neutronium : le blindage des machines de fin de partie."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_Monopole::UPFDesc_Monopole()
+{
+	IconName = TEXT("Monopole");
+	PFSetup(LOCTEXT("Monopole", "Monopôle magnétique"), LOCTEXT("Monopole_D", "Aimant à un seul pôle, créé dans l'accélérateur. Bobines monopolaires et moteur à distorsion."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_BobineMonopolaire::UPFDesc_BobineMonopolaire()
+{
+	IconName = TEXT("BobineMonopolaire");
+	PFSetup(LOCTEXT("BobineMonopolaire", "Bobine monopolaire"), LOCTEXT("BobineMonopolaire_D", "Bobine bâtie autour d'un monopôle : champ magnétique sans retour, pour les stabilisateurs de champ et les propulseurs."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_MatiereEtrange::UPFDesc_MatiereEtrange()
+{
+	IconName = TEXT("MatiereEtrange");
+	PFSetup(LOCTEXT("MatiereEtrange", "Matière étrange"), LOCTEXT("MatiereEtrange_D", "Matière à quarks étranges, stable par miracle. Ne se propage pas. Blindages et processeurs à quarks."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_BlindageEtrange::UPFDesc_BlindageEtrange()
+{
+	IconName = TEXT("BlindageEtrange");
+	PFSetup(LOCTEXT("BlindageEtrange", "Blindage étrange"), LOCTEXT("BlindageEtrange_D", "Plaques de neutronium liées par de la matière étrange. Coque de l'Arche."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_ProcesseurQuarks::UPFDesc_ProcesseurQuarks()
+{
+	IconName = TEXT("ProcesseurQuarks");
+	PFSetup(LOCTEXT("ProcesseurQuarks", "Processeur à quarks"), LOCTEXT("ProcesseurQuarks_D", "Calcul dans la matière étrange elle-même. Cœur d'IA chronique."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_StabilisateurChamp::UPFDesc_StabilisateurChamp()
+{
+	IconName = TEXT("StabilisateurChamp");
+	PFSetup(LOCTEXT("StabilisateurChamp", "Stabilisateur de champ"), LOCTEXT("StabilisateurChamp_D", "Bobines monopolaires et stabilisateur de plasma autour d'un trou noir encapsulé : tient un champ de distorsion."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_Iridium::UPFDesc_Iridium()
+{
+	IconName = TEXT("Iridium");
+	PFSetup(LOCTEXT("Iridium", "Iridium"), LOCTEXT("Iridium_D", "Métal rare rapporté par les sondes d'extraction. Alliage iridium-neutronium."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_PoussiereEtoile::UPFDesc_PoussiereEtoile()
+{
+	IconName = TEXT("PoussiereEtoile");
+	PFSetup(LOCTEXT("PoussiereEtoile", "Poussière d'étoile"), LOCTEXT("PoussiereEtoile_D", "Poussière interstellaire rapportée par les sondes. Cristal stellaire."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_Helium3::UPFDesc_Helium3()
+{
+	IconName = TEXT("Helium3");
+	PFSetup(LOCTEXT("Helium3", "Hélium-3"), LOCTEXT("Helium3_D", "Isotope léger de l'hélium, rapporté par les sondes. Pastilles D-³He pour la centrale à fusion."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(200, 255, 230));
+}
+
+UPFDesc_AlliageIrNeutronium::UPFDesc_AlliageIrNeutronium()
+{
+	IconName = TEXT("AlliageIrNeutronium");
+	PFSetup(LOCTEXT("AlliageIrNeutronium", "Alliage iridium-neutronium"), LOCTEXT("AlliageIrNeutronium_D", "Alliage de coque de l'Arche et de ses propulseurs."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_CristalStellaire::UPFDesc_CristalStellaire()
+{
+	IconName = TEXT("CristalStellaire");
+	PFSetup(LOCTEXT("CristalStellaire", "Cristal stellaire"), LOCTEXT("CristalStellaire_D", "Poussière d'étoile cristallisée autour d'un cristal de temps dans le plasma quark-gluon. Cœur d'IA chronique."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_PastilleDHe3::UPFDesc_PastilleDHe3()
+{
+	IconName = TEXT("PastilleDHe3");
+	PFSetup(LOCTEXT("PastilleDHe3", "Pastille D-³He"), LOCTEXT("PastilleDHe3_D", "Pastille de fusion deutérium - hélium-3 : plus de puissance, moins de neutrons."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_Antimatiere::UPFDesc_Antimatiere()
+{
+	IconName = TEXT("Antimatiere");
+	PFSetup(LOCTEXT("Antimatiere", "Antimatière"), LOCTEXT("Antimatiere_D", "Matière inverse : au contact de la matière, tout disparaît dans un éclair. Se stocke dans un piège magnétique (à venir)."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_ChargePropulsion::UPFDesc_ChargePropulsion()
+{
+	IconName = TEXT("ChargePropulsion");
+	PFSetup(LOCTEXT("ChargePropulsion", "Charge de propulsion"), LOCTEXT("ChargePropulsion_D", "Antimatière confinée entre deux plaques de neutronium : le carburant du propulseur de l'Arche."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
 #undef LOCTEXT_NAMESPACE

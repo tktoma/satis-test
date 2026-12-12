@@ -550,3 +550,131 @@ class PROJETFUSION_API UPFDesc_BidonEauLourde : public UPFItemBase
 public:
 	UPFDesc_BidonEauLourde();
 };
+
+// 2026-12-12 : paliers 10 et 11 (matière dégénérée, magnétisme extrême, matériaux spatiaux, Arche)
+UCLASS()
+class PROJETFUSION_API UPFDesc_PlasmaQG : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_PlasmaQG();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BlocCompresse : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BlocCompresse();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_Neutronium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Neutronium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_PlaqueNeutronium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_PlaqueNeutronium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_Monopole : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Monopole();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BobineMonopolaire : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BobineMonopolaire();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_MatiereEtrange : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_MatiereEtrange();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BlindageEtrange : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BlindageEtrange();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_ProcesseurQuarks : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_ProcesseurQuarks();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_StabilisateurChamp : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_StabilisateurChamp();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_Iridium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Iridium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_PoussiereEtoile : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_PoussiereEtoile();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_Helium3 : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Helium3();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_AlliageIrNeutronium : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_AlliageIrNeutronium();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_CristalStellaire : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CristalStellaire();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_PastilleDHe3 : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_PastilleDHe3();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_Antimatiere : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Antimatiere();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_ChargePropulsion : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_ChargePropulsion();
+};

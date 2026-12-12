@@ -477,6 +477,28 @@ void FPFContent::Apply()
 	const auto EmetteurLaser = I<UPFDesc_EmetteurLaser>();
 	const auto BatteriePhotonique = I<UPFDesc_BatteriePhotonique>();
 	const auto Plasma = I<UPFDesc_Plasma>();
+	const auto ArcheCoque = I<UPFDesc_ArcheCoque>();
+	const auto ArchePropulseur = I<UPFDesc_ArchePropulseur>();
+	const auto ArcheMoteur = I<UPFDesc_ArcheMoteur>();
+	const auto ArcheCoeur = I<UPFDesc_ArcheCoeur>();
+	const auto PlasmaQG = I<UPFDesc_PlasmaQG>();
+	const auto BlocCompresse = I<UPFDesc_BlocCompresse>();
+	const auto Neutronium = I<UPFDesc_Neutronium>();
+	const auto PlaqueNeutronium = I<UPFDesc_PlaqueNeutronium>();
+	const auto Monopole = I<UPFDesc_Monopole>();
+	const auto BobineMonopolaire = I<UPFDesc_BobineMonopolaire>();
+	const auto MatiereEtrange = I<UPFDesc_MatiereEtrange>();
+	const auto BlindageEtrange = I<UPFDesc_BlindageEtrange>();
+	const auto ProcesseurQuarks = I<UPFDesc_ProcesseurQuarks>();
+	const auto StabilisateurChamp = I<UPFDesc_StabilisateurChamp>();
+	const auto Iridium = I<UPFDesc_Iridium>();
+	const auto PoussiereEtoile = I<UPFDesc_PoussiereEtoile>();
+	const auto Helium3 = I<UPFDesc_Helium3>();
+	const auto AlliageIrNeutronium = I<UPFDesc_AlliageIrNeutronium>();
+	const auto CristalStellaire = I<UPFDesc_CristalStellaire>();
+	const auto PastilleDHe3 = I<UPFDesc_PastilleDHe3>();
+	const auto Antimatiere = I<UPFDesc_Antimatiere>();
+	const auto ChargePropulsion = I<UPFDesc_ChargePropulsion>();
 
 	// --------------------------------------------------------------- Machines
 	const TArray<TSoftClassPtr<UObject>> M_Collecteur = { In(BuildPath(TEXT("CollecteurGaz"))) };
@@ -636,6 +658,10 @@ void FPFContent::Apply()
 		CopyVariablePower(CDO<UPFRecipe_BatteriePhotonique>(), TEXT("Recipes/QuantumEncoder/Recipe_SyntheticPowerShard"));
 		CopyVariablePower(CDO<UPFRecipe_AltEclatExotique>(), TEXT("Recipes/QuantumEncoder/Recipe_SyntheticPowerShard"));
 		CopyVariablePower(CDO<UPFRecipe_AltCristalTempsPlasma>(), TEXT("Recipes/Converter/Recipe_TimeCrystal"));
+		// Paliers 10 et 11 (2026-12-12)
+		CopyVariablePower(CDO<UPFRecipe_ProcesseurQuarks>(), TEXT("Recipes/QuantumEncoder/Recipe_SyntheticPowerShard"));
+		CopyVariablePower(CDO<UPFRecipe_ArcheCoeur>(), TEXT("Recipes/QuantumEncoder/Recipe_SyntheticPowerShard"));
+		CopyVariablePower(CDO<UPFRecipe_CristalStellaire>(), TEXT("Recipes/Converter/Recipe_TimeCrystal"));
 	}
 
 	// ------------------------------------ Contenu du 2026-12-11 (tktoma : « fait le »)
@@ -704,6 +730,36 @@ void FPFContent::Apply()
 	// Éclat synthétique (jeu : 2 cristaux de temps + 2 matière noire + 12 cristaux de quartz + 12 matière photonique → 1 + 12 résidu).
 	CDO<UPFRecipe_AltEclatExotique>()->PFSet(LOCTEXT("R_AltEclatExo", "Alternative : éclat de puissance à la matière exotique"), { Amt(MatiereExotique, 1), Amt(DarkMatter, 2), Amt(QuartzCrystal, 12), Amt(QuantumEnergy, 12) }, { Amt(PowerShard, 1), Amt(DarkEnergy, 12) }, 12.f, M_Encoder);
 	// Cristal de temps (jeu : 2 diamants → 1, 10 s, convertisseur). « Un peu plus dur » : moins de diamants, mais du plasma et plus lent.
+
+	// ------------------------------------------------ Paliers 10 et 11 (2026-12-12, PLAN_CONTENU section 8)
+	// Matière dégénérée (10-2)
+	CDO<UPFRecipe_PlasmaQG>()->PFSet(NoName, { Amt(Plasma, 20), Amt(ChargeNeutrons, 1) }, { Amt(PlasmaQG, 10) }, 30.f, M_Accu);
+	CDO<UPFRecipe_PlasmaQG>()->PFSetVariablePower(PFBalance::AccuPlasmaQGMW, 0.f);
+	CDO<UPFRecipe_BlocCompresseFer>()->PFSet(LOCTEXT("R_BlocFer", "Bloc compressé de fer"), { Amt(OreIron, 100) }, { Amt(BlocCompresse, 1) }, 10.f, M_Constructor);
+	CDO<UPFRecipe_BlocCompresseCuivre>()->PFSet(LOCTEXT("R_BlocCuivre", "Bloc compressé de cuivre"), { Amt(OreCopper, 100) }, { Amt(BlocCompresse, 1) }, 10.f, M_Constructor);
+	CDO<UPFRecipe_BlocCompresseCalcaire>()->PFSet(LOCTEXT("R_BlocCalcaire", "Bloc compressé de calcaire"), { Amt(Stone, 100) }, { Amt(BlocCompresse, 1) }, 10.f, M_Constructor);
+	CDO<UPFRecipe_BlocCompresseCharbon>()->PFSet(LOCTEXT("R_BlocCharbon", "Bloc compressé de charbon"), { Amt(Coal, 100) }, { Amt(BlocCompresse, 1) }, 10.f, M_Constructor);
+	CDO<UPFRecipe_Neutronium>()->PFSet(NoName, { Amt(BlocCompresse, 50), Amt(SingularityCell, 1), Amt(PlasmaQG, 10) }, { Amt(Neutronium, 1) }, 60.f, M_Accu);
+	CDO<UPFRecipe_Neutronium>()->PFSetVariablePower(PFBalance::AccuNeutroniumMW, 0.f);
+	CDO<UPFRecipe_PlaqueNeutronium>()->PFSet(NoName, { Amt(Neutronium, 1), Amt(EncasedBeam, 10) }, { Amt(PlaqueNeutronium, 4) }, 30.f, M_AssemblerH);
+	// Magnétisme extrême (10-3) ; processeur à quarks et stabilisateur de champ avancés ici (pas de bâtiment requis)
+	CDO<UPFRecipe_Monopole>()->PFSet(NoName, { Amt(AimantSupra, 2), Amt(Neutronium, 1), Amt(PlasmaQG, 10) }, { Amt(Monopole, 1) }, 60.f, M_Accelerator);
+	CDO<UPFRecipe_Monopole>()->PFSetVariablePower(PFBalance::MonopoleMinMW, PFBalance::MonopolePlageMW);
+	CDO<UPFRecipe_BobineMonopolaire>()->PFSet(NoName, { Amt(Monopole, 1), Amt(AimantSupra, 2), Amt(FicsiteMesh, 10) }, { Amt(BobineMonopolaire, 1) }, 60.f, M_ManufacturerH);
+	CDO<UPFRecipe_MatiereEtrange>()->PFSet(NoName, { Amt(Neutronium, 1), Amt(PlasmaQG, 10) }, { Amt(MatiereEtrange, 2) }, 60.f, M_Accelerator);
+	CDO<UPFRecipe_MatiereEtrange>()->PFSetVariablePower(PFBalance::EtrangeMinMW, PFBalance::EtrangePlageMW);
+	CDO<UPFRecipe_BlindageEtrange>()->PFSet(NoName, { Amt(MatiereEtrange, 2), Amt(PlaqueNeutronium, 4) }, { Amt(BlindageEtrange, 1) }, 40.f, M_AssemblerH);
+	CDO<UPFRecipe_ProcesseurQuarks>()->PFSet(NoName, { Amt(MatiereEtrange, 1), Amt(TemporalProcessor, 2), Amt(QuantumEnergy, 10) }, { Amt(ProcesseurQuarks, 1), Amt(DarkEnergy, 10) }, 60.f, M_Encoder);
+	CDO<UPFRecipe_StabilisateurChamp>()->PFSet(NoName, { Amt(BobineMonopolaire, 2), Amt(Stabilisateur, 1), Amt(TrouNoirEncapsule, 1) }, { Amt(StabilisateurChamp, 1) }, 90.f, M_Manufacturer);
+	// Matériaux spatiaux (11-3) : iridium, poussière d'étoile et hélium-3 viendront des sondes (11-2)
+	CDO<UPFRecipe_AlliageIrNeutronium>()->PFSet(NoName, { Amt(Iridium, 2), Amt(Neutronium, 1) }, { Amt(AlliageIrNeutronium, 2) }, 20.f, M_Foundry);
+	CDO<UPFRecipe_CristalStellaire>()->PFSet(NoName, { Amt(PoussiereEtoile, 5), Amt(TimeCrystal, 1), Amt(PlasmaQG, 10) }, { Amt(CristalStellaire, 1) }, 30.f, M_Converter);
+	CDO<UPFRecipe_PastilleDHe3>()->PFSet(NoName, { Amt(Deuterium, 2), Amt(Helium3, 2), Amt(Bore, 1) }, { Amt(PastilleDHe3, 1) }, 24.f, M_Blender);
+	// L'Arche (11-4) : les 4 pièces à livrer par l'ascenseur (phase 6)
+	CDO<UPFRecipe_ArcheCoque>()->PFSet(NoName, { Amt(AlliageIrNeutronium, 10), Amt(BlindageEtrange, 4), Amt(FusedFrame, 20), Amt(StabilisateurChamp, 1) }, { Amt(ArcheCoque, 1) }, 120.f, M_Manufacturer);
+	CDO<UPFRecipe_ArchePropulseur>()->PFSet(NoName, { Amt(ChargePropulsion, 4), Amt(BobineMonopolaire, 2), Amt(CoolingSystem, 10), Amt(AlliageIrNeutronium, 2) }, { Amt(ArchePropulseur, 1) }, 120.f, M_Manufacturer);
+	CDO<UPFRecipe_ArcheMoteur>()->PFSet(NoName, { Amt(TrouNoirEncapsule, 1), Amt(StabilisateurChamp, 4), Amt(Monopole, 4), Amt(MatiereExotique, 1) }, { Amt(ArcheMoteur, 1) }, 180.f, M_Manufacturer);
+	CDO<UPFRecipe_ArcheCoeur>()->PFSet(NoName, { Amt(ProcesseurQuarks, 2), Amt(CristalStellaire, 2), Amt(TemporalProcessor, 1), Amt(QuantumEnergy, 20) }, { Amt(ArcheCoeur, 1), Amt(DarkEnergy, 20) }, 120.f, M_Encoder);
 	CDO<UPFRecipe_AltCristalTempsPlasma>()->PFSet(LOCTEXT("R_AltCTPlasma", "Alternative : cristal de temps au plasma"), { Amt(Diamond, 5), Amt(Plasma, 20) }, { Amt(TimeCrystal, 3) }, 20.f, M_Converter);
 	// Refroidisseur à la matière photonique excitée (le convertisseur la produit sans ingrédient).
 	CDO<UPFRecipe_Refroid_Photonique>()->PFSet(LOCTEXT("R_RfPhoto", "Refroidissement à la matière photonique"), { Amt(QuantumEnergy, 4) }, { Amt(DarkEnergy, 4) }, 6.f, M_Refroid);
@@ -1010,6 +1066,47 @@ void FPFContent::Apply()
 	// Phase « L'Arche » créée tôt : une sauvegarde qui la référence doit la retrouver au chargement.
 	PFArche::GetOrCreatePhase();
 
+
+	// Paliers 10 et 11 (2026-12-12) : ouverts par la livraison de la phase 5 du jeu (copie), voir PFArche.
+	CDO<UPFSchematic_MatiereDegeneree>()->PFSet(
+		LOCTEXT("S_Degeneree", "Projet Fusion V : Matière dégénérée"),
+		LOCTEXT("S_Degeneree_D", "Plasma quark-gluon, blocs de matière compressée et neutronium : la matière poussée au-delà des atomes."),
+		10,
+		{ Amt(ChargeNeutrons, 100), Amt(FusedFrame, 200), Amt(ComputerSuper, 100) },
+		{ UPFRecipe_PlasmaQG::StaticClass(), UPFRecipe_BlocCompresseFer::StaticClass(), UPFRecipe_BlocCompresseCuivre::StaticClass(),
+		  UPFRecipe_BlocCompresseCalcaire::StaticClass(), UPFRecipe_BlocCompresseCharbon::StaticClass(), UPFRecipe_Neutronium::StaticClass(),
+		  UPFRecipe_PlaqueNeutronium::StaticClass() },
+		900.f);
+	CDO<UPFSchematic_MatiereDegeneree>()->PFSetDependencies({ UPFSchematic_HautesEnergies::StaticClass() });
+
+	CDO<UPFSchematic_Magnetisme>()->PFSet(
+		LOCTEXT("S_Magnetisme", "Projet Fusion VI : Magnétisme extrême"),
+		LOCTEXT("S_Magnetisme_D", "Monopôles magnétiques, bobines monopolaires, matière étrange et blindage étrange ; processeurs à quarks et stabilisateurs de champ."),
+		10,
+		{ Amt(Neutronium, 10), Amt(AimantSupra, 100), Amt(TemporalProcessor, 50) },
+		{ UPFRecipe_Monopole::StaticClass(), UPFRecipe_BobineMonopolaire::StaticClass(), UPFRecipe_MatiereEtrange::StaticClass(),
+		  UPFRecipe_BlindageEtrange::StaticClass(), UPFRecipe_ProcesseurQuarks::StaticClass(), UPFRecipe_StabilisateurChamp::StaticClass() },
+		900.f);
+	CDO<UPFSchematic_Magnetisme>()->PFSetDependencies({ UPFSchematic_MatiereDegeneree::StaticClass() });
+
+	CDO<UPFSchematic_MateriauxSpatiaux>()->PFSet(
+		LOCTEXT("S_Spatiaux", "Projet Fusion VII : Matériaux spatiaux"),
+		LOCTEXT("S_Spatiaux_D", "Alliage iridium-neutronium, cristal stellaire et pastille D-³He, à partir des ressources rapportées par les sondes."),
+		11,
+		{ Amt(BlindageEtrange, 20), Amt(BobineMonopolaire, 20), Amt(ProcesseurQuarks, 10) },
+		{ UPFRecipe_AlliageIrNeutronium::StaticClass(), UPFRecipe_CristalStellaire::StaticClass(), UPFRecipe_PastilleDHe3::StaticClass() },
+		900.f);
+	CDO<UPFSchematic_MateriauxSpatiaux>()->PFSetDependencies({ UPFSchematic_Magnetisme::StaticClass() });
+
+	CDO<UPFSchematic_Arche>()->PFSet(
+		LOCTEXT("S_Arche", "Projet Fusion VIII : L'Arche"),
+		LOCTEXT("S_Arche_D", "Sections de coque, propulseurs à antimatière, moteurs à distorsion et cœurs d'IA chroniques : les pièces de l'Arche, à livrer par l'ascenseur spatial."),
+		11,
+		{ Amt(StabilisateurChamp, 10), Amt(AlliageIrNeutronium, 50), Amt(CristalStellaire, 10) },
+		{ UPFRecipe_ArcheCoque::StaticClass(), UPFRecipe_ArchePropulseur::StaticClass(), UPFRecipe_ArcheMoteur::StaticClass(), UPFRecipe_ArcheCoeur::StaticClass() },
+		1200.f);
+	CDO<UPFSchematic_Arche>()->PFSetDependencies({ UPFSchematic_MateriauxSpatiaux::StaticClass() });
+
 	// (Jalon « Test : palier 10 » retiré le 2026-12-12 : prototype de l'Arche validé, paliers 10-11 affichés dans le HUB.)
 
 	// ------------------------------------------------ Jalons du jeu modifiés (2026-12-10)
@@ -1045,7 +1142,8 @@ void FPFContent::Apply()
 		SchematicsWithModRecipes = {
 			UPFSchematic_Refroidissement::StaticClass(), UPFSchematic_Thermodynamique::StaticClass(), UPFSchematic_Chimie::StaticClass(), UPFSchematic_Gaz::StaticClass(),
 			UPFSchematic_NucleaireAvance::StaticClass(), UPFSchematic_ThermoAvancee::StaticClass(), UPFSchematic_Fusion::StaticClass(),
-			UPFSchematic_HautesEnergies::StaticClass() };
+			UPFSchematic_HautesEnergies::StaticClass(), UPFSchematic_MatiereDegeneree::StaticClass(), UPFSchematic_Magnetisme::StaticClass(),
+			UPFSchematic_MateriauxSpatiaux::StaticClass(), UPFSchematic_Arche::StaticClass() };
 		for (UFGSchematic* Vanilla : { S_8_2, S_8_5 })
 		{
 			if (Vanilla) { SchematicsWithModRecipes.Add(Vanilla->GetClass()); }
@@ -1068,6 +1166,10 @@ void FPFContent::Apply()
 			{ CDO<UPFSchematic_ThermoAvancee>(), TEXT("Schematic_ThermoAvancee"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_Fusion>(), TEXT("Schematic_Fusion"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_HautesEnergies>(), TEXT("Schematic_HautesEnergies"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_MatiereDegeneree>(), TEXT("Schematic_MatiereDegeneree"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_Magnetisme>(), TEXT("Schematic_Magnetisme"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_MateriauxSpatiaux>(), TEXT("Schematic_MateriauxSpatiaux"), TEXT("Schematic_9-5") },
+			{ CDO<UPFSchematic_Arche>(), TEXT("Schematic_Arche"), TEXT("Schematic_9-5") },
 		};
 		for (const FLook& Look : Looks)
 		{
@@ -1154,6 +1256,23 @@ void FPFContent::Apply()
 			{ UPFDesc_TrouNoirEncapsule::StaticClass(), PFPaths::Part(TEXT("SingularityCell")) },
 			{ UPFDesc_EmetteurLaser::StaticClass(), PFPaths::Part(TEXT("QuantumOscillator")) },
 			{ UPFDesc_BatteriePhotonique::StaticClass(), PFPaths::Part(TEXT("Battery")) },
+			// 2026-12-12 : paliers 10 et 11
+			{ UPFDesc_BlocCompresse::StaticClass(), PFPaths::Part(TEXT("Cement")) },
+			{ UPFDesc_Neutronium::StaticClass(), PFPaths::Part(TEXT("DarkMatter")) },
+			{ UPFDesc_PlaqueNeutronium::StaticClass(), PFPaths::Part(TEXT("SteelPlate")) },
+			{ UPFDesc_Monopole::StaticClass(), PFPaths::Part(TEXT("QuantumOscillator")) },
+			{ UPFDesc_BobineMonopolaire::StaticClass(), PFPaths::Part(TEXT("Stator")) },
+			{ UPFDesc_MatiereEtrange::StaticClass(), PFPaths::Part(TEXT("TimeCrystal")) },
+			{ UPFDesc_BlindageEtrange::StaticClass(), PFPaths::Part(TEXT("SteelPlateReinforced")) },
+			{ UPFDesc_ProcesseurQuarks::StaticClass(), PFPaths::Part(TEXT("TemporalProcessor")) },
+			{ UPFDesc_StabilisateurChamp::StaticClass(), PFPaths::Part(TEXT("MotorLightweight")) },
+			{ UPFDesc_Iridium::StaticClass(), PFPaths::RawRes(TEXT("OreBauxite"), TEXT("Desc_OreBauxite")) },
+			{ UPFDesc_PoussiereEtoile::StaticClass(), PFPaths::Part(TEXT("Silica")) },
+			{ UPFDesc_AlliageIrNeutronium::StaticClass(), PFPaths::Part(TEXT("AluminumIngot")) },
+			{ UPFDesc_CristalStellaire::StaticClass(), PFPaths::Part(TEXT("Diamond")) },
+			{ UPFDesc_PastilleDHe3::StaticClass(), PFPaths::Part(TEXT("NuclearWaste")) },
+			{ UPFDesc_Antimatiere::StaticClass(), PFPaths::Part(TEXT("DarkMatter")) },
+			{ UPFDesc_ChargePropulsion::StaticClass(), PFPaths::Part(TEXT("UraniumCell")) },
 			{ UPFDesc_BidonOxygene::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },
 			{ UPFDesc_BidonArgon::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },
 			{ UPFDesc_BidonMethane::StaticClass(), PFPaths::Asset(PFPaths::Parts, TEXT("PackagedNitrogen"), TEXT("Desc_PackagedNitrogenGas")) },
@@ -1206,6 +1325,8 @@ void FPFContent::Apply()
 			{ UPFDesc_Hydrogene::StaticClass(), Nitrogen },
 			{ UPFDesc_Plasma::StaticClass(), QuantumEnergy },
 			{ UPFDesc_Ammoniac::StaticClass(), NitricAcid },
+			{ UPFDesc_PlasmaQG::StaticClass(), QuantumEnergy },
+			{ UPFDesc_Helium3::StaticClass(), Nitrogen },
 		};
 		for (const TPair<UClass*, TSubclassOf<UFGItemDescriptor>>& Pair : FluidIcons)
 		{

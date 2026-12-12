@@ -250,6 +250,16 @@ namespace PFBalance
 	/** Probabilité d'être recraché HORS de la carte (chute sans fin : mort, inventaire perdu). tktoma : 10 à 20 %. */
 	constexpr float BlackHoleOutsideChance = 0.15f;
 
+	// ---------------------------------------------------------- Paliers 10 et 11 (2026-12-12)
+	/** Plasma quark-gluon et neutronium dans l'accumulateur (puissance fixe, MW). */
+	constexpr float AccuPlasmaQGMW = 10000.f;
+	constexpr float AccuNeutroniumMW = 8000.f;
+	/** Accélérateur : de Min à Min + Plage MW. */
+	constexpr float MonopoleMinMW = 4000.f;
+	constexpr float MonopolePlageMW = 4000.f;
+	constexpr float EtrangeMinMW = 3000.f;
+	constexpr float EtrangePlageMW = 3000.f;
+
 	// ---------------------------------------------------------- Phase 6 « L'Arche » (prototype, 2026-12-11)
 	/** Dernier palier ouvert par la phase de l'Arche (paliers 10 et 11 du mod). */
 	constexpr int32 ArcheLastTier = 11;
@@ -323,6 +333,21 @@ namespace PFBalance
 			{ TEXT("TrouNoirEncapsule"), 500000 },
 			{ TEXT("EmetteurLaser"), 60000 },
 			{ TEXT("BatteriePhotonique"), 3000 },
+			// Paliers 10 et 11 (2026-12-12). Antimatière et charge de propulsion : refusées (instables).
+			{ TEXT("BlocCompresse"), 400 },
+			{ TEXT("Neutronium"), 250000 },
+			{ TEXT("PlaqueNeutronium"), 80000 },
+			{ TEXT("Monopole"), 400000 },
+			{ TEXT("BobineMonopolaire"), 500000 },
+			{ TEXT("MatiereEtrange"), 150000 },
+			{ TEXT("BlindageEtrange"), 700000 },
+			{ TEXT("ProcesseurQuarks"), 900000 },
+			{ TEXT("StabilisateurChamp"), 1500000 },
+			{ TEXT("Iridium"), 2000 },
+			{ TEXT("PoussiereEtoile"), 2000 },
+			{ TEXT("AlliageIrNeutronium"), 300000 },
+			{ TEXT("CristalStellaire"), 600000 },
+			{ TEXT("PastilleDHe3"), 12000 },
 			// Fluides conditionnés (seule façon de mettre un fluide du mod au puits).
 			{ TEXT("BidonOxygene"), 30 },
 			{ TEXT("BidonArgon"), 60 },
