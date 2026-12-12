@@ -927,6 +927,12 @@ public:
 };
 
 // ------------------------------------------------------------------ Jalons
+/** Palier 3 (2026-12-12, demande de tktoma) : radiateur, tiges de cuivre, câble thermique Mk1 et supports, bien avant la Thermodynamique. */
+UCLASS()
+class PROJETFUSION_API UPFSchematic_Refroidissement : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
 UCLASS()
 class PROJETFUSION_API UPFSchematic_Thermodynamique : public UPFSchematicBase
 {

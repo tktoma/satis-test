@@ -68,15 +68,23 @@ void PFCodex::CreateMessages()
 {
 	if (Messages().Num() > 0) { return; }
 
-	AddMessage(TEXT("PFCodex_Chaleur"), UPFSchematic_Thermodynamique::StaticClass(),
+	// Message de la chaleur : au premier jalon de refroidissement (palier 3 depuis le 2026-12-12). Même nom : déjà joué = pas rejoué.
+	AddMessage(TEXT("PFCodex_Chaleur"), UPFSchematic_Refroidissement::StaticClass(),
 		LOCTEXT("Codex_Chaleur", "Projet Fusion : la chaleur"),
 		LOCTEXT("Codex_Chaleur_T", "Pionnier, vos machines chauffent désormais quand vous les poussez.\n\n"
 			"• Mode facile : seul l'overclock chauffe. Mode difficile : toute la charge chauffe, même à 100 %.\n"
 			"• Au-delà de 100 °C, le rendement baisse (de 100 % à 10 %) : la machine consomme tout, mais produit moins.\n"
 			"• À 150 °C, arrêt d'urgence ; redémarrage à 110 °C.\n"
-			"• Reliez les machines à un radiateur (électricité) ou à un refroidisseur (eau, glace, azote liquide…) avec des câbles thermiques. "
-			"Mk1 : 100 °C, Mk2 : 250 °C, Mk3 : 600 °C par câble.\n"
+			"• Reliez les machines à un radiateur (électricité) avec des câbles thermiques Mk1 (100 °C par câble), faits de tiges de cuivre.\n"
+			"• Plus tard : refroidisseurs à l'eau et à la glace (Thermodynamique), câbles Mk2 (250 °C) et Mk3 (600 °C).\n"
 			"Commande : /pf_chaleur près d'une machine."));
+
+	AddMessage(TEXT("PFCodex_Thermo"), UPFSchematic_Thermodynamique::StaticClass(),
+		LOCTEXT("Codex_Thermo", "Projet Fusion : refroidissement par fluide"),
+		LOCTEXT("Codex_Thermo_T", "Le radiateur ne suffit plus ? Passez aux fluides.\n\n"
+			"• Refroidisseur : eau (40 °C) ou glace par tapis (70 °C), multiplié par son overclock. L'eau ressort chaude.\n"
+			"• Tour de refroidissement : remet l'eau chaude à température, sans perte. La glace se fait à la raffinerie.\n"
+			"• Le M.A.M. ouvre l'arbre « Projet Fusion : thermique » : Dissipation (moins de chaleur) et Seuil thermique (chauffe plus tard)."));
 
 	AddMessage(TEXT("PFCodex_Chimie"), UPFSchematic_Chimie::StaticClass(),
 		LOCTEXT("Codex_Chimie", "Projet Fusion : minerais rares"),

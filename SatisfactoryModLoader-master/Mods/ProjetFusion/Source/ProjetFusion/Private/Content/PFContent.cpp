@@ -882,16 +882,26 @@ void FPFContent::Apply()
 	}
 
 	// ============================================================ Jalons
-	CDO<UPFSchematic_Thermodynamique>()->PFSet(
-		LOCTEXT("S_Thermo", "Projet Fusion I : Thermodynamique"),
-		LOCTEXT("S_Thermo_D", "Les machines chauffent quand on les pousse. Voici de quoi les refroidir : radiateurs, refroidisseurs et câbles thermiques."),
-		5,
-		{ Amt(Motor, 100), Amt(Plastic, 300), Amt(Rubber, 300) },
-		{ UPFBuild_Radiateur::StaticClass(), UPFBuild_Refroidisseur::StaticClass(), UPFBuild_TourRefroidissement::StaticClass(),
-		  UPFRecipe_Glace::StaticClass(), UPFRecipe_Refroid_Eau::StaticClass(), UPFRecipe_Refroid_Glace::StaticClass(),
-		  UPFRecipe_TourRefroidissement::StaticClass(), UPFRecipe_TigeCuivre::StaticClass(), UPFRecipe_AltFilEtire::StaticClass(), UPFRecipe_AltCableTorsade::StaticClass(),
+	// Palier 3 (2026-12-12, tktoma : « radiateur débloqué bien plus tôt, tier 3, + tige de cuivre ») :
+	// le refroidissement de base arrive avec les premières machines ; tout se fabrique avec des pièces des paliers 0 à 2.
+	CDO<UPFSchematic_Refroidissement>()->PFSet(
+		LOCTEXT("S_Refroid", "Projet Fusion 0 : Refroidissement"),
+		LOCTEXT("S_Refroid_D", "Les machines chauffent quand on les pousse. Premier remède : le radiateur, relié aux machines par des câbles thermiques Mk1 en tiges de cuivre."),
+		3,
+		{ Amt(Rotor, 100), Amt(ReinforcedPlate, 100), Amt(Wire, 500) },
+		{ UPFBuild_Radiateur::StaticClass(), UPFRecipe_TigeCuivre::StaticClass(),
 		  UPFBuild_CableThermiqueMk1::StaticClass(), UPFBuild_SupportCable::StaticClass(), UPFBuild_SupportCableMural::StaticClass(),
 		  UPFBuild_SupportCablePlafond::StaticClass(), UPFBuild_FusionneurThermique::StaticClass() },
+		180.f);
+
+	CDO<UPFSchematic_Thermodynamique>()->PFSet(
+		LOCTEXT("S_Thermo", "Projet Fusion I : Thermodynamique"),
+		LOCTEXT("S_Thermo_D", "Refroidissement par fluide : refroidisseurs (eau, glace), tour de refroidissement, glace à la raffinerie. Ouvre l'arbre M.A.M. « Projet Fusion : thermique »."),
+		5,
+		{ Amt(Motor, 100), Amt(Plastic, 300), Amt(Rubber, 300) },
+		{ UPFBuild_Refroidisseur::StaticClass(), UPFBuild_TourRefroidissement::StaticClass(),
+		  UPFRecipe_Glace::StaticClass(), UPFRecipe_Refroid_Eau::StaticClass(), UPFRecipe_Refroid_Glace::StaticClass(),
+		  UPFRecipe_TourRefroidissement::StaticClass(), UPFRecipe_AltFilEtire::StaticClass(), UPFRecipe_AltCableTorsade::StaticClass() },
 		300.f);
 
 	// Palier 7 (nouveau, 2026-12-10, B2) : prérequis du jalon 7-5 du jeu (batterie, unité de radiocontrôle,
@@ -1029,7 +1039,7 @@ void FPFContent::Apply()
 		UPFSchematicBase::PFAddUnlockedRecipes(S_8_5, { UPFRecipe_AltCarburantFusee::StaticClass() });
 
 		SchematicsWithModRecipes = {
-			UPFSchematic_Thermodynamique::StaticClass(), UPFSchematic_Chimie::StaticClass(), UPFSchematic_Gaz::StaticClass(),
+			UPFSchematic_Refroidissement::StaticClass(), UPFSchematic_Thermodynamique::StaticClass(), UPFSchematic_Chimie::StaticClass(), UPFSchematic_Gaz::StaticClass(),
 			UPFSchematic_NucleaireAvance::StaticClass(), UPFSchematic_ThermoAvancee::StaticClass(), UPFSchematic_Fusion::StaticClass(),
 			UPFSchematic_HautesEnergies::StaticClass() };
 		for (UFGSchematic* Vanilla : { S_8_2, S_8_5 })
@@ -1046,6 +1056,7 @@ void FPFContent::Apply()
 		const auto IconSource = [](const TCHAR* Name) { return LoadGameCDO<UFGSchematic>(PFPaths::Game(FString(TEXT("Schematics/Progression/")) + Name)); };
 		struct FLook { UPFSchematicBase* Schematic; const TCHAR* Icon; const TCHAR* Fallback; };
 		const FLook Looks[] = {
+			{ CDO<UPFSchematic_Refroidissement>(), TEXT("Schematic_Refroidissement"), TEXT("Schematic_3-1") },
 			{ CDO<UPFSchematic_Thermodynamique>(), TEXT("Schematic_Thermodynamique"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_Chimie>(), TEXT("Schematic_Chimie"), TEXT("Schematic_7-5") },
 			{ CDO<UPFSchematic_Gaz>(), TEXT("Schematic_Gaz"), TEXT("Schematic_5-1") },
