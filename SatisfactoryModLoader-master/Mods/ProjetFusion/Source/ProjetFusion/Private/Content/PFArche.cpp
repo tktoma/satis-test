@@ -4,7 +4,6 @@
 #include "PFBalance.h"
 #include "FGGamePhase.h"
 #include "FGGamePhaseManager.h"
-#include "Buildables/FGBuildableSpaceElevator.h"
 #include "Patching/NativeHookManager.h"
 #include "UObject/UnrealType.h"
 
@@ -14,70 +13,72 @@ namespace PFArche
 {
 	static const TCHAR* PhaseName = TEXT("PFGamePhase_Arche");
 
+	/** Phase créée par le mod. Depuis le 2026-12-12 soir, c'est la COPIE de la phase 5 du jeu (Assembly : pâte nucléaire,
+	 *  sculpteur biochimique…), placée juste avant ; la phase « Assembly » du jeu, elle, devient l'Arche (voir InsertInto).
+	 *  Nom d'objet inchangé (PFGamePhase_Arche) : les sauvegardes le retrouvent par son chemin. */
 	UFGGamePhase* GetOrCreatePhase()
 	{
 		// Même méthode que les messages du codex : propriétaire et nom fixes.
 		UObject* Outer = GetMutableDefault<UPFSchematic_Thermodynamique>();
 		if (UFGGamePhase* Existing = FindObject<UFGGamePhase>(Outer, PhaseName)) { return Existing; }
 		UFGGamePhase* Phase = NewObject<UFGGamePhase>(Outer, UFGGamePhase::StaticClass(), PhaseName, RF_Public | RF_MarkAsRootSet);
-		Phase->mDisplayName = LOCTEXT("Phase_Arche", "Phase 6 : L'Arche");
-		Phase->mLastTierOfPhase = PFBalance::ArcheLastTier;
-		Phase->mPriority = 0.f; // fixée à l'insertion (juste avant la victoire)
-		Phase->mGamePhase = EGP_NA;
-		// Coûts du prototype (réglables) : les 4 pièces de l'Arche.
-		Phase->mCosts = {
-			FItemAmount(UPFDesc_ArcheCoque::StaticClass(), PFBalance::ArcheCoque),
-			FItemAmount(UPFDesc_ArchePropulseur::StaticClass(), PFBalance::ArchePropulseur),
-			FItemAmount(UPFDesc_ArcheMoteur::StaticClass(), PFBalance::ArcheMoteur),
-			FItemAmount(UPFDesc_ArcheCoeur::StaticClass(), PFBalance::ArcheCoeur),
-		};
+		Phase->mDisplayName = LOCTEXT("Phase_Assembly", "Phase 5 : Assembly");
+		Phase->mLastTierOfPhase = PFBalance::ArcheLastTier; // livrée, elle ouvre les paliers 10 et 11
+		Phase->mPriority = 0.5f;
+		Phase->mGamePhase = EGP_FoodCourt;
 		return Phase;
 	}
 
 	bool InsertInto(TArray<UFGGamePhase*>& Phases)
 	{
 		// Phases du jeu 1.0 (relevé /pf_phases du 2026-12-12) : 0 Onboarding, 1 Distribution Platform, 2 Construction Dock,
-		// 3 Main Body, 4 Propulsion Systems (enum FoodCourt), 5 Assembly (enum Victory, dernière livraison du jeu),
-		// puis Launch et Completed (sans coût, enum N/A). L'Arche se place APRÈS Assembly et AVANT Launch :
-		// livrer Assembly ouvre les paliers 10-11 sans finir la partie ; livrer l'Arche lance la fin normale.
-		// (Avant ce correctif, l'Arche était insérée avant Assembly : fin du jeu jamais atteinte, phase « 7 » invalide.)
-		UFGGamePhase* Arche = GetOrCreatePhase();
-		if (Phases.Contains(Arche)) { return false; }
-		// Assembly : la phase d'enum Victory au premier passage ; ensuite on s'en souvient (son enum est changé plus bas,
-		// et la liste triée du jeu repasse ici sans l'Arche).
+		// 3 Main Body, 4 Propulsion Systems, 5 Assembly (dernière livraison), puis Launch et Completed (sans coût).
+		// Tests du 2026-12-12 : dès que la phase ACTUELLE est l'asset « Assembly » du jeu, l'ascenseur n'ouvre plus que le
+		// terminal de lancement (ni l'enum, ni l'étiquette, ni IsFullyUpgraded n'y changent rien : le Blueprint compare
+		// sans doute l'asset lui-même). Donc l'asset Assembly DEVIENT l'Arche (ses coûts = les 4 pièces de l'Arche), et
+		// une copie de l'Assembly d'origine (phase du mod) passe devant :
+		//   4 Propulsion → 5 copie d'Assembly (coûts du jeu, ouvre 10-11) → 6 Assembly = L'Arche → Launch → Completed.
+		UFGGamePhase* Copy = GetOrCreatePhase();
+		if (Phases.Contains(Copy)) { return false; }
 		static TWeakObjectPtr<UFGGamePhase> KnownAssembly;
 		int32 AssemblyIndex = KnownAssembly.IsValid() ? Phases.IndexOfByKey(KnownAssembly.Get()) : INDEX_NONE;
 		for (int32 Index = 0; AssemblyIndex == INDEX_NONE && Index < Phases.Num(); ++Index)
 		{
-			if (Phases[Index] && Phases[Index] != Arche && Phases[Index]->mGamePhase == EGP_Victory) { AssemblyIndex = Index; }
+			if (Phases[Index] && Phases[Index]->mGamePhase == EGP_Victory) { AssemblyIndex = Index; }
 		}
-		if (AssemblyIndex != INDEX_NONE) { KnownAssembly = Phases[AssemblyIndex]; }
 		if (AssemblyIndex == INDEX_NONE)
 		{
-			Arche->mPriority = Phases.Num() > 0 && Phases.Last() ? Phases.Last()->mPriority + 1.f : 0.f;
-			Phases.Add(Arche);
-			return true;
+			UE_LOG(LogProjetFusion, Warning, TEXT("[Arche] phase Assembly (enum Victory) introuvable : rien inséré"));
+			return false;
 		}
 		UFGGamePhase* Assembly = Phases[AssemblyIndex];
-		// Tests du 2026-12-12 : le terminal de lancement s'ouvre dès que la phase ACTUELLE (dernière livrée) a un enum
-		// ≥ Victory — vu avec Assembly en Victory (18:35) puis en N/A (18:48), jamais avec Propulsion (FoodCourt).
-		// Donc : Assembly passe en FoodCourt, l'Arche prend Victory. L'étiquette d'Assembly reste en place (sans elle,
-		// l'ascenseur n'affichait plus les coûts de l'Arche) et l'Arche la copie (visuel de l'ascenseur au maximum).
-		Arche->mPhaseTag = Assembly->mPhaseTag;
-		Arche->mGamePhase = EGP_Victory;
-		Assembly->mGamePhase = EGP_FoodCourt;
-		// Paliers accessibles = palier max de la phase ACTUELLE (dernière livrée) : Assembly livrée doit ouvrir 10-11,
-		// sinon les pièces de l'Arche sont infabricables.
-		Assembly->mLastTierOfPhase = FMath::Max(Assembly->mLastTierOfPhase, Arche->mLastTierOfPhase);
-		// Tri du jeu : palier max, puis priorité. Les phases d'après (Launch, Completed) passent au palier 11 pour rester
-		// derrière l'Arche ; l'Arche prend une priorité entre Assembly et Launch.
-		const UFGGamePhase* Next = Phases.IsValidIndex(AssemblyIndex + 1) ? Phases[AssemblyIndex + 1] : nullptr;
-		Arche->mPriority = Next ? (Assembly->mPriority + Next->mPriority) * 0.5f : Assembly->mPriority + 1.f;
+		KnownAssembly = Assembly;
+
+		// Échange fait une seule fois (les passages suivants trouvent déjà les coûts de l'Arche sur Assembly).
+		static bool bSwapped = false;
+		if (!bSwapped)
+		{
+			bSwapped = true;
+			Copy->mCosts = Assembly->mCosts;
+			Copy->mPhaseTag = Assembly->mPhaseTag; // même visuel et même titre (« PHASE 5 ASSEMBLY »)
+			Assembly->mDisplayName = LOCTEXT("Phase_Arche", "Phase 6 : L'Arche");
+			Assembly->mCosts = {
+				FItemAmount(UPFDesc_ArcheCoque::StaticClass(), PFBalance::ArcheCoque),
+				FItemAmount(UPFDesc_ArchePropulseur::StaticClass(), PFBalance::ArchePropulseur),
+				FItemAmount(UPFDesc_ArcheMoteur::StaticClass(), PFBalance::ArcheMoteur),
+				FItemAmount(UPFDesc_ArcheCoeur::StaticClass(), PFBalance::ArcheCoeur),
+			};
+		}
+		// Tri du jeu : palier max, puis priorité. Copie et Arche au palier 11 (paliers ouverts = palier max de la phase
+		// actuelle), copie juste avant l'Arche ; Launch et Completed passent au palier 11 pour rester derrière.
+		Assembly->mLastTierOfPhase = FMath::Max(Assembly->mLastTierOfPhase, PFBalance::ArcheLastTier);
+		const UFGGamePhase* Previous = AssemblyIndex > 0 ? Phases[AssemblyIndex - 1] : nullptr;
+		Copy->mPriority = Previous ? (Previous->mPriority + Assembly->mPriority) * 0.5f : Assembly->mPriority - 1.f;
 		for (int32 Index = AssemblyIndex + 1; Index < Phases.Num(); ++Index)
 		{
-			if (Phases[Index]) { Phases[Index]->mLastTierOfPhase = FMath::Max(Phases[Index]->mLastTierOfPhase, Arche->mLastTierOfPhase); }
+			if (Phases[Index]) { Phases[Index]->mLastTierOfPhase = FMath::Max(Phases[Index]->mLastTierOfPhase, PFBalance::ArcheLastTier); }
 		}
-		Phases.Insert(Arche, AssemblyIndex + 1);
+		Phases.Insert(Copy, AssemblyIndex);
 		return true;
 	}
 
@@ -109,16 +110,6 @@ namespace PFArche
 		for (const FString& Line : Describe(Manager)) { UE_LOG(LogProjetFusion, Display, TEXT("[Arche]   %s"), *Line); }
 	}
 
-	/** Vrai tant que l'Arche n'est pas livrée (phase actuelle avant elle dans la liste). */
-	static bool BeforeArche(AFGGamePhaseManager* Manager)
-	{
-		TArray<TObjectPtr<UFGGamePhase>>* Cached = CachedPhases(Manager);
-		if (!Cached || !Manager) { return false; }
-		const int32 ArcheIndex = Cached->IndexOfByKey(GetOrCreatePhase());
-		const int32 CurrentIndex = Cached->IndexOfByKey(Manager->GetCurrentGamePhase());
-		return ArcheIndex != INDEX_NONE && CurrentIndex != INDEX_NONE && CurrentIndex < ArcheIndex;
-	}
-
 	TArray<FString> Describe(AFGGamePhaseManager* Manager)
 	{
 		TArray<FString> Lines;
@@ -145,18 +136,6 @@ namespace PFArche
 			[](AFGGamePhaseManager* Self) { InjectInto(Self, TEXT("création")); });
 		SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGGamePhaseManager::BeginPlay, Sample,
 			[](AFGGamePhaseManager* Self) { InjectInto(Self, TEXT("démarrage")); });
-		// Terminal de lancement ouvert dès Assembly livrée (tests du 2026-12-12, ni l'enum ni l'étiquette n'y font rien) :
-		// l'ascenseur et le gestionnaire ne se disent « au bout » qu'une fois l'Arche livrée.
-		SUBSCRIBE_METHOD(AFGBuildableSpaceElevator::IsFullyUpgraded,
-			[](auto& Scope, AFGBuildableSpaceElevator* Self)
-			{
-				if (BeforeArche(AFGGamePhaseManager::Get(Self))) { Scope.Override(false); }
-			});
-		SUBSCRIBE_METHOD(AFGGamePhaseManager::IsLastGamePhaseReached,
-			[](auto& Scope, const AFGGamePhaseManager* Self)
-			{
-				if (BeforeArche(const_cast<AFGGamePhaseManager*>(Self))) { Scope.Override(false); }
-			});
 		// Liste triée utilisée ailleurs (interface de l'ascenseur ?) : même insertion.
 		SUBSCRIBE_METHOD(UFGGamePhase::GetAllGamePhaseAssetsSorted,
 			[](auto& Scope)
