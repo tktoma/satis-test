@@ -58,17 +58,13 @@ namespace PFArche
 			return true;
 		}
 		UFGGamePhase* Assembly = Phases[AssemblyIndex];
-		// Test du 2026-12-12 18:35 : dès qu'Assembly est livrée, le jeu ouvre le terminal de lancement (et l'objectif
-		// « Launch Project Assembly »), alors que l'Arche n'est pas livrée ; le lancement tourne en boucle. Le jeu reconnaît
-		// la phase finale par son étiquette / son enum : l'Arche les prend, Assembly devient une phase ordinaire.
-		// Échange fait une seule fois (les passages suivants trouvent Assembly déjà vidée).
-		if (Assembly->mPhaseTag.IsValid())
-		{
-			Arche->mPhaseTag = Assembly->mPhaseTag;
-			Assembly->mPhaseTag = FGameplayTag();
-		}
+		// Tests du 2026-12-12 : le terminal de lancement s'ouvre dès que la phase ACTUELLE (dernière livrée) a un enum
+		// ≥ Victory — vu avec Assembly en Victory (18:35) puis en N/A (18:48), jamais avec Propulsion (FoodCourt).
+		// Donc : Assembly passe en FoodCourt, l'Arche prend Victory. L'étiquette d'Assembly reste en place (sans elle,
+		// l'ascenseur n'affichait plus les coûts de l'Arche) et l'Arche la copie (visuel de l'ascenseur au maximum).
+		Arche->mPhaseTag = Assembly->mPhaseTag;
 		Arche->mGamePhase = EGP_Victory;
-		Assembly->mGamePhase = EGP_NA;
+		Assembly->mGamePhase = EGP_FoodCourt;
 		// Tri du jeu : palier max, puis priorité. Les phases d'après (Launch, Completed) passent au palier 11 pour rester
 		// derrière l'Arche ; l'Arche prend une priorité entre Assembly et Launch. Assembly garde son palier (9).
 		const UFGGamePhase* Next = Phases.IsValidIndex(AssemblyIndex + 1) ? Phases[AssemblyIndex + 1] : nullptr;
