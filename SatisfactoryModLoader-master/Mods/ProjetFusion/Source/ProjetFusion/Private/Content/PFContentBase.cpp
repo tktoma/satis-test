@@ -62,11 +62,32 @@ void UPFSchematicBase::PFSet(const FText& Name, const FText& Desc, int32 TechTie
 	mUnlocks.Reset();
 	if (ValidRecipes.Num() > 0)
 	{
-		UPFUnlockRecipe* Unlock = NewObject<UPFUnlockRecipe>(this);
-		PFKeepAlive(Unlock);
-		Unlock->PFSetRecipes(ValidRecipes);
-		mUnlocks.Add(Unlock);
+		mUnlocks.Add(UPFUnlockRecipe::PFCreate(this, ValidRecipes));
 	}
+}
+
+UFGUnlockRecipe* UPFUnlockRecipe::PFCreate(UObject* Outer, const TArray<TSubclassOf<UFGRecipe>>& Recipes)
+{
+	static UClass* GameClass = LoadClass<UFGUnlockRecipe>(nullptr, TEXT("/Game/FactoryGame/Unlocks/BP_UnlockRecipe.BP_UnlockRecipe_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	PFKeepAlive(GameClass);
+	UFGUnlockRecipe* Unlock = GameClass ? NewObject<UFGUnlockRecipe>(Outer, GameClass) : NewObject<UPFUnlockRecipe>(Outer);
+	PFKeepAlive(Unlock); // rangé dans un CDO natif : voir la leçon du 2026-12-12
+	Unlock->*(&UPFUnlockRecipe::mRecipes) = Recipes; // champ protégé : pointeur de membre pris depuis la classe dérivée
+	if (!GameClass) { UE_LOG(LogProjetFusion, Warning, TEXT("BP_UnlockRecipe introuvable : récompenses des jalons du mod invisibles dans le HUB")); }
+	return Unlock;
+}
+
+UFGUnlockInfoOnly* UPFUnlockInfo::PFCreate(UObject* Outer, const FText& Name, const FText& Desc, UTexture2D* Icon)
+{
+	static UClass* GameClass = LoadClass<UFGUnlockInfoOnly>(nullptr, TEXT("/Game/FactoryGame/Unlocks/BP_UnlockInfoOnly.BP_UnlockInfoOnly_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	PFKeepAlive(GameClass);
+	UFGUnlockInfoOnly* Info = GameClass ? NewObject<UFGUnlockInfoOnly>(Outer, GameClass) : NewObject<UPFUnlockInfo>(Outer);
+	PFKeepAlive(Info);
+	Info->*(&UPFUnlockInfo::mUnlockName) = Name;
+	Info->*(&UPFUnlockInfo::mUnlockDescription) = Desc;
+	Info->*(&UPFUnlockInfo::mUnlockIconBig) = Icon;
+	Info->*(&UPFUnlockInfo::mUnlockIconSmall) = Icon;
+	return Info;
 }
 
 void UPFSchematicBase::PFSetResearch(const FText& Name, const FText& Desc, const TArray<FItemAmount>& Cost, float TimeToComplete, UTexture2D* Icon)
@@ -79,9 +100,8 @@ void UPFSchematicBase::PFSetResearch(const FText& Name, const FText& Desc, const
 	mTimeToComplete = TimeToComplete;
 	mMenuPriority = 100.f;
 	mUnlocks.Reset();
-	UPFUnlockInfo* Info = NewObject<UPFUnlockInfo>(this);
-	PFKeepAlive(Info); // sans ça, le ramasse-miettes le détruit : crash de SML au chargement d'une partie (2026-12-12)
-	Info->PFSet(Name, Desc, Icon);
+	// PFCreate garde l'objet en vie (sans ça, le ramasse-miettes le détruisait : crash de SML au chargement, 2026-12-12)
+	UFGUnlockInfoOnly* Info = UPFUnlockInfo::PFCreate(this, Name, Desc, Icon);
 	PFKeepAlive(Icon);
 	mUnlocks.Add(Info);
 	if (Icon)
@@ -141,10 +161,7 @@ void UPFSchematicBase::PFAddUnlockedRecipes(UFGSchematic* Schematic, const TArra
 	TArray<TSubclassOf<UFGRecipe>> Valid;
 	for (const TSubclassOf<UFGRecipe>& Recipe : Recipes) { if (Recipe) { Valid.Add(Recipe); } }
 	if (!Schematic || Valid.Num() == 0) { return; }
-	UPFUnlockRecipe* Unlock = NewObject<UPFUnlockRecipe>(Schematic);
-	PFKeepAlive(Unlock);
-	Unlock->PFSetRecipes(Valid);
-	(Schematic->*(&UPFSchematicBase::mUnlocks)).Add(Unlock);
+	(Schematic->*(&UPFSchematicBase::mUnlocks)).Add(UPFUnlockRecipe::PFCreate(Schematic, Valid));
 }
 
 TArray<TSubclassOf<UFGRecipe>> UPFSchematicBase::PFGetModRecipes(TSubclassOf<UFGSchematic> Schematic)
@@ -153,9 +170,13 @@ TArray<TSubclassOf<UFGRecipe>> UPFSchematicBase::PFGetModRecipes(TSubclassOf<UFG
 	if (!Schematic) { return Out; }
 	for (UFGUnlock* Unlock : UFGSchematic::GetUnlocks(Schematic))
 	{
-		if (const UPFUnlockRecipe* Recipes = Cast<UPFUnlockRecipe>(Unlock))
+		// Recettes du mod seulement (le déblocage est de la classe BP du jeu depuis le 2026-12-12 ; un jalon du jeu en a aussi).
+		if (const UFGUnlockRecipe* Recipes = Cast<UFGUnlockRecipe>(Unlock))
 		{
-			Out.Append(Recipes->GetRecipesToUnlock());
+			for (const TSubclassOf<UFGRecipe>& Recipe : Recipes->GetRecipesToUnlock())
+			{
+				if (Recipe && Recipe->IsChildOf(UPFRecipeBase::StaticClass())) { Out.AddUnique(Recipe); }
+			}
 		}
 	}
 	return Out;
