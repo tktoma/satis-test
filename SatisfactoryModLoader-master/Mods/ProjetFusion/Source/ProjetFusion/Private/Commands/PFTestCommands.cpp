@@ -24,11 +24,14 @@
 #include "Narrative/FGMessage.h"
 #include "Kismet/GameplayStatics.h"
 #include "UObject/UObjectHash.h"
+#include "UObject/Package.h"
 #include "FGPowerInfoComponent.h"
 #include "FGPowerCircuit.h"
 #include "FGHealthComponent.h"
 #include "FGResourceSinkSubsystem.h"
 #include "Content/PFItems.h"
+#include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -48,6 +51,16 @@ namespace
 		Classes.RemoveAll([](const UClass* Class) { return !Class || Class->HasAnyClassFlags(CLASS_Abstract); });
 		Classes.Sort([](const UClass& A, const UClass& B) { return A.GetName() < B.GetName(); });
 		return Classes;
+	}
+
+	/** Arbre M.A.M. d'une recherche : dossier de l'asset (Research/Quartz_RS/… → Quartz) ; recherches C++ du mod → ProjetFusion. */
+	FString MamTreeOf(TSubclassOf<UFGSchematic> Schematic)
+	{
+		const FString Package = Schematic->GetOutermost()->GetName();
+		if (Package.StartsWith(TEXT("/Script/"))) { return TEXT("ProjetFusion"); }
+		FString Folder = FPaths::GetCleanFilename(FPackageName::GetLongPackagePath(Package));
+		Folder.RemoveFromEnd(TEXT("_RS"));
+		return Folder;
 	}
 
 	/** Bâtiment le plus proche (30 m) qui vérifie le filtre. */
@@ -123,7 +136,10 @@ namespace
 		static const TArray<TPair<const TCHAR*, const TCHAR*>> List = {
 			{ TEXT("/pf_aide"), TEXT("cette liste") },
 			{ TEXT("/pf_verifier"), TEXT("contrôle du mod : Blueprints manquants, recettes sans machine, jalons, codex, Arche") },
-			{ TEXT("/pf_jalon liste | tous | <nom>"), TEXT("débloquer des jalons sans les payer (mod, M.A.M., ou jeu : 9-5…)") },
+			{ TEXT("/pf_jalon liste | tous | <nom>"), TEXT("débloquer des jalons sans les payer du mod, ou du jeu par numéro (9-5) ou nom") },
+			{ TEXT("/pf_jalon palier <n>"), TEXT("tous les jalons du HUB (jeu + mod) jusqu'au palier n") },
+			{ TEXT("/pf_jalon mam liste | tout | <arbre>"), TEXT("recherches M.A.M. du jeu et du mod (ex. /pf_jalon mam quartz)") },
+			{ TEXT("/pf_jalon alternatives"), TEXT("toutes les recettes alternatives (disques durs)") },
 			{ TEXT("/pf_kit liste | <bâtiment> [n]"), TEXT("matériaux pour construire n bâtiments du mod") },
 			{ TEXT("/pf_donner <objet> [n]"), TEXT("donner un objet solide (mod ou jeu)") },
 			{ TEXT("/pf_remplir [cycles]"), TEXT("remplir l'entrée de la machine la plus proche (fluides compris) ou le réservoir de froid") },
@@ -177,7 +193,7 @@ EExecutionStatus APFCommand_Aide::ExecuteCommand_Implementation(UCommandSender* 
 APFCommand_Jalon::APFCommand_Jalon()
 {
 	CommandName = TEXT("pf_jalon");
-	Usage = LOCTEXT("Usage_Jalon", "/pf_jalon liste | tous | <nom> : débloque des jalons sans les payer (ex. /pf_jalon fusion, /pf_jalon 9-5)");
+	Usage = LOCTEXT("Usage_Jalon", "/pf_jalon liste | tous | palier <n> | mam liste|tout|<arbre> | alternatives | <nom> : débloque des jalons sans les payer (ex. /pf_jalon fusion, /pf_jalon 9-5, /pf_jalon palier 6, /pf_jalon mam quartz)");
 	MinNumberOfArguments = 1;
 	bOnlyUsableByPlayer = true;
 }
@@ -188,7 +204,13 @@ EExecutionStatus APFCommand_Jalon::ExecuteCommand_Implementation(UCommandSender*
 	AFGSchematicManager* Schematics = AFGSchematicManager::Get(this);
 	if (!Player || !Schematics) { return EExecutionStatus::UNCOMPLETED; }
 	const FString Wanted = FString::Join(Arguments, TEXT(" ")).ToLower();
+	const FString First = Arguments[0].ToLower();
+	const FString Rest = Arguments.Num() > 1 ? FString::Join(TArray<FString>(Arguments.GetData() + 1, Arguments.Num() - 1), TEXT(" ")).ToLower() : FString();
 	const TArray<UClass*> Mod = ModClasses(UPFSchematicBase::StaticClass());
+
+	TArray<TSubclassOf<UFGSchematic>> All;
+	Schematics->GetAllSchematics(All);
+	All.RemoveAll([](const TSubclassOf<UFGSchematic>& S) { return !S; });
 
 	if (Wanted == TEXT("liste"))
 	{
@@ -198,39 +220,140 @@ EExecutionStatus APFCommand_Jalon::ExecuteCommand_Implementation(UCommandSender*
 			Sender->SendChatMessage(FString::Printf(TEXT("%s %s (%s)"), Schematics->IsSchematicPurchased(Schematic) ? TEXT("[x]") : TEXT("[ ]"),
 				*UFGSchematic::GetSchematicDisplayName(Schematic).ToString(), *Class->GetName().Replace(TEXT("PFSchematic_"), TEXT("")).Replace(TEXT("PFResearch_"), TEXT("M.A.M. "))));
 		}
+		Sender->SendChatMessage(TEXT("Jeu : /pf_jalon palier <n>, /pf_jalon mam liste, /pf_jalon alternatives, /pf_jalon 9-5"));
 		return EExecutionStatus::COMPLETED;
 	}
 
 	TArray<TSubclassOf<UFGSchematic>> ToGive;
+	FString What;
+
 	if (Wanted == TEXT("tous"))
 	{
 		for (UClass* Class : Mod) { ToGive.Add(Class); }
+		What = TEXT("jalons et recherches du mod");
+	}
+	// /pf_jalon palier <n> : tous les jalons du HUB (jeu + mod) jusqu'au palier n.
+	else if (First == TEXT("palier"))
+	{
+		if (Rest.IsEmpty() || !Rest.IsNumeric())
+		{
+			Sender->SendChatMessage(TEXT("Usage : /pf_jalon palier <n> (0 à 9, ou 11 avec le mod)"));
+			return EExecutionStatus::BAD_ARGUMENTS;
+		}
+		const int32 MaxTier = FCString::Atoi(*Rest);
+		for (const TSubclassOf<UFGSchematic>& S : All)
+		{
+			const ESchematicType Type = UFGSchematic::GetType(S);
+			if ((Type == ESchematicType::EST_Milestone || Type == ESchematicType::EST_Tutorial) && UFGSchematic::GetTechTier(S) <= MaxTier) { ToGive.Add(S); }
+		}
+		What = FString::Printf(TEXT("jalons du HUB jusqu'au palier %d"), MaxTier);
+	}
+	// /pf_jalon mam liste | tout | <arbre ou recherche>
+	else if (First == TEXT("mam"))
+	{
+		TArray<TSubclassOf<UFGSchematic>> Research;
+		for (const TSubclassOf<UFGSchematic>& S : All) { if (UFGSchematic::GetType(S) == ESchematicType::EST_MAM) { Research.Add(S); } }
+		if (Rest.IsEmpty() || Rest == TEXT("liste"))
+		{
+			TMap<FString, TPair<int32, int32>> Trees; // arbre -> (faites, total)
+			for (const TSubclassOf<UFGSchematic>& S : Research)
+			{
+				TPair<int32, int32>& Count = Trees.FindOrAdd(MamTreeOf(S));
+				Count.Value++;
+				if (Schematics->IsSchematicPurchased(S)) { Count.Key++; }
+			}
+			Trees.KeySort([](const FString& A, const FString& B) { return A < B; });
+			for (const TPair<FString, TPair<int32, int32>>& Tree : Trees)
+			{
+				Sender->SendChatMessage(FString::Printf(TEXT("%s : %d / %d recherches faites"), *Tree.Key, Tree.Value.Key, Tree.Value.Value));
+			}
+			Sender->SendChatMessage(TEXT("/pf_jalon mam tout (sauf XMas), /pf_jalon mam <arbre> (ex. quartz), /pf_jalon mam <recherche>"));
+			return EExecutionStatus::COMPLETED;
+		}
+		for (const TSubclassOf<UFGSchematic>& S : Research)
+		{
+			const FString Tree = MamTreeOf(S).ToLower();
+			if (Rest == TEXT("tout") || Rest == TEXT("tous"))
+			{
+				if (Tree != TEXT("xmas")) { ToGive.Add(S); }
+			}
+			else if (Tree.Contains(Rest) || S->GetName().ToLower().Contains(Rest) || UFGSchematic::GetSchematicDisplayName(S).ToString().ToLower().Contains(Rest))
+			{
+				ToGive.Add(S);
+			}
+		}
+		What = TEXT("recherches M.A.M. (") + Rest + TEXT(")");
+	}
+	// /pf_jalon alternatives : toutes les recettes alternatives (disques durs).
+	else if (Wanted == TEXT("alternatives") || Wanted == TEXT("alt"))
+	{
+		for (const TSubclassOf<UFGSchematic>& S : All) { if (UFGSchematic::GetType(S) == ESchematicType::EST_Alternate) { ToGive.Add(S); } }
+		What = TEXT("recettes alternatives");
 	}
 	else
 	{
+		// 1. Jalons du mod (nom de classe ou nom affiché).
 		for (UClass* Class : Mod)
 		{
 			const FString Name = UFGSchematic::GetSchematicDisplayName(TSubclassOf<UFGSchematic>(Class)).ToString().ToLower();
 			if (Class->GetName().ToLower().Contains(Wanted) || Name.Contains(Wanted)) { ToGive.Add(Class); }
 		}
-		// Jalon du jeu par son numéro (ex. 9-5) ou son nom d'asset (Schematic_9-5).
+		// 2. Jalon du jeu par son numéro (ex. 9-5) ou son nom d'asset (Schematic_9-5).
 		if (ToGive.Num() == 0)
 		{
 			const FString Asset = Wanted.StartsWith(TEXT("schematic_")) ? Arguments[0] : TEXT("Schematic_") + Arguments[0];
-			const FString Path = FString::Printf(TEXT("/Game/FactoryGame/Schematics/Progression/%s.%s_C"), *Asset, *Asset);
-			if (UClass* Game = LoadClass<UFGSchematic>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) { ToGive.Add(Game); }
+			for (const TSubclassOf<UFGSchematic>& S : All)
+			{
+				if (S->GetName().Equals(Asset + TEXT("_C"), ESearchCase::IgnoreCase)) { ToGive.Add(S); }
+			}
+		}
+		// 3. N'importe quel jalon ou recherche du jeu par son nom affiché (en jeu) ou son nom d'asset.
+		if (ToGive.Num() == 0)
+		{
+			for (const TSubclassOf<UFGSchematic>& S : All)
+			{
+				if (UFGSchematic::GetSchematicDisplayName(S).ToString().ToLower().Contains(Wanted) || S->GetName().ToLower().Contains(Wanted)) { ToGive.Add(S); }
+			}
+			if (ToGive.Num() > 10)
+			{
+				Sender->SendChatMessage(FString::Printf(TEXT("%d résultats pour « %s », sois plus précis. Exemples :"), ToGive.Num(), *Wanted));
+				for (int32 i = 0; i < 10; ++i)
+				{
+					Sender->SendChatMessage(FString::Printf(TEXT("  %s (%s)"), *UFGSchematic::GetSchematicDisplayName(ToGive[i]).ToString(), *ToGive[i]->GetName().LeftChop(2)));
+				}
+				return EExecutionStatus::BAD_ARGUMENTS;
+			}
 		}
 	}
+
+	ToGive.RemoveAll([Schematics](const TSubclassOf<UFGSchematic>& S) { return Schematics->IsSchematicPurchased(S); });
 	if (ToGive.Num() == 0)
 	{
-		Sender->SendChatMessage(TEXT("Aucun jalon trouvé. /pf_jalon liste pour les jalons du mod, ou un numéro du jeu (ex. 9-5)."));
-		return EExecutionStatus::BAD_ARGUMENTS;
+		Sender->SendChatMessage(What.IsEmpty()
+			? FString(TEXT("Aucun jalon trouvé (ou déjà débloqué). /pf_jalon liste, /pf_jalon palier <n>, /pf_jalon mam liste, /pf_jalon alternatives."))
+			: FString::Printf(TEXT("Rien à débloquer : %s déjà tous débloqués (ou aucun trouvé)."), *What));
+		return What.IsEmpty() ? EExecutionStatus::BAD_ARGUMENTS : EExecutionStatus::COMPLETED;
 	}
-	for (const TSubclassOf<UFGSchematic>& Schematic : ToGive)
+	ToGive.Sort([](const TSubclassOf<UFGSchematic>& A, const TSubclassOf<UFGSchematic>& B)
 	{
-		Schematics->GiveAccessToSchematic(Schematic, Player, ESchematicUnlockFlags::Force);
-		Sender->SendChatMessage(FString::Printf(TEXT("Débloqué : %s"), *UFGSchematic::GetSchematicDisplayName(Schematic).ToString()));
-		UE_LOG(LogProjetFusion, Display, TEXT("[Test] /pf_jalon : %s débloqué"), *GetNameSafe(Schematic.Get()));
+		const int32 TA = UFGSchematic::GetTechTier(A), TB = UFGSchematic::GetTechTier(B);
+		return TA != TB ? TA < TB : A->GetName() < B->GetName();
+	});
+	Schematics->GiveAccessToSchematics(ToGive, Player, ESchematicUnlockFlags::Force);
+	if (ToGive.Num() <= 10)
+	{
+		for (const TSubclassOf<UFGSchematic>& S : ToGive)
+		{
+			Sender->SendChatMessage(FString::Printf(TEXT("Débloqué : %s"), *UFGSchematic::GetSchematicDisplayName(S).ToString()));
+		}
+	}
+	else
+	{
+		Sender->SendChatMessage(FString::Printf(TEXT("Débloqué : %d %s"), ToGive.Num(), What.IsEmpty() ? TEXT("jalons") : *What));
+	}
+	for (const TSubclassOf<UFGSchematic>& S : ToGive)
+	{
+		UE_LOG(LogProjetFusion, Display, TEXT("[Test] /pf_jalon : %s débloqué"), *GetNameSafe(S.Get()));
 	}
 	return EExecutionStatus::COMPLETED;
 }
