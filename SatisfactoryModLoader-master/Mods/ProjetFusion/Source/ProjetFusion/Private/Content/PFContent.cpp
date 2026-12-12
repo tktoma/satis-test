@@ -782,7 +782,7 @@ void FPFContent::Apply()
 		{ CDO<UPFDescB_TurbineVapeur>(), CDO<UPFBuild_TurbineVapeur>(), { Amt(HeavyFrame, 4), Amt(Motor, 8), Amt(Rotor, 10), Amt(LaineRoche, 10) } }, // 2026-12-11 : isolation
 		{ CDO<UPFDescB_CollecteurGaz>(), CDO<UPFBuild_CollecteurGaz>(), { Amt(SteelPipe, 10), Amt(Motor, 5), Amt(Rubber, 10), Amt(GasFilter, 2) } }, // 2026-12-11 : filtres
 		{ CDO<UPFDescB_Cheminee>(), CDO<UPFBuild_Cheminee>(), { Amt(SteelPipe, 20), Amt(Concrete, 20) } },
-		{ CDO<UPFDescB_MachineTri>(), CDO<UPFBuild_MachineTri>(), { Amt(HeavyFrame, 4), Amt(Computer, 10), Amt(AluminumCasing, 10) } },
+		{ CDO<UPFDescB_MachineTri>(), CDO<UPFBuild_MachineTri>(), { Amt(HeavyFrame, 4), Amt(Computer, 10), Amt(SteelPipe, 20) } }, // 2026-12-12 : tuyaux au lieu de boîtiers alu (Gaz au palier 6)
 		{ CDO<UPFDescB_Electrolyseur>(), CDO<UPFBuild_Electrolyseur>(), { Amt(HeavyFrame, 4), Amt(Computer, 10), Amt(Cable, 30), Amt(Graphite, 20) } }, // 2026-12-11 : électrodes en graphite
 		{ CDO<UPFDescB_ModuleForeuse>(), CDO<UPFBuild_ModuleForeuse>(), { Amt(HeavyFrame, 4), Amt(Motor, 8), Amt(Computer, 10) } },
 		{ CDO<UPFDescB_ChambreIrradiation>(), CDO<UPFBuild_ChambreIrradiation>(), { Amt(HeavyFrame, 10), Amt(EncasedBeam, 20), Amt(ControlRod, 5), Amt(CarbureBore, 10), Amt(Verre, 10) } }, // 2026-12-11 : blindage en verre nucléaire
@@ -917,14 +917,18 @@ void FPFContent::Apply()
 		  UPFRecipe_AltEauChaudeCompacte::StaticClass(), UPFRecipe_AltSaumureEauChaude::StaticClass(), UPFRecipe_AltAlumineEauChaude::StaticClass(),
 		  UPFRecipe_AltBatterieLithium::StaticClass(), UPFRecipe_AltCableSupra::StaticClass(), UPFRecipe_AltAlcladLithium::StaticClass(),
 		  UPFRecipe_AltAlumineBoue::StaticClass(), UPFRecipe_AltQuartzBorosilicate::StaticClass(),
-		  UPFRecipe_AltMoteurAimants::StaticClass(), UPFRecipe_AltOscillateurLithium::StaticClass() },
+		  UPFRecipe_AltMoteurAimants::StaticClass(), UPFRecipe_AltOscillateurLithium::StaticClass(),
+		  // 2026-12-12 : venues de « Gaz » (passé au palier 6) car elles demandent de l'aluminium, du lithium, des aimants ou de la boue rouge (palier 7)
+		  UPFRecipe_FerMagnetique::StaticClass(), UPFRecipe_TerresRaresSecours::StaticClass(), UPFRecipe_AltAluminiumOxycoupe::StaticClass(),
+		  UPFRecipe_AltLingotLithiumMethane::StaticClass(), UPFRecipe_AltDissipateurGraphite::StaticClass(), UPFRecipe_AltDissipateurArgon::StaticClass(),
+		  UPFRecipe_FerBoueRouge::StaticClass(), UPFRecipe_AltBoitierArgon::StaticClass() },
 		600.f);
 
 	CDO<UPFSchematic_Gaz>()->PFSet(
 		LOCTEXT("S_Gaz", "Projet Fusion II : Gaz"),
 		LOCTEXT("S_Gaz_D", "Collecte, tri, stockage et conversion des gaz : oxygène, argon, hélium, méthane, gaz toxique. Recettes à l'oxygène et au méthane. Module de foreuse et ses sous-produits."),
-		7,
-		{ Amt(Computer, 200), Amt(AluminumCasing, 500), Amt(HeavyFrame, 100) },
+		6,
+		{ Amt(Computer, 150), Amt(HeavyFrame, 100), Amt(Motor, 200) },
 		{ UPFBuild_CableThermiqueMk2::StaticClass(), UPFBuild_TurbineVapeur::StaticClass(), UPFRecipe_TurbineVapeur::StaticClass(), UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(),
 		  UPFBuild_MachineTri::StaticClass(), UPFBuild_ReservoirFroid::StaticClass(),
 		  UPFBuild_Electrolyseur::StaticClass(), UPFBuild_ModuleForeuse::StaticClass(),
@@ -933,17 +937,17 @@ void FPFContent::Apply()
 		  UPFRecipe_LiquefactionAzote::StaticClass(), UPFRecipe_VaporisationAzote::StaticClass(),
 		  UPFRecipe_Laveur::StaticClass(), UPFRecipe_Electrolyse::StaticClass(), UPFRecipe_GlaceCarbonique::StaticClass(),
 		  UPFRecipe_Refroid_GlaceCarbonique::StaticClass(), UPFRecipe_Refroid_EauLourde::StaticClass(), UPFRecipe_Refroid_Azote::StaticClass(),
-		  UPFRecipe_FerRecupere::StaticClass(), UPFRecipe_FerMagnetique::StaticClass(),
-		  UPFRecipe_BetonLaitier::StaticClass(), UPFRecipe_TerresRaresSecours::StaticClass(),
+		  UPFRecipe_FerRecupere::StaticClass(),
+		  UPFRecipe_BetonLaitier::StaticClass(),
 		  UPFRecipe_AltAcierOxygene::StaticClass(), UPFRecipe_AltPoutreArgon::StaticClass(), UPFRecipe_AltPlastiqueMethane::StaticClass(),
 		  UPFRecipe_AltCaoutchoucMethane::StaticClass(), UPFRecipe_AltCarburantSynthese::StaticClass(), UPFRecipe_CarburantOxygene::StaticClass(),
-		  UPFRecipe_AltAluminiumOxycoupe::StaticClass(), UPFRecipe_AltTuyauOxycoupe::StaticClass(), UPFRecipe_AltBetonGypse::StaticClass(),
-		  UPFRecipe_AltLingotLithiumMethane::StaticClass(), UPFRecipe_ConditionnerEauLourde::StaticClass(), UPFRecipe_DeconditionnerEauLourde::StaticClass(),
-		  UPFRecipe_EpurationMethane::StaticClass(), UPFRecipe_Graphite::StaticClass(), UPFRecipe_AltDissipateurGraphite::StaticClass(),
-		  UPFRecipe_AltDissipateurArgon::StaticClass(), UPFRecipe_AltPlastiqueCO2::StaticClass(),
-		  UPFRecipe_MullerKuehne::StaticClass(), UPFRecipe_FerBoueRouge::StaticClass(), UPFRecipe_LaineRoche::StaticClass(),
-		  UPFRecipe_AltFiltreLaine::StaticClass(), UPFRecipe_AltRefroidissementIsole::StaticClass(), UPFRecipe_AltFerOxygene::StaticClass(),
-		  UPFRecipe_AltBoitierArgon::StaticClass(), UPFRecipe_ElectrolyseEau::StaticClass(), UPFRecipe_AltCarburantHydrocraquage::StaticClass() },
+		  UPFRecipe_AltTuyauOxycoupe::StaticClass(), UPFRecipe_AltBetonGypse::StaticClass(),
+		  UPFRecipe_ConditionnerEauLourde::StaticClass(), UPFRecipe_DeconditionnerEauLourde::StaticClass(),
+		  UPFRecipe_EpurationMethane::StaticClass(), UPFRecipe_Graphite::StaticClass(),
+		  UPFRecipe_AltPlastiqueCO2::StaticClass(),
+		  UPFRecipe_MullerKuehne::StaticClass(), UPFRecipe_LaineRoche::StaticClass(),
+		  UPFRecipe_AltFiltreLaine::StaticClass(), UPFRecipe_AltFerOxygene::StaticClass(),
+		  UPFRecipe_ElectrolyseEau::StaticClass(), UPFRecipe_AltCarburantHydrocraquage::StaticClass() },
 		600.f);
 
 	// Palier 8 (nouveau, 2026-12-10, B3) : demande « Gaz » (machine de tri), prérequis du jalon 8-1 du jeu
@@ -965,9 +969,9 @@ void FPFContent::Apply()
 	CDO<UPFSchematic_ThermoAvancee>()->PFSet(
 		LOCTEXT("S_ThermoAv", "Projet Fusion : Thermodynamique avancée"),
 		LOCTEXT("S_ThermoAv_D", "Chaque emplacement d'overclock accepte 2 Power Shards : 6 shards permettent 400 %. Câble thermique Mk3 et tuyau Mk3 (1 200 m³/min, pour les extracteurs de pétrole à 400 %). Attention à la chaleur !"),
-		7,
+		8, // 2026-12-12 : 7 → 8 (son coût et le câble Mk3 demandent l'azote du 8-2)
 		{ Amt(HeatSink, 100), Amt(Computer, 50), Amt(CoolingSystem, 50) },
-		{ UPFBuild_CableThermiqueMk3::StaticClass(), UPFRecipe_NitrureBore::StaticClass(), UPFBuild_TuyauMk3::StaticClass(), UPFBuild_TuyauMk3SansIndicateur::StaticClass(), UPFRecipe_AltSupercalculateurRefroidi::StaticClass() },
+		{ UPFBuild_CableThermiqueMk3::StaticClass(), UPFRecipe_NitrureBore::StaticClass(), UPFBuild_TuyauMk3::StaticClass(), UPFBuild_TuyauMk3SansIndicateur::StaticClass(), UPFRecipe_AltSupercalculateurRefroidi::StaticClass(), UPFRecipe_AltRefroidissementIsole::StaticClass() },
 		300.f);
 
 	CDO<UPFSchematic_Fusion>()->PFSet(
