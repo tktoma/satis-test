@@ -33,6 +33,19 @@
 #include "Content/PFItems.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "EngineUtils.h"
+#include "Engine/BlueprintGeneratedClass.h"
+#include "Engine/SimpleConstructionScript.h"
+#include "Engine/SCS_Node.h"
+#include "Components/StaticMeshComponent.h"
+#include "FGFactoryConnectionComponent.h"
+#include "FGPipeConnectionComponent.h"
+#include "FGPowerConnectionComponent.h"
+#include "Buildables/FGBuildableManufacturerVariablePower.h"
+#include "Buildables/FGBuildablePipeline.h"
+#include "Buildables/PFFusionReactor.h"
+#include "Buildables/PFDrillModule.h"
+#include "Thermal/PFThermal.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -136,7 +149,7 @@ namespace
 	{
 		static const TArray<TPair<const TCHAR*, const TCHAR*>> List = {
 			{ TEXT("/pf_aide"), TEXT("cette liste") },
-			{ TEXT("/pf_verifier"), TEXT("contrôle du mod : Blueprints manquants, recettes sans machine, jalons, codex, Arche") },
+			{ TEXT("/pf_verifier [blueprints | <nom>]"), TEXT("contrôle du mod ; Blueprints : parent, connexions selon les recettes, prise, widget, clearance") },
 			{ TEXT("/pf_jalon liste | tous | <nom>"), TEXT("débloquer des jalons sans les payer du mod, ou du jeu par numéro (9-5) ou nom") },
 			{ TEXT("/pf_jalon palier <n>"), TEXT("tous les jalons du HUB (jeu + mod) jusqu'au palier n") },
 			{ TEXT("/pf_jalon mam liste | tout | <arbre>"), TEXT("recherches M.A.M. du jeu et du mod (ex. /pf_jalon mam quartz)") },
@@ -621,11 +634,242 @@ EExecutionStatus APFCommand_Vitesse::ExecuteCommand_Implementation(UCommandSende
 	return EExecutionStatus::COMPLETED;
 }
 
+namespace
+{
+	/** Résultat du contrôle d'un Blueprint de bâtiment du mod. */
+	struct FPFBlueprintCheck
+	{
+		FString Name;
+		bool bExists = false;
+		bool bFromWorld = false;
+		TArray<FString> Errors;
+		TArray<FString> Warnings;
+		TArray<FString> Info;
+	};
+
+	/** Classe C++ attendue comme parent de chaque Blueprint (voir SUIVI_PROJET, « Bâtiments »). */
+	UClass* PFExpectedParent(const FString& Name)
+	{
+		if (Name == TEXT("Radiateur")) { return APFRadiator::StaticClass(); }
+		if (Name == TEXT("ReservoirFroid")) { return APFColdReservoir::StaticClass(); }
+		if (Name == TEXT("Refroidisseur")) { return APFFluidCooler::StaticClass(); }
+		if (Name == TEXT("TourRefroidissement")) { return APFCoolingTower::StaticClass(); }
+		if (Name == TEXT("TurbineVapeur")) { return APFSteamTurbine::StaticClass(); }
+		if (Name == TEXT("CollecteurGaz")) { return APFGasCollector::StaticClass(); }
+		if (Name == TEXT("Cheminee")) { return APFGasVent::StaticClass(); }
+		if (Name == TEXT("ChambreIrradiation")) { return APFIrradiationChamber::StaticClass(); }
+		if (Name == TEXT("ModuleForeuse")) { return APFDrillModule::StaticClass(); }
+		if (Name == TEXT("CentraleFusion")) { return APFFusionReactor::StaticClass(); }
+		if (Name == TEXT("Accumulateur")) { return AFGBuildableManufacturerVariablePower::StaticClass(); }
+		if (Name == TEXT("MachineTri") || Name == TEXT("Electrolyseur")) { return AFGBuildableManufacturer::StaticClass(); }
+		if (Name == TEXT("CableThermiqueMk1")) { return APFThermalCableMk1::StaticClass(); }
+		if (Name == TEXT("CableThermiqueMk2")) { return APFThermalCableMk2::StaticClass(); }
+		if (Name == TEXT("CableThermiqueMk3")) { return APFThermalCableMk3::StaticClass(); }
+		if (Name.StartsWith(TEXT("TuyauMk3"))) { return AFGBuildablePipeline::StaticClass(); }
+		if (Name == TEXT("SupportCable")) { return APFThermalSupport::StaticClass(); }
+		if (Name == TEXT("FusionneurThermique")) { return APFThermalJunction::StaticClass(); }
+		if (Name.StartsWith(TEXT("SupportCable"))) { return AFGBuildable::StaticClass(); }
+		return AFGBuildable::StaticClass();
+	}
+
+	/** Bâtiments qui doivent avoir une prise électrique (consommation imposée par le code, ou générateur). */
+	bool PFNeedsPower(const FString& Name)
+	{
+		static const TArray<FString> Powered = { TEXT("Radiateur"), TEXT("Refroidisseur"), TEXT("TourRefroidissement"), TEXT("TurbineVapeur"),
+			TEXT("CollecteurGaz"), TEXT("Cheminee"), TEXT("MachineTri"), TEXT("Electrolyseur"), TEXT("ChambreIrradiation"), TEXT("CentraleFusion"), TEXT("Accumulateur") };
+		return Powered.Contains(Name);
+	}
+
+	/** Composants du bâtiment : ceux d'un exemplaire posé dans la partie s'il y en a un, sinon les modèles du Blueprint. */
+	TArray<UActorComponent*> PFBlueprintComponents(UWorld* World, UClass* Class, bool& bFromWorld, FTransform& ActorTransform)
+	{
+		TArray<UActorComponent*> Components;
+		bFromWorld = false;
+		ActorTransform = FTransform::Identity;
+		if (World)
+		{
+			for (TActorIterator<AActor> It(World, Class); It; ++It)
+			{
+				if (It->GetClass() != Class) { continue; }
+				It->GetComponents(Components);
+				ActorTransform = It->GetActorTransform();
+				bFromWorld = true;
+				return Components;
+			}
+		}
+		for (UClass* C = Class; C; C = C->GetSuperClass())
+		{
+			const UBlueprintGeneratedClass* BP = Cast<UBlueprintGeneratedClass>(C);
+			if (!BP || !BP->SimpleConstructionScript) { continue; }
+			for (USCS_Node* Node : BP->SimpleConstructionScript->GetAllNodes())
+			{
+				if (Node && Node->ComponentTemplate) { Components.Add(Node->ComponentTemplate); }
+			}
+		}
+		if (AActor* CDO = Class->GetDefaultObject<AActor>())
+		{
+			TArray<UActorComponent*> Native;
+			CDO->GetComponents(Native);
+			for (UActorComponent* Component : Native) { Components.AddUnique(Component); }
+		}
+		return Components;
+	}
+
+	/** Position d'un composant dans le repère du bâtiment (cm). */
+	FVector PFLocalLocation(const UActorComponent* Component, bool bFromWorld, const FTransform& ActorTransform)
+	{
+		const USceneComponent* Scene = Cast<USceneComponent>(Component);
+		if (!Scene) { return FVector::ZeroVector; }
+		return bFromWorld ? ActorTransform.InverseTransformPosition(Scene->GetComponentLocation()) : Scene->GetRelativeLocation();
+	}
+
+	FPFBlueprintCheck PFCheckBlueprint(const UObject* Context, UClass* DescClass)
+	{
+		FPFBlueprintCheck Check;
+		Check.Name = DescClass->GetName().RightChop(8); // PFDescB_<Nom>
+		UClass* Build = UFGBuildingDescriptor::GetBuildableClass(TSubclassOf<UFGBuildingDescriptor>(DescClass));
+		if (!Build)
+		{
+			Check.Errors.Add(FString::Printf(TEXT("Blueprint manquant (Buildings/%s/Build_%s)"), *Check.Name, *Check.Name));
+			return Check;
+		}
+		Check.bExists = true;
+
+		// 1. Classe parente.
+		UClass* Parent = PFExpectedParent(Check.Name);
+		if (!Build->IsChildOf(Parent))
+		{
+			Check.Errors.Add(FString::Printf(TEXT("classe parente : %s, attendu %s (Class Settings > Parent Class)"), *GetNameSafe(Build->GetSuperClass()), *Parent->GetName()));
+		}
+		if (Check.Name.StartsWith(TEXT("TuyauMk3")))
+		{
+			const bool bNoIndicator = Check.Name.EndsWith(TEXT("SansIndicateur"));
+			const FString Super = GetNameSafe(Build->GetSuperClass());
+			const bool bGood = bNoIndicator ? Super.Contains(TEXT("NoIndicator")) : (Super.Contains(TEXT("PipelineMK2")) && !Super.Contains(TEXT("NoIndicator")));
+			if (!bGood) { Check.Errors.Add(FString::Printf(TEXT("parent : %s, attendu Build_PipelineMK2%s"), *Super, bNoIndicator ? TEXT("_NoIndicator") : TEXT(""))); }
+			return Check; // tuyaux : le reste vient du tuyau du jeu
+		}
+		if (Build->IsChildOf(APFThermalCable::StaticClass())) { return Check; }
+
+		// 2. Composants.
+		bool bFromWorld = false;
+		FTransform ActorTransform;
+		const TArray<UActorComponent*> Components = PFBlueprintComponents(Context->GetWorld(), Build, bFromWorld, ActorTransform);
+		Check.bFromWorld = bFromWorld;
+		int32 BeltIn = 0, BeltOut = 0, BeltAny = 0, PipeIn = 0, PipeOut = 0, PipeAny = 0, Power = 0, Thermal = 0, Meshes = 0;
+		const UActorComponent* PowerComponent = nullptr;
+		for (const UActorComponent* Component : Components)
+		{
+			if (const UFGFactoryConnectionComponent* Belt = Cast<UFGFactoryConnectionComponent>(Component))
+			{
+				const EFactoryConnectionDirection Dir = Belt->GetDirection();
+				(Dir == EFactoryConnectionDirection::FCD_INPUT ? BeltIn : Dir == EFactoryConnectionDirection::FCD_OUTPUT ? BeltOut : BeltAny)++;
+			}
+			else if (const UFGPipeConnectionComponent* Pipe = Cast<UFGPipeConnectionComponent>(Component))
+			{
+				const EPipeConnectionType Type = Pipe->GetPipeConnectionType();
+				(Type == EPipeConnectionType::PCT_CONSUMER ? PipeIn : Type == EPipeConnectionType::PCT_PRODUCER ? PipeOut : PipeAny)++;
+			}
+			else if (Cast<UPFThermalConnection>(Component) || Component->IsA(UFGPipeConnectionComponentBase::StaticClass())) { ++Thermal; }
+			if (Cast<UFGPowerConnectionComponent>(Component)) { ++Power; PowerComponent = Component; }
+			if (const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Component)) { if (Mesh->GetStaticMesh()) { ++Meshes; } }
+		}
+		Check.Info.Add(FString::Printf(TEXT("tapis %d entrée(s) / %d sortie(s), tuyaux %d consumer / %d producer, prise %d, port thermique %d, mesh %d (%s)"),
+			BeltIn, BeltOut, PipeIn, PipeOut, Power, Thermal, Meshes, bFromWorld ? TEXT("bâtiment posé") : TEXT("Blueprint")));
+
+		if (PipeAny > 0) { Check.Errors.Add(FString::Printf(TEXT("%d connexion(s) tuyau en « Any » : mettre Consumer ou Producer"), PipeAny)); }
+		if (BeltAny > 0) { Check.Warnings.Add(FString::Printf(TEXT("%d connexion(s) tapis en « Any » : mettre Input ou Output"), BeltAny)); }
+		if (PFNeedsPower(Check.Name) && Power == 0) { Check.Errors.Add(TEXT("pas de prise électrique (FGPowerConnectionComponent)")); }
+		if (!PFNeedsPower(Check.Name) && Power > 0) { Check.Warnings.Add(TEXT("prise électrique inutile (ce bâtiment ne consomme rien)")); }
+		if (Meshes == 0) { Check.Warnings.Add(TEXT("aucun mesh visible")); }
+		if (Check.Name.StartsWith(TEXT("SupportCable")) || Check.Name == TEXT("FusionneurThermique"))
+		{
+			if (Thermal == 0) { Check.Errors.Add(TEXT("aucun point d'accroche pour les câbles (PFThermalConnection)")); }
+		}
+
+		// 3. Entrées / sorties demandées par les recettes de la machine.
+		int32 NeedBeltIn = 0, NeedBeltOut = 0, NeedPipeIn = 0, NeedPipeOut = 0, RecipeCount = 0;
+		for (const TSubclassOf<UFGRecipe>& Recipe : KitRecipes(Context))
+		{
+			if (!UFGRecipe::GetProducedIn(Recipe).ContainsByPredicate([Build](const TSubclassOf<UObject>& P) { return P.Get() == Build; })) { continue; }
+			++RecipeCount;
+			int32 SI = 0, SO = 0, FI = 0, FO = 0;
+			for (const FItemAmount& A : UFGRecipe::GetIngredients(Context, Recipe)) { (UFGItemDescriptor::GetForm(A.ItemClass) == EResourceForm::RF_SOLID ? SI : FI)++; }
+			for (const FItemAmount& A : UFGRecipe::GetProducts(Recipe)) { (UFGItemDescriptor::GetForm(A.ItemClass) == EResourceForm::RF_SOLID ? SO : FO)++; }
+			NeedBeltIn = FMath::Max(NeedBeltIn, SI); NeedBeltOut = FMath::Max(NeedBeltOut, SO);
+			NeedPipeIn = FMath::Max(NeedPipeIn, FI); NeedPipeOut = FMath::Max(NeedPipeOut, FO);
+		}
+		if (RecipeCount > 0)
+		{
+			auto Compare = [&Check](const TCHAR* What, int32 Have, int32 Need)
+			{
+				if (Have < Need) { Check.Errors.Add(FString::Printf(TEXT("%s : %d, les recettes en demandent jusqu'à %d"), What, Have, Need)); }
+			};
+			Compare(TEXT("entrées tapis"), BeltIn, NeedBeltIn);
+			Compare(TEXT("sorties tapis"), BeltOut, NeedBeltOut);
+			Compare(TEXT("entrées tuyau (Consumer)"), PipeIn, NeedPipeIn);
+			Compare(TEXT("sorties tuyau (Producer)"), PipeOut, NeedPipeOut);
+			Check.Info.Add(FString::Printf(TEXT("%d recette(s) : max %d/%d tapis, %d/%d tuyaux (entrées/sorties)"), RecipeCount, NeedBeltIn, NeedBeltOut, NeedPipeIn, NeedPipeOut));
+		}
+
+		// 4. Réglages du Blueprint (lus par réflexion : propriétés protégées du jeu).
+		const AActor* CDO = Build->GetDefaultObject<AActor>();
+		const bool bMachine = Build->IsChildOf(AFGBuildableManufacturer::StaticClass()) || Build->IsChildOf(APFFusionReactor::StaticClass());
+		if (const FBoolProperty* Useable = FindFProperty<FBoolProperty>(Build, TEXT("mIsUseable")))
+		{
+			if (bMachine && !Useable->GetPropertyValue_InContainer(CDO)) { Check.Errors.Add(TEXT("Is Useable décoché : impossible d'ouvrir la machine")); }
+		}
+		if (const FSoftClassProperty* Widget = FindFProperty<FSoftClassProperty>(Build, TEXT("mInteractWidgetSoftClass")))
+		{
+			const FSoftObjectPtr& Value = Widget->GetPropertyValue_InContainer(CDO);
+			const FString WidgetName = Value.ToSoftObjectPath().GetAssetName();
+			if (bMachine && Value.IsNull()) { Check.Errors.Add(TEXT("Interact Widget Class vide")); }
+			else if (Build->IsChildOf(AFGBuildableManufacturer::StaticClass()) && !WidgetName.Contains(TEXT("Manufacturing"))) { Check.Warnings.Add(FString::Printf(TEXT("widget %s, attendu Widget_Manufacturing"), *WidgetName)); }
+			else if (Build->IsChildOf(APFFusionReactor::StaticClass()) && !WidgetName.Contains(TEXT("Generator"))) { Check.Warnings.Add(FString::Printf(TEXT("widget %s, attendu Widget_Generator"), *WidgetName)); }
+			if (!Value.IsNull()) { Check.Info.Add(TEXT("widget ") + WidgetName); }
+		}
+		if (const AFGBuildableFactory* Factory = Cast<AFGBuildableFactory>(CDO))
+		{
+			if (Build->IsChildOf(AFGBuildableManufacturer::StaticClass()) && !Factory->GetCanChangePotential()) { Check.Warnings.Add(TEXT("Can Change Potential décoché : pas d'overclock")); }
+		}
+		if (const FObjectProperty* Curve = FindFProperty<FObjectProperty>(Build, TEXT("mPowerConsumptionCurve")))
+		{
+			if (!Curve->GetObjectPropertyValue_InContainer(CDO)) { Check.Errors.Add(TEXT("courbe d'électricité variable vide (Power Consumption Curve)")); }
+		}
+		if (const FArrayProperty* Clearance = FindFProperty<FArrayProperty>(Build, TEXT("mClearanceData")))
+		{
+			FScriptArrayHelper Array(Clearance, Clearance->ContainerPtrToValuePtr<void>(const_cast<AActor*>(CDO)));
+			if (Array.Num() == 0 && !Check.Name.StartsWith(TEXT("SupportCable")) && Check.Name != TEXT("FusionneurThermique"))
+			{
+				Check.Warnings.Add(TEXT("pas de clearance : on peut le poser à travers d'autres bâtiments (Clearance Data)"));
+			}
+		}
+
+		// 5. Corrections connues.
+		if (Check.Name == TEXT("TourRefroidissement") && PowerComponent)
+		{
+			const FVector At = PFLocalLocation(PowerComponent, bFromWorld, ActorTransform);
+			if (!At.Equals(FVector(0.f, -800.f, 600.f), 50.f))
+			{
+				Check.Warnings.Add(FString::Printf(TEXT("prise en (%.0f, %.0f, %.0f), à déplacer en (0, -800, 600)"), At.X, At.Y, At.Z));
+			}
+		}
+		return Check;
+	}
+
+	TArray<FPFBlueprintCheck> PFCheckAllBlueprints(const UObject* Context)
+	{
+		TArray<FPFBlueprintCheck> Checks;
+		for (UClass* Class : ModClasses(UPFBuildingDescBase::StaticClass())) { Checks.Add(PFCheckBlueprint(Context, Class)); }
+		return Checks;
+	}
+}
+
 // ---------------------------------------------------------------- /pf_verifier
 APFCommand_Verifier::APFCommand_Verifier()
 {
 	CommandName = TEXT("pf_verifier");
-	Usage = LOCTEXT("Usage_Verifier", "/pf_verifier : contrôle du mod (résumé dans le chat, détail dans le log)");
+	Usage = LOCTEXT("Usage_Verifier", "/pf_verifier [blueprints | <bâtiment>] : contrôle du mod ; blueprints = contrôle de chaque Blueprint, <bâtiment> = détail d'un seul (ex. /pf_verifier accumulateur)");
 	MinNumberOfArguments = 0;
 	bOnlyUsableByPlayer = false;
 }
@@ -633,17 +877,50 @@ APFCommand_Verifier::APFCommand_Verifier()
 EExecutionStatus APFCommand_Verifier::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	TArray<FString> Report;
+	const TArray<FPFBlueprintCheck> Checks = PFCheckAllBlueprints(this);
 
-	// 1. Bâtiments : un descripteur sans Blueprint = Blueprint à créer (le jalon ne le débloquera pas).
-	TArray<FString> MissingBuildings;
-	int32 Buildings = 0;
-	for (UClass* Class : ModClasses(UPFBuildingDescBase::StaticClass()))
+	// Détail des Blueprints : /pf_verifier blueprints (tous) ou /pf_verifier <bâtiment>.
+	if (Arguments.Num() > 0)
 	{
-		++Buildings;
-		if (!UFGBuildingDescriptor::GetBuildableClass(TSubclassOf<UFGBuildingDescriptor>(Class))) { MissingBuildings.Add(Class->GetName().Replace(TEXT("PFDescB_"), TEXT("Build_"))); }
+		const FString Wanted = FString::Join(Arguments, TEXT(" ")).ToLower();
+		const bool bAll = Wanted == TEXT("blueprints") || Wanted == TEXT("blueprint") || Wanted == TEXT("bp");
+		int32 Shown = 0;
+		for (const FPFBlueprintCheck& Check : Checks)
+		{
+			if (!bAll && !Check.Name.ToLower().Contains(Wanted)) { continue; }
+			++Shown;
+			const FString State = !Check.bExists ? TEXT("MANQUANT") : Check.Errors.Num() > 0 ? TEXT("ERREUR") : Check.Warnings.Num() > 0 ? TEXT("à revoir") : TEXT("OK");
+			TArray<FString> Lines;
+			Lines.Add(FString::Printf(TEXT("Build_%s : %s"), *Check.Name, *State));
+			for (const FString& Line : Check.Errors) { Lines.Add(TEXT("  [erreur] ") + Line); }
+			for (const FString& Line : Check.Warnings) { Lines.Add(TEXT("  [à revoir] ") + Line); }
+			if (!bAll) { for (const FString& Line : Check.Info) { Lines.Add(TEXT("  ") + Line); } }
+			for (const FString& Line : Lines)
+			{
+				Sender->SendChatMessage(Line);
+				UE_LOG(LogProjetFusion, Display, TEXT("[Vérification] %s"), *Line);
+			}
+			if (bAll) { for (const FString& Line : Check.Info) { UE_LOG(LogProjetFusion, Display, TEXT("[Vérification]   %s"), *Line); } }
+		}
+		if (Shown == 0) { Sender->SendChatMessage(TEXT("Aucun bâtiment de ce nom. /pf_verifier blueprints pour tous, ou /pf_verifier <nom> (ex. accumulateur).")); }
+		return Shown > 0 ? EExecutionStatus::COMPLETED : EExecutionStatus::BAD_ARGUMENTS;
 	}
-	Report.Add(FString::Printf(TEXT("Bâtiments du mod : %d, Blueprint manquant : %d%s%s"), Buildings, MissingBuildings.Num(),
+
+	// 1. Bâtiments : Blueprints manquants, puis erreurs et points à revoir dans ceux qui existent.
+	TArray<FString> MissingBuildings, Problems;
+	int32 Errors = 0, Warnings = 0;
+	for (const FPFBlueprintCheck& Check : Checks)
+	{
+		if (!Check.bExists) { MissingBuildings.Add(TEXT("Build_") + Check.Name); continue; }
+		Errors += Check.Errors.Num();
+		Warnings += Check.Warnings.Num();
+		for (const FString& Line : Check.Errors) { Problems.Add(FString::Printf(TEXT("  [erreur] %s : %s"), *Check.Name, *Line)); }
+		for (const FString& Line : Check.Warnings) { Problems.Add(FString::Printf(TEXT("  [à revoir] %s : %s"), *Check.Name, *Line)); }
+	}
+	Report.Add(FString::Printf(TEXT("Bâtiments du mod : %d, Blueprint manquant : %d%s%s"), Checks.Num(), MissingBuildings.Num(),
 		MissingBuildings.Num() > 0 ? TEXT(" → ") : TEXT(""), *FString::Join(MissingBuildings, TEXT(", "))));
+	Report.Add(FString::Printf(TEXT("Blueprints : %d erreur(s), %d point(s) à revoir%s"), Errors, Warnings, Errors + Warnings > 0 ? TEXT(" (détail : /pf_verifier <nom>)") : TEXT("")));
+	Report.Append(Problems);
 
 	// 2. Recettes du mod qui n'ont aucune machine (Blueprint de machine manquant).
 	TArray<FString> Orphans;
