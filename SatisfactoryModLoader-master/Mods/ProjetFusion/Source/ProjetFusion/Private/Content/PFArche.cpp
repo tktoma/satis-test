@@ -42,11 +42,15 @@ namespace PFArche
 		// (Avant ce correctif, l'Arche était insérée avant Assembly : fin du jeu jamais atteinte, phase « 7 » invalide.)
 		UFGGamePhase* Arche = GetOrCreatePhase();
 		if (Phases.Contains(Arche)) { return false; }
-		int32 AssemblyIndex = INDEX_NONE;
-		for (int32 Index = 0; Index < Phases.Num(); ++Index)
+		// Assembly : la phase d'enum Victory au premier passage ; ensuite on s'en souvient (son enum est changé plus bas,
+		// et la liste triée du jeu repasse ici sans l'Arche).
+		static TWeakObjectPtr<UFGGamePhase> KnownAssembly;
+		int32 AssemblyIndex = KnownAssembly.IsValid() ? Phases.IndexOfByKey(KnownAssembly.Get()) : INDEX_NONE;
+		for (int32 Index = 0; AssemblyIndex == INDEX_NONE && Index < Phases.Num(); ++Index)
 		{
-			if (Phases[Index] && Phases[Index]->mGamePhase == EGP_Victory) { AssemblyIndex = Index; }
+			if (Phases[Index] && Phases[Index] != Arche && Phases[Index]->mGamePhase == EGP_Victory) { AssemblyIndex = Index; }
 		}
+		if (AssemblyIndex != INDEX_NONE) { KnownAssembly = Phases[AssemblyIndex]; }
 		if (AssemblyIndex == INDEX_NONE)
 		{
 			Arche->mPriority = Phases.Num() > 0 && Phases.Last() ? Phases.Last()->mPriority + 1.f : 0.f;
@@ -54,8 +58,17 @@ namespace PFArche
 			return true;
 		}
 		UFGGamePhase* Assembly = Phases[AssemblyIndex];
-		// Même visuel que la dernière phase du jeu (l'ascenseur au maximum) : même étiquette.
-		Arche->mPhaseTag = Assembly->mPhaseTag;
+		// Test du 2026-12-12 18:35 : dès qu'Assembly est livrée, le jeu ouvre le terminal de lancement (et l'objectif
+		// « Launch Project Assembly »), alors que l'Arche n'est pas livrée ; le lancement tourne en boucle. Le jeu reconnaît
+		// la phase finale par son étiquette / son enum : l'Arche les prend, Assembly devient une phase ordinaire.
+		// Échange fait une seule fois (les passages suivants trouvent Assembly déjà vidée).
+		if (Assembly->mPhaseTag.IsValid())
+		{
+			Arche->mPhaseTag = Assembly->mPhaseTag;
+			Assembly->mPhaseTag = FGameplayTag();
+		}
+		Arche->mGamePhase = EGP_Victory;
+		Assembly->mGamePhase = EGP_NA;
 		// Tri du jeu : palier max, puis priorité. Les phases d'après (Launch, Completed) passent au palier 11 pour rester
 		// derrière l'Arche ; l'Arche prend une priorité entre Assembly et Launch. Assembly garde son palier (9).
 		const UFGGamePhase* Next = Phases.IsValidIndex(AssemblyIndex + 1) ? Phases[AssemblyIndex + 1] : nullptr;
