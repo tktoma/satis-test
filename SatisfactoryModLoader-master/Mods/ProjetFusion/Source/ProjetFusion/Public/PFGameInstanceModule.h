@@ -7,8 +7,8 @@
 /**
  * Module d'instance de jeu (trouvé automatiquement par SML).
  *  - enregistre l'objet d'appels distants du mod (multijoueur) ;
- *  - ajoute le panneau d'overclock du mod dans celui du jeu, si le réglage du hook existe :
- *    /ProjetFusion/UI/WBH_Overclock (Data Asset « Widget Blueprint Hook Data » créé dans l'éditeur).
+ *  - ajoute le panneau d'overclock du mod (UPFOverclockWidget, tout en C++) dans celui du jeu ;
+ *  - ajoute le panneau de la centrale à fusion si /ProjetFusion/UI/WBH_Fusion existe.
  */
 UCLASS()
 class PROJETFUSION_API UPFGameInstanceModule : public UGameInstanceModule

@@ -68,13 +68,19 @@ Importe des textures 256×256 dans `/ProjetFusion/Icons/`, nommées `T_<Nom>`. L
 
 ## 3 bis. Le panneau d'overclock 400 % (après « Thermodynamique avancée »)
 
-Le C++ fait toute la logique (`UPFOverclockWidget`). Il te reste deux assets dans `Content/UI/` :
+**Tout est en C++ depuis le 2026-12-14** (`UPFOverclockWidget`) : plus aucun asset à faire.
+Le module `UPFGameInstanceModule` crée lui-même le hook (log : « panneau d'overclock ajouté au jeu (C++) ») :
+- inséré dans l'Overlay `mOverClockPanel` du `Widget_Overclock` du jeu, à l'index 3 (sous le CanvasPanel du jeu,
+  donc les emplacements de shards du jeu restent devant et cliquables), marge 16 / 10 / 16 / 33 ;
+- quand la machine chauffe et que l'amélioration est débloquée, la barre, le curseur, la colonne de gauche et les
+  graduations du jeu sont cachés et remplacés par des copies exactes (styles recopiés depuis les widgets du jeu,
+  même matériau de barre `MM_UI_OverclockingSlider`), graduées 0 / 100 / 200 / 300 / 400 % ;
+- géométrie du jeu : 0→100 % sur 40 % de la barre, puis une tranche par emplacement de shards (2 shards chacun) ;
+- ligne en plus sous la production visée : « Réel : X /min (Y %) » quand la chaleur ralentit la machine.
 
-1. **`BPW_Overclock`** : Widget Blueprint, classe parente **PFOverclockWidget**. Les widgets nommés
-   exactement comme ci-dessous sont remplis et branchés automatiquement, aucun graphe à faire :
+Les anciens assets `Content/UI/BPW_Overclock` et `Content/UI/WBH_Overclock` ne servent plus : ils peuvent être supprimés.
 
-   | Nom | Type | Rôle |
-   |---|---|---|
+---|---|---|
    | `Content` | Canvas Panel — **obligatoire** | tout l'affichage, caché quand l'amélioration n'est pas débloquée |
    | `PercentInput` | Editable Text | saisie du pourcentage (Entrée pour valider) |
    | `Slider` | Slider | curseur 0 → 400 % |

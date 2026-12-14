@@ -5,28 +5,33 @@
 #include "PFOverclockWidget.generated.h"
 
 class AFGBuildableFactory;
+class UCanvasPanel;
+class UCanvasPanelSlot;
 class UEditableText;
 class USlider;
-class UProgressBar;
 class UTextBlock;
-class UButton;
+class UImage;
+class UMaterialInstanceDynamic;
 
 /**
- * Panneau d'overclock du mod (jusqu'à 400 %), ajouté par-dessus la partie gauche
- * du panneau d'overclock du jeu (Widget_Overclock) grâce au hook de widget de SML.
+ * Panneau d'overclock du mod (jusqu'à 400 %), copie conforme du panneau du jeu (Widget_Overclock).
  *
- * Il ne s'affiche que si « Thermodynamique avancée » est débloquée et que la machine
- * chauffe ; sinon il se replie et le panneau du jeu reste visible tel quel.
- * Les emplacements de shards du jeu (à droite) restent ceux du jeu (« x/2 »).
+ * Entièrement en C++ : aucun Blueprint. Le module d'instance de jeu l'insère dans le panneau du jeu
+ * (Overlay « mOverClockPanel », juste sous le CanvasPanel du jeu) avec le hook de widget de SML.
  *
- * Toute la logique est ici : le Blueprint (BPW_Overclock) ne fait que la mise en page.
- * Si le Blueprint contient des widgets avec les noms ci-dessous, ils sont remplis et
- * branchés automatiquement (aucun graphe à faire) : Content (obligatoire), PercentInput,
- * Slider, FillBar, LimitBar, RateText, ShardText, AddShardButton, RemoveShardButton,
- * et des Image nommées ShardIcon_0 à ShardIcon_5 (une par shard possible).
+ * Quand « Thermodynamique avancée » est débloquée et que la machine chauffe :
+ *  - les morceaux du jeu qui ne savent pas aller au-delà de 250 % sont cachés (barre, curseur,
+ *    textes de gauche, graduations) ;
+ *  - ce widget affiche à leur place des copies exactes (mêmes positions, polices, couleurs, textures,
+ *    matériau de barre, styles recopiés depuis les widgets du jeu au lancement) ;
+ *  - les 3 emplacements de shards du jeu restent ceux du jeu (2 shards par emplacement) et tombent
+ *    pile sur les tranches 100→200, 200→300 et 300→400 % de la barre ;
+ *  - une ligne en plus donne la production réelle avec le rendement de chaleur.
+ * Sinon il se replie et le panneau du jeu est rendu tel quel.
+ *
  * Les valeurs sont en pourcentage (100 = vitesse normale).
  */
-UCLASS(Abstract, Blueprintable)
+UCLASS(Blueprintable)
 class PROJETFUSION_API UPFOverclockWidget : public UUserWidget
 {
 	GENERATED_BODY()
@@ -35,7 +40,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	AFGBuildableFactory* GetFactory() const { return Factory.Get(); }
 
-	/** Vrai si le panneau du mod doit remplacer celui du jeu. */
+	/** Vrai si le panneau du mod remplace celui du jeu. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	bool IsPanelActive() const;
 
@@ -51,7 +56,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	float GetMaxPercent() const;
 
-	/** Vitesse maximum si tous les emplacements étaient pleins (400 %), en %. Fin de la barre. */
+	/** Vitesse au bout de la barre (tous les emplacements pleins : 400 %), en %. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	float GetCapacityPercent() const;
 
@@ -63,7 +68,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	int32 GetShardCapacity() const;
 
-	/** Position sur la barre (0 à 1) d'un pourcentage. */
+	/** Position sur la barre (0 à 1) d'un pourcentage, avec la géométrie du jeu (0-100 % sur 40 %, puis une tranche par emplacement). */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	float PercentToFraction(float Percent) const;
 
@@ -71,19 +76,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	float FractionToPercent(float Fraction) const;
 
-	/** Position du réglage actuel sur la barre (0 à 1). Pour le Slider et la barre de remplissage. */
-	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
-	float GetFraction() const { return PercentToFraction(GetPercent()); }
-
-	/** Position de la limite actuelle (shards posés) sur la barre (0 à 1). Au-delà, la barre est verrouillée. */
-	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
-	float GetMaxFraction() const { return PercentToFraction(GetMaxPercent()); }
-
 	/** Production visée par minute à ce pourcentage (premier produit de la recette). -1 si inconnue. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	float GetTargetRatePerMinute(float Percent) const;
 
-	/** Texte prêt à afficher, ex. « 237,5 % ». */
+	/** Texte prêt à afficher, comme le jeu, ex. « 237,5 % ». */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Overclock")
 	static FText FormatPercent(float Percent);
 
@@ -99,83 +96,82 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Overclock")
 	void RemoveShard();
 
-	/** Règle la vitesse depuis une position sur la barre (0 à 1), arrondie à 1 %. */
-	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Overclock")
-	void SetFraction(float Fraction);
-
 	/** Règle la vitesse depuis un texte saisi (« 250 », « 250% », « 237,5 »). Ignore un texte invalide. */
 	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Overclock")
 	void SetPercentFromText(const FText& Text);
 
+	/** Règle la vitesse depuis une production par minute saisie (« 45 », « 22,5 »). Ignore un texte invalide. */
+	UFUNCTION(BlueprintCallable, Category = "Projet Fusion|Overclock")
+	void SetRateFromText(const FText& Text);
+
 protected:
-	/**
-	 * Conteneur de tout l'affichage, OBLIGATOIRE : un widget nommé exactement « Content » dans le Blueprint.
-	 * C'est lui qui est caché quand le panneau est inactif (le widget racine doit rester visible pour se mettre à jour).
-	 */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget), Category = "Projet Fusion|Overclock")
-	TObjectPtr<UWidget> Content;
-
-	/** Champ de saisie du pourcentage (EditableText). Validé avec Entrée ou en cliquant ailleurs. */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
-	TObjectPtr<UEditableText> PercentInput;
-
-	/** Curseur (Slider, de 0 à 1). La vitesse est envoyée quand on relâche. */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
-	TObjectPtr<USlider> Slider;
-
-	/** Barre remplie jusqu'à la vitesse réglée (ProgressBar). */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
-	TObjectPtr<UProgressBar> FillBar;
-
-	/** Barre remplie jusqu'au maximum permis par les shards posés (ProgressBar, derrière FillBar). */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
-	TObjectPtr<UProgressBar> LimitBar;
-
-	/** Production visée, ex. « 160 / min » (TextBlock). */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
-	TObjectPtr<UTextBlock> RateText;
-
-	/** Shards posés, ex. « Shards : 3 / 6 » (TextBlock). */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
-	TObjectPtr<UTextBlock> ShardText;
-
-	/** Bouton « + » : pose un shard depuis l'inventaire. */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
-	TObjectPtr<UButton> AddShardButton;
-
-	/** Bouton « − » : retire un shard. */
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional), Category = "Projet Fusion|Overclock")
-	TObjectPtr<UButton> RemoveShardButton;
-
+	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
-	/** Glisser-déposer d'un shard depuis l'inventaire sur le panneau : le pose dans la machine. */
-	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	UFUNCTION()
-	void HandleTextCommitted(const FText& Text, ETextCommit::Type CommitMethod);
+	void HandlePercentCommitted(const FText& Text, ETextCommit::Type CommitMethod);
+	UFUNCTION()
+	void HandleRateCommitted(const FText& Text, ETextCommit::Type CommitMethod);
 	UFUNCTION()
 	void HandleSliderChanged(float Value);
 	UFUNCTION()
 	void HandleSliderCaptureBegin();
 	UFUNCTION()
 	void HandleSliderCaptureEnd();
-	UFUNCTION()
-	void HandleAddShardClicked() { AddShard(); }
-	UFUNCTION()
-	void HandleRemoveShardClicked() { RemoveShard(); }
 
 private:
-	/** Met à jour les widgets nommés (texte, curseur, barres). */
+	/** Panneau du jeu qui nous contient, et ses widgets utiles (trouvés par nom). */
+	void FindGameWidgets();
+	/** Construit nos widgets (une seule fois) en recopiant les styles de ceux du jeu. */
+	void BuildLayout();
+	/** Cache (ou rend) les morceaux du jeu remplacés par les nôtres. */
+	void ApplyGameVisibility(bool bHideGame);
+	void UpdateVisibility();
 	void RefreshDisplay();
+	/** Paramètres du matériau de barre (lus sur celui du jeu) : emplacements débloqués, proportions. */
+	void ReadBarParameters();
+	float GetBasePercent() const;
+	float GetPercentPerSlot() const;
 
 	/** Remonte la hiérarchie des widgets jusqu'à trouver la machine du panneau du jeu. */
 	AFGBuildableFactory* FindFactory() const;
-	void UpdateVisibility();
 
 	TWeakObjectPtr<AFGBuildableFactory> Factory;
+	TWeakObjectPtr<UUserWidget> GameOverclock;
+	/** Barre du jeu (pour lire ses réglages de matériau) et textes du jeu recopiés en continu. */
+	TWeakObjectPtr<UImage> GameBar;
+	TWeakObjectPtr<UTextBlock> GameTargetRateLabel;
+	TWeakObjectPtr<UTextBlock> GameRateUnitLabel;
+
+	/** Widgets du jeu cachés quand notre panneau est actif, avec leur visibilité d'origine. */
+	TArray<TWeakObjectPtr<UWidget>> HiddenGameWidgets;
+	TArray<ESlateVisibility> SavedVisibility;
+	bool bGameHidden = false;
+
+	// Nos widgets (construits en C++ dans notre WidgetTree).
+	UPROPERTY(Transient) TObjectPtr<UCanvasPanel> RootCanvas;
+	UPROPERTY(Transient) TObjectPtr<UImage> BarImage;
+	UPROPERTY(Transient) TObjectPtr<USlider> SpeedSlider;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ClockSpeedLabel;
+	UPROPERTY(Transient) TObjectPtr<UEditableText> SpeedInput;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TargetRateLabel;
+	UPROPERTY(Transient) TObjectPtr<UEditableText> RateInput;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> RateUnitLabel;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> HeatText;
+	UPROPERTY(Transient) TArray<TObjectPtr<UTextBlock>> BarLabels;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> BarMaterial;
+
 	float RefreshTimer = 0.f;
 	/** Vrai pendant qu'on fait glisser le curseur : on affiche la valeur visée sans l'envoyer. */
 	bool bDragging = false;
 	float DragPercent = 100.f;
+	/** Vrai pendant que le code déplace lui-même le curseur (selon la version du moteur, cela déclenche OnValueChanged). */
+	bool bSettingSlider = false;
+
+	// Matériau de barre du jeu : MM_UI_OverclockingSlider (valeurs par défaut du matériau).
+	float BarNumSlots = 3.f;
+	float BarBigRatio = 2.f;
+	float BarSmallRatio = 1.f;
+	float BarSpacing = 1.f;
 };
