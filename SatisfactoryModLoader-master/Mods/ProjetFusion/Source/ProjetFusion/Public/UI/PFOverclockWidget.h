@@ -11,7 +11,34 @@ class UEditableText;
 class USlider;
 class UTextBlock;
 class UImage;
+class UBorder;
 class UMaterialInstanceDynamic;
+class UPFOverclockWidget;
+
+/**
+ * Zone cliquable posée sur un emplacement de shards du jeu (le jeu n'en gère qu'un par emplacement).
+ * Clic gauche : pose un shard de l'inventaire ; clic droit : en retire un ; glisser-déposer d'un shard : le pose.
+ * Construite en C++ par UPFOverclockWidget, aucun Blueprint.
+ */
+UCLASS(NotBlueprintable)
+class PROJETFUSION_API UPFShardSlotCatcher : public UUserWidget
+{
+	GENERATED_BODY()
+public:
+	TWeakObjectPtr<UPFOverclockWidget> OwnerPanel;
+
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual FReply NativeOnMouseButtonDoubleClick(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& InMouseEvent) override;
+	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
+
+private:
+	/** Cadre transparent (reçoit la souris), légèrement éclairé au survol. */
+	UPROPERTY(Transient) TObjectPtr<UBorder> Highlight;
+};
 
 /**
  * Panneau d'overclock du mod (jusqu'à 400 %), copie conforme du panneau du jeu (Widget_Overclock).
@@ -133,6 +160,12 @@ private:
 	void ReadBarParameters();
 	float GetBasePercent() const;
 	float GetPercentPerSlot() const;
+	/** Nombre de tranches d'emplacements sur la barre (NumShards − 1). */
+	float GetBarSegments() const { return FMath::Max(BarNumSlots - 1.f, 1.f); }
+	/** Shards posés / place dans l'emplacement n° Index (ordre des emplacements du jeu). */
+	void GetSlotShards(int32 Index, int32& OutCount, int32& OutSize) const;
+	void RefreshHeatGauge();
+	void RefreshShardSlots();
 
 	/** Remonte la hiérarchie des widgets jusqu'à trouver la machine du panneau du jeu. */
 	AFGBuildableFactory* FindFactory() const;
@@ -144,9 +177,14 @@ private:
 	TWeakObjectPtr<UTextBlock> GameTargetRateLabel;
 	TWeakObjectPtr<UTextBlock> GameRateUnitLabel;
 
-	/** Widgets du jeu cachés quand notre panneau est actif, avec leur visibilité d'origine. */
+	/** Widgets du jeu modifiés quand notre panneau est actif (cachés, ou visibles mais plus cliquables),
+	 *  la visibilité voulue et leur visibilité d'origine. */
 	TArray<TWeakObjectPtr<UWidget>> HiddenGameWidgets;
+	TArray<ESlateVisibility> ActiveVisibility;
 	TArray<ESlateVisibility> SavedVisibility;
+	/** Emplacements de shards du jeu : conteneur (position, taille) et texte « 1/1 » réécrit en « x/2 ». */
+	TArray<TWeakObjectPtr<UWidget>> GameShardSlots;
+	TArray<TWeakObjectPtr<UTextBlock>> GameShardLabels;
 	bool bGameHidden = false;
 
 	// Nos widgets (construits en C++ dans notre WidgetTree).
@@ -159,6 +197,11 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UEditableText> RateInput;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> RateUnitLabel;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> HeatText;
+	/** Jauge de chaleur : segments du dégradé (orange du jeu → rouge vif) et température. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UImage>> HeatSegments;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> HeatTempText;
+	UPROPERTY(Transient) TObjectPtr<UWidget> HeatGauge;
+	UPROPERTY(Transient) TArray<TObjectPtr<UPFShardSlotCatcher>> ShardCatchers;
 	UPROPERTY(Transient) TArray<TObjectPtr<UTextBlock>> BarLabels;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> BarMaterial;
 
@@ -170,7 +213,8 @@ private:
 	bool bSettingSlider = false;
 
 	// Matériau de barre du jeu : MM_UI_OverclockingSlider (valeurs par défaut du matériau).
-	float BarNumSlots = 3.f;
+	/** « NumShards » du matériau : le jeu y met le nombre d'emplacements + 1 (segments = NumShards − 1). */
+	float BarNumSlots = 4.f;
 	float BarBigRatio = 2.f;
 	float BarSmallRatio = 1.f;
 	float BarSpacing = 1.f;

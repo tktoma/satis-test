@@ -1,5 +1,6 @@
 #include "UI/PFOverclockWidget.h"
 #include "UI/PFRemoteCallObject.h"
+#include "PFBalance.h"
 #include "Heat/PFHeatSubsystem.h"
 #include "Heat/PFShardUtils.h"
 #include "Content/PFRecipes.h"
@@ -27,6 +28,11 @@
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Components/Image.h"
+#include "Components/SizeBox.h"
+#include "Components/Spacer.h"
+#include "Blueprint/DragDropOperation.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/UnrealType.h"
@@ -39,8 +45,53 @@ namespace
 	/** Couleurs du panneau du jeu : orange (#E59344) et gris (#575757). */
 	const FLinearColor GameOrange(0.783538f, 0.291771f, 0.057806f, 1.f);
 	const FLinearColor GameGrey(0.095307f, 0.095307f, 0.095307f, 1.f);
-	/** Rouge foncé pour la ligne de chaleur. */
+	/** Rouge foncé pour la ligne de production réelle. */
 	const FLinearColor HeatRed(0.45f, 0.03f, 0.01f, 1.f);
+	/** Fin du dégradé de la jauge de chaleur : rouge vif. */
+	const FLinearColor BrightRed(1.f, 0.01f, 0.005f, 1.f);
+	/** Partie vide de la jauge : le gris des barres du jeu, un peu transparent. */
+	const FLinearColor GaugeEmpty(0.095307f, 0.095307f, 0.095307f, 0.35f);
+	constexpr int32 NumHeatSegments = 28;
+
+	/** Couleur de la jauge à une position (0 = chaleur normale, 1 = arrêt de sécurité). */
+	FLinearColor HeatColor(float Alpha)
+	{
+		return FLinearColor::LerpUsingHSV(GameOrange, BrightRed, FMath::Clamp(Alpha, 0.f, 1.f));
+	}
+
+	/**
+	 * Classe de l'objet glissé, cherchée par réflexion dans l'opération du jeu ou sa charge utile
+	 * (structure d'inventaire ou classe d'objet) : la classe d'opération du jeu n'est pas exposée en C++.
+	 */
+	TSubclassOf<UFGItemDescriptor> FindDraggedItemClass(const UObject* Object)
+	{
+		if (!Object) { return nullptr; }
+		for (TFieldIterator<FProperty> It(Object->GetClass()); It; ++It)
+		{
+			const void* Value = It->ContainerPtrToValuePtr<void>(Object);
+			if (const FStructProperty* Struct = CastField<FStructProperty>(*It))
+			{
+				if (Struct->Struct == FInventoryStack::StaticStruct())
+				{
+					const FInventoryStack* Stack = static_cast<const FInventoryStack*>(Value);
+					if (Stack->Item.GetItemClass()) { return Stack->Item.GetItemClass(); }
+				}
+				else if (Struct->Struct == FInventoryItem::StaticStruct())
+				{
+					const FInventoryItem* Item = static_cast<const FInventoryItem*>(Value);
+					if (Item->GetItemClass()) { return Item->GetItemClass(); }
+				}
+			}
+			else if (const FClassProperty* ClassProp = CastField<FClassProperty>(*It))
+			{
+				if (ClassProp->MetaClass && ClassProp->MetaClass->IsChildOf(UFGItemDescriptor::StaticClass()))
+				{
+					if (UClass* Found = Cast<UClass>(ClassProp->GetObjectPropertyValue(Value))) { return Found; }
+				}
+			}
+		}
+		return nullptr;
+	}
 
 	/** Bonus d'un shard d'overclock (0,5 = +50 %), lu sur le shard du jeu. */
 	float ShardBoost()
@@ -139,9 +190,28 @@ void UPFOverclockWidget::FindGameWidgets()
 	GameOverclock = Found;
 
 	HiddenGameWidgets.Reset();
+	ActiveVisibility.Reset();
 	for (const TCHAR* Name : ReplacedGameWidgets)
 	{
 		HiddenGameWidgets.Add(TWeakObjectPtr<UWidget>(Found->WidgetTree->FindWidget(FName(Name))));
+		ActiveVisibility.Add(ESlateVisibility::Hidden);
+	}
+	// Emplacements de shards du jeu : toujours affichés, mais plus cliquables (nos zones de clic sont dessous).
+	GameShardSlots.Reset();
+	GameShardLabels.Reset();
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		UWidget* SlotOverlay = Found->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("Overlay_%d"), Index + 1)));
+		HiddenGameWidgets.Add(TWeakObjectPtr<UWidget>(SlotOverlay));
+		ActiveVisibility.Add(ESlateVisibility::HitTestInvisible);
+		GameShardSlots.Add(TWeakObjectPtr<UWidget>(SlotOverlay));
+
+		UTextBlock* Label = nullptr;
+		if (const UUserWidget* CostSlot = Cast<UUserWidget>(Found->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("CostSlot_%d"), Index)))))
+		{
+			if (CostSlot->WidgetTree) { Label = Cast<UTextBlock>(CostSlot->WidgetTree->FindWidget(FName(TEXT("mStackSizeLbl")))); }
+		}
+		GameShardLabels.Add(TWeakObjectPtr<UTextBlock>(Label));
 	}
 	GameBar = Cast<UImage>(Found->WidgetTree->FindWidget(FName(TEXT("mProgressBar"))));
 	GameTargetRateLabel = Cast<UTextBlock>(Found->WidgetTree->FindWidget(FName(TEXT("mTargetProductionRateText"))));
@@ -193,9 +263,56 @@ void UPFOverclockWidget::BuildLayout()
 	ClockSpeedLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("PF_ClockSpeedLabel"));
 	CopyWidgetStyle(Game(TEXT("TextBlock_44")), ClockSpeedLabel, true);
 	ClockSpeedLabel->SetVisibility(ESlateVisibility::HitTestInvisible);
-	if (UVerticalBoxSlot* LineSlot = Column->AddChildToVerticalBox(ClockSpeedLabel))
+	UHorizontalBox* TitleRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("PF_TitleRow"));
+	TitleRow->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	if (UHorizontalBoxSlot* CellSlot = TitleRow->AddChildToHorizontalBox(ClockSpeedLabel))
 	{
-		LineSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 1.f));
+		CellSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+		CellSlot->SetVerticalAlignment(VAlign_Center);
+	}
+	if (UHorizontalBoxSlot* CellSlot = TitleRow->AddChildToHorizontalBox(WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass(), TEXT("PF_TitleSpacer"))))
+	{
+		CellSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+	}
+	// Jauge de chaleur : chaleur normale de la machine (à 100 %) → arrêt de sécurité, dégradé orange du jeu → rouge vif.
+	{
+		USizeBox* GaugeBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("PF_HeatGauge"));
+		GaugeBox->SetWidthOverride(52.f);
+		GaugeBox->SetHeightOverride(8.f);
+		GaugeBox->SetVisibility(ESlateVisibility::Visible); // pour l'info-bulle
+		UHorizontalBox* Segments = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("PF_HeatSegments"));
+		Segments->SetVisibility(ESlateVisibility::HitTestInvisible);
+		GaugeBox->SetContent(Segments);
+		HeatSegments.Reset();
+		for (int32 Index = 0; Index < NumHeatSegments; ++Index)
+		{
+			UImage* Segment = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(), FName(*FString::Printf(TEXT("PF_HeatSeg_%d"), Index)));
+			Segment->SetColorAndOpacity(GaugeEmpty);
+			if (UHorizontalBoxSlot* SegSlot = Segments->AddChildToHorizontalBox(Segment))
+			{
+				SegSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			}
+			HeatSegments.Add(Segment);
+		}
+		HeatGauge = GaugeBox;
+		if (UHorizontalBoxSlot* CellSlot = TitleRow->AddChildToHorizontalBox(GaugeBox))
+		{
+			CellSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+			CellSlot->SetVerticalAlignment(VAlign_Center);
+			CellSlot->SetPadding(FMargin(4.f, 0.f, 4.f, 0.f));
+		}
+		HeatTempText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("PF_HeatTemp"));
+		CopyWidgetStyle(Game(TEXT("TextBlock_44")), HeatTempText, false);
+		HeatTempText->SetVisibility(ESlateVisibility::HitTestInvisible);
+		if (UHorizontalBoxSlot* CellSlot = TitleRow->AddChildToHorizontalBox(HeatTempText))
+		{
+			CellSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+			CellSlot->SetVerticalAlignment(VAlign_Center);
+		}
+	}
+	if (UVerticalBoxSlot* LineSlot = Column->AddChildToVerticalBox(TitleRow))
+	{
+		LineSlot->SetPadding(FMargin(0.f, 0.f, 2.f, 1.f));
 	}
 
 	UBorder* PercentBox = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("PF_PercentBox"));
@@ -241,20 +358,24 @@ void UPFOverclockWidget::BuildLayout()
 		CellSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
 		CellSlot->SetVerticalAlignment(VAlign_Top);
 	}
-	if (UVerticalBoxSlot* LineSlot = Column->AddChildToVerticalBox(RateRow))
+	// Production réelle avec le rendement de chaleur, au bout de la ligne (même style que « Target production rate: »).
+	if (UHorizontalBoxSlot* CellSlot = RateRow->AddChildToHorizontalBox(WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass(), TEXT("PF_RateSpacer"))))
 	{
-		LineSlot->SetPadding(FMargin(1.f, 0.f, 0.f, 0.f));
+		CellSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 	}
-
-	// Ligne du mod : production réelle avec le rendement de chaleur (même style que « Target production rate: »).
 	HeatText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("PF_HeatText"));
 	CopyWidgetStyle(Game(TEXT("mTargetProductionRateText")), HeatText, false);
 	HeatText->SetColorAndOpacity(FSlateColor(HeatRed));
 	HeatText->SetVisibility(ESlateVisibility::Collapsed);
-	if (UVerticalBoxSlot* LineSlot = Column->AddChildToVerticalBox(HeatText))
+	if (UHorizontalBoxSlot* CellSlot = RateRow->AddChildToHorizontalBox(HeatText))
 	{
-		LineSlot->SetPadding(FMargin(1.f, 1.f, 0.f, 0.f));
-		LineSlot->SetHorizontalAlignment(HAlign_Left);
+		CellSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+		CellSlot->SetVerticalAlignment(VAlign_Center);
+		CellSlot->SetPadding(FMargin(4.f, 0.f, 2.f, 0.f));
+	}
+	if (UVerticalBoxSlot* LineSlot = Column->AddChildToVerticalBox(RateRow))
+	{
+		LineSlot->SetPadding(FMargin(1.f, 0.f, 0.f, 0.f));
 	}
 
 	// --- Curseur (même poignée, même style que celui du jeu)
@@ -296,6 +417,25 @@ void UPFOverclockWidget::BuildLayout()
 			}
 		}
 		BarLabels.Add(Label);
+	}
+
+	// --- Zones de clic sur les 3 emplacements de shards du jeu (position et taille recalées à chaque image)
+	ShardCatchers.Reset();
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		UPFShardSlotCatcher* Catcher = WidgetTree->ConstructWidget<UPFShardSlotCatcher>(UPFShardSlotCatcher::StaticClass(), FName(*FString::Printf(TEXT("PF_ShardSlot_%d"), Index)));
+		Catcher->OwnerPanel = this;
+		Catcher->SetToolTipText(NSLOCTEXT("ProjetFusion", "ShardSlotTip", "Clic gauche : poser un Power Shard\nClic droit : en retirer un\n(2 shards par emplacement)"));
+		if (UCanvasPanelSlot* CatcherSlot = RootCanvas->AddChildToCanvas(Catcher))
+		{
+			CatcherSlot->SetPosition(FVector2D(216.f + 100.f * Index, 15.f));
+			CatcherSlot->SetSize(FVector2D(84.f, 84.f));
+		}
+		ShardCatchers.Add(Catcher);
+	}
+	if (HeatGauge)
+	{
+		HeatGauge->SetToolTipText(NSLOCTEXT("ProjetFusion", "HeatGaugeTip", "Chaleur de la machine : de sa chaleur normale (à 100 %) à l'arrêt de sécurité (150 °C).\nLe rendement baisse au-delà de 100 °C."));
 	}
 
 	// --- Événements
@@ -357,9 +497,11 @@ void UPFOverclockWidget::ApplyGameVisibility(bool bHideGame)
 			bGameHidden = true;
 		}
 		// Réappliqué à chaque image : le Blueprint du jeu peut réafficher ses graduations.
-		for (const TWeakObjectPtr<UWidget>& Widget : HiddenGameWidgets)
+		for (int32 Index = 0; Index < HiddenGameWidgets.Num(); ++Index)
 		{
-			if (Widget.IsValid() && Widget->GetVisibility() != ESlateVisibility::Hidden) { Widget->SetVisibility(ESlateVisibility::Hidden); }
+			UWidget* Widget = HiddenGameWidgets[Index].Get();
+			const ESlateVisibility Wanted = ActiveVisibility.IsValidIndex(Index) ? ActiveVisibility[Index] : ESlateVisibility::Hidden;
+			if (Widget && Widget->GetVisibility() != Wanted) { Widget->SetVisibility(Wanted); }
 		}
 	}
 	else if (bGameHidden)
@@ -440,8 +582,8 @@ void UPFOverclockWidget::RefreshDisplay()
 			PercentOptions.MaximumFractionalDigits = 0;
 			const FText EfficiencyText = FText::AsPercent(Efficiency, &PercentOptions);
 			HeatText->SetText(Rate < 0.f
-				? FText::Format(NSLOCTEXT("ProjetFusion", "HeatOnlyFmt", "Rendement (chaleur) : {0}"), EfficiencyText)
-				: FText::Format(NSLOCTEXT("ProjetFusion", "HeatRateFmt", "Réel : {0} /min ({1})"), FText::AsNumber(Rate * Efficiency, &RateOptions), EfficiencyText));
+				? FText::Format(NSLOCTEXT("ProjetFusion", "HeatOnlyFmt", "Rendement {0}"), EfficiencyText)
+				: FText::Format(NSLOCTEXT("ProjetFusion", "HeatRateFmt", "Réel {0} ({1})"), FText::AsNumber(Rate * Efficiency, &RateOptions), EfficiencyText));
 			if (HeatText->GetVisibility() != ESlateVisibility::HitTestInvisible) { HeatText->SetVisibility(ESlateVisibility::HitTestInvisible); }
 		}
 		else if (HeatText->GetVisibility() != ESlateVisibility::Collapsed)
@@ -450,12 +592,15 @@ void UPFOverclockWidget::RefreshDisplay()
 		}
 	}
 
+	RefreshHeatGauge();
+	RefreshShardSlots();
+
 	// Graduations : 0 %, 100 %, puis +1 emplacement chacune ; orange si atteignable avec les shards posés.
-	const int32 Slots = FMath::Clamp(FMath::RoundToInt(BarNumSlots), 1, NumBarLabels - 2);
+	const int32 Slots = FMath::Clamp(FMath::RoundToInt(GetBarSegments()), 1, NumBarLabels - 2);
 	const float Base = GetBasePercent();
 	const float PerSlot = GetPercentPerSlot();
 	const float Max = GetMaxPercent();
-	const float Total = BarBigRatio + BarNumSlots * BarSmallRatio;
+	const float Total = BarBigRatio + GetBarSegments() * BarSmallRatio;
 	const float Width = (RootCanvas && RootCanvas->GetCachedGeometry().GetLocalSize().X > 1.f) ? RootCanvas->GetCachedGeometry().GetLocalSize().X : 500.f;
 	FNumberFormattingOptions LabelOptions;
 	LabelOptions.MaximumFractionalDigits = 0;
@@ -483,6 +628,75 @@ void UPFOverclockWidget::RefreshDisplay()
 		if (Label->GetVisibility() != WantedVisibility) { Label->SetVisibility(WantedVisibility); }
 		Label->SetText(FText::AsPercent(Value / 100.f, &LabelOptions));
 		Label->SetColorAndOpacity(FSlateColor((Index == 0 || Value <= Max + 0.5f) ? GameOrange : GameGrey));
+	}
+}
+
+void UPFOverclockWidget::RefreshHeatGauge()
+{
+	const AFGBuildableFactory* Machine = Factory.Get();
+	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
+	if (!IsValid(Machine) || !Heat) { return; }
+	const float Temperature = Heat->GetHeat(Machine).Temperature;
+	// Chaleur normale = machine à 100 % sans refroidissement (en difficile, toute la charge chauffe).
+	const float Normal = PFBalance::AmbientTemp + (Heat->GetDifficulty() == EPFHeatDifficulty::Realistic ? PFBalance::HeatPerLoad_Realistic : 0.f);
+	const float Alpha = FMath::Clamp((Temperature - Normal) / FMath::Max(PFBalance::ShutdownTemp - Normal, 1.f), 0.f, 1.f);
+	const int32 Lit = FMath::RoundToInt(Alpha * NumHeatSegments);
+	for (int32 Index = 0; Index < HeatSegments.Num(); ++Index)
+	{
+		if (UImage* Segment = HeatSegments[Index])
+		{
+			Segment->SetColorAndOpacity(Index < Lit ? HeatColor((Index + 0.5f) / NumHeatSegments) : GaugeEmpty);
+		}
+	}
+	if (HeatTempText)
+	{
+		FNumberFormattingOptions Options;
+		Options.MaximumFractionalDigits = 0;
+		HeatTempText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "HeatTempFmt", "{0} °C"), FText::AsNumber(Temperature, &Options)));
+		HeatTempText->SetColorAndOpacity(FSlateColor(Alpha <= 0.f ? GameGrey : HeatColor(Alpha)));
+	}
+}
+
+void UPFOverclockWidget::GetSlotShards(int32 Index, int32& OutCount, int32& OutSize) const
+{
+	OutCount = 0;
+	OutSize = 0;
+	const AFGBuildableFactory* Machine = Factory.Get();
+	const UFGInventoryComponent* Inventory = IsValid(Machine) ? Machine->GetPotentialInventory() : nullptr;
+	TArray<int32> Slots;
+	PFShardUtils::OverclockSlots(Machine, Slots);
+	if (!Inventory || !Slots.IsValidIndex(Index) || !Inventory->IsValidIndex(Slots[Index])) { return; }
+	FInventoryStack Stack;
+	if (Inventory->GetStackFromIndex(Slots[Index], Stack) && Stack.HasItems()) { OutCount = Stack.NumItems; }
+	OutSize = FMath::Max(Inventory->GetSlotSize(Slots[Index], PFShardUtils::ShardClass()), 1);
+}
+
+void UPFOverclockWidget::RefreshShardSlots()
+{
+	for (int32 Index = 0; Index < GameShardSlots.Num(); ++Index)
+	{
+		int32 Count = 0;
+		int32 Size = 0;
+		GetSlotShards(Index, Count, Size);
+
+		// « 1/1 » du jeu → « x/2 » (le jeu ne connaît qu'un shard par emplacement).
+		if (GameShardLabels.IsValidIndex(Index) && GameShardLabels[Index].IsValid() && Size > 0)
+		{
+			GameShardLabels[Index]->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "SlotFmt", "{0}/{1}"), Count, Size));
+		}
+
+		// Nos zones de clic suivent la position et la taille des emplacements du jeu.
+		UWidget* GameSlot = GameShardSlots[Index].Get();
+		UPFShardSlotCatcher* Catcher = ShardCatchers.IsValidIndex(Index) ? ShardCatchers[Index].Get() : nullptr;
+		if (!GameSlot || !Catcher) { continue; }
+		const ESlateVisibility Wanted = GameSlot->IsVisible() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+		if (Catcher->GetVisibility() != Wanted) { Catcher->SetVisibility(Wanted); }
+		const UCanvasPanelSlot* GameCanvasSlot = Cast<UCanvasPanelSlot>(GameSlot->Slot);
+		UCanvasPanelSlot* CatcherSlot = Cast<UCanvasPanelSlot>(Catcher->Slot);
+		if (!GameCanvasSlot || !CatcherSlot) { continue; }
+		const FVector2D Size2D = GameSlot->GetCachedGeometry().GetLocalSize();
+		if (!CatcherSlot->GetPosition().Equals(GameCanvasSlot->GetPosition(), 0.5f)) { CatcherSlot->SetPosition(GameCanvasSlot->GetPosition()); }
+		if (Size2D.X > 1.f && !CatcherSlot->GetSize().Equals(Size2D, 0.5f)) { CatcherSlot->SetSize(Size2D); }
 	}
 }
 
@@ -576,12 +790,12 @@ float UPFOverclockWidget::GetPercentPerSlot() const
 
 float UPFOverclockWidget::GetCapacityPercent() const
 {
-	return GetBasePercent() + BarNumSlots * GetPercentPerSlot();
+	return GetBasePercent() + GetBarSegments() * GetPercentPerSlot();
 }
 
 float UPFOverclockWidget::PercentToFraction(float Percent) const
 {
-	const float Total = FMath::Max(BarBigRatio + BarNumSlots * BarSmallRatio, 0.01f);
+	const float Total = FMath::Max(BarBigRatio + GetBarSegments() * BarSmallRatio, 0.01f);
 	const float BaseFraction = BarBigRatio / Total;
 	const float SlotFraction = BarSmallRatio / Total;
 	const float Base = GetBasePercent();
@@ -591,7 +805,7 @@ float UPFOverclockWidget::PercentToFraction(float Percent) const
 
 float UPFOverclockWidget::FractionToPercent(float Fraction) const
 {
-	const float Total = FMath::Max(BarBigRatio + BarNumSlots * BarSmallRatio, 0.01f);
+	const float Total = FMath::Max(BarBigRatio + GetBarSegments() * BarSmallRatio, 0.01f);
 	const float BaseFraction = BarBigRatio / Total;
 	const float SlotFraction = BarSmallRatio / Total;
 	const float Base = GetBasePercent();
@@ -771,4 +985,64 @@ void UPFOverclockWidget::RemoveShard()
 	{
 		if (UPFRemoteCallObject* Remote = Controller->GetRemoteCallObjectOfClass<UPFRemoteCallObject>()) { Remote->Server_RemoveShard(Machine); }
 	}
+}
+
+// ------------------------------------------------------------------ Zones de clic des emplacements de shards
+TSharedRef<SWidget> UPFShardSlotCatcher::RebuildWidget()
+{
+	if (WidgetTree && !WidgetTree->RootWidget)
+	{
+		Highlight = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("PF_Highlight"));
+		Highlight->SetBrushColor(FLinearColor(1.f, 1.f, 1.f, 0.f));
+		Highlight->SetVisibility(ESlateVisibility::Visible);
+		WidgetTree->RootWidget = Highlight;
+	}
+	return Super::RebuildWidget();
+}
+
+FReply UPFShardSlotCatcher::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	UPFOverclockWidget* Panel = OwnerPanel.Get();
+	if (!Panel) { return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent); }
+	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+	{
+		Panel->AddShard();
+		return FReply::Handled();
+	}
+	if (InMouseEvent.GetEffectingButton() == EKeys::RightMouseButton)
+	{
+		Panel->RemoveShard();
+		return FReply::Handled();
+	}
+	return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
+FReply UPFShardSlotCatcher::NativeOnMouseButtonDoubleClick(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	// Un double-clic compte comme un deuxième clic (sinon le 2e shard d'un emplacement demande d'attendre).
+	return NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
+void UPFShardSlotCatcher::NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseEnter(InGeometry, InMouseEvent);
+	if (Highlight) { Highlight->SetBrushColor(FLinearColor(1.f, 1.f, 1.f, 0.12f)); }
+}
+
+void UPFShardSlotCatcher::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
+{
+	Super::NativeOnMouseLeave(InMouseEvent);
+	if (Highlight) { Highlight->SetBrushColor(FLinearColor(1.f, 1.f, 1.f, 0.f)); }
+}
+
+bool UPFShardSlotCatcher::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
+{
+	UPFOverclockWidget* Panel = OwnerPanel.Get();
+	if (!Panel || !InOperation) { return Super::NativeOnDrop(InGeometry, InDragDropEvent, InOperation); }
+	TSubclassOf<UFGItemDescriptor> Dragged = FindDraggedItemClass(InOperation);
+	if (!Dragged) { Dragged = FindDraggedItemClass(InOperation->Payload); }
+	// Objet connu mais pas un shard d'overclock : on laisse le jeu gérer (refus normal).
+	if (Dragged && !PFShardUtils::IsOverclockShard(Dragged)) { return Super::NativeOnDrop(InGeometry, InDragDropEvent, InOperation); }
+	Panel->AddShard();
+	return true;
 }
