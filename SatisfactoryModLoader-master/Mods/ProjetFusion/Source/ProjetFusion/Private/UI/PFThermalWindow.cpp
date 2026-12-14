@@ -49,7 +49,6 @@ namespace
 	constexpr int32 NumMachineRows = 6;
 	constexpr int32 NumRowSegments = 20;
 	constexpr int32 NumExchangeBars = 24;
-	constexpr float ExchangeSampleSeconds = 5.f;
 	constexpr float TankHeight = 250.f;
 	constexpr float BarHalfHeight = 60.f;
 
@@ -459,7 +458,7 @@ UWidget* UPFThermalWindow::BuildReservoirBody()
 		UBorder* Graph = Panel(White, FMargin(14.f, 10.f));
 		UVerticalBox* GraphCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 		UHorizontalBox* GraphHead = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-		SetFill(GraphHead->AddChildToHorizontalBox(Text(TEXT("ÉCHANGES DEPUIS L'OUVERTURE"), 11.f, TEXT("SemiBold"), TextGrey)));
+		SetFill(GraphHead->AddChildToHorizontalBox(Text(TEXT("ÉCHANGES DES 2 DERNIÈRES MINUTES"), 11.f, TEXT("SemiBold"), TextGrey)));
 		SetAuto(GraphHead->AddChildToHorizontalBox(Text(TEXT("bleu : charge · orange : rend du froid"), 9.f, TEXT("Regular"), TextGrey)))->SetVerticalAlignment(VAlign_Center);
 		GraphCol->AddChildToVerticalBox(GraphHead)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 
@@ -745,14 +744,10 @@ void UPFThermalWindow::RefreshReservoir()
 		ResTimeText->SetText(FText::FromString(TEXT("-")));
 	}
 
-	// Graphique : un relevé toutes les 5 s, les 24 derniers (2 minutes)
-	SampleTimer -= 0.25f;
-	if (SampleTimer <= 0.f || ExchangeHistory.Num() == 0)
-	{
-		SampleTimer = ExchangeSampleSeconds;
-		ExchangeHistory.Add(Exchange);
-		if (ExchangeHistory.Num() > NumExchangeBars) { ExchangeHistory.RemoveAt(0); }
-	}
+	// Graphique : historique tenu par le réservoir lui-même (moyennes sur 5 s), + l'échange actuel en dernière barre.
+	ExchangeHistory = Reservoir->GetExchangeHistory();
+	ExchangeHistory.Add(Exchange);
+	if (ExchangeHistory.Num() > NumExchangeBars) { ExchangeHistory.RemoveAt(0, ExchangeHistory.Num() - NumExchangeBars); }
 	const int32 Offset = NumExchangeBars - ExchangeHistory.Num();
 	for (int32 Index = 0; Index < ExchangeBars.Num(); ++Index)
 	{

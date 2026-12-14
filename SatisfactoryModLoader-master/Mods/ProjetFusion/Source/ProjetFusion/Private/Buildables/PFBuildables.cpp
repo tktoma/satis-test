@@ -255,6 +255,16 @@ void APFColdReservoir::BeginPlay()
 void APFColdReservoir::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	// Historique des échanges pour le graphique de la fenêtre : une moyenne toutes les 5 s, 2 minutes gardées.
+	HistorySum += LastExchange * DeltaSeconds;
+	HistoryTime += DeltaSeconds;
+	if (HistoryTime >= ExchangeSampleSeconds)
+	{
+		ExchangeHistory.Add(HistorySum / HistoryTime);
+		if (ExchangeHistory.Num() > ExchangeHistoryLength) { ExchangeHistory.RemoveAt(0, ExchangeHistory.Num() - ExchangeHistoryLength); }
+		HistorySum = 0.f;
+		HistoryTime = 0.f;
+	}
 	UStaticMeshComponent* Mesh = Gauge.Get();
 	if (!Mesh) { return; }
 	// Monte et descend en douceur ; jamais tout à fait vide pour rester visible.

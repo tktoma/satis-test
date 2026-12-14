@@ -67,6 +67,11 @@ public:
 	/** Dernier échange avec le réseau, en °C : positif = en charge, négatif = rend du froid. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetLastExchange() const { return LastExchange; }
+	/** Historique des échanges (°C, moyenne sur ExchangeSampleSeconds), du plus ancien au plus récent.
+	 *  Tenu en continu par le réservoir, pour que le graphique de sa fenêtre ne reparte pas de zéro. Non sauvegardé. */
+	const TArray<float>& GetExchangeHistory() const { return ExchangeHistory; }
+	static constexpr int32 ExchangeHistoryLength = 24;
+	static constexpr float ExchangeSampleSeconds = 5.f;
 
 	/** Ce que le réservoir peut rendre (°C) pendant Dt secondes. */
 	float GetAvailableRelease(float Dt) const;
@@ -82,6 +87,9 @@ protected:
 	UPROPERTY(SaveGame)
 	float StoredCold = 0.f;
 	float LastExchange = 0.f;
+	TArray<float> ExchangeHistory;
+	float HistorySum = 0.f;
+	float HistoryTime = 0.f;
 	/** Composant Static Mesh du Blueprint dont le nom (ou le mesh) contient « Jauge » : étiré en hauteur (échelle Z)
 	 *  selon le froid stocké, de 1 % à 100 %. Visuel seulement (pas sur un serveur dédié). */
 	TWeakObjectPtr<UStaticMeshComponent> Gauge;
