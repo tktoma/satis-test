@@ -64,21 +64,26 @@ namespace PFShardUtils
 		}
 		if (SourceIndex == INDEX_NONE) { return false; }
 
-		// Un emplacement d'overclock avec de la place
+		// L'emplacement d'overclock le moins rempli (à égalité, le premier) : les shards se répartissent
+		// 1 par emplacement avant d'en mettre un 2e, comme le jeu s'y attend pour son affichage
+		// (sinon un emplacement vide apparaît plein et l'inverse).
 		TArray<int32> Slots;
 		OverclockSlots(Factory, Slots);
+		int32 BestSlot = INDEX_NONE;
+		int32 BestCount = MAX_int32;
 		for (const int32 Slot : Slots)
 		{
 			if (!Potential->IsValidIndex(Slot)) { continue; }
 			FInventoryStack Existing;
 			const bool bHasItems = Potential->GetStackFromIndex(Slot, Existing) && Existing.HasItems();
 			if (bHasItems && (Existing.Item.GetItemClass() != Shard || Existing.NumItems >= Potential->GetSlotSize(Slot, Shard))) { continue; }
-
-			if (Potential->AddStackToIndex(Slot, FInventoryStack(1, Shard)) == 1)
-			{
-				PlayerInventory->RemoveFromIndex(SourceIndex, 1);
-				return true;
-			}
+			const int32 Count = bHasItems ? Existing.NumItems : 0;
+			if (Count < BestCount) { BestCount = Count; BestSlot = Slot; }
+		}
+		if (BestSlot != INDEX_NONE && Potential->AddStackToIndex(BestSlot, FInventoryStack(1, Shard)) == 1)
+		{
+			PlayerInventory->RemoveFromIndex(SourceIndex, 1);
+			return true;
 		}
 		return false;
 	}
@@ -89,20 +94,25 @@ namespace PFShardUtils
 		UFGInventoryComponent* Potential = IsValid(Factory) ? Factory->GetPotentialInventory() : nullptr;
 		if (!Potential || !PlayerInventory) { return false; }
 
+		// L'emplacement le plus rempli (à égalité, le dernier) : la répartition reste équilibrée.
 		TArray<int32> Slots;
 		OverclockSlots(Factory, Slots);
+		int32 BestSlot = INDEX_NONE;
+		int32 BestCount = 0;
+		FInventoryStack BestStack;
 		for (int32 i = Slots.Num() - 1; i >= 0; --i)
 		{
 			const int32 Slot = Slots[i];
 			FInventoryStack Existing;
 			if (!Potential->IsValidIndex(Slot) || !Potential->GetStackFromIndex(Slot, Existing) || !Existing.HasItems()) { continue; }
-
-			const FInventoryStack One(1, Existing.Item.GetItemClass());
-			if (!PlayerInventory->HasEnoughSpaceForStack(One)) { return false; }
-			Potential->RemoveFromIndex(Slot, 1);
-			PlayerInventory->AddStack(One);
-			return true;
+			if (Existing.NumItems > BestCount) { BestCount = Existing.NumItems; BestSlot = Slot; BestStack = Existing; }
 		}
-		return false;
+		if (BestSlot == INDEX_NONE) { return false; }
+
+		const FInventoryStack One(1, BestStack.Item.GetItemClass());
+		if (!PlayerInventory->HasEnoughSpaceForStack(One)) { return false; }
+		Potential->RemoveFromIndex(BestSlot, 1);
+		PlayerInventory->AddStack(One);
+		return true;
 	}
 }
