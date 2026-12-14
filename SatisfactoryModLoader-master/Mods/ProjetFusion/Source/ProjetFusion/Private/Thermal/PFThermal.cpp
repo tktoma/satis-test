@@ -255,16 +255,18 @@ void APFThermalCable::UpdateHeatEffect()
 	}
 	const float CurrentCharge = GetCharge(); // pas « Charge » : masquerait le membre (C4458)
 	FLinearColor Color(0.15f, 0.55f, 1.f); // froid
-	float Intensity = CurrentCharge;
+	// Discret : un léger reflet bleu selon la charge, l'orange puis le rouge seulement quand il faut réagir.
+	float Intensity = CurrentCharge * PFBalance::CableEffectColdMax;
 	if (bOverloaded)
 	{
 		Color = FLinearColor(1.f, 0.12f, 0.02f);
-		Intensity = 1.f;
+		Intensity = PFBalance::CableEffectOverload;
 	}
 	else
 	{
 		const float Warning = FMath::Clamp((CurrentCharge - 0.8f) / 0.2f, 0.f, 1.f); // de 80 % à 100 % : vers l'orange
 		Color = FMath::Lerp(Color, FLinearColor(1.f, 0.5f, 0.05f), Warning);
+		Intensity = FMath::Lerp(Intensity, PFBalance::CableEffectWarningMax, Warning);
 	}
 	EffectMID->SetVectorParameterValue(TEXT("Couleur"), Color);
 	EffectMID->SetScalarParameterValue(TEXT("Intensite"), Intensity);

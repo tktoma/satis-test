@@ -348,6 +348,11 @@ namespace PFBalance
 
 	// ---------------------------------------------------------- Effet visuel des câbles thermiques (2026-12-11)
 	/** Matériau ajouté par-dessus les câbles (overlay) : paramètres « Couleur » (vecteur) et « Intensite » (scalaire). */
+	/** Effet des câbles (2026-12-14, tktoma : « plus discret ») : intensité maximale du reflet bleu (froid qui circule),
+	 *  de l'orange (au-delà de 80 % de charge) et du rouge (surcharge). Avant : 1 partout. */
+	constexpr float CableEffectColdMax = 0.2f;
+	constexpr float CableEffectWarningMax = 0.45f;
+	constexpr float CableEffectOverload = 0.7f;
 	inline const TCHAR* CableEffectMaterialPath = TEXT("/ProjetFusion/Materials/M_PFEffetCable.M_PFEffetCable");
 
 	// ---------------------------------------------------------- Dangers du marais
