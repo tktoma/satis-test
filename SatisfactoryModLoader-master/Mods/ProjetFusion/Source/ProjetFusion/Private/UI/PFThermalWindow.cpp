@@ -21,6 +21,7 @@
 #include "UObject/UnrealType.h"
 #include "EngineUtils.h"
 #include "Engine/Texture2D.h"
+#include "Thermal/PFThermal.h"
 
 namespace
 {
@@ -106,6 +107,37 @@ namespace
 			if (Exchange > 0.f) { Tally.Charge += Exchange; } else { Tally.Release -= Exchange; }
 		}
 		return Tally;
+	}
+
+	/** Câbles en surcharge branchés sur ce réseau (ou sur ce bâtiment) : un câble en surcharge est retiré du réseau
+	 *  jusqu'à ce qu'il redescende à 50 % de charge, ce qui coupe les machines par à-coups. */
+	struct FCableAlert { int32 Overloaded = 0; float SmallestMax = 0.f; };
+	FCableAlert OverloadedCables(const UObject* Context, APFHeatSubsystem* Heat, const FPFThermalNetwork* Network, const AActor* Self)
+	{
+		FCableAlert Alert;
+		UWorld* World = Context ? Context->GetWorld() : nullptr;
+		if (!World || !Heat) { return Alert; }
+		for (TActorIterator<APFThermalCable> It(World); It; ++It)
+		{
+			if (!It->IsOverloaded()) { continue; }
+			bool bTouches = false;
+			for (int32 End = 0; End < 2 && !bTouches; ++End)
+			{
+				const UPFThermalConnection* Connection = It->GetThermalConnection(End);
+				const UFGPipeConnectionComponentBase* Other = Connection ? Connection->GetConnection() : nullptr;
+				const AActor* Owner = Other ? Other->GetOwner() : nullptr;
+				bTouches = Owner && (Owner == Self || (Network && Heat->GetNetworkOf(Owner) == Network));
+			}
+			if (!bTouches) { continue; }
+			Alert.SmallestMax = Alert.Overloaded == 0 ? It->GetMaxHeatFlow() : FMath::Min(Alert.SmallestMax, It->GetMaxHeatFlow());
+			++Alert.Overloaded;
+		}
+		return Alert;
+	}
+	FText CableAlertText(const FCableAlert& Alert)
+	{
+		return FText::Format(NSLOCTEXT("ProjetFusion", "CableOverload", "ATTENTION : {0} câble(s) en surcharge (max {1}) : coupé(s) du réseau jusqu'à refroidissement. Il faut un câble de niveau supérieur."),
+			Alert.Overloaded, Degrees(Alert.SmallestMax));
 	}
 
 	template <typename T>
@@ -644,11 +676,26 @@ void UPFThermalWindow::RefreshCooler()
 		NetCoolingText->SetText(FText::FromString(TEXT("-")));
 		NetCablesText->SetText(FText::FromString(TEXT("0")));
 	}
-	NoNetworkText->SetVisibility(Network ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	if (Network && Machines.Num() == 0)
+	const FCableAlert Alert = OverloadedCables(this, Heat, Network, Building);
+	NoNetworkText->SetColorAndOpacity(FSlateColor(Alert.Overloaded > 0 ? BrightRed : TextGrey));
+	if (Alert.Overloaded > 0)
+	{
+		NoNetworkText->SetText(CableAlertText(Alert));
+		NoNetworkText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+	else if (!Network)
+	{
+		NoNetworkText->SetText(NSLOCTEXT("ProjetFusion", "NoCable", "Aucun câble thermique branché sur ce bâtiment."));
+		NoNetworkText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+	else if (Machines.Num() == 0)
 	{
 		NoNetworkText->SetText(NSLOCTEXT("ProjetFusion", "NoMachine", "Aucune machine reliée à ce réseau."));
 		NoNetworkText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+	else
+	{
+		NoNetworkText->SetVisibility(ESlateVisibility::Collapsed);
 	}
 
 	for (int32 Index = 0; Index < MachineRows.Num(); ++Index)
@@ -817,4 +864,7 @@ void UPFThermalWindow::RefreshReservoir()
 		ResReservoirsText->SetText(FText::FromString(TEXT("-")));
 		ResStateSub->SetText(NSLOCTEXT("ProjetFusion", "ResNoNet", "aucun câble thermique branché"));
 	}
+	const FCableAlert Alert = OverloadedCables(this, Heat, Network, Reservoir);
+	ResStateSub->SetColorAndOpacity(FSlateColor(Alert.Overloaded > 0 ? BrightRed : TextGrey));
+	if (Alert.Overloaded > 0) { ResStateSub->SetText(CableAlertText(Alert)); }
 }
