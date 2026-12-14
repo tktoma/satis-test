@@ -133,11 +133,11 @@ UTextBlock* UPFThermalWindow::Text(const FString& Value, float Size, const TCHAR
 	return Block;
 }
 
-UBorder* UPFThermalWindow::Panel(const FLinearColor& Color, const FMargin& Padding, float Radius)
+UBorder* UPFThermalWindow::Panel(const FLinearColor& Color, const FMargin& InPadding, float Radius)
 {
 	UBorder* Border = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 	Border->SetBrush(FSlateRoundedBoxBrush(Color, Radius));
-	Border->SetPadding(Padding);
+	Border->SetPadding(InPadding);
 	Border->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	return Border;
 }
