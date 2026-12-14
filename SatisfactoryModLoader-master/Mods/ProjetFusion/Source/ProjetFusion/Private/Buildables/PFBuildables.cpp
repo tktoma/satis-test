@@ -151,6 +151,21 @@ void PFSetFactoryTotalPower(AFGBuildableFactory* Factory, float MW)
 }
 
 // ================================================================= Radiateur
+namespace
+{
+	/**
+	 * Radiateur réellement alimenté : relié à un circuit qui a du courant. Avant (2026-12-14, tktoma :
+	 * « le radiateur reste allumé même lorsqu'il n'est pas branché ») il refroidissait et tournait sans courant :
+	 * CanProduce renvoyait toujours vrai et le refroidissement ne regardait que IsProducing.
+	 */
+	bool IsRadiatorPowered(const AFGBuildableFactory* Radiator)
+	{
+		if (!Radiator || !Radiator->HasPower() || Radiator->IsProductionPaused()) { return false; }
+		const UFGPowerInfoComponent* Info = Radiator->GetPowerInfo();
+		return !Info || (Info->IsConnected() && Info->HasPower());
+	}
+}
+
 APFRadiator::APFRadiator()
 {
 	PrimaryActorTick.bCanEverTick = true;   // ventilateur (visuel)
@@ -191,7 +206,7 @@ void APFRadiator::Tick(float DeltaSeconds)
 	UStaticMeshComponent* Mesh = Fan.Get();
 	if (!Mesh) { return; }
 	// Alimenté et en marche : vitesse proportionnelle au curseur (0 à 250 %) ; sinon il ralentit jusqu'à l'arrêt.
-	const bool bRunning = IsProducing() && HasPower() && !IsProductionPaused();
+	const bool bRunning = IsProducing() && IsRadiatorPowered(this);
 	const float Target = bRunning ? PFBalance::RadiatorFanDegPerSec * FMath::Clamp(GetCurrentPotential(), 0.f, 2.5f) : 0.f;
 	const float Rate = Target > FanSpeed ? PFBalance::RadiatorFanSpinUp : PFBalance::RadiatorFanSpinDown;
 	FanSpeed += (Target - FanSpeed) * FMath::Min(1.f, Rate * DeltaSeconds);
@@ -201,12 +216,13 @@ void APFRadiator::Tick(float DeltaSeconds)
 
 bool APFRadiator::CanProduce_Implementation() const
 {
-	return true;
+	// Sans courant, il s'arrête (voyant, refroidissement, ventilateur).
+	return IsRadiatorPowered(this);
 }
 
 float APFRadiator::GetCoolingCapacity() const
 {
-	return IsProducing() ? PFBalance::RadiatorCooling * GetCurrentPotential() : 0.f;
+	return (IsProducing() && IsRadiatorPowered(this)) ? PFBalance::RadiatorCooling * GetCurrentPotential() : 0.f;
 }
 
 // ===================================================== Réservoir de froid (2026-12-11)
