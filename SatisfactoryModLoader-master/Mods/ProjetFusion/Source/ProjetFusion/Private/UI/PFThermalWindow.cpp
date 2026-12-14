@@ -19,6 +19,7 @@
 #include "Components/Image.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "UObject/UnrealType.h"
+#include "EngineUtils.h"
 
 namespace
 {
@@ -84,6 +85,23 @@ namespace
 		return FText::FromString(FString::Printf(TEXT("%d min %02d s"), Total / 60, Total % 60));
 	}
 
+	/** Réservoirs de froid d'un réseau : leur charge est comptée dans Demand, leur débit rendu dans Supply. */
+	struct FReservoirTally { int32 Count = 0; float Charge = 0.f; float Release = 0.f; };
+	FReservoirTally TallyReservoirs(const UObject* Context, APFHeatSubsystem* Heat, const FPFThermalNetwork* Network)
+	{
+		FReservoirTally Tally;
+		UWorld* World = Context ? Context->GetWorld() : nullptr;
+		if (!World || !Heat || !Network) { return Tally; }
+		for (TActorIterator<APFColdReservoir> It(World); It; ++It)
+		{
+			if (Heat->GetNetworkOf(*It) != Network) { continue; }
+			++Tally.Count;
+			const float Exchange = It->GetLastExchange();
+			if (Exchange > 0.f) { Tally.Charge += Exchange; } else { Tally.Release -= Exchange; }
+		}
+		return Tally;
+	}
+
 	template <typename T>
 	T* SetFill(T* Slot)
 	{
@@ -104,6 +122,8 @@ UPFThermalWindow::UPFThermalWindow(const FObjectInitializer& ObjectInitializer)
 	// Comme les fenêtres des machines du jeu : souris libre, déplacement bloqué.
 	mUseKeyboard = true;
 	mUseMouse = true;
+	mDesiredHorizontalAlignment = HAlign_Center;
+	mDesiredVerticalAlignment = VAlign_Center;
 }
 
 AFGBuildableFactory* UPFThermalWindow::GetBuilding() const
@@ -215,6 +235,10 @@ void UPFThermalWindow::BuildLayout()
 		SetBool(TEXT("mCanShowInventory"), false);
 		SetBool(TEXT("mShowInventory"), false);
 		SetBool(TEXT("mCreateInventoryAddonOnConstruction"), false);
+		if (AFGBuildableFactory* Building = GetBuilding())
+		{
+			if (FTextProperty* Prop = FindFProperty<FTextProperty>(GameWindow->GetClass(), TEXT("mTitleText"))) { Prop->SetPropertyValue_InContainer(GameWindow, UPFHeatLibrary::GetMachineDisplayName(Building)); }
+		}
 		GameWindow->SetContentForSlot(TEXT("WindowBody"), Body);
 		if (FMulticastDelegateProperty* OnClose = FindFProperty<FMulticastDelegateProperty>(GameWindow->GetClass(), TEXT("OnClose")))
 		{
@@ -247,17 +271,16 @@ UWidget* UPFThermalWindow::BuildCoolerBody()
 	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	LeftCol->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	{
-		UHorizontalBox* Head = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-		SetFill(Head->AddChildToHorizontalBox(Text(TEXT("RÉSEAU THERMIQUE"), 11.f, TEXT("SemiBold"), TextGrey)));
+		LeftCol->AddChildToVerticalBox(Text(TEXT("RÉSEAU THERMIQUE"), 11.f, TEXT("SemiBold"), TextGrey));
 		NetCountText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
-		SetAuto(Head->AddChildToHorizontalBox(NetCountText))->SetVerticalAlignment(VAlign_Center);
-		LeftCol->AddChildToVerticalBox(Head)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+		NetCountText->SetAutoWrapText(true);
+		LeftCol->AddChildToVerticalBox(NetCountText)->SetPadding(FMargin(0.f, 2.f, 0.f, 8.f));
 
 		UHorizontalBox* Stats = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		UTextBlock* Value = nullptr;
-		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Chaleur produite"), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Chaleur"), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
 		NetHeatText = Value; NetHeatText->SetColorAndOpacity(FSlateColor(Red));
-		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Refroidissement"), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Froid dispo"), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
 		NetCoolingText = Value; NetCoolingText->SetColorAndOpacity(FSlateColor(Blue));
 		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Câbles"), Value, nullptr, CardGrey)));
 		NetCablesText = Value; NetCablesText->SetColorAndOpacity(FSlateColor(Orange));
@@ -304,7 +327,7 @@ UWidget* UPFThermalWindow::BuildCoolerBody()
 		LeftCol->AddChildToVerticalBox(MoreMachinesText);
 	}
 	Left->SetContent(LeftCol);
-	SetAuto(Main->AddChildToHorizontalBox(Sized(Left, 340.f, 0.f)))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Left, 360.f, 0.f)))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
 
 	// --- Droite : état, ce radiateur, panneau Overclock du jeu
 	UVerticalBox* Right = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
@@ -351,11 +374,12 @@ UWidget* UPFThermalWindow::BuildCoolerBody()
 			ThisCol->AddChildToVerticalBox(Sized(Track, 180.f, 8.f))->SetPadding(FMargin(0.f, 3.f, 0.f, 3.f));
 		}
 		ShareText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+		ShareText->SetAutoWrapText(true);
 		ThisCol->AddChildToVerticalBox(ShareText);
 		This->SetContent(ThisCol);
 		SetAuto(Top->AddChildToHorizontalBox(Sized(This, 210.f, 0.f)));
 
-		SetFill(Right->AddChildToVerticalBox(Top))->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+		SetAuto(Right->AddChildToVerticalBox(Top))->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
 
 		// Panneau Overclock du jeu (avec le panneau 400 % du mod, inséré dedans par le hook).
 		if (UClass* OverclockClass = LoadClass<UUserWidget>(nullptr, OverclockClassPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
@@ -483,8 +507,8 @@ UWidget* UPFThermalWindow::BuildReservoirBody()
 			SetFill(SumRow->AddChildToHorizontalBox(Cell));
 		};
 		SumCell(TEXT("Machines reliées"), ResMachinesText, TextDark);
-		SumCell(TEXT("Chaleur produite"), ResHeatText, Red);
-		SumCell(TEXT("Refroidissement"), ResCoolingText, Blue);
+		SumCell(TEXT("Chaleur des machines"), ResHeatText, Red);
+		SumCell(TEXT("Froid des refroidisseurs"), ResCoolingText, Blue);
 		SumCell(TEXT("Réservoirs du réseau"), ResReservoirsText, TextDark);
 		Summary->SetContent(SumRow);
 		Right->AddChildToVerticalBox(Summary);
@@ -502,6 +526,15 @@ void UPFThermalWindow::NativeConstruct()
 	if (GameWindow)
 	{
 		if (FTextProperty* Prop = FindFProperty<FTextProperty>(GameWindow->GetClass(), TEXT("mTitleText"))) { Prop->SetPropertyValue_InContainer(GameWindow, Title); }
+		// Le cadre recopie son titre à sa construction, qui a lieu avant la nôtre : on passe par sa fonction SetTitle.
+		if (UFunction* SetTitleFunc = GameWindow->FindFunction(TEXT("SetTitle")))
+		{
+			if (SetTitleFunc->ParmsSize == sizeof(FText))
+			{
+				struct { FText NewTitle; } Params{ Title };
+				GameWindow->ProcessEvent(SetTitleFunc, &Params);
+			}
+		}
 	}
 	if (FallbackTitle) { FallbackTitle->SetText(Title); }
 
@@ -551,9 +584,17 @@ void UPFThermalWindow::RefreshCooler()
 	{
 		for (const TWeakObjectPtr<AFGBuildableFactory>& Machine : Network->Machines) { if (Machine.IsValid()) { Machines.Add(Machine.Get()); } }
 		Machines.Sort([Heat](const AFGBuildableFactory& A, const AFGBuildableFactory& B) { return Heat->GetHeat(&A).Temperature > Heat->GetHeat(&B).Temperature; });
-		NetCountText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "NetCount", "{0} machine(s) · {1} refroidisseur(s)"), Machines.Num(), Network->Coolers.Num()));
-		NetHeatText->SetText(Degrees(Network->Demand));
-		NetCoolingText->SetText(Degrees(Network->Supply));
+		const FReservoirTally Tally = TallyReservoirs(this, Heat, Network);
+		FText Count = FText::Format(NSLOCTEXT("ProjetFusion", "NetCount", "{0} machine(s) · {1} refroidisseur(s)"), Machines.Num(), Network->Coolers.Num());
+		if (Tally.Count > 0)
+		{
+			const FText ResState = Tally.Charge > 0.5f ? FText::Format(NSLOCTEXT("ProjetFusion", "NetResCharge", "en charge, +{0}"), Degrees(Tally.Charge))
+				: (Tally.Release > 0.5f ? FText::Format(NSLOCTEXT("ProjetFusion", "NetResGive", "rendent {0}"), Degrees(Tally.Release)) : NSLOCTEXT("ProjetFusion", "NetResIdle", "au repos"));
+			Count = FText::Format(NSLOCTEXT("ProjetFusion", "NetCountRes", "{0} · {1} réservoir(s) {2}"), Count, Tally.Count, ResState);
+		}
+		NetCountText->SetText(Count);
+		NetHeatText->SetText(Degrees(FMath::Max(0.f, Network->Demand - Tally.Charge)));
+		NetCoolingText->SetText(Degrees(FMath::Max(0.f, Network->Supply - Tally.Release)));
 		NetCablesText->SetText(FText::AsNumber(Network->CableCount));
 	}
 	else
@@ -651,7 +692,8 @@ void UPFThermalWindow::RefreshCooler()
 	{
 		PowerText->SetText(NSLOCTEXT("ProjetFusion", "NoPowerNeeded", "aucune"));
 	}
-	const float Share = (Network && Network->Supply > KINDA_SMALL_NUMBER) ? FMath::Clamp(Capacity / Network->Supply, 0.f, 1.f) : 0.f;
+	const float CoolersSupply = Network ? FMath::Max(0.f, Network->Supply - TallyReservoirs(this, Heat, Network).Release) : 0.f;
+	const float Share = CoolersSupply > KINDA_SMALL_NUMBER ? FMath::Clamp(Capacity / CoolersSupply, 0.f, 1.f) : 0.f;
 	ShareFill->SetWidthOverride(FMath::Max(1.f, 180.f * Share));
 	ShareText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ShareFmt", "{0} du refroidissement du réseau"), Percent(Share)));
 }
@@ -725,12 +767,11 @@ void UPFThermalWindow::RefreshReservoir()
 	const FPFThermalNetwork* Network = Heat ? Heat->GetNetworkOf(Reservoir) : nullptr;
 	if (Network)
 	{
-		int32 Reservoirs = 0;
-		for (const TWeakObjectPtr<AFGBuildableFactory>& Cooler : Network->Coolers) { if (Cast<APFColdReservoir>(Cooler.Get())) { ++Reservoirs; } }
+		const FReservoirTally Tally = TallyReservoirs(this, Heat, Network);
 		ResMachinesText->SetText(FText::AsNumber(Network->Machines.Num()));
-		ResHeatText->SetText(Degrees(Network->Demand));
-		ResCoolingText->SetText(Degrees(Network->Supply));
-		ResReservoirsText->SetText(FText::AsNumber(FMath::Max(Reservoirs, 1)));
+		ResHeatText->SetText(Degrees(FMath::Max(0.f, Network->Demand - Tally.Charge)));
+		ResCoolingText->SetText(Degrees(FMath::Max(0.f, Network->Supply - Tally.Release)));
+		ResReservoirsText->SetText(FText::AsNumber(FMath::Max(Tally.Count, 1)));
 	}
 	else
 	{
