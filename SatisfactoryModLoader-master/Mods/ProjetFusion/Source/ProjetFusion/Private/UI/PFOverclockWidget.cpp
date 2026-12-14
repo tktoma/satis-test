@@ -525,24 +525,17 @@ void UPFOverclockWidget::UpdateVisibility()
 
 void UPFOverclockWidget::ReadBarParameters()
 {
-	// Géométrie de la barre = nombre d'emplacements de shards (3) : le matériau dessine toujours
-	// 0-100 % sur 2 parts puis une part par emplacement. Le « NumShards » que le jeu met dans son matériau
-	// suit le nombre de shards posés (4 shards → 4, 6 → 6) : il ne sert pas à la géométrie (constaté en jeu
-	// le 2026-12-14 : avec 6 shards, la barre et les graduations étaient calées sur 7 parts au lieu de 5).
-	TArray<int32> Slots;
-	PFShardUtils::OverclockSlots(Factory.Get(), Slots);
-	if (Slots.Num() > 0) { BarNumSlots = Slots.Num() + 1.f; } // GetBarSegments() = BarNumSlots − 1
-
+	// Le jeu règle le nombre d'emplacements débloqués (segments de la barre) sur son matériau : on le recopie.
 	const FSlateBrush* Brush = ImageBrush(GameBar.Get());
 	UMaterialInstanceDynamic* GameMaterial = Brush ? Cast<UMaterialInstanceDynamic>(Brush->GetResourceObject()) : nullptr;
 	if (!GameMaterial) { return; }
+	const float Slots = GameMaterial->K2_GetScalarParameterValue(TEXT("NumShards"));
 	const float Big = GameMaterial->K2_GetScalarParameterValue(TEXT("BigBarRatio"));
 	const float Small = GameMaterial->K2_GetScalarParameterValue(TEXT("SmallBarRatio"));
+	if (Slots >= 1.f) { BarNumSlots = FMath::RoundToFloat(Slots); }
 	if (Big > KINDA_SMALL_NUMBER) { BarBigRatio = Big; }
 	if (Small > KINDA_SMALL_NUMBER) { BarSmallRatio = Small; }
 	BarSpacing = GameMaterial->K2_GetScalarParameterValue(TEXT("Spacing"));
-	// Recopié tel quel sur notre barre (rendu identique au jeu).
-	if (BarMaterial) { BarMaterial->SetScalarParameterValue(TEXT("NumShards"), GameMaterial->K2_GetScalarParameterValue(TEXT("NumShards"))); }
 }
 
 void UPFOverclockWidget::RefreshDisplay()
@@ -558,6 +551,7 @@ void UPFOverclockWidget::RefreshDisplay()
 	}
 	if (BarMaterial)
 	{
+		BarMaterial->SetScalarParameterValue(TEXT("NumShards"), BarNumSlots);
 		BarMaterial->SetScalarParameterValue(TEXT("BigBarRatio"), BarBigRatio);
 		BarMaterial->SetScalarParameterValue(TEXT("SmallBarRatio"), BarSmallRatio);
 		BarMaterial->SetScalarParameterValue(TEXT("Spacing"), BarSpacing);
