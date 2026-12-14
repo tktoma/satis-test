@@ -805,7 +805,7 @@ void UPFThermalWindow::RefreshReservoir()
 	{
 		ResStateText->SetText(NSLOCTEXT("ProjetFusion", "ResCharging", "En charge"));
 		ResStateText->SetColorAndOpacity(FSlateColor(Blue));
-		ResStateSub->SetText(NSLOCTEXT("ProjetFusion", "ResChargingSub", "le réseau a du froid en trop"));
+		ResStateSub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ResChargingSub2", "froid dont les machines n'ont pas besoin (elles restent sous {0})"), Degrees(PFBalance::ColdReservoirMachineTarget)));
 		ResExchangeText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ExPlus", "+{0}"), Degrees(Exchange)));
 		ResExchangeText->SetColorAndOpacity(FSlateColor(Blue));
 		ResTimeLabel->SetText(NSLOCTEXT("ProjetFusion", "FullIn", "Plein dans"));
@@ -815,7 +815,7 @@ void UPFThermalWindow::RefreshReservoir()
 	{
 		ResStateText->SetText(NSLOCTEXT("ProjetFusion", "ResGiving", "Rend du froid"));
 		ResStateText->SetColorAndOpacity(FSlateColor(Orange));
-		ResStateSub->SetText(NSLOCTEXT("ProjetFusion", "ResGivingSub", "le réseau manque de refroidissement"));
+		ResStateSub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ResGivingSub2", "pour garder les machines sous {0}"), Degrees(PFBalance::ColdReservoirMachineTarget)));
 		ResExchangeText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ExMinus", "−{0}"), Degrees(-Exchange)));
 		ResExchangeText->SetColorAndOpacity(FSlateColor(Orange));
 		ResTimeLabel->SetText(NSLOCTEXT("ProjetFusion", "EmptyIn", "Vide dans"));
@@ -859,13 +859,12 @@ void UPFThermalWindow::RefreshReservoir()
 		if (FMath::Abs(Exchange) <= 0.5f)
 		{
 			const float MachineHeat = FMath::Max(0.f, Network->Demand - Tally.Charge);
-			const float CoolerSupply = FMath::Max(0.f, Network->Supply - Tally.Release);
-			if (MachineHeat > CoolerSupply + 0.5f && Stored <= 1.f)
+			if (MachineHeat > 0.5f && Stored <= 1.f)
 			{
 				ResStateText->SetText(NSLOCTEXT("ProjetFusion", "ResEmpty", "Vide"));
-				ResStateSub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ResEmptySub", "il manque {0} de froid au réseau : rien en trop à stocker"), Degrees(MachineHeat - CoolerSupply)));
+				ResStateSub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ResEmptySub2", "les machines ont besoin de tout le froid pour rester sous {0}"), Degrees(PFBalance::ColdReservoirMachineTarget)));
 				ResTimeLabel->SetText(NSLOCTEXT("ProjetFusion", "FillLabel", "Se remplit quand"));
-				ResTimeText->SetText(NSLOCTEXT("ProjetFusion", "FillWhen", "froid > chaleur"));
+				ResTimeText->SetText(NSLOCTEXT("ProjetFusion", "FillWhen2", "il y a plus de froid"));
 			}
 		}
 	}

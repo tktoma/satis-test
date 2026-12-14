@@ -2,6 +2,7 @@
 #include "Heat/PFHeatSubsystem.h"
 #include "Thermal/PFThermal.h"
 #include "Buildables/PFBuildables.h"
+#include "Buildables/PFFusionReactor.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "FGBuildableSubsystem.h"
 #include "PFBalance.h"
@@ -476,39 +477,66 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 			}
 		}
 
-		// Réservoirs de froid (2026-12-11) : ils comblent le manque de refroidissement avec leur réserve,
-		// ou se chargent avec le surplus des refroidisseurs. Le surplus seulement : les machines passent d'abord.
+		// Réservoirs de froid (2026-12-14) : les machines n'ont besoin que du froid qui les garde sous
+		// ColdReservoirMachineTarget (pas de perte de rendement en dessous). Le reste est mis en réserve ;
+		// quand ça ne suffit plus, la réserve comble le manque. Les centrales à fusion veulent tout leur froid.
+		// Chaque machine reçoit une part proportionnelle à sa chaleur : la machine la plus chaude fixe la part
+		// minimale f telle que Ambiant + Chaleur × (1 - f) <= cible.
+		const float MachineDemand = Net.Demand;
+		float Needed = MachineDemand;
+		if (ReservoirNodes.Num() > 0 && MachineDemand > KINDA_SMALL_NUMBER)
+		{
+			bool bNeedsAll = false;
+			float HottestHeat = 0.f;
+			for (int32 Cursor = OrderBegin; Cursor < Order.Num(); ++Cursor)
+			{
+				const FNode& Node = Nodes[Order[Cursor]];
+				if (Node.Kind != EKind::Machine || Node.Value <= KINDA_SMALL_NUMBER) { continue; }
+				if (Cast<APFFusionReactor>(Node.Actor)) { bNeedsAll = true; break; }
+				HottestHeat = FMath::Max(HottestHeat, Node.Value);
+			}
+			if (!bNeedsAll)
+			{
+				const float Headroom = PFBalance::ColdReservoirMachineTarget - PFBalance::AmbientTemp;
+				const float MinShare = HottestHeat > KINDA_SMALL_NUMBER ? FMath::Clamp(1.f - Headroom / HottestHeat, 0.f, 1.f) : 0.f;
+				Needed = MinShare * MachineDemand;
+			}
+		}
+		float Taken = 0.f;
 		for (const int32 R : ReservoirNodes)
 		{
 			FNode& Node = Nodes[R];
 			APFColdReservoir* Reservoir = static_cast<APFColdReservoir*>(Node.Actor);
-			const float Gap = Net.Demand - Net.Supply;
+			const float Gap = Needed - Net.Supply;           // Supply compte déjà ce que les réservoirs précédents rendent
+			const float Surplus = Net.Supply - Needed - Taken; // froid dont les machines n'ont pas besoin, pas encore stocké
 			if (Gap > KINDA_SMALL_NUMBER)
 			{
 				const float Give = FMath::Min(Gap, Reservoir->GetAvailableRelease(Dt));
 				Node.Value = -Give;
 				Net.Supply += Give;
 			}
-			else if (Gap < -KINDA_SMALL_NUMBER)
+			else if (Surplus > KINDA_SMALL_NUMBER)
 			{
-				const float Take = FMath::Min(-Gap, Reservoir->GetAvailableCharge(Dt));
+				const float Take = FMath::Min(Surplus, Reservoir->GetAvailableCharge(Dt));
 				Node.Value = Take;
 				Net.Demand += Take;
+				Taken += Take;
 			}
-			// Bornes ci-dessus : l'échange est entièrement servi (Flow = min(Demand, Supply)).
 			Node.Net = Node.Value;
 			Reservoir->ApplyExchange(Node.Value, Dt, HasAuthority());
 		}
 		Net.Flow = FMath::Min(Net.Demand, Net.Supply);
+		// Froid qui va réellement aux machines (le reste du débit part dans les réservoirs).
+		const float MachineFlow = FMath::Clamp(Net.Supply - Taken, 0.f, MachineDemand);
 
 		// Chaque machine reçoit une part proportionnelle à sa chaleur, chaque refroidisseur fournit
 		// une part proportionnelle à sa capacité. Une machine seule (sans câble) ne reçoit rien.
 		for (int32 Cursor = OrderBegin; Cursor < Order.Num(); ++Cursor)
 		{
 			FNode& Node = Nodes[Order[Cursor]];
-			if (Node.Kind == EKind::Machine && Net.Demand > KINDA_SMALL_NUMBER)
+			if (Node.Kind == EKind::Machine && MachineDemand > KINDA_SMALL_NUMBER)
 			{
-				const float Received = Node.Value * Net.Flow / Net.Demand;
+				const float Received = Node.Value * MachineFlow / MachineDemand;
 				Node.Net = Received;
 				if (Received > 0.f) { OutCooling.Add(Cast<AFGBuildableFactory>(Node.Actor), Received); }
 			}

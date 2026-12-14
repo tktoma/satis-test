@@ -331,6 +331,12 @@ namespace PFBalance
 	constexpr float ColdReservoirCapacity = 18000.f;
 	/** Réservoir de froid : débit maximal de charge et de décharge (°C, comme un refroidisseur). Deux radiateurs. */
 	constexpr float ColdReservoirMaxRate = 60.f;
+	/**
+	 * Réservoir de froid (2026-12-14, idée de tktoma) : il garde tout le froid dont les machines n'ont pas besoin pour rester
+	 * sous cette température (5 °C sous PenaltyStartTemp, donc sans perte de rendement), et ne rend du froid que pour les y ramener.
+	 * Les centrales à fusion du réseau, elles, reçoivent toujours tout leur refroidissement.
+	 */
+	constexpr float ColdReservoirMachineTarget = PenaltyStartTemp - 5.f;
 	/** Alerte de surchauffe dans le chat : au plus une toutes les N secondes. */
 	constexpr float OverheatAlertInterval = 30.f;
 
