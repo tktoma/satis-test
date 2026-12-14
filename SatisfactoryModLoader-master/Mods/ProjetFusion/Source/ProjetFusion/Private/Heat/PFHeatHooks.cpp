@@ -217,6 +217,18 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 				PFYield::Apply(Self, Output, Before, Yield);
 			});
 
+		// Productivité affichée (2026-12-14, tktoma) : le jeu mesure le temps passé à produire, donc 100 % même en surchauffe.
+		// On la multiplie par le rendement de chaleur pour qu'elle montre ce qui sort vraiment (ex. 126 °C : 53 %).
+		// Implémentation d'AFGBuildableFactory : vaut pour toutes les machines (rendement 1 pour celles qui ne chauffent pas).
+		SUBSCRIBE_METHOD_VIRTUAL(FPFManufacturerHook::GetProductivity, Sample,
+			[](auto& Scope, const AFGBuildableFactory* Self)
+			{
+				const float Yield = APFHeatSubsystem::GetSpeedMultiplier(Self);
+				if (Yield >= 0.999f) { return; }
+				const float Measured = Scope(Self);
+				Scope.Override(Measured * Yield);
+			});
+
 		// Arrêt de sécurité : la machine ne produit plus du tout (animations, sons et
 		// consommation électrique s'arrêtent comme pour une machine sans ingrédients).
 		SUBSCRIBE_METHOD_VIRTUAL(FPFManufacturerHook::CanProduce_Implementation, Sample,
