@@ -350,7 +350,7 @@ namespace PFBalance
 	/** Matériau ajouté par-dessus les câbles (overlay) : paramètres « Couleur » (vecteur) et « Intensite » (scalaire). */
 	/** Effet des câbles (2026-12-14, tktoma : « plus discret ») : intensité maximale du reflet bleu (froid qui circule),
 	 *  de l'orange (au-delà de 80 % de charge) et du rouge (surcharge). Avant : 1 partout. */
-	constexpr float CableEffectColdMax = 0.2f;
+	constexpr float CableEffectColdMax = 0.f;   // 2026-12-14 23:12 : « encore beaucoup trop bleu » -> plus de reflet en marche normale
 	constexpr float CableEffectWarningMax = 0.45f;
 	constexpr float CableEffectOverload = 0.7f;
 	/** Manchons des supports de câble (2026-12-14) : un manchon en caoutchouc à la taille du plus gros câble posé

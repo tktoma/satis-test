@@ -6,6 +6,7 @@
 #include "Buildables/FGBuildableFrackingExtractor.h"
 #include "Patching/NativeHookManager.h"
 #include "Hologram/FGPipelineHologram.h"
+#include "Buildables/FGBuildablePipeline.h"
 #include "FGConstructDisqualifier.h"
 #include "Components/SplineComponent.h"
 #include "Thermal/PFThermal.h"
@@ -345,8 +346,27 @@ struct FPFObjectScannerHook : public AFGObjectScanner
 	}
 };
 
+/** Tuyau Mk3 : débit fixé sur chaque tuyau posé (le réglage du CDO au démarrage ne suffisait pas : la fenêtre du tuyau
+ *  affichait toujours 600 m³/min, 2026-12-14). Avant et après le BeginPlay du jeu, qui inscrit le tuyau dans son réseau. */
+struct FPFPipelineHook : public AFGBuildablePipeline
+{
+	static void Install()
+	{
+		AFGBuildablePipeline* Sample = GetMutableDefault<AFGBuildablePipeline>();
+		SUBSCRIBE_METHOD_VIRTUAL(FPFPipelineHook::BeginPlay, Sample,
+			[](auto& Scope, AFGBuildablePipeline* Self)
+			{
+				const bool bMk3 = Self && Self->GetClass()->GetName().StartsWith(TEXT("Build_TuyauMk3"));
+				if (bMk3) { Self->mFlowLimit = PFBalance::PipeMk3FlowPerMinute / 60.f; }
+				Scope(Self);
+				if (bMk3) { Self->mFlowLimit = PFBalance::PipeMk3FlowPerMinute / 60.f; }
+			});
+	}
+};
+
 void PFHeatHooks::Install()
 {
+	FPFPipelineHook::Install();
 	FPFObjectScannerHook::Install();
 	FPFManufacturerHook::Install();
 	FPFExtractorHook::Install();
