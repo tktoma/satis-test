@@ -1,0 +1,743 @@
+﻿#include "UI/PFThermalWindow.h"
+#include "PFBalance.h"
+#include "Heat/PFHeatSubsystem.h"
+#include "Heat/PFHeatLibrary.h"
+#include "Buildables/PFBuildables.h"
+#include "Buildables/FGBuildableFactory.h"
+#include "FGPowerInfoComponent.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
+#include "Components/SizeBox.h"
+#include "Components/Spacer.h"
+#include "Components/TextBlock.h"
+#include "Components/Image.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "UObject/UnrealType.h"
+
+namespace
+{
+	const TCHAR* const WindowClassPath = TEXT("/Game/FactoryGame/Interface/UI/Widget_Window_DarkMode.Widget_Window_DarkMode_C");
+	const TCHAR* const OverclockClassPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/-Shared/Widget_Overclock.Widget_Overclock_C");
+	const TCHAR* const FontPath = TEXT("/Game/FactoryGame/Interface/Font/DescriptionText.DescriptionText");
+
+	// Couleurs des fenêtres du jeu
+	const FLinearColor White(1.f, 1.f, 1.f, 1.f);
+	const FLinearColor CardGrey = FLinearColor::FromSRGBColor(FColor(241, 241, 241));
+	const FLinearColor RowGrey = FLinearColor::FromSRGBColor(FColor(247, 247, 247));
+	const FLinearColor AbbrGrey = FLinearColor::FromSRGBColor(FColor(217, 217, 217));
+	const FLinearColor TrackGrey = FLinearColor::FromSRGBColor(FColor(227, 227, 227));
+	const FLinearColor Dark = FLinearColor::FromSRGBColor(FColor(32, 34, 36));
+	const FLinearColor DarkTrack = FLinearColor::FromSRGBColor(FColor(18, 19, 20));
+	const FLinearColor TextGrey = FLinearColor::FromSRGBColor(FColor(87, 87, 87));
+	const FLinearColor TextDark = FLinearColor::FromSRGBColor(FColor(42, 42, 42));
+	const FLinearColor TextLight = FLinearColor::FromSRGBColor(FColor(230, 230, 230));
+	const FLinearColor TextDim = FLinearColor::FromSRGBColor(FColor(154, 160, 166));
+	const FLinearColor Orange = FLinearColor::FromSRGBColor(FColor(229, 147, 68));
+	const FLinearColor Red = FLinearColor::FromSRGBColor(FColor(192, 57, 43));
+	const FLinearColor BrightRed(1.f, 0.01f, 0.005f, 1.f);
+	const FLinearColor Blue = FLinearColor::FromSRGBColor(FColor(43, 123, 185));
+	const FLinearColor LightBlue = FLinearColor::FromSRGBColor(FColor(111, 195, 242));
+	const FLinearColor Green = FLinearColor::FromSRGBColor(FColor(62, 207, 110));
+
+	constexpr int32 NumMachineRows = 6;
+	constexpr int32 NumRowSegments = 20;
+	constexpr int32 NumExchangeBars = 24;
+	constexpr float ExchangeSampleSeconds = 5.f;
+	constexpr float TankHeight = 250.f;
+	constexpr float BarHalfHeight = 60.f;
+
+	FLinearColor HeatColor(float Alpha)
+	{
+		return FLinearColor::LerpUsingHSV(Orange, BrightRed, FMath::Clamp(Alpha, 0.f, 1.f));
+	}
+
+	/** Chaleur → position de 0 (air ambiant) à 1 (arrêt de sécurité). */
+	float HeatAlpha(float Temperature)
+	{
+		return FMath::Clamp((Temperature - PFBalance::AmbientTemp) / FMath::Max(PFBalance::ShutdownTemp - PFBalance::AmbientTemp, 1.f), 0.f, 1.f);
+	}
+
+	FText Degrees(float Value)
+	{
+		FNumberFormattingOptions Options;
+		Options.MaximumFractionalDigits = 0;
+		return FText::Format(NSLOCTEXT("ProjetFusion", "DegFmt", "{0} °C"), FText::AsNumber(Value, &Options));
+	}
+
+	FText Percent(float Ratio)
+	{
+		FNumberFormattingOptions Options;
+		Options.MaximumFractionalDigits = 0;
+		return FText::AsPercent(Ratio, &Options);
+	}
+
+	FText Duration(float Seconds)
+	{
+		const int32 Total = FMath::Max(0, FMath::RoundToInt(Seconds));
+		if (Total >= 3600) { return FText::FromString(FString::Printf(TEXT("%d h %02d min"), Total / 3600, (Total / 60) % 60)); }
+		return FText::FromString(FString::Printf(TEXT("%d min %02d s"), Total / 60, Total % 60));
+	}
+
+	template <typename T>
+	T* SetFill(T* Slot)
+	{
+		if (Slot) { Slot->SetSize(FSlateChildSize(ESlateSizeRule::Fill)); }
+		return Slot;
+	}
+	template <typename T>
+	T* SetAuto(T* Slot)
+	{
+		if (Slot) { Slot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic)); }
+		return Slot;
+	}
+}
+
+UPFThermalWindow::UPFThermalWindow(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	// Comme les fenêtres des machines du jeu : souris libre, déplacement bloqué.
+	mUseKeyboard = true;
+	mUseMouse = true;
+}
+
+AFGBuildableFactory* UPFThermalWindow::GetBuilding() const
+{
+	return Cast<AFGBuildableFactory>(mInteractObject);
+}
+
+bool UPFThermalWindow::IsReservoir() const
+{
+	return Cast<APFColdReservoir>(GetBuilding()) != nullptr;
+}
+
+// ------------------------------------------------------------------ Outils de construction
+UTextBlock* UPFThermalWindow::Text(const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color)
+{
+	UTextBlock* Block = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+	Block->SetText(FText::FromString(Value));
+	if (GameFont) { Block->SetFont(FSlateFontInfo(GameFont, Size, FName(Typeface))); }
+	else
+	{
+		FSlateFontInfo Font = Block->GetFont();
+		Font.Size = Size;
+		Block->SetFont(Font);
+	}
+	Block->SetColorAndOpacity(FSlateColor(Color));
+	Block->SetVisibility(ESlateVisibility::HitTestInvisible);
+	return Block;
+}
+
+UBorder* UPFThermalWindow::Panel(const FLinearColor& Color, const FMargin& Padding, float Radius)
+{
+	UBorder* Border = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+	Border->SetBrush(FSlateRoundedBoxBrush(Color, Radius));
+	Border->SetPadding(Padding);
+	Border->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	return Border;
+}
+
+USizeBox* UPFThermalWindow::Sized(UWidget* Content, float Width, float Height)
+{
+	USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	if (Width > 0.f) { Box->SetWidthOverride(Width); }
+	if (Height > 0.f) { Box->SetHeightOverride(Height); }
+	if (Content) { Box->SetContent(Content); }
+	Box->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	return Box;
+}
+
+UWidget* UPFThermalWindow::StatCard(const FString& Label, UTextBlock*& OutValue, UTextBlock** OutSub, const FLinearColor& Background)
+{
+	UBorder* Card = Panel(Background, FMargin(10.f, 6.f), 6.f);
+	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	Column->AddChildToVerticalBox(Text(Label, 9.f, TEXT("Regular"), TextGrey));
+	OutValue = Text(TEXT("-"), 16.f, TEXT("SemiBold"), TextDark);
+	Column->AddChildToVerticalBox(OutValue);
+	if (OutSub)
+	{
+		*OutSub = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+		(*OutSub)->SetAutoWrapText(true);
+		Column->AddChildToVerticalBox(*OutSub);
+	}
+	Card->SetContent(Column);
+	return Card;
+}
+
+UHorizontalBox* UPFThermalWindow::SegmentBar(int32 Count, TArray<TObjectPtr<UImage>>& OutSegments)
+{
+	UHorizontalBox* Bar = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Bar->SetVisibility(ESlateVisibility::HitTestInvisible);
+	OutSegments.Reset();
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		UImage* Segment = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		Segment->SetColorAndOpacity(TrackGrey);
+		SetFill(Bar->AddChildToHorizontalBox(Segment));
+		OutSegments.Add(Segment);
+	}
+	return Bar;
+}
+
+// ------------------------------------------------------------------ Mise en page
+TSharedRef<SWidget> UPFThermalWindow::RebuildWidget()
+{
+	BuildLayout();
+	return Super::RebuildWidget();
+}
+
+void UPFThermalWindow::BuildLayout()
+{
+	if (!WidgetTree || WidgetTree->RootWidget) { return; }
+	GameFont = LoadObject<UObject>(nullptr, FontPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	bBuiltForReservoir = IsReservoir();
+
+	UWidget* Body = bBuiltForReservoir ? BuildReservoirBody() : BuildCoolerBody();
+
+	// Cadre des fenêtres du jeu (titre, bouton de fermeture, animation d'ouverture) ; à défaut, un cadre simple.
+	UClass* WindowClass = LoadClass<UUserWidget>(nullptr, WindowClassPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (WindowClass)
+	{
+		GameWindow = WidgetTree->ConstructWidget<UUserWidget>(WindowClass, TEXT("PF_Window"));
+	}
+	if (GameWindow)
+	{
+		auto SetBool = [this](const TCHAR* Name, bool bValue)
+		{
+			if (FBoolProperty* Prop = FindFProperty<FBoolProperty>(GameWindow->GetClass(), Name)) { Prop->SetPropertyValue_InContainer(GameWindow, bValue); }
+		};
+		SetBool(TEXT("mShowCloseButton"), true);
+		SetBool(TEXT("mCanShowInventory"), false);
+		SetBool(TEXT("mShowInventory"), false);
+		SetBool(TEXT("mCreateInventoryAddonOnConstruction"), false);
+		GameWindow->SetContentForSlot(TEXT("WindowBody"), Body);
+		if (FMulticastDelegateProperty* OnClose = FindFProperty<FMulticastDelegateProperty>(GameWindow->GetClass(), TEXT("OnClose")))
+		{
+			FScriptDelegate Delegate;
+			Delegate.BindUFunction(this, GET_FUNCTION_NAME_CHECKED(UPFThermalWindow, HandleWindowClose));
+			OnClose->AddDelegate(MoveTemp(Delegate), GameWindow);
+		}
+		WidgetTree->RootWidget = GameWindow;
+	}
+	else
+	{
+		UBorder* Frame = Panel(FLinearColor::FromSRGBColor(FColor(46, 48, 51)), FMargin(16.f), 10.f);
+		UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		FallbackTitle = Text(TEXT(""), 16.f, TEXT("SemiBold"), TextLight);
+		Column->AddChildToVerticalBox(FallbackTitle)->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+		Column->AddChildToVerticalBox(Body);
+		Frame->SetContent(Column);
+		FallbackFrame = Frame;
+		WidgetTree->RootWidget = Frame;
+	}
+}
+
+UWidget* UPFThermalWindow::BuildCoolerBody()
+{
+	UHorizontalBox* Main = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Main->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
+	// --- Gauche : réseau thermique
+	UBorder* Left = Panel(White, FMargin(14.f, 12.f));
+	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	LeftCol->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	{
+		UHorizontalBox* Head = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		SetFill(Head->AddChildToHorizontalBox(Text(TEXT("RÉSEAU THERMIQUE"), 11.f, TEXT("SemiBold"), TextGrey)));
+		NetCountText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+		SetAuto(Head->AddChildToHorizontalBox(NetCountText))->SetVerticalAlignment(VAlign_Center);
+		LeftCol->AddChildToVerticalBox(Head)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+
+		UHorizontalBox* Stats = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		UTextBlock* Value = nullptr;
+		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Chaleur produite"), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+		NetHeatText = Value; NetHeatText->SetColorAndOpacity(FSlateColor(Red));
+		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Refroidissement"), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+		NetCoolingText = Value; NetCoolingText->SetColorAndOpacity(FSlateColor(Blue));
+		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Câbles"), Value, nullptr, CardGrey)));
+		NetCablesText = Value; NetCablesText->SetColorAndOpacity(FSlateColor(Orange));
+		LeftCol->AddChildToVerticalBox(Stats)->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+
+		LeftCol->AddChildToVerticalBox(Text(TEXT("Machines reliées"), 9.f, TEXT("Regular"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
+		NoNetworkText = Text(TEXT("Aucun câble thermique branché sur ce bâtiment."), 10.f, TEXT("Regular"), TextGrey);
+		NoNetworkText->SetAutoWrapText(true);
+		LeftCol->AddChildToVerticalBox(NoNetworkText);
+
+		MachineRows.Reset();
+		for (int32 Index = 0; Index < NumMachineRows; ++Index)
+		{
+			FPFMachineRow Row;
+			UBorder* RowPanel = Panel(RowGrey, FMargin(6.f, 4.f), 5.f);
+			UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+			UBorder* AbbrBox = Panel(AbbrGrey, FMargin(0.f), 5.f);
+			Row.Abbr = Text(TEXT(""), 8.f, TEXT("SemiBold"), TextGrey);
+			AbbrBox->SetContent(Row.Abbr);
+			AbbrBox->SetHorizontalAlignment(HAlign_Center);
+			AbbrBox->SetVerticalAlignment(VAlign_Center);
+			SetAuto(Line->AddChildToHorizontalBox(Sized(AbbrBox, 28.f, 28.f)))->SetVerticalAlignment(VAlign_Center);
+
+			UVerticalBox* Mid = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			UHorizontalBox* NameLine = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+			Row.Name = Text(TEXT(""), 10.f, TEXT("SemiBold"), TextDark);
+			SetFill(NameLine->AddChildToHorizontalBox(Row.Name));
+			Row.Temp = Text(TEXT(""), 10.f, TEXT("SemiBold"), Orange);
+			SetAuto(NameLine->AddChildToHorizontalBox(Row.Temp));
+			Mid->AddChildToVerticalBox(NameLine);
+			Mid->AddChildToVerticalBox(Sized(SegmentBar(NumRowSegments, Row.Segments), 0.f, 5.f))->SetPadding(FMargin(0.f, 3.f, 0.f, 0.f));
+			SetFill(Line->AddChildToHorizontalBox(Mid))->SetPadding(FMargin(8.f, 0.f));
+
+			Row.Efficiency = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+			Row.Efficiency->SetJustification(ETextJustify::Right);
+			SetAuto(Line->AddChildToHorizontalBox(Sized(Row.Efficiency, 62.f, 0.f)))->SetVerticalAlignment(VAlign_Center);
+
+			RowPanel->SetContent(Line);
+			Row.Root = RowPanel;
+			LeftCol->AddChildToVerticalBox(RowPanel)->SetPadding(FMargin(0.f, 0.f, 0.f, 5.f));
+			MachineRows.Add(Row);
+		}
+		MoreMachinesText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+		LeftCol->AddChildToVerticalBox(MoreMachinesText);
+	}
+	Left->SetContent(LeftCol);
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Left, 340.f, 0.f)))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
+
+	// --- Droite : état, ce radiateur, panneau Overclock du jeu
+	UVerticalBox* Right = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	Right->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	{
+		UHorizontalBox* Top = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+
+		UBorder* Status = Panel(Dark, FMargin(14.f), 8.f);
+		UVerticalBox* StatusCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		StatusCol->AddChildToVerticalBox(Text(TEXT("ÉTAT"), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+		UHorizontalBox* StateLine = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		StateDot = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		StateDot->SetColorAndOpacity(Green);
+		SetAuto(StateLine->AddChildToHorizontalBox(Sized(StateDot, 10.f, 10.f)))->SetVerticalAlignment(VAlign_Center);
+		StateText = Text(TEXT(""), 16.f, TEXT("SemiBold"), TextLight);
+		SetFill(StateLine->AddChildToHorizontalBox(StateText))->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
+		StatusCol->AddChildToVerticalBox(StateLine);
+		StateSubText = Text(TEXT(""), 10.f, TEXT("Regular"), TextDim);
+		StateSubText->SetAutoWrapText(true);
+		StatusCol->AddChildToVerticalBox(StateSubText)->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+		Status->SetContent(StatusCol);
+		SetFill(Top->AddChildToHorizontalBox(Status))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
+
+		UBorder* This = Panel(White, FMargin(14.f, 12.f));
+		UVerticalBox* ThisCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		ThisCol->AddChildToVerticalBox(Text(TEXT("CE BÂTIMENT"), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+		ThisCol->AddChildToVerticalBox(Text(TEXT("Refroidissement donné"), 9.f, TEXT("Regular"), TextGrey));
+		CoolingText = Text(TEXT("-"), 20.f, TEXT("SemiBold"), Blue);
+		ThisCol->AddChildToVerticalBox(CoolingText);
+		CoolingFormulaText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+		ThisCol->AddChildToVerticalBox(CoolingFormulaText)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+		ThisCol->AddChildToVerticalBox(Text(TEXT("Électricité"), 9.f, TEXT("Regular"), TextGrey));
+		PowerText = Text(TEXT("-"), 14.f, TEXT("SemiBold"), Orange);
+		ThisCol->AddChildToVerticalBox(PowerText)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+		ThisCol->AddChildToVerticalBox(Text(TEXT("Part du réseau"), 9.f, TEXT("Regular"), TextGrey));
+		{
+			UOverlay* Track = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+			UBorder* TrackBg = Panel(TrackGrey, FMargin(0.f), 4.f);
+			UOverlaySlot* BgSlot = Track->AddChildToOverlay(TrackBg);
+			BgSlot->SetHorizontalAlignment(HAlign_Fill); BgSlot->SetVerticalAlignment(VAlign_Fill);
+			ShareFill = Sized(Panel(Blue, FMargin(0.f), 4.f), 1.f, 8.f);
+			UOverlaySlot* FillSlot = Track->AddChildToOverlay(ShareFill);
+			FillSlot->SetHorizontalAlignment(HAlign_Left); FillSlot->SetVerticalAlignment(VAlign_Fill);
+			ThisCol->AddChildToVerticalBox(Sized(Track, 180.f, 8.f))->SetPadding(FMargin(0.f, 3.f, 0.f, 3.f));
+		}
+		ShareText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+		ThisCol->AddChildToVerticalBox(ShareText);
+		This->SetContent(ThisCol);
+		SetAuto(Top->AddChildToHorizontalBox(Sized(This, 210.f, 0.f)));
+
+		SetFill(Right->AddChildToVerticalBox(Top))->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+		// Panneau Overclock du jeu (avec le panneau 400 % du mod, inséré dedans par le hook).
+		if (UClass* OverclockClass = LoadClass<UUserWidget>(nullptr, OverclockClassPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			GameOverclock = WidgetTree->ConstructWidget<UUserWidget>(OverclockClass, TEXT("PF_GameOverclock"));
+			if (GameOverclock)
+			{
+				UVerticalBoxSlot* OcSlot = SetAuto(Right->AddChildToVerticalBox(GameOverclock));
+				OcSlot->SetHorizontalAlignment(HAlign_Center);
+			}
+		}
+	}
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Right, 560.f, 0.f)));
+	return Main;
+}
+
+UWidget* UPFThermalWindow::BuildReservoirBody()
+{
+	UHorizontalBox* Main = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Main->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
+	// --- Gauche : jauge du froid stocké
+	UBorder* Left = Panel(Dark, FMargin(16.f), 8.f);
+	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	LeftCol->AddChildToVerticalBox(Text(TEXT("FROID STOCKÉ"), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	{
+		UOverlay* Tank = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+		UBorder* Shell = Panel(DarkTrack, FMargin(0.f), 12.f);
+		UOverlaySlot* ShellSlot = Tank->AddChildToOverlay(Shell);
+		ShellSlot->SetHorizontalAlignment(HAlign_Fill); ShellSlot->SetVerticalAlignment(VAlign_Fill);
+		TankFill = Sized(Panel(LightBlue, FMargin(0.f), 10.f), 0.f, 1.f);
+		UOverlaySlot* FillSlot = Tank->AddChildToOverlay(TankFill);
+		FillSlot->SetHorizontalAlignment(HAlign_Fill); FillSlot->SetVerticalAlignment(VAlign_Bottom);
+		FillSlot->SetPadding(FMargin(4.f));
+		for (int32 Mark = 1; Mark <= 3; ++Mark)   // repères à 25, 50, 75 %
+		{
+			UImage* Line = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+			Line->SetColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.18f));
+			UOverlaySlot* LineSlot = Tank->AddChildToOverlay(Sized(Line, 0.f, 2.f));
+			LineSlot->SetHorizontalAlignment(HAlign_Fill); LineSlot->SetVerticalAlignment(VAlign_Top);
+			LineSlot->SetPadding(FMargin(8.f, TankHeight * (1.f - Mark * 0.25f), 8.f, 0.f));
+		}
+		UVerticalBoxSlot* TankSlot = LeftCol->AddChildToVerticalBox(Sized(Tank, 100.f, TankHeight));
+		TankSlot->SetHorizontalAlignment(HAlign_Center);
+		TankSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	}
+	TankPercentText = Text(TEXT("-"), 22.f, TEXT("SemiBold"), LightBlue);
+	LeftCol->AddChildToVerticalBox(TankPercentText)->SetHorizontalAlignment(HAlign_Center);
+	TankStoredText = Text(TEXT(""), 9.f, TEXT("Regular"), TextDim);
+	LeftCol->AddChildToVerticalBox(TankStoredText)->SetHorizontalAlignment(HAlign_Center);
+	Left->SetContent(LeftCol);
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Left, 190.f, 0.f)))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
+
+	// --- Droite
+	UVerticalBox* Right = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	{
+		UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		UTextBlock* Value = nullptr;
+		UTextBlock* Sub = nullptr;
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("État"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		ResStateText = Value; ResStateSub = Sub;
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("Échange"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		ResExchangeText = Value;
+		Sub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ResMaxRate", "max. {0} dans un sens ou l'autre"), Degrees(PFBalance::ColdReservoirMaxRate)));
+		UBorder* TimeCard = Panel(White, FMargin(10.f, 6.f), 6.f);
+		UVerticalBox* TimeCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		ResTimeLabel = Text(TEXT("Plein dans"), 9.f, TEXT("Regular"), TextGrey);
+		TimeCol->AddChildToVerticalBox(ResTimeLabel);
+		ResTimeText = Text(TEXT("-"), 16.f, TEXT("SemiBold"), Orange);
+		TimeCol->AddChildToVerticalBox(ResTimeText);
+		TimeCol->AddChildToVerticalBox(Text(TEXT("au rythme actuel"), 9.f, TEXT("Regular"), TextGrey));
+		TimeCard->SetContent(TimeCol);
+		SetFill(Cards->AddChildToHorizontalBox(TimeCard));
+		Right->AddChildToVerticalBox(Cards)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+		// Graphique des échanges
+		UBorder* Graph = Panel(White, FMargin(14.f, 10.f));
+		UVerticalBox* GraphCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		UHorizontalBox* GraphHead = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		SetFill(GraphHead->AddChildToHorizontalBox(Text(TEXT("ÉCHANGES DEPUIS L'OUVERTURE"), 11.f, TEXT("SemiBold"), TextGrey)));
+		SetAuto(GraphHead->AddChildToHorizontalBox(Text(TEXT("bleu : charge · orange : rend du froid"), 9.f, TEXT("Regular"), TextGrey)))->SetVerticalAlignment(VAlign_Center);
+		GraphCol->AddChildToVerticalBox(GraphHead)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+
+		UHorizontalBox* Bars = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		ExchangeBars.Reset();
+		for (int32 Index = 0; Index < NumExchangeBars; ++Index)
+		{
+			FPFExchangeBar Bar;
+			UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			// moitié haute : charge, collée à la ligne du milieu
+			UVerticalBox* UpHalf = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			SetFill(UpHalf->AddChildToVerticalBox(WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass())));
+			Bar.Up = Sized(Panel(Blue, FMargin(0.f), 2.f), 0.f, 0.01f);
+			SetAuto(UpHalf->AddChildToVerticalBox(Bar.Up));
+			Column->AddChildToVerticalBox(Sized(UpHalf, 0.f, BarHalfHeight));
+			UImage* Axis = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+			Axis->SetColorAndOpacity(AbbrGrey);
+			Column->AddChildToVerticalBox(Sized(Axis, 0.f, 1.f));
+			// moitié basse : décharge
+			UVerticalBox* DownHalf = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			Bar.Down = Sized(Panel(Orange, FMargin(0.f), 2.f), 0.f, 0.01f);
+			SetAuto(DownHalf->AddChildToVerticalBox(Bar.Down));
+			SetFill(DownHalf->AddChildToVerticalBox(WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass())));
+			Column->AddChildToVerticalBox(Sized(DownHalf, 0.f, BarHalfHeight));
+			SetFill(Bars->AddChildToHorizontalBox(Column))->SetPadding(FMargin(1.5f, 0.f));
+			ExchangeBars.Add(Bar);
+		}
+		GraphCol->AddChildToVerticalBox(Bars);
+		UHorizontalBox* Axis = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		SetFill(Axis->AddChildToHorizontalBox(Text(TEXT("−2 min"), 9.f, TEXT("Regular"), TextGrey)));
+		SetAuto(Axis->AddChildToHorizontalBox(Text(TEXT("maintenant"), 9.f, TEXT("Regular"), TextGrey)));
+		GraphCol->AddChildToVerticalBox(Axis)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+		Graph->SetContent(GraphCol);
+		Right->AddChildToVerticalBox(Graph)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+		// Résumé du réseau
+		UBorder* Summary = Panel(White, FMargin(14.f, 8.f));
+		UHorizontalBox* SumRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		auto SumCell = [&](const TCHAR* Label, TObjectPtr<UTextBlock>& Out, const FLinearColor& Color)
+		{
+			UVerticalBox* Cell = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			Cell->AddChildToVerticalBox(Text(Label, 9.f, TEXT("Regular"), TextGrey));
+			Out = Text(TEXT("-"), 14.f, TEXT("SemiBold"), Color);
+			Cell->AddChildToVerticalBox(Out);
+			SetFill(SumRow->AddChildToHorizontalBox(Cell));
+		};
+		SumCell(TEXT("Machines reliées"), ResMachinesText, TextDark);
+		SumCell(TEXT("Chaleur produite"), ResHeatText, Red);
+		SumCell(TEXT("Refroidissement"), ResCoolingText, Blue);
+		SumCell(TEXT("Réservoirs du réseau"), ResReservoirsText, TextDark);
+		Summary->SetContent(SumRow);
+		Right->AddChildToVerticalBox(Summary);
+	}
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Right, 560.f, 0.f)));
+	return Main;
+}
+
+// ------------------------------------------------------------------ Vie de la fenêtre
+void UPFThermalWindow::NativeConstruct()
+{
+	Super::NativeConstruct();
+	AFGBuildableFactory* Building = GetBuilding();
+	const FText Title = Building ? UPFHeatLibrary::GetMachineDisplayName(Building) : FText::FromString(TEXT("Projet Fusion"));
+	if (GameWindow)
+	{
+		if (FTextProperty* Prop = FindFProperty<FTextProperty>(GameWindow->GetClass(), TEXT("mTitleText"))) { Prop->SetPropertyValue_InContainer(GameWindow, Title); }
+	}
+	if (FallbackTitle) { FallbackTitle->SetText(Title); }
+
+	// Le panneau Overclock du jeu a besoin de sa machine (fonction Blueprint SetBuildableFactory).
+	if (GameOverclock && Building)
+	{
+		if (UFunction* SetFactory = GameOverclock->FindFunction(TEXT("SetBuildableFactory")))
+		{
+			if (SetFactory->ParmsSize == sizeof(AFGBuildableFactory*))
+			{
+				struct { AFGBuildableFactory* Factory; } Params{ Building };
+				GameOverclock->ProcessEvent(SetFactory, &Params);
+			}
+		}
+		if (!Building->GetCanChangePotential()) { GameOverclock->SetVisibility(ESlateVisibility::Collapsed); }
+	}
+	ExchangeHistory.Reset();
+	RefreshTimer = 0.f;
+	SampleTimer = 0.f;
+}
+
+void UPFThermalWindow::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	RefreshTimer -= InDeltaTime;
+	if (RefreshTimer > 0.f) { return; }
+	RefreshTimer = 0.25f;
+	if (bBuiltForReservoir) { RefreshReservoir(); } else { RefreshCooler(); }
+}
+
+void UPFThermalWindow::HandleWindowClose()
+{
+	OnEscapePressed();
+}
+
+// ------------------------------------------------------------------ Mise à jour : radiateur / refroidisseur
+void UPFThermalWindow::RefreshCooler()
+{
+	AFGBuildableFactory* Building = GetBuilding();
+	APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
+	if (!IsValid(Building) || !Heat) { return; }
+	const FPFThermalNetwork* Network = Heat->GetNetworkOf(Building);
+
+	// Réseau
+	TArray<AFGBuildableFactory*> Machines;
+	if (Network)
+	{
+		for (const TWeakObjectPtr<AFGBuildableFactory>& Machine : Network->Machines) { if (Machine.IsValid()) { Machines.Add(Machine.Get()); } }
+		Machines.Sort([Heat](const AFGBuildableFactory& A, const AFGBuildableFactory& B) { return Heat->GetHeat(&A).Temperature > Heat->GetHeat(&B).Temperature; });
+		NetCountText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "NetCount", "{0} machine(s) · {1} refroidisseur(s)"), Machines.Num(), Network->Coolers.Num()));
+		NetHeatText->SetText(Degrees(Network->Demand));
+		NetCoolingText->SetText(Degrees(Network->Supply));
+		NetCablesText->SetText(FText::AsNumber(Network->CableCount));
+	}
+	else
+	{
+		NetCountText->SetText(FText::GetEmpty());
+		NetHeatText->SetText(FText::FromString(TEXT("-")));
+		NetCoolingText->SetText(FText::FromString(TEXT("-")));
+		NetCablesText->SetText(FText::FromString(TEXT("0")));
+	}
+	NoNetworkText->SetVisibility(Network ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	if (Network && Machines.Num() == 0)
+	{
+		NoNetworkText->SetText(NSLOCTEXT("ProjetFusion", "NoMachine", "Aucune machine reliée à ce réseau."));
+		NoNetworkText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+
+	for (int32 Index = 0; Index < MachineRows.Num(); ++Index)
+	{
+		FPFMachineRow& Row = MachineRows[Index];
+		if (!Machines.IsValidIndex(Index))
+		{
+			Row.Root->SetVisibility(ESlateVisibility::Collapsed);
+			continue;
+		}
+		AFGBuildableFactory* Machine = Machines[Index];
+		const FPFMachineHeat State = Heat->GetHeat(Machine);
+		const FText Name = UPFHeatLibrary::GetMachineDisplayName(Machine);
+		Row.Root->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		Row.Name->SetText(Name);
+		Row.Abbr->SetText(FText::FromString(Name.ToString().Left(3).ToUpper()));
+		const float Alpha = HeatAlpha(State.Temperature);
+		Row.Temp->SetText(Degrees(State.Temperature));
+		Row.Temp->SetColorAndOpacity(FSlateColor(HeatColor(Alpha)));
+		const int32 Lit = FMath::RoundToInt(Alpha * NumRowSegments);
+		for (int32 Seg = 0; Seg < Row.Segments.Num(); ++Seg)
+		{
+			Row.Segments[Seg]->SetColorAndOpacity(Seg < Lit ? HeatColor((Seg + 0.5f) / NumRowSegments) : TrackGrey);
+		}
+		Row.Efficiency->SetText(State.bShutdown ? NSLOCTEXT("ProjetFusion", "RowShutdown", "ARRÊT")
+			: (State.SpeedMultiplier >= 0.995f ? FText::FromString(TEXT("100 %"))
+			: FText::Format(NSLOCTEXT("ProjetFusion", "RowEff", "rend. {0}"), Percent(State.SpeedMultiplier))));
+		Row.Efficiency->SetColorAndOpacity(FSlateColor(State.bShutdown ? BrightRed : TextGrey));
+	}
+	const int32 Hidden = Machines.Num() - MachineRows.Num();
+	MoreMachinesText->SetText(Hidden > 0 ? FText::Format(NSLOCTEXT("ProjetFusion", "MoreRows", "… et {0} autre(s)"), Hidden) : FText::GetEmpty());
+
+	// Ce bâtiment
+	const bool bPaused = Building->IsProductionPaused();
+	const UFGPowerInfoComponent* Power = Building->GetPowerInfo();
+	const bool bPowered = Building->HasPower() && (!Power || (Power->IsConnected() && Power->HasPower()));
+	const float Capacity = Heat->GetDisplayedCoolerCapacity(Building);
+	if (bPaused)
+	{
+		StateText->SetText(NSLOCTEXT("ProjetFusion", "StPaused", "En pause"));
+		StateDot->SetColorAndOpacity(Orange);
+	}
+	else if (!bPowered)
+	{
+		StateText->SetText(NSLOCTEXT("ProjetFusion", "StNoPower", "Sans courant"));
+		StateDot->SetColorAndOpacity(Red);
+	}
+	else
+	{
+		StateText->SetText(NSLOCTEXT("ProjetFusion", "StRunning", "En marche"));
+		StateDot->SetColorAndOpacity(Green);
+	}
+	if (const APFRadiator* Radiator = Cast<APFRadiator>(Building))
+	{
+		FNumberFormattingOptions Options;
+		Options.MaximumFractionalDigits = 0;
+		StateSubText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "FanSpeed", "Ventilateur : {0}°/s"), FText::AsNumber(Radiator->GetFanSpeed(), &Options)));
+	}
+	else
+	{
+		StateSubText->SetText(Network ? FText::GetEmpty() : NSLOCTEXT("ProjetFusion", "StNoNet", "Branchez un câble thermique sur son port."));
+	}
+
+	CoolingText->SetText(Degrees(Capacity));
+	const float Potential = Building->GetCurrentPotential();
+	if (Potential > KINDA_SMALL_NUMBER && Capacity > KINDA_SMALL_NUMBER)
+	{
+		CoolingFormulaText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "CoolFormula", "{0} × {1}"), Degrees(Capacity / Potential), Percent(Potential)));
+	}
+	else
+	{
+		CoolingFormulaText->SetText(bPowered ? FText::GetEmpty() : NSLOCTEXT("ProjetFusion", "CoolNoPower", "rien sans courant"));
+	}
+	if (Power)
+	{
+		FNumberFormattingOptions Options;
+		Options.MaximumFractionalDigits = 1;
+		PowerText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "PowerFmt", "{0} MW"), FText::AsNumber(Power->GetActualConsumption(), &Options)));
+	}
+	else
+	{
+		PowerText->SetText(NSLOCTEXT("ProjetFusion", "NoPowerNeeded", "aucune"));
+	}
+	const float Share = (Network && Network->Supply > KINDA_SMALL_NUMBER) ? FMath::Clamp(Capacity / Network->Supply, 0.f, 1.f) : 0.f;
+	ShareFill->SetWidthOverride(FMath::Max(1.f, 180.f * Share));
+	ShareText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ShareFmt", "{0} du refroidissement du réseau"), Percent(Share)));
+}
+
+// ------------------------------------------------------------------ Mise à jour : réservoir
+void UPFThermalWindow::RefreshReservoir()
+{
+	APFColdReservoir* Reservoir = Cast<APFColdReservoir>(GetBuilding());
+	APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
+	if (!IsValid(Reservoir)) { return; }
+
+	const float Fill = FMath::Clamp(Reservoir->GetFillRatio(), 0.f, 1.f);
+	const float Stored = Reservoir->GetStoredCold();
+	const float Exchange = Reservoir->GetLastExchange();
+	TankFill->SetHeightOverride(FMath::Max(1.f, (TankHeight - 8.f) * Fill));
+	TankPercentText->SetText(Percent(Fill));
+	FNumberFormattingOptions Options;
+	Options.MaximumFractionalDigits = 0;
+	TankStoredText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "StoredFmt", "{0} / {1} °C·s"), FText::AsNumber(Stored, &Options), FText::AsNumber(PFBalance::ColdReservoirCapacity, &Options)));
+
+	if (Exchange > 0.5f)
+	{
+		ResStateText->SetText(NSLOCTEXT("ProjetFusion", "ResCharging", "En charge"));
+		ResStateText->SetColorAndOpacity(FSlateColor(Blue));
+		ResStateSub->SetText(NSLOCTEXT("ProjetFusion", "ResChargingSub", "le réseau a du froid en trop"));
+		ResExchangeText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ExPlus", "+{0}"), Degrees(Exchange)));
+		ResExchangeText->SetColorAndOpacity(FSlateColor(Blue));
+		ResTimeLabel->SetText(NSLOCTEXT("ProjetFusion", "FullIn", "Plein dans"));
+		ResTimeText->SetText(Duration((PFBalance::ColdReservoirCapacity - Stored) / Exchange));
+	}
+	else if (Exchange < -0.5f)
+	{
+		ResStateText->SetText(NSLOCTEXT("ProjetFusion", "ResGiving", "Rend du froid"));
+		ResStateText->SetColorAndOpacity(FSlateColor(Orange));
+		ResStateSub->SetText(NSLOCTEXT("ProjetFusion", "ResGivingSub", "le réseau manque de refroidissement"));
+		ResExchangeText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ExMinus", "−{0}"), Degrees(-Exchange)));
+		ResExchangeText->SetColorAndOpacity(FSlateColor(Orange));
+		ResTimeLabel->SetText(NSLOCTEXT("ProjetFusion", "EmptyIn", "Vide dans"));
+		ResTimeText->SetText(Duration(Stored / -Exchange));
+	}
+	else
+	{
+		ResStateText->SetText(NSLOCTEXT("ProjetFusion", "ResIdle", "Au repos"));
+		ResStateText->SetColorAndOpacity(FSlateColor(TextDark));
+		ResStateSub->SetText(Fill >= 0.999f ? NSLOCTEXT("ProjetFusion", "ResFull", "plein") : NSLOCTEXT("ProjetFusion", "ResBalanced", "réseau à l'équilibre"));
+		ResExchangeText->SetText(Degrees(0.f));
+		ResExchangeText->SetColorAndOpacity(FSlateColor(TextDark));
+		ResTimeLabel->SetText(NSLOCTEXT("ProjetFusion", "Stable", "Stable"));
+		ResTimeText->SetText(FText::FromString(TEXT("-")));
+	}
+
+	// Graphique : un relevé toutes les 5 s, les 24 derniers (2 minutes)
+	SampleTimer -= 0.25f;
+	if (SampleTimer <= 0.f || ExchangeHistory.Num() == 0)
+	{
+		SampleTimer = ExchangeSampleSeconds;
+		ExchangeHistory.Add(Exchange);
+		if (ExchangeHistory.Num() > NumExchangeBars) { ExchangeHistory.RemoveAt(0); }
+	}
+	const int32 Offset = NumExchangeBars - ExchangeHistory.Num();
+	for (int32 Index = 0; Index < ExchangeBars.Num(); ++Index)
+	{
+		const int32 Sample = Index - Offset;
+		const float Value = ExchangeHistory.IsValidIndex(Sample) ? ExchangeHistory[Sample] : 0.f;
+		const float Ratio = FMath::Clamp(FMath::Abs(Value) / FMath::Max(PFBalance::ColdReservoirMaxRate, 1.f), 0.f, 1.f);
+		ExchangeBars[Index].Up->SetHeightOverride(Value > 0.f ? FMath::Max(0.01f, BarHalfHeight * Ratio) : 0.01f);
+		ExchangeBars[Index].Down->SetHeightOverride(Value < 0.f ? FMath::Max(0.01f, BarHalfHeight * Ratio) : 0.01f);
+	}
+
+	// Réseau
+	const FPFThermalNetwork* Network = Heat ? Heat->GetNetworkOf(Reservoir) : nullptr;
+	if (Network)
+	{
+		int32 Reservoirs = 0;
+		for (const TWeakObjectPtr<AFGBuildableFactory>& Cooler : Network->Coolers) { if (Cast<APFColdReservoir>(Cooler.Get())) { ++Reservoirs; } }
+		ResMachinesText->SetText(FText::AsNumber(Network->Machines.Num()));
+		ResHeatText->SetText(Degrees(Network->Demand));
+		ResCoolingText->SetText(Degrees(Network->Supply));
+		ResReservoirsText->SetText(FText::AsNumber(FMath::Max(Reservoirs, 1)));
+	}
+	else
+	{
+		ResMachinesText->SetText(FText::FromString(TEXT("0")));
+		ResHeatText->SetText(FText::FromString(TEXT("-")));
+		ResCoolingText->SetText(FText::FromString(TEXT("-")));
+		ResReservoirsText->SetText(FText::FromString(TEXT("-")));
+		ResStateSub->SetText(NSLOCTEXT("ProjetFusion", "ResNoNet", "aucun câble thermique branché"));
+	}
+}

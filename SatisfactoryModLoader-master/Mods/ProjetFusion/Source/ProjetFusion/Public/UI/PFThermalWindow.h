@@ -1,0 +1,127 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "UI/FGInteractWidget.h"
+#include "PFThermalWindow.generated.h"
+
+class AFGBuildableFactory;
+class UTextBlock;
+class UImage;
+class UBorder;
+class USizeBox;
+class UPanelWidget;
+class UVerticalBox;
+class UHorizontalBox;
+class UWidget;
+
+/** Une ligne « machine reliée » de la fenêtre du radiateur. */
+USTRUCT()
+struct FPFMachineRow
+{
+	GENERATED_BODY()
+	UPROPERTY(Transient) TObjectPtr<UWidget> Root = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> Abbr = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> Name = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> Temp = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> Efficiency = nullptr;
+	UPROPERTY(Transient) TArray<TObjectPtr<UImage>> Segments;
+};
+
+/** Une barre du graphique des échanges du réservoir (partie haute = charge, basse = rend du froid). */
+USTRUCT()
+struct FPFExchangeBar
+{
+	GENERATED_BODY()
+	UPROPERTY(Transient) TObjectPtr<USizeBox> Up = nullptr;
+	UPROPERTY(Transient) TObjectPtr<USizeBox> Down = nullptr;
+};
+
+/**
+ * Fenêtre du radiateur, des refroidisseurs et du réservoir de froid, dans le style des fenêtres du jeu.
+ * Entièrement en C++ : cadre du jeu (Widget_Window_DarkMode, titre et bouton de fermeture) et contenu construit ici.
+ * - Radiateur / refroidisseur : réseau thermique (bilan, machines reliées avec leur température en dégradé et leur
+ *   rendement), état de l'appareil (marche, pause, sans courant), refroidissement donné, électricité, part du réseau,
+ *   et le panneau Overclock du jeu (avec le panneau 400 % du mod).
+ * - Réservoir de froid : jauge du froid stocké, état (charge, rend du froid), échange, temps avant plein / vide,
+ *   graphique des échanges depuis l'ouverture, résumé du réseau.
+ * Dans le Blueprint du bâtiment : Interact Widget Class = PFThermalWindow.
+ */
+UCLASS(Blueprintable)
+class PROJETFUSION_API UPFThermalWindow : public UFGInteractWidget
+{
+	GENERATED_BODY()
+public:
+	UPFThermalWindow(const FObjectInitializer& ObjectInitializer);
+
+	/** Bâtiment affiché (l'objet avec lequel le joueur a interagi). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
+	AFGBuildableFactory* GetBuilding() const;
+
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeConstruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
+	/** Bouton de fermeture du cadre du jeu (son délégué OnClose). */
+	UFUNCTION()
+	void HandleWindowClose();
+
+private:
+	void BuildLayout();
+	UWidget* BuildCoolerBody();
+	UWidget* BuildReservoirBody();
+	void RefreshCooler();
+	void RefreshReservoir();
+	bool IsReservoir() const;
+
+	// Petits outils de construction
+	UTextBlock* Text(const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color);
+	UBorder* Panel(const FLinearColor& Color, const FMargin& Padding, float Radius = 8.f);
+	USizeBox* Sized(UWidget* Content, float Width, float Height);
+	UWidget* StatCard(const FString& Label, UTextBlock*& OutValue, UTextBlock** OutSub, const FLinearColor& Background);
+	UHorizontalBox* SegmentBar(int32 Count, TArray<TObjectPtr<UImage>>& OutSegments);
+
+	UPROPERTY(Transient) TObjectPtr<UUserWidget> GameWindow;
+	UPROPERTY(Transient) TObjectPtr<UUserWidget> GameOverclock;
+	UPROPERTY(Transient) TObjectPtr<UPanelWidget> FallbackFrame;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> FallbackTitle;
+
+	// Radiateur / refroidisseur
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> NetCountText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> NetHeatText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> NetCoolingText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> NetCablesText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> NoNetworkText;
+	UPROPERTY(Transient) TArray<FPFMachineRow> MachineRows;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> MoreMachinesText;
+	UPROPERTY(Transient) TObjectPtr<UImage> StateDot;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> StateText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> StateSubText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> CoolingText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> CoolingFormulaText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> PowerText;
+	UPROPERTY(Transient) TObjectPtr<USizeBox> ShareFill;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ShareText;
+
+	// Réservoir
+	UPROPERTY(Transient) TObjectPtr<USizeBox> TankFill;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TankPercentText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TankStoredText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResStateText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResStateSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResExchangeText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResTimeLabel;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResTimeText;
+	UPROPERTY(Transient) TArray<FPFExchangeBar> ExchangeBars;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResMachinesText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResHeatText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResCoolingText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResReservoirsText;
+
+	UPROPERTY(Transient) TObjectPtr<UObject> GameFont;
+	bool bBuiltForReservoir = false;
+	float RefreshTimer = 0.f;
+	float SampleTimer = 0.f;
+	/** Échanges du réservoir relevés toutes les 5 s depuis l'ouverture (°C, + charge, - décharge). */
+	TArray<float> ExchangeHistory;
+};
