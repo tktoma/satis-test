@@ -113,7 +113,18 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 			if (Connection->GetFName() == AutoPortName) { Port = Connection; }
 			else { bHasBlueprintPort = true; }
 		}
-		if (bHasBlueprintPort && !Port) { continue; }
+		if (bHasBlueprintPort && !Port)
+		{
+			// Ports posés dans le Blueprint (comme les raccords de tapis et de tuyaux) : on leur ajoute
+			// seulement le modèle du port, s'il n'y en a pas déjà un sous eux dans le Blueprint.
+			for (UPFThermalConnection* Connection : Existing)
+			{
+				if (!Connection || CheckedPorts.Contains(Connection)) { continue; }
+				EnsurePortVisual(Factory, Connection);
+				CheckedPorts.Add(Connection);
+			}
+			continue;
+		}
 
 		// Sur le côté droit de la machine (+Y), à mi-longueur, à 1,5 m du sol, sortie horizontale
 		// (comme les ports de tuyau du jeu : l'hologramme du câble part à l'horizontale).
@@ -168,32 +179,70 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 	}
 }
 
-// Repère visuel (provisoire) pour voir où brancher le câble.
+// Modèle du port (SM_PortThermique, importé par tktoma) ; à défaut, un repère cylindrique provisoire.
+// Le modèle est tourné vers +X comme le port (sortie du câble) et tout entier derrière son point de branchement.
 void APFHeatSubsystem::EnsurePortVisual(AFGBuildableFactory* Factory, UPFThermalConnection* Port)
 {
 	if (IsNetMode(NM_DedicatedServer) || !Factory || !Port) { return; }
-	static const FName VisualName(TEXT("PFThermalPortVisual"));
+
+	const FName VisualName(*(Port->GetName() + TEXT("_Visuel")));
+	static const FName OldVisualName(TEXT("PFThermalPortVisual"));   // repère cylindrique des versions précédentes
+	auto IsOurVisual = [&](const UStaticMeshComponent* Mesh)
+	{
+		return Mesh && (Mesh->GetFName() == VisualName || (Mesh->GetFName() == OldVisualName && Port->GetFName() == AutoPortName));
+	};
+
+	// Un mesh mis sous le port dans le Blueprint : c'est lui le visuel, rien à faire.
+	for (USceneComponent* Child : Port->GetAttachChildren())
+	{
+		const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Child);
+		if (Mesh && !IsOurVisual(Mesh)) { return; }
+	}
+
+	static TWeakObjectPtr<UStaticMesh> PortMesh;
+	if (!PortMesh.IsValid())
+	{
+		PortMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/ProjetFusion/Buildings/PortThermique/SM_PortThermique.SM_PortThermique"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+
+	// Notre visuel existe déjà (créé plus tôt, ou restauré par la sauvegarde) ?
+	UStaticMeshComponent* Visual = nullptr;
 	TInlineComponentArray<UStaticMeshComponent*> Meshes(Factory);
 	for (UStaticMeshComponent* Mesh : Meshes)
 	{
-		if (Mesh && Mesh->GetFName() == VisualName)
+		if (IsOurVisual(Mesh)) { Visual = Mesh; break; }
+	}
+	const bool bNew = (Visual == nullptr);
+	if (bNew)
+	{
+		Visual = NewObject<UStaticMeshComponent>(Factory, VisualName);
+		Visual->SetupAttachment(Port);
+	}
+	else if (Visual->GetAttachParent() != Port)
+	{
+		Visual->AttachToComponent(Port, FAttachmentTransformRules::KeepRelativeTransform);
+	}
+
+	if (UStaticMesh* Model = PortMesh.Get())
+	{
+		// Modèle du port (SM_PortThermique) : tourné vers +X comme le port, tout entier derrière le point de branchement.
+		if (Visual->GetStaticMesh() != Model) { Visual->SetStaticMesh(Model); }
+		Visual->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
+		Visual->SetRelativeScale3D(FVector::OneVector);
+	}
+	else if (bNew)
+	{
+		// Pas encore importé : repère cylindrique provisoire.
+		if (UStaticMesh* Marker = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
 		{
-			if (Mesh->GetAttachParent() != Port) { Mesh->AttachToComponent(Port, FAttachmentTransformRules::KeepRelativeTransform); }
-			if (!Mesh->IsRegistered()) { Mesh->RegisterComponent(); }
-			return;
+			Visual->SetStaticMesh(Marker);
+			Visual->SetRelativeRotation(FRotator(90.f, 0.f, 0.f)); // axe du cylindre le long de la sortie
+			Visual->SetRelativeScale3D(FVector(0.4f, 0.4f, 0.3f));
 		}
 	}
-	if (UStaticMesh* Marker = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
-	{
-		UStaticMeshComponent* Visual = NewObject<UStaticMeshComponent>(Factory, VisualName);
-		Visual->SetupAttachment(Port);
-		Visual->SetStaticMesh(Marker);
-		Visual->SetRelativeRotation(FRotator(90.f, 0.f, 0.f)); // axe du cylindre le long de la sortie
-		Visual->SetRelativeScale3D(FVector(0.4f, 0.4f, 0.3f));
-		Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Visual->SetIsReplicated(false);
-		Visual->RegisterComponent();
-	}
+	Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Visual->SetIsReplicated(false);
+	if (!Visual->IsRegistered()) { Visual->RegisterComponent(); }
 }
 
 // ------------------------------------------------------------ Calcul des réseaux
