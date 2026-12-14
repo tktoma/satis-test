@@ -356,9 +356,9 @@ namespace PFBalance
 	/** Manchons des supports de câble (2026-12-14) : un manchon en caoutchouc à la taille du plus gros câble posé
 	 *  sur le support (Mk1 r 7, Mk2 r 9,5, Mk3 r 11,5), dans le collier du support (ouverture r 13,5). */
 	inline const TCHAR* CableSleeveMeshPaths[3] = {
-		TEXT("/ProjetFusion/Buildings/SupportCable/SM_ManchonCableMk1.SM_ManchonCableMk1"),
-		TEXT("/ProjetFusion/Buildings/SupportCable/SM_ManchonCableMk2.SM_ManchonCableMk2"),
-		TEXT("/ProjetFusion/Buildings/SupportCable/SM_ManchonCableMk3.SM_ManchonCableMk3") };
+		TEXT("/ProjetFusion/Buildings/SupportCable/mesh/SM_ManchonCableMk1.SM_ManchonCableMk1"),
+		TEXT("/ProjetFusion/Buildings/SupportCable/mesh/SM_ManchonCableMk2.SM_ManchonCableMk2"),
+		TEXT("/ProjetFusion/Buildings/SupportCable/mesh/SM_ManchonCableMk3.SM_ManchonCableMk3") };
 	inline const TCHAR* CableEffectMaterialPath = TEXT("/ProjetFusion/Materials/M_PFEffetCable.M_PFEffetCable");
 
 	// ---------------------------------------------------------- Dangers du marais
