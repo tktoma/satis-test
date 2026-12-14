@@ -52,7 +52,7 @@ for sx in (-1, 1):
         cyl(2.2, 3, (sx * 15, sy * 15, -6.5), "chrome", 0.4, verts=8, group=P)
 box((14, 14, 72), (0, 0, 28), "acier", 1.5, group=P)                 # fût
 box((18, 18, 6), (0, 0, 66), "gris", 1.0, group=P)                    # bague
-box((12, 30, 14), (0, 0, 75.5), "primaire", 1.5, group=P)             # berceau : de la bague (z 68,5) au collier (z 82,5), sans jour
+box((12, 30, 16.5), (0, 0, 74.25), "primaire", 1.0, group=P)          # berceau : enfoncé dans la bague (z 66) jusqu'au collier (z 82,5), sans jour
 collier(0, 0, 100, "X", P)
 decal((12, 3), (7.1, 0, 30), HAZARD, "+X", group=P)
 decal((12, 3), (-7.1, 0, 30), HAZARD, "-X", group=P)
