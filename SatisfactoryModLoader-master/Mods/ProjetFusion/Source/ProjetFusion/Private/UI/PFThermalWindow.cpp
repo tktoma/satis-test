@@ -20,12 +20,19 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "UObject/UnrealType.h"
 #include "EngineUtils.h"
+#include "Engine/Texture2D.h"
 
 namespace
 {
 	const TCHAR* const WindowClassPath = TEXT("/Game/FactoryGame/Interface/UI/Widget_Window_DarkMode.Widget_Window_DarkMode_C");
 	const TCHAR* const OverclockClassPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/-Shared/Widget_Overclock.Widget_Overclock_C");
 	const TCHAR* const FontPath = TEXT("/Game/FactoryGame/Interface/Font/DescriptionText.DescriptionText");
+	// Fond des fenêtres du jeu (flou + noir à 89 %) et cadres des « écrans » (Widget_Manufacturing : TXUI_Screen en Box, marge 0,5).
+	const TCHAR* const ContentBackgroundPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/Widget_Window_ContentBackground_DarkMode.Widget_Window_ContentBackground_DarkMode_C");
+	const TCHAR* const ScreenTexturePath = TEXT("/Game/FactoryGame/Interface/UI/Assets/Shared/TXUI_Screen.TXUI_Screen");
+	const TCHAR* const ScreenFrameTexturePath = TEXT("/Game/FactoryGame/Interface/UI/Assets/Shared/TXUI_Screen_Frame.TXUI_Screen_Frame");
+	/** Épaisseur du cadre sombre de TXUI_Screen dessiné à sa taille (64 px, coins de 32 px). */
+	constexpr float ScreenBezel = 10.f;
 
 	// Couleurs des fenêtres du jeu
 	const FLinearColor White(1.f, 1.f, 1.f, 1.f);
@@ -155,8 +162,25 @@ UTextBlock* UPFThermalWindow::Text(const FString& Value, float Size, const TCHAR
 UBorder* UPFThermalWindow::Panel(const FLinearColor& Color, const FMargin& InPadding, float Radius)
 {
 	UBorder* Border = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
-	Border->SetBrush(FSlateRoundedBoxBrush(Color, Radius));
-	Border->SetPadding(InPadding);
+	// Les grands panneaux blancs et sombres prennent les cadres « écran » du jeu ; les petites cartes restent arrondies.
+	const bool bScreen = Color.Equals(White);
+	const bool bFrame = Color.Equals(Dark);
+	UTexture2D* Texture = (bScreen || bFrame) ? LoadObject<UTexture2D>(nullptr, bScreen ? ScreenTexturePath : ScreenFrameTexturePath, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	if (Texture)
+	{
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Texture);
+		Brush.ImageSize = FVector2D(64.f, 64.f);
+		Brush.DrawAs = ESlateBrushDrawType::Box;
+		Brush.Margin = FMargin(0.5f);
+		Border->SetBrush(Brush);
+		Border->SetPadding(FMargin(InPadding.Left + ScreenBezel, InPadding.Top + ScreenBezel, InPadding.Right + ScreenBezel, InPadding.Bottom + ScreenBezel));
+	}
+	else
+	{
+		Border->SetBrush(FSlateRoundedBoxBrush(Color, Radius));
+		Border->SetPadding(InPadding);
+	}
 	Border->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	return Border;
 }
@@ -216,7 +240,24 @@ void UPFThermalWindow::BuildLayout()
 	GameFont = LoadObject<UObject>(nullptr, FontPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	bBuiltForReservoir = IsReservoir();
 
-	UWidget* Body = bBuiltForReservoir ? BuildReservoirBody() : BuildCoolerBody();
+	UWidget* Content = bBuiltForReservoir ? BuildReservoirBody() : BuildCoolerBody();
+
+	// Fond sombre flouté du jeu derrière le contenu, avec une marge.
+	UOverlay* Body = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+	UWidget* Background = nullptr;
+	if (UClass* BackgroundClass = LoadClass<UUserWidget>(nullptr, ContentBackgroundPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Background = WidgetTree->ConstructWidget<UUserWidget>(BackgroundClass, TEXT("PF_ContentBackground"));
+	}
+	if (!Background)
+	{
+		UImage* Plain = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		Plain->SetColorAndOpacity(FLinearColor(0.004f, 0.004f, 0.004f, 0.89f));
+		Background = Plain;
+	}
+	UOverlaySlot* BackgroundSlot = Body->AddChildToOverlay(Background);
+	BackgroundSlot->SetHorizontalAlignment(HAlign_Fill); BackgroundSlot->SetVerticalAlignment(VAlign_Fill);
+	Body->AddChildToOverlay(Content)->SetPadding(FMargin(14.f));
 
 	// Cadre des fenêtres du jeu (titre, bouton de fermeture, animation d'ouverture) ; à défaut, un cadre simple.
 	UClass* WindowClass = LoadClass<UUserWidget>(nullptr, WindowClassPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
