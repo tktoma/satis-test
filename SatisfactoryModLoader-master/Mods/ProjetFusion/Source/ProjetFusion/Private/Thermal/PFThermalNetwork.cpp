@@ -94,6 +94,57 @@ void APFHeatSubsystem::OrientSnapPoints(const TArray<APFThermalCable*>& Cables)
 // ------------------------------------------------------------ Ports automatiques
 static const FName AutoPortName(TEXT("PFThermalPort"));
 
+namespace
+{
+	/**
+	 * Emplacement du port thermique automatique sur les machines du jeu (2026-12-14) : une face latérale (±X,
+	 * les tapis et tuyaux du jeu étant sur ±Y), plate sur toute la largeur du port, vers 1,5 m, loin des échelles,
+	 * prises, voyants et raccords, et sans obstacle devant sur 3 m. Trouvé par lancer de rayons sur les maillages
+	 * du jeu (Modeles3D/PortsJeu/cherche_ports.py). Position = point de branchement (le modèle du port tient
+	 * dans les 24 cm derrière) ; lacet 0 = sortie vers +X, 180 = vers -X. Les classes filles (foreuse laser…)
+	 * prennent la position de leur parent.
+	 */
+	struct FPFPortSpot { const TCHAR* ClassName; FVector Location; float Yaw; };
+	const FPFPortSpot GamePortSpots[] = {
+		{ TEXT("Build_ConstructorMk1_C"), FVector(234.f, 153.f, 250.f), 0.f },
+		{ TEXT("Build_AssemblerMk1_C"), FVector(-356.f, 545.f, 190.f), 180.f },
+		{ TEXT("Build_ManufacturerMk1_C"), FVector(-790.f, 2.f, 150.f), 180.f },
+		{ TEXT("Build_SmelterMk1_C"), FVector(-199.f, 18.f, 250.f), 180.f },
+		{ TEXT("Build_FoundryMk1_C"), FVector(281.f, 107.f, 160.f), 0.f },
+		{ TEXT("Build_OilRefinery_C"), FVector(-379.f, 728.f, 150.f), 180.f },
+		{ TEXT("Build_Blender_C"), FVector(783.f, 3.f, 150.f), 0.f },
+		{ TEXT("Build_Packager_C"), FVector(344.f, 2.f, 150.f), 0.f },
+		{ TEXT("Build_HadronCollider_C"), FVector(2761.f, -812.f, 150.f), 0.f },
+		{ TEXT("Build_Converter_C"), FVector(722.f, -38.f, 150.f), 0.f },
+		{ TEXT("Build_QuantumEncoder_C"), FVector(1020.f, -4.f, 150.f), 0.f },
+		{ TEXT("Build_MinerMk1_C"), FVector(-131.f, 369.f, 130.f), 180.f },
+		{ TEXT("Build_MinerMk2_C"), FVector(-131.f, 369.f, 130.f), 180.f },
+		{ TEXT("Build_MinerMk3_C"), FVector(-188.f, 599.f, 170.f), 180.f },
+		{ TEXT("Build_OilPump_C"), FVector(-231.f, -138.f, 150.f), 180.f },
+		{ TEXT("Build_WaterPump_C"), FVector(818.f, -4.f, 110.f), 0.f },
+		{ TEXT("Build_FrackingExtractor_C"), FVector(161.f, 0.f, 200.f), 0.f },
+	};
+
+	/** Emplacement prévu pour cette classe (ou une classe parente). Faux si aucun. */
+	bool FindGamePortSpot(const UClass* Class, FVector& OutLocation, FRotator& OutRotation)
+	{
+		for (const UClass* Current = Class; Current; Current = Current->GetSuperClass())
+		{
+			const FString Name = Current->GetName();
+			for (const FPFPortSpot& Spot : GamePortSpots)
+			{
+				if (Name == Spot.ClassName)
+				{
+					OutLocation = Spot.Location;
+					OutRotation = FRotator(0.f, Spot.Yaw, 0.f);
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+}
+
 void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& AllFactories)
 {
 	for (AFGBuildableFactory* Factory : AllFactories)
@@ -126,9 +177,8 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 			continue;
 		}
 
-		// Sur le côté droit de la machine (+Y), à mi-longueur, à 1,5 m du sol, sortie horizontale
-		// (comme les ports de tuyau du jeu : l'hologramme du câble part à l'horizontale).
-		// Les côtés ne portent pas de tapis sur les machines du jeu (entrées/sorties à l'avant et l'arrière).
+		// Ancienne règle (et machines sans emplacement prévu) : côté +Y, à mi-longueur, à 1,5 m du sol,
+		// sortie horizontale (comme les ports de tuyau du jeu : l'hologramme du câble part à l'horizontale).
 		auto ComputeLocalPos = [Factory]()
 		{
 			FVector LocalPos(0.f, 300.f, 150.f);
@@ -140,15 +190,24 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 			}
 			return LocalPos;
 		};
-		const FRotator LocalRot(0.f, 90.f, 0.f); // sortie vers +Y
+		const FRotator LegacyRot(0.f, 90.f, 0.f); // sortie vers +Y
+		// Machines du jeu : emplacement choisi (face latérale plate). Un port déjà relié à un câble garde l'ancienne
+		// place, sinon le bout du câble posé avant cette version ne serait plus en face du port.
+		FVector SpotPos;
+		FRotator SpotRot;
+		const bool bHasSpot = FindGamePortSpot(Factory->GetClass(), SpotPos, SpotRot);
+		auto PlacePort = [&](UPFThermalConnection* P)
+		{
+			if (bHasSpot && !P->IsConnected()) { P->SetRelativeLocationAndRotation(SpotPos, SpotRot); }
+			else { P->SetRelativeLocationAndRotation(ComputeLocalPos(), LegacyRot); }
+		};
 
 		if (!Port)
 		{
 			// Même nom sur le serveur et les clients : les câbles le retrouvent par ce nom.
 			Port = NewObject<UPFThermalConnection>(Factory, AutoPortName);
 			Port->SetupAttachment(Root);
-			Port->SetRelativeLocation(ComputeLocalPos());
-			Port->SetRelativeRotation(LocalRot);
+			PlacePort(Port);
 		}
 		else if (CheckedPorts.Contains(Port))
 		{
@@ -166,7 +225,7 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 			if (Port->IsRegistered()) { Port->UnregisterComponent(); }
 			Port->SetMobility(EComponentMobility::Movable);
 			if (Port->GetAttachParent() != Root) { Port->AttachToComponent(Root, FAttachmentTransformRules::KeepRelativeTransform); }
-			Port->SetRelativeLocationAndRotation(ComputeLocalPos(), LocalRot);
+			PlacePort(Port);
 		}
 		// Créé séparément sur le serveur et chaque client (jamais répliqué, sinon il existerait en double),
 		// mais adressable par son nom : les câbles répliqués le retrouvent.

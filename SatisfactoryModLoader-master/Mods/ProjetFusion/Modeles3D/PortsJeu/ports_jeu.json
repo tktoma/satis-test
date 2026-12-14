@@ -1,0 +1,156 @@
+{
+ "Build_ConstructorMk1_C": {
+  "pos": [
+   234,
+   153,
+   250
+  ],
+  "yaw": 0,
+  "score": 0.94
+ },
+ "Build_AssemblerMk1_C": {
+  "pos": [
+   -356,
+   545,
+   190
+  ],
+  "yaw": 180,
+  "score": 1.57
+ },
+ "Build_ManufacturerMk1_C": {
+  "pos": [
+   -790,
+   2,
+   150
+  ],
+  "yaw": 180,
+  "score": 3.64
+ },
+ "Build_SmelterMk1_C": {
+  "pos": [
+   -199,
+   18,
+   250
+  ],
+  "yaw": 180,
+  "score": 1.89
+ },
+ "Build_FoundryMk1_C": {
+  "pos": [
+   281,
+   107,
+   160
+  ],
+  "yaw": 0,
+  "score": 2.47
+ },
+ "Build_OilRefinery_C": {
+  "pos": [
+   -379,
+   728,
+   150
+  ],
+  "yaw": 180,
+  "score": 1.52
+ },
+ "Build_Blender_C": {
+  "pos": [
+   783,
+   3,
+   150
+  ],
+  "yaw": 0,
+  "score": 2.32
+ },
+ "Build_Packager_C": {
+  "pos": [
+   344,
+   2,
+   150
+  ],
+  "yaw": 0,
+  "score": 3.42
+ },
+ "Build_HadronCollider_C": {
+  "pos": [
+   2761,
+   -812,
+   150
+  ],
+  "yaw": 0,
+  "score": 2.56
+ },
+ "Build_Converter_C": {
+  "pos": [
+   722,
+   -38,
+   150
+  ],
+  "yaw": 0,
+  "score": 3.62
+ },
+ "Build_QuantumEncoder_C": {
+  "pos": [
+   1020,
+   -4,
+   150
+  ],
+  "yaw": 0,
+  "score": 3.73
+ },
+ "Build_MinerMk1_C": {
+  "pos": [
+   -131,
+   369,
+   130
+  ],
+  "yaw": 180,
+  "score": 1.11
+ },
+ "Build_MinerMk2_C": {
+  "pos": [
+   -131,
+   369,
+   130
+  ],
+  "yaw": 180,
+  "score": 1.11
+ },
+ "Build_MinerMk3_C": {
+  "pos": [
+   -188,
+   599,
+   170
+  ],
+  "yaw": 180,
+  "score": 1.32
+ },
+ "Build_OilPump_C": {
+  "pos": [
+   -231,
+   -138,
+   150
+  ],
+  "yaw": 180,
+  "score": 2.43
+ },
+ "Build_WaterPump_C": {
+  "pos": [
+   818,
+   -4,
+   110
+  ],
+  "yaw": 0,
+  "score": 3.01
+ },
+ "Build_FrackingExtractor_C": {
+  "pos": [
+   161,
+   0,
+   200
+  ],
+  "yaw": 0,
+  "score": null,
+  "note": "colonne octogonale : plac\u00e9 \u00e0 la main (face +X \u00e0 141 cm, z 200)"
+ }
+}
