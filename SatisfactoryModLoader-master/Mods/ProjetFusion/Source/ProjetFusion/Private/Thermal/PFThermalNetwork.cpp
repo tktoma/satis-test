@@ -141,6 +141,37 @@ void APFHeatSubsystem::OrientSnapPoints(const TArray<APFThermalCable*>& Cables)
 		}
 		if (!IsNetMode(NM_DedicatedServer)) { UpdateSupportSleeve(Snap, LargestFlow); }
 	}
+
+	// Jonctions thermiques : même collier que les supports (SM_JonctionThermique), manchon à la taille du câble branché.
+	if (IsNetMode(NM_DedicatedServer)) { return; }
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
+	if (!Buildables) { return; }
+	TArray<APFThermalJunction*> Junctions;
+	Buildables->GetTypedBuildable<APFThermalJunction>(Junctions);
+	for (APFThermalJunction* Junction : Junctions)
+	{
+		if (!IsValid(Junction)) { continue; }
+		TInlineComponentArray<UPFThermalConnection*, 4> Ports(Junction);
+		for (UPFThermalConnection* Port : Ports)
+		{
+			if (!Port) { continue; }
+			const FVector Here = Port->GetComponentLocation();
+			const FIntVector Cell = CellOf(Here);
+			float LargestFlow = 0.f;
+			for (int32 X = -1; X <= 1; ++X) for (int32 Y = -1; Y <= 1; ++Y) for (int32 Z = -1; Z <= 1; ++Z)
+			{
+				if (const auto* Ends = Grid.Find(Cell + FIntVector(X, Y, Z)))
+				{
+					for (const UPFThermalConnection* Connection : *Ends)
+					{
+						if (FVector::DistSquared(Connection->GetComponentLocation(), Here) >= MergeSq) { continue; }
+						if (const APFThermalCable* Cable = Cast<APFThermalCable>(Connection->GetOwner())) { LargestFlow = FMath::Max(LargestFlow, Cable->GetMaxHeatFlow()); }
+					}
+				}
+			}
+			UpdateSupportSleeve(Port, LargestFlow);
+		}
+	}
 }
 
 // ------------------------------------------------------------ Ports automatiques
