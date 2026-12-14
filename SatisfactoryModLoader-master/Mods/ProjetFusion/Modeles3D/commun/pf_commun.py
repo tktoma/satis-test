@@ -209,3 +209,42 @@ def rendus(out_dir, vues, target=(0, 0, 180), res=(900, 700)):
     for name, pos in vues:
         cam.location = pos; cam.rotation_euler = (t - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
         sc.render.filepath = os.path.join(out_dir, name + ".png"); bpy.ops.render.render(write_still=True)
+
+
+def lathe(profil, cotes, cell, group=None, lisse=True, interieur=False, axe="X"):
+    """Surface de révolution autour de l'axe X (ou Y). profil = [(position sur l'axe, rayon), ...] dans l'ordre.
+    Chaque face est orientée vers l'extérieur (ou vers l'axe si interieur=True : paroi intérieure d'un anneau).
+    Faces radiales (même position, rayon qui change) : orientées vers -axe si le rayon monte, +axe s'il descend."""
+    me = bpy.data.meshes.new("lathe"); bm = bmesh.new()
+    def pt(a, r, k):
+        c, s = r * math.cos(2 * math.pi * k / cotes), r * math.sin(2 * math.pi * k / cotes)
+        return (a, c, s) if axe == "X" else (c, a, s)
+    rings = [[bm.verts.new(pt(a, r, k)) for k in range(cotes)] for a, r in profil]
+    for i in range(len(profil) - 1):
+        for k in range(cotes):
+            q = (rings[i][k], rings[i][(k + 1) % cotes], rings[i + 1][(k + 1) % cotes], rings[i + 1][k])
+            if (q[0].co - q[3].co).length < 1e-4 and (q[1].co - q[2].co).length < 1e-4:
+                continue
+            f = bm.faces.new(q); f.normal_update()
+            c = f.calc_center_median()
+            if abs(profil[i][0] - profil[i + 1][0]) < 1e-4:
+                sgn = -1 if profil[i + 1][1] > profil[i][1] else 1
+                dehors = Vector((sgn, 0, 0)) if axe == "X" else Vector((0, sgn, 0))
+            else:
+                dehors = Vector((0, c.y, c.z)) if axe == "X" else Vector((c.x, 0, c.z))
+                if interieur: dehors = -dehors
+            if f.normal.dot(dehors) < 0: f.normal_flip()
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = lisse
+    me.uv_layers.new(name="UVMap")
+    o = bpy.data.objects.new("lathe", me); sc.collection.objects.link(o)
+    o.data.materials.append(MAT)
+    uv_into_cell(o, cell)
+    (body_parts if group is None else group).append(o)
+    return o
+
+def anneau(centre, longueur, r_in, r_out, cotes, cell, group=None, axe="X", lisse_dessus=True):
+    """Anneau creux (collier) : dessus + flancs orientés dehors, paroi intérieure orientée vers l'axe."""
+    a, b = centre - longueur / 2, centre + longueur / 2
+    lathe([(a, r_in), (a, r_out), (b, r_out), (b, r_in)], cotes, cell, group, lisse=False, axe=axe)
+    lathe([(a, r_in), (b, r_in)], cotes, cell, group, lisse=True, interieur=True, axe=axe)

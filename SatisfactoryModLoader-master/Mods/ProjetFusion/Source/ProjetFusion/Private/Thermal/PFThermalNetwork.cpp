@@ -8,6 +8,7 @@
 #include "PFBalance.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Content/PFContentBase.h"
 
 // ------------------------------------------------------------ Appareils
 bool APFHeatSubsystem::IsCoolerDevice(const AFGBuildableFactory* Factory)
@@ -35,6 +36,49 @@ float APFHeatSubsystem::GetDisplayedCoolerCapacity(const AFGBuildableFactory* Fa
 }
 
 // ------------------------------------------------------------ Supports
+namespace
+{
+	/** Manchon en caoutchouc dans le collier d'un support, à la taille du plus gros câble posé dessus (visuel seulement). */
+	void UpdateSupportSleeve(UPFThermalConnection* Snap, float LargestCableFlow)
+	{
+		static UStaticMesh* Meshes[3] = { nullptr, nullptr, nullptr };
+		static bool bLoaded = false;
+		if (!bLoaded)
+		{
+			bLoaded = true;
+			for (int32 Index = 0; Index < 3; ++Index)
+			{
+				Meshes[Index] = LoadObject<UStaticMesh>(nullptr, PFBalance::CableSleeveMeshPaths[Index], nullptr, LOAD_NoWarn | LOAD_Quiet);
+				if (Meshes[Index]) { PFKeepAlive(Meshes[Index]); }
+			}
+		}
+		const int32 Tier = LargestCableFlow <= 0.f ? -1
+			: (LargestCableFlow <= PFBalance::CableCapacityMk1 + 1.f ? 0 : (LargestCableFlow <= PFBalance::CableCapacityMk2 + 1.f ? 1 : 2));
+		UStaticMesh* Wanted = Tier >= 0 ? Meshes[Tier] : nullptr;
+
+		static const FName SleeveTag(TEXT("PFManchon"));
+		UStaticMeshComponent* Sleeve = nullptr;
+		for (USceneComponent* Child : Snap->GetAttachChildren())
+		{
+			if (Child && Child->ComponentHasTag(SleeveTag)) { Sleeve = Cast<UStaticMeshComponent>(Child); break; }
+		}
+		if (!Sleeve)
+		{
+			if (!Wanted) { return; }
+			AActor* Owner = Snap->GetOwner();
+			if (!Owner) { return; }
+			Sleeve = NewObject<UStaticMeshComponent>(Owner);
+			Sleeve->ComponentTags.Add(SleeveTag);
+			Sleeve->SetMobility(EComponentMobility::Movable);
+			Sleeve->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Sleeve->SetupAttachment(Snap);
+			Sleeve->RegisterComponent();
+		}
+		if (Sleeve->GetStaticMesh() != Wanted) { Sleeve->SetStaticMesh(Wanted); }
+		Sleeve->SetVisibility(Wanted != nullptr);
+	}
+}
+
 void APFHeatSubsystem::OrientSnapPoints(const TArray<APFThermalCable*>& Cables)
 {
 	// Avec un seul bout de câble posé sur un support, son point d'accroche est tourné dans le
@@ -68,13 +112,19 @@ void APFHeatSubsystem::OrientSnapPoints(const TArray<APFThermalCable*>& Cables)
 		const FIntVector Cell = CellOf(Here);
 		const UPFThermalConnection* OnlyEnd = nullptr;
 		int32 Count = 0;
+		float LargestFlow = 0.f;
 		for (int32 X = -1; X <= 1; ++X) for (int32 Y = -1; Y <= 1; ++Y) for (int32 Z = -1; Z <= 1; ++Z)
 		{
 			if (const auto* Ends = Grid.Find(Cell + FIntVector(X, Y, Z)))
 			{
 				for (const UPFThermalConnection* Connection : *Ends)
 				{
-					if (FVector::DistSquared(Connection->GetComponentLocation(), Here) < MergeSq) { OnlyEnd = Connection; ++Count; }
+					if (FVector::DistSquared(Connection->GetComponentLocation(), Here) < MergeSq)
+					{
+						OnlyEnd = Connection;
+						++Count;
+						if (const APFThermalCable* Cable = Cast<APFThermalCable>(Connection->GetOwner())) { LargestFlow = FMath::Max(LargestFlow, Cable->GetMaxHeatFlow()); }
+					}
 				}
 			}
 		}
@@ -89,6 +139,7 @@ void APFHeatSubsystem::OrientSnapPoints(const TArray<APFThermalCable*>& Cables)
 				Snap->SetWorldRotation(Wanted);
 			}
 		}
+		if (!IsNetMode(NM_DedicatedServer)) { UpdateSupportSleeve(Snap, LargestFlow); }
 	}
 }
 
