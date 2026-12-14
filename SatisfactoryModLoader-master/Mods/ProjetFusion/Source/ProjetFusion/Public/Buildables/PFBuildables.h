@@ -56,6 +56,8 @@ class PROJETFUSION_API APFColdReservoir : public AFGBuildableFactory
 {
 	GENERATED_BODY()
 public:
+	APFColdReservoir();
+	virtual void Tick(float DeltaSeconds) override;
 	/** Froid stocké, en °C·s. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetStoredCold() const { return StoredCold; }
@@ -76,9 +78,14 @@ public:
 	void DebugSetFill(float Ratio);
 protected:
 	virtual bool CanProduce_Implementation() const override { return true; }
+	virtual void BeginPlay() override;
 	UPROPERTY(SaveGame)
 	float StoredCold = 0.f;
 	float LastExchange = 0.f;
+	/** Composant Static Mesh du Blueprint dont le nom (ou le mesh) contient « Jauge » : étiré en hauteur (échelle Z)
+	 *  selon le froid stocké, de 1 % à 100 %. Visuel seulement (pas sur un serveur dédié). */
+	TWeakObjectPtr<UStaticMeshComponent> Gauge;
+	float GaugeFill = -1.f;
 };
 
 /**

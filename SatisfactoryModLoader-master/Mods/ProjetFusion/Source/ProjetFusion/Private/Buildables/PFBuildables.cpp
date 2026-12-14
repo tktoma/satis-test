@@ -226,6 +226,48 @@ float APFRadiator::GetCoolingCapacity() const
 }
 
 // ===================================================== Réservoir de froid (2026-12-11)
+APFColdReservoir::APFColdReservoir()
+{
+	PrimaryActorTick.bCanEverTick = true;   // jauge (visuel)
+}
+
+void APFColdReservoir::BeginPlay()
+{
+	Super::BeginPlay();
+	// Jauge (2026-12-14) : le composant du Blueprint nommé « Jauge » (ou portant SM_ReservoirFroid_Jauge).
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		TArray<UStaticMeshComponent*> Meshes;
+		GetComponents<UStaticMeshComponent>(Meshes);
+		for (UStaticMeshComponent* Mesh : Meshes)
+		{
+			if (Mesh && (Mesh->GetName().Contains(TEXT("Jauge")) || GetNameSafe(Mesh->GetStaticMesh()).Contains(TEXT("Jauge"))))
+			{
+				Mesh->SetMobility(EComponentMobility::Movable);
+				Gauge = Mesh;
+				break;
+			}
+		}
+	}
+	SetActorTickEnabled(Gauge.IsValid());
+}
+
+void APFColdReservoir::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UStaticMeshComponent* Mesh = Gauge.Get();
+	if (!Mesh) { return; }
+	// Monte et descend en douceur ; jamais tout à fait vide pour rester visible.
+	const float Target = FMath::Clamp(GetFillRatio(), 0.01f, 1.f);
+	GaugeFill = (GaugeFill < 0.f) ? Target : FMath::FInterpTo(GaugeFill, Target, DeltaSeconds, 2.f);
+	FVector Scale = Mesh->GetRelativeScale3D();
+	if (!FMath::IsNearlyEqual(Scale.Z, GaugeFill, 0.001f))
+	{
+		Scale.Z = GaugeFill;
+		Mesh->SetRelativeScale3D(Scale);
+	}
+}
+
 float APFColdReservoir::GetFillRatio() const
 {
 	return FMath::Clamp(StoredCold / PFBalance::ColdReservoirCapacity, 0.f, 1.f);
