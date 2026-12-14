@@ -176,7 +176,7 @@ namespace PFBalance
 			{ TEXT("ModuleForeuse"), 0.f },     // ses 10 MW passent par la foreuse (DrillModulePowerMW)
 			{ TEXT("ChambreIrradiation"), 50.f },
 			{ TEXT("Cheminee"), 5.f },          // s'arrête sans électricité
-			{ TEXT("PiegeMagnetique"), MagneticTrapPowerMW }, // coupure avec de l'antimatière = explosion
+			{ TEXT("PiegeMagnetique"), 500.f },  // = MagneticTrapPowerMW (déclaré plus bas) ; coupure avec de l'antimatière = explosion
 			{ TEXT("ModuleForeuseMk2"), 0.f },  // leur électricité passe par la foreuse
 			{ TEXT("ModuleForeuseMk3"), 0.f },
 			{ TEXT("ModuleExtracteurMk1"), 0.f },
