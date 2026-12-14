@@ -855,6 +855,19 @@ void UPFThermalWindow::RefreshReservoir()
 		ResHeatText->SetText(Degrees(FMath::Max(0.f, Network->Demand - Tally.Charge)));
 		ResCoolingText->SetText(Degrees(FMath::Max(0.f, Network->Supply - Tally.Release)));
 		ResReservoirsText->SetText(FText::AsNumber(FMath::Max(Tally.Count, 1)));
+		// Au repos : dire pourquoi. Le réservoir ne se charge qu'avec le froid EN TROP des refroidisseurs (les machines passent d'abord).
+		if (FMath::Abs(Exchange) <= 0.5f)
+		{
+			const float MachineHeat = FMath::Max(0.f, Network->Demand - Tally.Charge);
+			const float CoolerSupply = FMath::Max(0.f, Network->Supply - Tally.Release);
+			if (MachineHeat > CoolerSupply + 0.5f && Stored <= 1.f)
+			{
+				ResStateText->SetText(NSLOCTEXT("ProjetFusion", "ResEmpty", "Vide"));
+				ResStateSub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ResEmptySub", "il manque {0} de froid au réseau : rien en trop à stocker"), Degrees(MachineHeat - CoolerSupply)));
+				ResTimeLabel->SetText(NSLOCTEXT("ProjetFusion", "FillLabel", "Se remplit quand"));
+				ResTimeText->SetText(NSLOCTEXT("ProjetFusion", "FillWhen", "froid > chaleur"));
+			}
+		}
 	}
 	else
 	{
