@@ -1,0 +1,220 @@
+"""Icônes des bâtiments du Projet Fusion (2026-12-14) : rendus des modèles du mod, fond transparent, 512 x 512.
+À importer dans /ProjetFusion/Icons/ (le code branche tout seul T_<Nom> sur le bâtiment du même nom).
+Lancement : python3 icones.py -- <dossier de sortie>   (module bpy ; les FBX sont relus depuis les dossiers voisins)
+"""
+import sys, os, math
+ICI = os.path.dirname(os.path.abspath(__file__))
+MOD3D = os.path.dirname(ICI)
+for d in ("..", os.path.join("..", "..")):
+    sys.path.insert(0, os.path.join(ICI, d, "commun"))
+from pf_commun import *
+import pf_commun as C
+
+OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/icones/out")
+TAILLE = 512
+def couleurs_du_jeu():
+    """La planche d'aperçu du kit a des couleurs vives (secondaire violette) : on met les couleurs par défaut du jeu."""
+    noeud = next(n for n in C.MAT.node_tree.nodes if n.type == "TEX_IMAGE")
+    im = noeud.image
+    px = list(im.pixels)
+    w, h = im.size
+    remplace = {(255, 139, 0): (250, 149, 73), (137, 133, 255): (95, 102, 140)}
+    lin = lambda c: ((c / 255) / 12.92) if c / 255 <= 0.04045 else (((c / 255) + 0.055) / 1.055) ** 2.4
+    for r in range(3):
+        for c in range(3):
+            i = ((h - 1 - int((r + 0.5) * h / 3)) * w + int((c + 0.5) * w / 3)) * 4
+            src = tuple(round(v * 255) for v in px[i:i + 3])
+            print("CASE", r, c, src)
+    neuf = bpy.data.images.new("Factory_Base_Jeu", w, h)
+    for k in range(0, len(px), 4):
+        rgb = (round(px[k] * 255), round(px[k + 1] * 255), round(px[k + 2] * 255))
+        for a, b in remplace.items():
+            if max(abs(rgb[j] - a[j]) for j in range(3)) <= 12:
+                px[k], px[k + 1], px[k + 2] = b[0] / 255, b[1] / 255, b[2] / 255
+                break
+    neuf.pixels = px
+    noeud.image = neuf
+couleurs_du_jeu()
+SCENE = C.sc
+for o in list(SCENE.objects):
+    o.hide_render = True
+
+# ------------------------------------------------------------ import des modèles
+def importe(chemin):
+    """Importe un FBX du mod, rebranche les matériaux du kit, enlève les collisions. Renvoie l'objet maillage."""
+    avant = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(MOD3D, chemin), axis_forward="-Z", axis_up="Y")
+    neufs = [o for o in bpy.data.objects if o not in avant]
+    garde = None
+    for o in neufs:
+        if o.name.startswith("UCX_") or o.type != "MESH":
+            bpy.data.objects.remove(o, do_unlink=True); continue
+        for slot in o.material_slots:
+            n = slot.material.name if slot.material else ""
+            slot.material = C.DECAL if n.startswith("DecalColor") else (C.DECAL_N if n.startswith("Decal_Normal") else C.MAT)
+        o.hide_render = True
+        garde = o
+    # les FBX sont écrits en cm avec FBX_SCALE_UNITS : on remet 1 unité Blender = 1 cm
+    garde.rotation_euler = (0, 0, 0)
+    garde.scale = (1, 1, 1)
+    bpy.context.view_layer.update()
+    return garde
+
+def copie(src, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
+    o = src.copy(); o.data = src.data; SCENE.collection.objects.link(o)
+    o.location = loc; o.rotation_euler = rot; o.scale = scale; o.hide_render = False
+    return o
+
+M = {}
+for nom, chemin in (("rad", "Radiateur/v3/SM_Radiateur.fbx"), ("fan", "Radiateur/v3/SM_Radiateur_Ventilateur.fbx"),
+                    ("res", "ReservoirFroid/SM_ReservoirFroid.fbx"), ("jauge", "ReservoirFroid/SM_ReservoirFroid_Jauge.fbx"),
+                    ("tete", "SupportCable/SM_SupportCable.fbx"), ("pot1", "SupportCable/SM_SupportCablePoteau1.fbx"),
+                    ("mural", "SupportCable/SM_SupportCableMural.fbx"),
+                    ("man1", "SupportCable/SM_ManchonCableMk1.fbx"), ("man2", "SupportCable/SM_ManchonCableMk2.fbx"),
+                    ("man3", "SupportCable/SM_ManchonCableMk3.fbx"),
+                    ("c1", "CableThermique/SM_CableThermiqueMk1.fbx"), ("c2", "CableThermique/SM_CableThermiqueMk2.fbx"),
+                    ("c3", "CableThermique/SM_CableThermiqueMk3.fbx"), ("jonc", "JonctionThermique/SM_JonctionThermique.fbx")):
+    M[nom] = importe(chemin)
+# Contrôle d'échelle : la jonction fait 420 cm de large
+larg = M["jonc"].dimensions.x
+print("ECHELLE jonction", round(larg, 2))
+if abs(larg - 420) > 5:
+    f = 420.0 / larg
+    for o in M.values(): o.data.transform(Matrix.Scale(f, 4))
+    print("ECHELLE corrigée ×", f)
+
+# ------------------------------------------------------------ éclairage, caméra (logique des icônes du jeu)
+# Icônes du jeu (IconDesc_ConstructorMk1_512, PipeSupportWall_512, IconDesc_PipeMK2_512, PipelineJunction_512,
+# IconDesc_ConveyorPole_512) : 512 x 512, fond transparent, pas d'ombre au sol, vue de trois quarts un peu plongeante,
+# perspective légère, objet seul (pas de câble ni de tuyau autour) qui remplit toute la largeur, centré en hauteur.
+from bpy_extras.object_utils import world_to_camera_view
+SCENE.render.engine = "CYCLES"; SCENE.cycles.device = "CPU"; SCENE.cycles.samples = 64; SCENE.cycles.use_denoising = True
+SCENE.render.film_transparent = True
+SCENE.render.resolution_x = SCENE.render.resolution_y = TAILLE
+SCENE.render.image_settings.file_format = "PNG"; SCENE.render.image_settings.color_mode = "RGBA"
+SCENE.view_settings.view_transform = "Standard"; SCENE.view_settings.look = "Medium High Contrast"
+w = bpy.data.worlds.new("Ciel"); SCENE.world = w; w.use_nodes = True
+w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.8, 0.84, 0.9, 1)
+w.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+bpy.ops.object.light_add(type="SUN", rotation=(math.radians(40), math.radians(-20), math.radians(-35)))
+bpy.context.object.data.energy = 3.5; bpy.context.object.data.angle = math.radians(10)
+bpy.ops.object.light_add(type="SUN", rotation=(math.radians(110), 0, math.radians(150)))     # contre-jour (liseré)
+bpy.context.object.data.energy = 1.2
+bpy.ops.object.camera_add(); cam = bpy.context.object; SCENE.camera = cam
+cam.data.type = "PERSP"; cam.data.lens = 85; cam.data.sensor_width = 36; cam.data.clip_start = 1; cam.data.clip_end = 1e6
+
+def rendu(nom, objets, direction=(1.0, -0.95, 0.6), remplissage=0.985):
+    """Cadre les objets comme une icône du jeu et écrit T_<nom>.png."""
+    d = Vector(direction).normalized()
+    rot = (-d).to_track_quat("-Z", "Y")
+    cam.rotation_euler = rot.to_euler()
+    bpy.context.view_layer.update()     # positions des copies à jour avant de mesurer
+    pts = [o.matrix_world @ v.co for o in objets if o.type == "MESH" for v in o.data.vertices[::max(1, len(o.data.vertices) // 4000)]]
+    centre = sum(pts, Vector()) / len(pts)
+    rayon = max((p - centre).length for p in pts)
+    dist = rayon * 8
+    cam.data.shift_x = cam.data.shift_y = 0
+    M3 = rot.to_matrix(); droite = M3 @ Vector((1, 0, 0)); haut = M3 @ Vector((0, 1, 0))
+    decal_ = Vector()
+    for _ in range(10):
+        cam.location = centre + decal_ + d * dist
+        bpy.context.view_layer.update()
+        ndc = [world_to_camera_view(SCENE, cam, p) for p in pts]
+        x0 = min(p.x for p in ndc); x1 = max(p.x for p in ndc)
+        y0 = min(p.y for p in ndc); y1 = max(p.y for p in ndc)
+        largeur = dist * cam.data.sensor_width / cam.data.lens        # champ vu à la distance du centre
+        decal_ += droite * ((x0 + x1) / 2 - 0.5) * largeur + haut * ((y0 + y1) / 2 - 0.5) * largeur
+        dist *= max(x1 - x0, y1 - y0) / remplissage
+    cam.location = centre + decal_ + d * dist
+    bpy.context.view_layer.update()     # sinon le rendu garde la position de la caméra de l'avant-dernier essai
+    SCENE.render.filepath = os.path.join(OUT, "T_" + nom + ".png")
+    bpy.ops.render.render(write_still=True)
+    for o in objets:
+        bpy.data.objects.remove(o, do_unlink=True)
+    print("ICONE", nom)
+
+def disque(r, x, cell, epaisseur=1.2):
+    """Bouchon pour fermer un bout de câble (axe X)."""
+    return cyl(r, epaisseur, (x, 0, 0), cell, 0.3, rot=(0, math.pi / 2, 0), verts=24, group=[])
+
+def cable_courbe(src, r, nb=2, flex=1.0):
+    """Tronçon de câble légèrement courbé, bouts fermés (logique de l'icône du tuyau du jeu : un morceau seul)."""
+    parts = [copie(src, (200 * i, 0, 0)) for i in range(nb)]
+    for x in (0.6, 200.0 * nb - 0.6):
+        b = disque(r - 0.5, x, "acier"); b.hide_render = False; parts.append(b)
+        c = disque(r * 0.45, x + (-0.4 if x < 1 else 0.4), "lumiere_vive", 0.6); c.hide_render = False; parts.append(c)
+    bpy.ops.object.select_all(action="DESELECT")
+    for p in parts:
+        p.data = p.data.copy(); p.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join(); cab = bpy.context.object
+    L = 200.0 * nb
+    cu = bpy.data.curves.new("chemin", "CURVE"); cu.dimensions = "3D"
+    sp = cu.splines.new("BEZIER"); sp.bezier_points.add(1)
+    for bp, p in zip(sp.bezier_points, [(0, 0, 0), (L, 0, 0)]):
+        bp.co = p
+    sp.bezier_points[0].handle_left_type = sp.bezier_points[0].handle_right_type = "FREE"
+    sp.bezier_points[1].handle_left_type = sp.bezier_points[1].handle_right_type = "FREE"
+    sp.bezier_points[0].handle_right = (L * 0.35, -L * 0.22 * flex, 0); sp.bezier_points[0].handle_left = (-L * 0.35, L * 0.22 * flex, 0)
+    sp.bezier_points[1].handle_left = (L * 0.65, -L * 0.22 * flex, 0); sp.bezier_points[1].handle_right = (L * 1.35, L * 0.22 * flex, 0)
+    chemin = bpy.data.objects.new("chemin", cu); SCENE.collection.objects.link(chemin)
+    m = cab.modifiers.new("C", "CURVE"); m.object = chemin; m.deform_axis = "POS_X"
+    bpy.context.view_layer.objects.active = cab
+    bpy.ops.object.modifier_apply(modifier="C")
+    bpy.data.objects.remove(chemin, do_unlink=True)
+    cab.hide_render = False
+    return cab
+
+# ------------------------------------------------------------ bâtiments
+rendu("Radiateur", [copie(M["rad"]), copie(M["fan"], (0, 0, 356))])
+rendu("ReservoirFroid", [copie(M["res"]), copie(M["jauge"], (128, 0, 110), scale=(1, 1, 0.65))])
+rendu("FusionneurThermique", [copie(M["jonc"])], direction=(1.0, -0.75, 0.55))
+for mk, r in ((1, 7.0), (2, 9.5), (3, 11.5)):
+    rendu("CableThermiqueMk%d" % mk, [cable_courbe(M["c%d" % mk], r, nb=2, flex=1.7)], direction=(0.35, -1.0, 1.0))
+# Supports : seuls, comme les icônes de supports du jeu (pas de câble)
+rendu("SupportCable", [copie(M["pot1"]), copie(M["tete"], (0, 0, 75))], direction=(1.0, -0.8, 0.45))
+rendu("SupportCableMural", [copie(M["mural"])], direction=(1.0, -1.1, 0.5))
+rendu("SupportCablePlafond", [copie(M["mural"], rot=(0, math.pi / 2, 0))], direction=(1.0, -1.0, 0.3))
+
+# ------------------------------------------------------------ tuyau Mk3 (texture peinte du mod, tube en arc)
+img = bpy.data.images.load(os.path.join(MOD3D, "TuyauMk3", "apercu_peint.png"))
+mt = bpy.data.materials.new("TuyauMk3"); mt.use_nodes = True
+nt = mt.node_tree; bsdf = nt.nodes["Principled BSDF"]
+tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = img
+nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+bsdf.inputs["Metallic"].default_value = 0.35; bsdf.inputs["Roughness"].default_value = 0.45
+
+def tuyau(R=75.0, L=330.0, cotes=40):
+    """Tronçon droit (axe X) avec la texture peinte du mod (U = longueur / 150 cm, V = tour) et un bouchon boulonné
+    au bout visible, comme l'icône IconDesc_PipeMK2 du jeu."""
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
+    n = 12
+    rings = [[bm.verts.new((L * i / n, R * math.cos(2 * math.pi * k / cotes), R * math.sin(2 * math.pi * k / cotes))) for k in range(cotes + 1)] for i in range(n + 1)]
+    for i in range(n):
+        for k in range(cotes):
+            f = bm.faces.new((rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]))
+            for l, (ii, kk) in zip(f.loops, ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))):
+                l[uvl].uv = (L * ii / n / 150.0 + 0.2, kk / cotes)
+    me = bpy.data.meshes.new("tuyau"); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    o = bpy.data.objects.new("tuyau", me); SCENE.collection.objects.link(o); me.materials.append(mt)
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    out = [o]
+    RXX = (0, math.pi / 2, 0)
+    for x in (0.0, L):     # brides boulonnées et bouchons
+        s_ = -1 if x == 0 else 1
+        out.append(cyl(R + 9, 14, (x - s_ * 7, 0, 0), "primaire", 2.0, rot=RXX, verts=40, group=[]))
+        out.append(cyl(R - 6, 6, (x + s_ * 2, 0, 0), "primaire", 2.0, rot=RXX, verts=40, group=[]))
+        out.append(cyl(R - 10, 1.5, (x + s_ * 5.2, 0, 0), "caoutchouc", 0.3, rot=RXX, verts=40, group=[]))   # joint
+        out.append(cyl(R - 16, 3, (x + s_ * 6.2, 0, 0), "primaire", 1.0, rot=RXX, verts=40, group=[]))        # bouchon
+        for k in range(12):
+            a_ = 2 * math.pi * k / 12
+            out.append(cyl(3.2, 5, (x + s_ * 1.5, (R + 3) * math.cos(a_), (R + 3) * math.sin(a_)), "chrome", 0, rot=RXX, verts=6, group=[]))
+    for q in out: q.hide_render = False
+    return out
+
+rendu("TuyauMk3", tuyau(), direction=(-1.0, -0.75, 0.45))
+rendu("TuyauMk3SansIndicateur", tuyau(), direction=(-1.0, -0.75, 0.45))
+print("FINI")
