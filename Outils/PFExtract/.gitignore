@@ -1,0 +1,5 @@
+# Fichiers extraits du jeu : usage personnel, ne jamais publier
+*.tgz
+*.part*
+*.xz
+out/
