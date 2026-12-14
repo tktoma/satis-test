@@ -337,6 +337,12 @@ namespace PFBalance
 	 * Les centrales à fusion du réseau, elles, reçoivent toujours tout leur refroidissement.
 	 */
 	constexpr float ColdReservoirMachineTarget = PenaltyStartTemp - 5.f;
+	/**
+	 * Le réservoir ne fait jamais passer le débit du réseau au-delà de cette part du plus petit câble du réseau
+	 * (sinon il le met en surcharge : le câble est coupé, la machine perd tout son froid, puis il se rebranche, etc.).
+	 * Si les refroidisseurs seuls dépassent déjà, le réservoir n'aggrave rien.
+	 */
+	constexpr float ColdReservoirCableMargin = 0.9f;
 	/** Alerte de surchauffe dans le chat : au plus une toutes les N secondes. */
 	constexpr float OverheatAlertInterval = 30.f;
 

@@ -464,6 +464,7 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 
 		// Bilan du réseau
 		TArray<int32, TInlineAllocator<2>> ReservoirNodes;
+		float SmallestCable = TNumericLimits<float>::Max();
 		for (int32 Cursor = OrderBegin; Cursor < Order.Num(); ++Cursor)
 		{
 			const FNode& Node = Nodes[Order[Cursor]];
@@ -471,7 +472,10 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 			{
 			case EKind::Machine: Net.Demand += Node.Value; Net.Machines.Add(Cast<AFGBuildableFactory>(Node.Actor)); break;
 			case EKind::Cooler:  Net.Supply += Node.Value; Net.Coolers.Add(Cast<AFGBuildableFactory>(Node.Actor)); break;
-			case EKind::Cable:   ++Net.CableCount; break;
+			case EKind::Cable:
+				++Net.CableCount;
+				SmallestCable = FMath::Min(SmallestCable, static_cast<APFThermalCable*>(Node.Actor)->GetMaxHeatFlow());
+				break;
 			case EKind::Reservoir: ReservoirNodes.Add(Order[Cursor]); break;
 			default: break;
 			}
@@ -502,6 +506,11 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 				Needed = MinShare * MachineDemand;
 			}
 		}
+		// Débit que le réservoir ne doit pas faire dépasser (plus petit câble du réseau, avec une marge),
+		// sauf si les refroidisseurs seuls font déjà plus : alors il n'ajoute rien au-delà de ce débit-là.
+		const float CoolerSupply = Net.Supply;
+		const float FlowWithoutReservoir = FMath::Min(MachineDemand, CoolerSupply);
+		const float FlowLimit = FMath::Max(SmallestCable * PFBalance::ColdReservoirCableMargin, FlowWithoutReservoir);
 		float Taken = 0.f;
 		for (const int32 R : ReservoirNodes)
 		{
@@ -511,13 +520,17 @@ void APFHeatSubsystem::SolveThermalNetworks(float Dt, const TArray<AFGBuildableF
 			const float Surplus = Net.Supply - Needed - Taken; // froid dont les machines n'ont pas besoin, pas encore stocké
 			if (Gap > KINDA_SMALL_NUMBER)
 			{
-				const float Give = FMath::Min(Gap, Reservoir->GetAvailableRelease(Dt));
+				const float Give = FMath::Max(0.f, FMath::Min3(Gap, Reservoir->GetAvailableRelease(Dt), FlowLimit - Net.Supply));
 				Node.Value = -Give;
 				Net.Supply += Give;
 			}
 			else if (Surplus > KINDA_SMALL_NUMBER)
 			{
-				const float Take = FMath::Min(Surplus, Reservoir->GetAvailableCharge(Dt));
+				// Ce qui sort des refroidisseurs = froid des machines + charge des réservoirs. Si les refroidisseurs donnent déjà
+				// tout (ou si leur total tient dans la limite), prendre pour le réservoir n'augmente pas le débit des câbles.
+				const bool bNoExtraFlow = Net.Supply <= FlowLimit || Net.Supply - Taken <= MachineDemand;
+				const float CableRoom = bNoExtraFlow ? Surplus : FlowLimit - MachineDemand - Taken;
+				const float Take = FMath::Max(0.f, FMath::Min3(Surplus, Reservoir->GetAvailableCharge(Dt), CableRoom));
 				Node.Value = Take;
 				Net.Demand += Take;
 				Taken += Take;
