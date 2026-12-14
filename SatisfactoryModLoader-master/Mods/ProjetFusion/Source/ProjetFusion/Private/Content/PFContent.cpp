@@ -226,7 +226,7 @@ namespace PFCat
 
 UPFDescB_Radiateur::UPFDescB_Radiateur() { PFSetup(TEXT("Radiateur"), LOCTEXT("B_Radiateur", "Radiateur"), LOCTEXT("B_Radiateur_D", "Refroidit les machines reliées par câble thermique, contre de l'électricité. Puissance réglable avec le curseur."), PFCat::Manufacturers()); }
 UPFDescB_Accumulateur::UPFDescB_Accumulateur() { PFSetup(TEXT("Accumulateur"), LOCTEXT("B_Accu", "Accumulateur"), LOCTEXT("B_Accu_D", "Concentre une énergie colossale dans un volume minuscule : charges de neutrons et trous noirs. Consommation variable, jusqu'à 20 000 MW."), PFCat::Manufacturers()); }
-UPFDescB_ReservoirFroid::UPFDescB_ReservoirFroid() { PFSetup(TEXT("ReservoirFroid"), LOCTEXT("B_ResFroid", "Réservoir de froid"), LOCTEXT("B_ResFroid_D", "Sur un réseau thermique : stocke le refroidissement en trop et le rend pendant les pics de chaleur (jusqu'à 60 °C, réserve de 5 minutes). Sans électricité."), PFCat::Manufacturers()); }
+UPFDescB_ReservoirFroid::UPFDescB_ReservoirFroid() { PFSetup(TEXT("ReservoirFroid"), LOCTEXT("B_ResFroid", "Réservoir de froid"), LOCTEXT("B_ResFroid_D", "Sur un réseau thermique : stocke le refroidissement en trop et le rend pendant les pics de chaleur (jusqu'à 60 °C, réserve de 5 minutes). Sans électricité."), PFCat::Storage()); }
 UPFDescB_Refroidisseur::UPFDescB_Refroidisseur() { PFSetup(TEXT("Refroidisseur"), LOCTEXT("B_Refroidisseur", "Refroidisseur à fluide"), LOCTEXT("B_Refroidisseur_D", "Refroidit les machines reliées par câble thermique, avec un fluide. Plus le fluide est froid, plus il refroidit."), PFCat::Manufacturers()); }
 UPFDescB_TourRefroidissement::UPFDescB_TourRefroidissement() { PFSetup(TEXT("TourRefroidissement"), LOCTEXT("B_Tour", "Tour de refroidissement"), LOCTEXT("B_Tour_D", "Ramène l'eau chaude à froid, sans perte d'eau."), PFCat::Manufacturers()); }
 UPFDescB_TurbineVapeur::UPFDescB_TurbineVapeur() { PFSetup(TEXT("TurbineVapeur"), LOCTEXT("B_Turbine", "Turbine à vapeur"), LOCTEXT("B_Turbine_D", "Récupère l'énergie de l'eau chaude : produit de l'électricité, mais ne rend que la moitié de l'eau."), PFCat::Generators()); }
@@ -1006,6 +1006,26 @@ void FPFContent::Apply()
 		{
 			UFGItemDescriptor::SetSmallIcon(Desc->GetClass(), Icon);
 			UFGItemDescriptor::SetBigIcon(Desc->GetClass(), Icon);
+		}
+		// Ordre dans le menu de construction (2026-12-14, demande de tktoma). Priorités du jeu relevées (PFExtract) :
+		// tuyaux 0-5 (jonction 2, pompes 3-4, vanne 5), supports de tuyau 0-3, stockage 1-9 (tampon 8, tampon industriel 9),
+		// fabrication 1-21 (puis convertisseur 100), générateurs 1-20, foreuses 3-5. Les blocs plus bas (tuyau Mk3,
+		// foreuse et extracteur laser, convoyeur magnétique) se rangent eux-mêmes après leur bâtiment du jeu.
+		{
+			static const TMap<FString, float> MenuOrder = {
+				{ TEXT("CableThermiqueMk1"), 10.f }, { TEXT("CableThermiqueMk2"), 11.f }, { TEXT("CableThermiqueMk3"), 12.f },
+				{ TEXT("FusionneurThermique"), 13.f },
+				{ TEXT("SupportCable"), 10.f }, { TEXT("SupportCableMural"), 11.f }, { TEXT("SupportCablePlafond"), 12.f },
+				{ TEXT("ReservoirFroid"), 10.f },
+				{ TEXT("Radiateur"), 30.f }, { TEXT("Refroidisseur"), 31.f }, { TEXT("TourRefroidissement"), 32.f },
+				{ TEXT("CollecteurGaz"), 40.f }, { TEXT("MachineTri"), 41.f }, { TEXT("Electrolyseur"), 42.f }, { TEXT("Cheminee"), 43.f },
+				{ TEXT("ChambreIrradiation"), 50.f }, { TEXT("Accumulateur"), 60.f }, { TEXT("PiegeMagnetique"), 61.f },
+				{ TEXT("CatapulteOrbitale"), 62.f },
+				{ TEXT("TurbineVapeur"), 8.5f }, { TEXT("CentraleFusion"), 9.f },
+				{ TEXT("ModuleForeuse"), 5.6f }, { TEXT("ModuleForeuseMk2"), 5.7f }, { TEXT("ModuleForeuseMk3"), 5.8f },
+				{ TEXT("ModuleExtracteurMk1"), 2.6f }, { TEXT("ModuleExtracteurMk2"), 2.7f },
+			};
+			if (const float* Priority = MenuOrder.Find(Desc->AssetName)) { Desc->PFSetMenuPriority(*Priority); }
 		}
 		// Tuyau Mk3 : rangé juste après le tuyau Mk2 du jeu (avec ou sans indicateur), avec son icône tant que T_TuyauMk3 n'existe pas.
 		if (Desc->AssetName.StartsWith(TEXT("TuyauMk3")))
