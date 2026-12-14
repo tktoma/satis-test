@@ -5,6 +5,8 @@
 #include "Buildables/FGBuildableManufacturer.h"
 #include "PFBuildables.generated.h"
 
+class UStaticMeshComponent;
+
 /** Fixe la consommation électrique d'une machine (le champ du jeu est privé). */
 PROJETFUSION_API void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory, float MW);
 /**
@@ -31,9 +33,17 @@ public:
 	/** °C retirés, partagés entre les machines de son réseau thermique. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetCoolingCapacity() const;
+	/** Vitesse actuelle du ventilateur, en degrés par seconde (affichage). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
+	float GetFanSpeed() const { return FanSpeed; }
+	virtual void Tick(float DeltaSeconds) override;
 protected:
 	virtual void BeginPlay() override;
 	virtual bool CanProduce_Implementation() const override;
+	/** Composant Static Mesh du Blueprint dont le nom (ou le mesh) contient « Ventilateur » : tourne autour de Z
+	 *  selon le curseur (0 à 250 %) quand le radiateur est alimenté. Visuel seulement (pas sur un serveur dédié). */
+	TWeakObjectPtr<UStaticMeshComponent> Fan;
+	float FanSpeed = 0.f;
 };
 
 /**

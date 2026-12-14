@@ -49,6 +49,11 @@ namespace PFBalance
 	 *  Radiateur : simple mais gourmand (2 °C/MW) ; refroidisseur à l'eau + tour : 20 MW pour 40 °C. */
 	constexpr float RadiatorPowerMW = 15.f;
 	constexpr float FluidCoolerPowerMW = 10.f;
+	/** Ventilateur du radiateur (2026-12-14) : degrés par seconde à 100 % (×0 à ×2,5 selon le curseur), à l'arrêt sans courant.
+	 *  Montée et descente progressives : fraction de l'écart rattrapée par seconde. */
+	constexpr float RadiatorFanDegPerSec = 360.f;
+	constexpr float RadiatorFanSpinUp = 0.8f;
+	constexpr float RadiatorFanSpinDown = 0.35f;
 	/** Refroidisseur à fluide : la capacité dépend du fluide (voir les valeurs ci-dessous). */
 	constexpr float Cooling_Water = 40.f;
 	constexpr float Cooling_Ice = 70.f;

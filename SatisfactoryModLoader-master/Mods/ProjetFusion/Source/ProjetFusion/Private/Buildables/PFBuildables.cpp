@@ -6,6 +6,7 @@
 #include "FGPowerInfoComponent.h"
 #include "FGPowerConnectionComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "Components/StaticMeshComponent.h"
 
 void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory, float MW)
 {
@@ -152,6 +153,7 @@ void PFSetFactoryTotalPower(AFGBuildableFactory* Factory, float MW)
 // ================================================================= Radiateur
 APFRadiator::APFRadiator()
 {
+	PrimaryActorTick.bCanEverTick = true;   // ventilateur (visuel)
 	mCanChangePotential = true;
 	mMinPotential = 0.01f;
 	mMaxPotential = 1.f;
@@ -164,6 +166,37 @@ void APFRadiator::BeginPlay()
 	// Valeur imposée même si le Blueprint en a une autre (équilibrage centralisé dans PFBalance).
 	PFSetFactoryPowerConsumption(this, PFBalance::RadiatorPowerMW);
 	Super::BeginPlay();
+
+	// Ventilateur (2026-12-14) : le composant du Blueprint nommé « Ventilateur » (ou portant SM_Radiateur_Ventilateur).
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		TArray<UStaticMeshComponent*> Meshes;
+		GetComponents<UStaticMeshComponent>(Meshes);
+		for (UStaticMeshComponent* Mesh : Meshes)
+		{
+			if (Mesh && (Mesh->GetName().Contains(TEXT("Ventilateur")) || GetNameSafe(Mesh->GetStaticMesh()).Contains(TEXT("Ventilateur"))))
+			{
+				Mesh->SetMobility(EComponentMobility::Movable);
+				Fan = Mesh;
+				break;
+			}
+		}
+		if (Fan.IsValid()) { SetActorTickEnabled(true); }
+	}
+}
+
+void APFRadiator::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UStaticMeshComponent* Mesh = Fan.Get();
+	if (!Mesh) { return; }
+	// Alimenté et en marche : vitesse proportionnelle au curseur (0 à 250 %) ; sinon il ralentit jusqu'à l'arrêt.
+	const bool bRunning = IsProducing() && HasPower() && !IsProductionPaused();
+	const float Target = bRunning ? PFBalance::RadiatorFanDegPerSec * FMath::Clamp(GetCurrentPotential(), 0.f, 2.5f) : 0.f;
+	const float Rate = Target > FanSpeed ? PFBalance::RadiatorFanSpinUp : PFBalance::RadiatorFanSpinDown;
+	FanSpeed += (Target - FanSpeed) * FMath::Min(1.f, Rate * DeltaSeconds);
+	if (FanSpeed < 1.f && Target <= 0.f) { FanSpeed = 0.f; return; }
+	Mesh->AddLocalRotation(FRotator(0.f, FanSpeed * DeltaSeconds, 0.f));
 }
 
 bool APFRadiator::CanProduce_Implementation() const
