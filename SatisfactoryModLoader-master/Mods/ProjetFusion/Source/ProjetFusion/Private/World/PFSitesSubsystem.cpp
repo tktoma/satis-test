@@ -247,7 +247,9 @@ void APFSitesSubsystem::ApplyBlackHoles()
 		// Porté : il s'évapore (sinon le joueur serait aspiré en boucle). À côté (5 m) : machine, conteneur, etc.
 		bool bCarried = false;
 		bool bNear = false;
-		if (UFGInventoryComponent* Inventory = Player->GetInventory(); Inventory && Inventory->HasItems(Hole, 1))
+		// GetSizeLinear() > 0 : un inventaire pas encore créé par le jeu (machine qu'on vient de poser) fait planter
+		// HasItems (assertion « Inventory need to be initialized before use », crash du 2026-12-15 13:38).
+		if (UFGInventoryComponent* Inventory = Player->GetInventory(); Inventory && Inventory->GetSizeLinear() > 0 && Inventory->HasItems(Hole, 1))
 		{
 			Inventory->Remove(Hole, Inventory->GetNumItems(Hole));
 			bCarried = true;
@@ -267,7 +269,7 @@ void APFSitesSubsystem::ApplyBlackHoles()
 				TInlineComponentArray<UFGInventoryComponent*> Inventories(Actor);
 				for (const UFGInventoryComponent* Inventory : Inventories)
 				{
-					if (Inventory && Inventory->HasItems(Hole, 1)) { bNear = true; break; }
+					if (Inventory && Inventory->GetSizeLinear() > 0 && Inventory->HasItems(Hole, 1)) { bNear = true; break; }
 				}
 				if (bNear) { break; }
 			}

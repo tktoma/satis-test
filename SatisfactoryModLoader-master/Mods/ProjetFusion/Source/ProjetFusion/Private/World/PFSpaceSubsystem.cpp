@@ -68,7 +68,7 @@ namespace
 	/** Retire toute l'antimatière d'un inventaire ; renvoie la quantité retirée. */
 	int32 RemoveAntimatter(UFGInventoryComponent* Inventory)
 	{
-		if (!Inventory) { return 0; }
+		if (!Inventory || Inventory->GetSizeLinear() <= 0) { return 0; }   // inventaire pas encore créé (voir PFSitesSubsystem)
 		const TSubclassOf<UFGItemDescriptor> Antimatter = UPFDesc_Antimatiere::StaticClass();
 		const int32 Count = Inventory->GetNumItems(Antimatter);
 		if (Count > 0) { Inventory->Remove(Antimatter, Count); }
