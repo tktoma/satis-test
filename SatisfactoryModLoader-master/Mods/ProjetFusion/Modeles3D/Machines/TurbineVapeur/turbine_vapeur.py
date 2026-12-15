@@ -43,7 +43,9 @@ box((420, 500, ZJ - (Z0 + 100)), (40, 0, (ZJ + Z0 + 100) / 2), "acier", 3)
 tuyauterie([(-300, 0, AX + 140), (-300, 0, AX + 330), (-60, 0, AX + 330), (-60, 0, AX + 185)], 55, "gris", coudes="cintre")
 for x, z in ((-300, AX + 168), (-60, AX + 212)):
     cyl(70, 12, (x, 0, z), "acier", 1, verts=24)
-box((200, 220, 120), (-520, 0, AX + 200), "secondaire", 4)
+box((200, 220, 200), (-520, 0, AX + 160), "secondaire", 4)                         # boîte à soupapes : ses bords bas entrent dans le corps HP (ne flotte plus sur l'arrondi)
+for x in (-608, -432):                                                                # nervures de la boîte
+    box((14, 230, 190), (x, 0, AX + 160), "acier", 1)
 for y in (-60, 60):
     cyl(26, 110, (-520, y, AX + 315), "primaire", 1.5, verts=16)
     cyl(8, 60, (-520, y, AX + 395), "chrome", 0.5, verts=10)
@@ -57,7 +59,15 @@ box((360, 300, 40), (480, 0, Z0 + 100 + 400), "gris", 3)
 for x in (380, 580):
     isolateur((x, 0, Z0 + 520), 5, 20)
 cyl(110, 120, (700, 0, AX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)
-helice((765, 0, AX), 90, 8, "acier", axe="X", vitesse=3)
+# excitatrice : flasque boulonné côté raccord, ventilateur dans un capot sur le dessus (avant, ses pales passaient dans l'anneau du raccord de sortie)
+cyl(96, 8, (762, 0, AX), "acier", 1, rot=(0, math.pi / 2, 0), verts=32)
+for k in range(10):
+    a = 2 * math.pi * k / 10
+    cyl(5, 8, (767, 80 * math.cos(a), AX + 80 * math.sin(a)), "chrome", 0, rot=(0, math.pi / 2, 0), verts=6)
+cyl(24, 10, (768, 0, AX), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)
+box((110, 150, 70), (705, 0, AX + 100), "gris", 3)                                    # capot du ventilateur, posé dans le tambour
+anneau_z(705, 0, AX + 140, 14, 50, 60, 24, "acier")
+helice((705, 0, AX + 140), 48, 6, "acier", vitesse=3)
 # évent de vapeur (silencieux) sur la boîte à soupapes : panache de vapeur quand la turbine tourne
 cyl(30, 260, (-570, 0, AX + 390), "gris", 2, verts=20)                               # posé sur la boîte (ne déborde plus)
 cyl(44, 70, (-570, 0, AX + 470), "acier", 2, verts=20)
@@ -66,10 +76,38 @@ effet("vapeur", (-570, 0, AX + 510), echelle=1.0)
 # centrale à huile (côté -Y Blender) et passerelle de service (côté +Y Blender, côté prise)
 box((240, 140, 160), (-300, -300, Z0 + 180), "primaire", 4)
 cyl(50, 140, (-360, -300, Z0 + 330), "gris", 2, verts=20)                           # réservoir d'huile : sur le caisson, sans dépasser
+lathe([(Z0 + 400, 50), (Z0 + 414, 34), (Z0 + 418, 0.1)], 20, "acier", axe="Z", lisse=False).location = (-360, -300, 0)
+box((6, 8, 100), (-360, -351, Z0 + 330), "lumiere", 0.5)                               # niveau d'huile lumineux
+box((90, 70, 50), (-240, -300, Z0 + 285), "acier", 2)                                 # pompe
+cyl(30, 90, (-180, -300, Z0 + 290), "secondaire", 2, rot=(0, math.pi / 2, 0), verts=16)   # moteur de la pompe
+for k in range(6):                                                                    # ailettes du moteur
+    box((70, 64, 3), (-180, -300, Z0 + 268 + k * 9), "gris", 0)
+tuyauterie([(-310, -300, Z0 + 290), (-285, -300, Z0 + 290)], 9, "chrome")
+for x in (-280, -220):                                                                # filtres sur la face avant
+    cyl(14, 70, (x, -384, Z0 + 200), "secondaire", 1, verts=14)
+    cyl(16, 8, (x, -384, Z0 + 238), "acier", 0.5, verts=14)
+cyl(11, 4, (-380, -372, Z0 + 230), "chrome", 0.5, rot=(math.pi / 2, 0, 0), verts=14)   # manomètre
+cyl(8, 2, (-380, -374.5, Z0 + 230), "lumiere", 0, rot=(math.pi / 2, 0, 0), verts=14)
+decal_tri(34, (-330, -370.6, Z0 + 180), "attention", "-Y")
 tuyauterie([(-300, -230, Z0 + 230), (-300, -120, AX - 60), (-170, -120, AX - 60)], 10, "chrome")
-passerelle(-700, 230, 700, 360, Z0 + 100, "N")
-box((240, 100, 280), (0, 330, Z0 + 240), "primaire", 4)
-box((180, 6, 60), (0, 279, Z0 + 300), "lumiere", 1)
+passerelle(-700, 230, 700, 360, Z0 + 100, "")
+rambarde([(-700, 357, Z0 + 100), (-70, 357, Z0 + 100)])                              # garde-corps ouvert au droit de la prise
+rambarde([(70, 357, Z0 + 100), (700, 357, Z0 + 100)])
+# armoire électrique accrochée au flanc du corps BP, au-dessus de la passerelle (2 m de passage dessous) ;
+# la prise reste un poteau du kit, son câble monte dans l'armoire par une gaine
+ZA0, ZA1 = 350.0, 500.0
+box((220, 120, ZA1 - ZA0), (0, 275, (ZA0 + ZA1) / 2), "primaire", 4)
+for x in (-53, 53):                                                                   # portes, poignées
+    box((100, 4, 130), (x, 336, (ZA0 + ZA1) / 2), "secondaire", 1)
+    box((4, 6, 26), (x + (40 if x < 0 else -40), 339, (ZA0 + ZA1) / 2), "chrome", 0.5)
+box((160, 4, 8), (0, 338, ZA1 - 12), "lumiere", 0.5)                                  # bandeau de voyants
+grille((111, 275, (ZA0 + ZA1) / 2), 80, 100, "+X", n=6)
+grille((-111, 275, (ZA0 + ZA1) / 2), 80, 100, "-X", n=6)
+box((230, 130, 10), (0, 275, ZA1 + 5), "acier", 1)                                    # toit débordant
+decal_tri(28, (-53, 338.6, ZA0 + 45), "attention", "+Y")
+for x in (-90, 90):                                                                   # consoles tenues au corps BP
+    poutre((x, 222, 290), (x, 300, ZA0 + 2), 10, "acier")
+tuyauterie([(0, 386, 320), (0, 386, 420), (0, 336, 420)], 8, "caoutchouc", coudes="cintre", rb=18)   # gaine du câble
 lumiere((656, -180, Z0 + 230), 0)                                                    # lampe sur la face +X de l'alternateur (flottait)
 # sortie (condensat) : traversée du raccord +X jusqu'au palier de l'excitatrice
 tube((733, 0, 175), (753, 0, 175), 42, "gris")

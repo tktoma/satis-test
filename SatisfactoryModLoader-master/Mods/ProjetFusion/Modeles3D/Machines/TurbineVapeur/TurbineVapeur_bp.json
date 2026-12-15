@@ -47,14 +47,14 @@
    {
     "mesh": "SM_TurbineVapeur_Helice1",
     "pos": [
-     765,
+     705,
      0,
-     330
+     470
     ],
     "axe": [
-     1.0,
+     0.0,
      -0.0,
-     -0.0
+     1.0
     ],
     "vitesse": 3
    }
