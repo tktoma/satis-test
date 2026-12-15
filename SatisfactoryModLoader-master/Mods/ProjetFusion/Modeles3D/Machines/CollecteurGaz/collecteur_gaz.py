@@ -37,7 +37,7 @@ for z in (H1 + 120, H1 + 300, H1 + 480):
         a = 2 * math.pi * k / 12
         box((8, 30, 40), (186 * math.cos(a), 186 * math.sin(a), z), "caoutchouc", 0.5, rot=(0, 0, a))
 # chapeau d'aspiration, ventilateur et cage
-lathe([(ZT, 170), (ZT + 30, 240), (ZT + 40, 240)], 40, "acier", axe="Z", lisse=False)
+entonnoir((0, 0), [(ZT, 170), (ZT + 30, 240), (ZT + 40, 240)], 40, "acier", fond=False)
 anneau_z(0, 0, ZT + 70, 60, 210, 240, 40, "primaire")
 helice((0, 0, ZT + 70), 200, 9, "gris", vitesse=0.8)
 for k in range(6):

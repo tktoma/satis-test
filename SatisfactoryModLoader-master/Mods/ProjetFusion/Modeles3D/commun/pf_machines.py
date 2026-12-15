@@ -315,6 +315,25 @@ def effet(genre, loc, axe=(0, 0, 1), echelle=1.0):
     EFFETS.append(dict(genre=genre, pos=b2ue(loc), axe=[axe[0], -axe[1], axe[2]], echelle=echelle))
 
 
+def entonnoir(centre, profil, cotes, cell, cell_int="caoutchouc", ep=4.0, fond=True, group=None):
+    """Trémie / jupe ouverte d'axe Z (2026-12-15, capture de tktoma : on voyait à travers la trémie du refroidisseur).
+    Une surface de révolution n'a qu'une face : vue de l'intérieur elle disparaît. Ici : paroi extérieure, paroi intérieure
+    (ep cm plus près de l'axe, couleur sombre), lèvre plate en haut et, si fond, un fond sombre + une grille en bas.
+    profil = [(z, rayon), ...] de bas en haut, centre = (x, y) Blender."""
+    g = C.body_parts if group is None else group
+    x, y = centre
+    C.lathe(profil, cotes, cell, g, lisse=False, axe="Z").location = (x, y, 0)
+    inter = [(z, max(r - ep, 0.5)) for z, r in reversed(profil)]
+    C.lathe(inter, cotes, cell_int, g, lisse=False, interieur=True, axe="Z").location = (x, y, 0)
+    zt, rt = profil[-1]
+    C.lathe([(zt, rt), (zt, max(rt - ep, 0.5))], cotes, cell, g, lisse=False, axe="Z").location = (x, y, 0)
+    if fond:
+        z0, r0 = profil[0]
+        cyl(r0 - ep + 0.5, 3, (x, y, z0 + 2), cell_int, 0, verts=cotes, group=g)
+        for k in range(-2, 3):
+            box((6, 2 * (r0 - ep) * (1 - (k / 3) ** 2) ** 0.5, 4), (x + k * (r0 - ep) / 3, y, z0 + 6), "acier", 0.3, group=g)
+
+
 def grille(centre, larg, haut, normal, n=8, cell="gris", group=None):
     """Grille à lames horizontales sur une face (normal '+X', '-X', '+Y', '-Y'), creux sombre derrière."""
     x, y, z = centre

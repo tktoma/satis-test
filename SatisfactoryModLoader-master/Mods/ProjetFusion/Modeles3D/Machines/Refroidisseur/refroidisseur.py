@@ -54,7 +54,7 @@ for s in (-1, 1):                                       # plaques tubulaires bou
 box((260, 8, 40), (0, -RE + 6, ZE + 40), "lumiere", 1, rot=(0.45, 0, 0))   # givre visible (fenêtre)
 # ---- trémie + concasseur à glace au-dessus de l'entrée tapis (Blender y +200, côté -X)
 box((180, 160, 200), (-250, 250, H1 + 100), "gris", 3)
-lathe([(H1 + 200, 60), (H1 + 320, 92), (H1 + 330, 92)], 24, "acier", axe="Z", lisse=False).location = (-250, 250, 0)
+entonnoir((-250, 250), [(H1 + 200, 60), (H1 + 320, 92), (H1 + 330, 92)], 24, "acier")   # trémie à glace (parois des deux côtés)
 box((50, 70, 90), (-135, 250, H1 + 120), "primaire", 2)                           # moteur du concasseur
 cyl(26, 40, (-100, 250, H1 + 120), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)
 # ---- pompe de circulation (+X) et tuyauterie vers la sortie

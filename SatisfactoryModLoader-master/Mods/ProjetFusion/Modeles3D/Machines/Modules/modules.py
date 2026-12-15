@@ -51,7 +51,7 @@ for i in range(MK):
     sphere(14, (x, -60, H1 + 236), "lumiere", segs=(12, 6))
 if SPEC["foreuse"]:
     # goulotte de tri vers les sorties de tapis + compresseur de gaz
-    lathe([(H1 + 60, 40), (H1 + 160, 110), (H1 + 170, 110)], 20, "acier", axe="Z", lisse=False).location = (DX - 90, 150, 0)
+    entonnoir((DX - 90, 150), [(H1 + 60, 40), (H1 + 160, 110), (H1 + 170, 110)], 20, "acier")
     cyl(50, 120, (DX - 90, -150, H1 + 70), "gris", 2, verts=20)
     box((80, 60, 50), (DX - 90, -150, H1 + 155), "primaire", 2)
 else:
