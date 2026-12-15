@@ -11,6 +11,8 @@ from pf_commun import *
 import pf_commun as C
 
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/icones/out")
+# Noms après le dossier de sortie : ne refaire que ces icônes (ex. -- out Refroidisseur MachineTri)
+SEULS = set(sys.argv[sys.argv.index("--") + 2:]) if "--" in sys.argv else set()
 TAILLE = 512
 def couleurs_du_jeu():
     """La planche d'aperçu du kit a des couleurs vives (secondaire violette) : on met les couleurs par défaut du jeu."""
@@ -105,11 +107,14 @@ cam.data.type = "PERSP"; cam.data.lens = 85; cam.data.sensor_width = 36; cam.dat
 
 def rendu(nom, objets, direction=(1.0, -0.95, 0.6), remplissage=0.985):
     """Cadre les objets comme une icône du jeu et écrit T_<nom>.png."""
+    if SEULS and nom not in SEULS:
+        for o in objets: bpy.data.objects.remove(o, do_unlink=True)
+        return
     d = Vector(direction).normalized()
     rot = (-d).to_track_quat("-Z", "Y")
     cam.rotation_euler = rot.to_euler()
     bpy.context.view_layer.update()     # positions des copies à jour avant de mesurer
-    pts = [o.matrix_world @ v.co for o in objets if o.type == "MESH" for v in o.data.vertices[::max(1, len(o.data.vertices) // 4000)]]
+    pts = [o.matrix_world @ v.co for o in objets if o.type == "MESH" for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 4000)]]
     centre = sum(pts, Vector()) / len(pts)
     rayon = max((p - centre).length for p in pts)
     dist = rayon * 8
@@ -217,4 +222,11 @@ def tuyau(R=75.0, L=330.0, cotes=40):
 
 rendu("TuyauMk3", tuyau(), direction=(-1.0, -0.75, 0.45))
 rendu("TuyauMk3SansIndicateur", tuyau(), direction=(-1.0, -0.75, 0.45))
+# ------------------------------------------------------------ machines (Modeles3D/Machines/<Nom>/SM_<Nom>.fbx)
+import glob
+for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))):
+    nom = os.path.basename(os.path.dirname(chemin))
+    if SEULS and nom not in SEULS: continue
+    src = importe(os.path.relpath(chemin, MOD3D))
+    rendu(nom, [copie(src)])
 print("FINI")

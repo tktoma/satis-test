@@ -1,0 +1,6 @@
+import sys, os, math
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(ICI, "..", "..", "commun"))
+from pf_commun import *
+import pf_commun as C
+from pf_machines import *

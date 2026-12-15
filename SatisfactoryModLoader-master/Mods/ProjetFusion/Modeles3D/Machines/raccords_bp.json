@@ -1,0 +1,1182 @@
+{
+ "Accumulateur": {
+  "clearance": [
+   [
+    -500.0,
+    -500.0,
+    0.0
+   ],
+   [
+    500.0,
+    500.0,
+    850.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection1",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -500.0,
+     200.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGFactoryConnection2",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     500.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGFactoryConnection3",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     500.0,
+     200.0,
+     100.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -500.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     500.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     -500.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -500.0,
+     100.0
+    ],
+    "yaw": 180.0
+   }
+  ]
+ },
+ "CatapulteOrbitale": {
+  "clearance": [
+   [
+    -600.0,
+    -600.0,
+    0.0
+   ],
+   [
+    600.0,
+    600.0,
+    2100.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection1",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -600.0,
+     200.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGFactoryConnection2",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     600.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGFactoryConnection3",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     600.0,
+     200.0,
+     100.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -600.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     500.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     600.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -600.0,
+     100.0
+    ],
+    "yaw": 180.0
+   }
+  ]
+ },
+ "CentraleFusion": {
+  "clearance": [
+   [
+    -800.0,
+    -800.0,
+    0.0
+   ],
+   [
+    800.0,
+    800.0,
+    1200.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection1",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -800.0,
+     400.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -800.0,
+     0.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     -800.0,
+     -400.0,
+     175.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -800.0,
+     300.0
+    ],
+    "yaw": -90.0
+   }
+  ]
+ },
+ "ChambreIrradiation": {
+  "clearance": [
+   [
+    -400.0,
+    -400.0,
+    0.0
+   ],
+   [
+    400.0,
+    400.0,
+    800.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection1",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -400.0,
+     200.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGFactoryConnection2",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     400.0,
+     200.0,
+     100.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -400.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     400.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -400.0,
+     300.0
+    ],
+    "yaw": -90.0
+   }
+  ]
+ },
+ "Cheminee": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    1200.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     200.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     -200.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -200.0,
+     800.0
+    ],
+    "yaw": -90.0
+   }
+  ]
+ },
+ "CollecteurGaz": {
+  "clearance": [
+   [
+    -150.0,
+    -150.0,
+    0.0
+   ],
+   [
+    150.0,
+    150.0,
+    500.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     150.0,
+     0.0,
+     100.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -150.0,
+     300.0
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "ConvoyeurMagnetique": {
+  "clearance": null,
+  "raccords": []
+ },
+ "Electrolyseur": {
+  "clearance": [
+   [
+    -400.0,
+    -400.0,
+    0.0
+   ],
+   [
+    400.0,
+    400.0,
+    600.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     400.0,
+     -200.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory2",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     -400.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     400.0,
+     200.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     -400.0,
+     -400.0,
+     300.0
+    ],
+    "yaw": 180.0
+   }
+  ]
+ },
+ "ExtracteurLaser": {
+  "clearance": null,
+  "raccords": [
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "PowerInput",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "ForeuseLaser": {
+  "clearance": null,
+  "raccords": [
+   {
+    "nom": "Output0",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "PowerInput",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "FusionneurThermique": {
+  "clearance": [
+   [
+    -50.0,
+    -50.0,
+    0.0
+   ],
+   [
+    50.0,
+    50.0,
+    370.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "Port0",
+    "type": "thermique",
+    "sens": "entree",
+    "pos": [
+     200.0,
+     0.0,
+     300.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "Port1",
+    "type": "thermique",
+    "sens": "entree",
+    "pos": [
+     -200.0,
+     0.0,
+     300.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "Port2",
+    "type": "thermique",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     200.0,
+     300.0
+    ],
+    "yaw": 90.0
+   },
+   {
+    "nom": "Port3",
+    "type": "thermique",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -200.0,
+     300.0
+    ],
+    "yaw": -90.0
+   }
+  ]
+ },
+ "MachineTri": {
+  "clearance": [
+   [
+    -500.0,
+    -500.0,
+    0.0
+   ],
+   [
+    500.0,
+    500.0,
+    800.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     -500.0,
+     -300.0,
+     100.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     500.0,
+     -300.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory2",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     500.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory3",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     500.0,
+     300.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     -500.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     -500.0,
+     -300.0,
+     300.0
+    ],
+    "yaw": 180.0
+   }
+  ]
+ },
+ "ModuleExtracteurMk1": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    300.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     0.0,
+     -200.0,
+     150.0
+    ],
+    "yaw": -90.0
+   }
+  ]
+ },
+ "ModuleExtracteurMk2": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    300.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     100.0,
+     -200.0,
+     150.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     -100.0,
+     -200.0,
+     150.0
+    ],
+    "yaw": -90.0
+   }
+  ]
+ },
+ "ModuleForeuse": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    400.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     200.0,
+     0.0,
+     100.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     0.0,
+     -200.0,
+     175.0
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "ModuleForeuseMk2": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    300.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection1",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     100.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     -100.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     0.0,
+     -200.0,
+     250.0
+    ],
+    "yaw": -90.0
+   }
+  ]
+ },
+ "ModuleForeuseMk3": {
+  "clearance": [
+   [
+    -300.0,
+    -200.0,
+    0.0
+   ],
+   [
+    300.0,
+    200.0,
+    300.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection1",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     -200.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "nom": "FGFactoryConnection2",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     200.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     0.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": -90.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     0.0,
+     -200.0,
+     250.0
+    ],
+    "yaw": -90.0
+   }
+  ]
+ },
+ "PiegeMagnetique": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    500.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection1",
+    "type": "tapis",
+    "sens": "sortie",
+    "pos": [
+     200.0,
+     0.0,
+     100.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -200.0,
+     0.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -200.0,
+     100.0
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "Radiateur": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    400.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     160.0,
+     -85.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "PFThermalConnection",
+    "type": "thermique",
+    "sens": "entree",
+    "pos": [
+     194.0,
+     -85.0,
+     105.0
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "Refroidisseur": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    400.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGFactoryConnection",
+    "type": "tapis",
+    "sens": "entree",
+    "pos": [
+     -200.0,
+     -100.0,
+     100.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     200.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     -200.0,
+     100.0,
+     175.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -200.0,
+     300.0
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "ReservoirFroid": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    500.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "PFThermalConnection",
+    "type": "thermique",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     200.0,
+     150.0
+    ],
+    "yaw": 90.0
+   }
+  ]
+ },
+ "SupportCableMural": {
+  "clearance": null,
+  "raccords": [
+   {
+    "nom": "SnapOnly0",
+    "type": "thermique",
+    "sens": "entree",
+    "pos": [
+     60.0,
+     0.0,
+     0.0
+    ],
+    "yaw": 90.0
+   }
+  ]
+ },
+ "SupportCablePlafond": {
+  "clearance": null,
+  "raccords": [
+   {
+    "nom": "SnapOnly0",
+    "type": "thermique",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     0.0,
+     60.0
+    ],
+    "yaw": 90.0
+   }
+  ]
+ },
+ "TourRefroidissement": {
+  "clearance": [
+   [
+    -200.0,
+    -200.0,
+    0.0
+   ],
+   [
+    200.0,
+    200.0,
+    600.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     200.0,
+     0.0,
+     200.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     -200.0,
+     0.0,
+     200.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -800.0,
+     600.0
+    ],
+    "yaw": 0
+   }
+  ]
+ },
+ "TurbineVapeur": {
+  "clearance": [
+   [
+    -210.0,
+    -200.0,
+    0.0
+   ],
+   [
+    390.0,
+    200.0,
+    400.0
+   ]
+  ],
+  "raccords": [
+   {
+    "nom": "FGPipeConnectionFactory1",
+    "type": "tuyau",
+    "sens": "sortie",
+    "pos": [
+     300.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 0
+   },
+   {
+    "nom": "FGPipeConnectionFactory",
+    "type": "tuyau",
+    "sens": "entree",
+    "pos": [
+     -300.0,
+     0.0,
+     175.0
+    ],
+    "yaw": 180.0
+   },
+   {
+    "nom": "FGPowerConnection",
+    "type": "prise",
+    "sens": "entree",
+    "pos": [
+     0.0,
+     -200.0,
+     300.0
+    ],
+    "yaw": 0
+   }
+  ]
+ }
+}

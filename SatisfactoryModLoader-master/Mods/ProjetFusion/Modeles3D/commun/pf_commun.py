@@ -212,13 +212,13 @@ def rendus(out_dir, vues, target=(0, 0, 180), res=(900, 700)):
 
 
 def lathe(profil, cotes, cell, group=None, lisse=True, interieur=False, axe="X"):
-    """Surface de révolution autour de l'axe X (ou Y). profil = [(position sur l'axe, rayon), ...] dans l'ordre.
+    """Surface de révolution autour de l'axe X (ou Y, ou Z). profil = [(position sur l'axe, rayon), ...] dans l'ordre.
     Chaque face est orientée vers l'extérieur (ou vers l'axe si interieur=True : paroi intérieure d'un anneau).
     Faces radiales (même position, rayon qui change) : orientées vers -axe si le rayon monte, +axe s'il descend."""
     me = bpy.data.meshes.new("lathe"); bm = bmesh.new()
     def pt(a, r, k):
         c, s = r * math.cos(2 * math.pi * k / cotes), r * math.sin(2 * math.pi * k / cotes)
-        return (a, c, s) if axe == "X" else (c, a, s)
+        return (a, c, s) if axe == "X" else ((c, a, s) if axe == "Y" else (c, s, a))
     rings = [[bm.verts.new(pt(a, r, k)) for k in range(cotes)] for a, r in profil]
     for i in range(len(profil) - 1):
         for k in range(cotes):
@@ -229,9 +229,9 @@ def lathe(profil, cotes, cell, group=None, lisse=True, interieur=False, axe="X")
             c = f.calc_center_median()
             if abs(profil[i][0] - profil[i + 1][0]) < 1e-4:
                 sgn = -1 if profil[i + 1][1] > profil[i][1] else 1
-                dehors = Vector((sgn, 0, 0)) if axe == "X" else Vector((0, sgn, 0))
+                dehors = Vector((sgn, 0, 0)) if axe == "X" else (Vector((0, sgn, 0)) if axe == "Y" else Vector((0, 0, sgn)))
             else:
-                dehors = Vector((0, c.y, c.z)) if axe == "X" else Vector((c.x, 0, c.z))
+                dehors = Vector((0, c.y, c.z)) if axe == "X" else (Vector((c.x, 0, c.z)) if axe == "Y" else Vector((c.x, c.y, 0)))
                 if interieur: dehors = -dehors
             if f.normal.dot(dehors) < 0: f.normal_flip()
     bm.normal_update(); bm.to_mesh(me); bm.free()
