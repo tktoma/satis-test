@@ -1,0 +1,44 @@
+{
+ "nom": "TurbineVapeur",
+ "garder": "Cylinder (Location et Rotation à 0)",
+ "supprimer": [],
+ "clearance": [
+  [
+   -800,
+   -400,
+   0
+  ],
+  [
+   800,
+   400,
+   760
+  ]
+ ],
+ "port": null,
+ "raccords": {
+  "FGPipeConnectionFactory": {
+   "pos": [
+    -800,
+    0,
+    175
+   ],
+   "yaw": 180
+  },
+  "FGPipeConnectionFactory1": {
+   "pos": [
+    800,
+    0,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -400,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

@@ -1,7 +1,6 @@
-"""Accumulateur du Projet Fusion (2026-12-15) : sphère de confinement de l'énergie (fenêtres lumineuses), tenue par
-quatre pylônes et des bras, batteries de condensateurs autour, sur un socle de machinerie.
-Raccords du BP : tapis ±Y en -X (entrées) et +X (sorties), tuyaux en ±X à z 175. Correction : prise z 100 → 300.
-Port thermique face +Y Unreal (0,474,150).
+"""Accumulateur du Projet Fusion — v2 (2026-12-15), 16 × 16 m, 15 m : sphère de confinement suspendue dans un cardan
+à trois anneaux entre quatre pylônes à isolateurs, couronne de huit tours de condensateurs à ailettes, tiges de
+décharge à globes lumineux, batteries de refroidissement, passerelle annulaire. Raccords déplacés ; port +Y Unreal.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -13,53 +12,73 @@ from pf_machines import *
 NOM = "Accumulateur"
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/machines/" + NOM)
 P = C.body_parts
-CORR = {"FGPowerConnection": {"pos": [0, -500, 300], "yaw": -90}}
-PORT = ((0, 474, 150), 90)
+D = 750
+RAC = {"FGFactoryConnection": {"pos": [-800, -300, 100], "yaw": 180}, "FGFactoryConnection1": {"pos": [-800, 300, 100], "yaw": 180},
+       "FGFactoryConnection2": {"pos": [800, -300, 100], "yaw": 0}, "FGFactoryConnection3": {"pos": [800, 300, 100], "yaw": 0},
+       "FGPipeConnectionFactory": {"pos": [-800, 0, 175], "yaw": 180}, "FGPipeConnectionFactory1": {"pos": [800, 0, 175], "yaw": 0},
+       "FGPowerConnection": {"pos": [0, -800, 300], "yaw": -90}}
+PORT = ((0, D + 24, 150), 90)
 
-pieds(475, 475)
-Z0 = dalle(485, 485)
-raccords(NOM, CORR)
-B = 330.0
-box((900, 900, B - Z0), (0, 0, (B + Z0) / 2), "primaire", 4)
+pieds(D + 25, D + 25, pas=150)
+Z0 = dalle(D + 35, D + 35)
+raccords(NOM, RAC)
+B = 360.0
+box((2 * D, 2 * D, B - Z0), (0, 0, (B + Z0) / 2), "primaire", 5)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        box((34, 34, B - Z0 + 10), (sx * 448, sy * 448, (B + Z0) / 2), "acier", 2)
-for s in (-1, 1):
-    box((910, 22, 20), (0, s * 450, B - 8), "acier", 2)
-    box((22, 910, 20), (s * 450, 0, B - 8), "acier", 2)
-box((910, 910, 14), (0, 0, B + 7), "acier", 3)
-# berceau et sphère de confinement
-lathe([(B, 260), (B + 60, 200), (B + 70, 150)], 40, "gris", axe="Z", lisse=False)
-ZS, RS = B + 280, 220.0
-sphere(RS, (0, 0, ZS), "secondaire", segs=(40, 20))
-tore(RS + 6, 14, (0, 0, ZS), "chrome", segs=(48, 8))
-tore(RS - 30, 12, (0, 0, ZS), "lumiere", rot=(math.pi / 2, 0, 0), segs=(48, 8))
-tore(RS - 30, 12, (0, 0, ZS), "lumiere", rot=(math.pi / 2, 0, math.pi / 2), segs=(48, 8))
-for k in range(6):                                   # fenêtres lumineuses sur l'équateur
-    a = 2 * math.pi * k / 6 + math.pi / 6
-    cyl(36, 12, ((RS - 2) * math.cos(a), (RS - 2) * math.sin(a), ZS + 70), "lumiere", 1, rot=(0, math.radians(70), a), verts=16)
-# pylônes aux coins et bras vers la sphère
+        box((40, 40, B - Z0 + 8), (sx * (D - 2), sy * (D - 2), (B + Z0) / 2), "acier", 2)
+for x in (-400, 400):
+    grille((x, -D - 1, 210), 300, 180, "-Y")
+box((2 * D + 10, 2 * D + 10, 14), (0, 0, B + 7), "acier", 3)
+# sphère de confinement + cardan à trois anneaux
+ZS, RS = B + 620, 300.0
+lathe([(B, 380), (B + 80, 300), (B + 90, 200)], 48, "gris", axe="Z", lisse=False)
+sphere(RS, (0, 0, ZS), "secondaire", segs=(48, 24))
+tore(RS + 8, 16, (0, 0, ZS), "chrome", segs=(56, 8))
+for k in range(8):
+    a = 2 * math.pi * k / 8
+    cyl(46, 14, ((RS - 3) * math.cos(a), (RS - 3) * math.sin(a), ZS + 110), "lumiere", 1, rot=(0, math.radians(68), a), verts=16)
+tore(RS + 90, 24, (0, 0, ZS), "primaire", rot=(math.pi / 2, 0, 0), segs=(56, 8))
+tore(RS + 140, 24, (0, 0, ZS), "primaire", rot=(0, math.pi / 2, math.pi / 4), segs=(56, 8))
+tore(RS + 190, 26, (0, 0, ZS), "primaire", segs=(56, 8))
+# quatre pylônes à isolateurs, bras vers l'anneau extérieur
 for sx in (-1, 1):
     for sy in (-1, 1):
-        x, y = sx * 330, sy * 330
-        box((60, 60, 520), (x, y, B + 260), "gris", 3)
-        box((70, 70, 20), (x, y, B + 520), "acier", 2)
-        a = math.atan2(sy, sx)
-        L = math.hypot(x, y) - RS + 20
-        box((L, 30, 30), ((x + RS * math.cos(a)) / 2 + 10 * math.cos(a), (y + RS * math.sin(a)) / 2 + 10 * math.sin(a), ZS + 150), "primaire", 2, rot=(0, 0, a))
-        cyl(12, 60, (x, y, B + 560), "chrome", 1, verts=10)
-        lumiere((x - sx * 35, y, B + 480), 0 if sx > 0 else 180)
-# batteries de condensateurs le long des faces ±X (Blender), entre les raccords
-for sx in (-1, 1):
-    for y in (-330, 330):
-        for dz in (0,):
-            cyl(45, 160, (sx * 230, y * 0.5, B + 80), "gris", 2, verts=20)
-            cyl(48, 10, (sx * 230, y * 0.5, B + 150), "chrome", 1, verts=20)
+        x, y = sx * 560, sy * 560
+        box((90, 90, ZS + 260 - B), (x, y, (ZS + 260 + B) / 2), "gris", 4)
+        box((110, 110, 30), (x, y, ZS + 270), "acier", 2)
+        isolateur((x, y, ZS + 285), 7, 26)
+        a = math.atan2(y, x)
+        poutre((x, y, ZS), ((RS + 200) * math.cos(a), (RS + 200) * math.sin(a), ZS), 50, "acier", 2)
+        lumiere((x - sx * 48, y, B + 300), 0 if sx > 0 else 180)
+# couronne de condensateurs (8 tours à ailettes) et tiges de décharge
+for k in range(8):
+    a = 2 * math.pi * k / 8 + math.pi / 8
+    x, y = 640 * math.cos(a), 640 * math.sin(a)
+    if abs(x) > 600 and abs(y) < 200: continue
+    cyl(55, 280, (x * 0.82, y * 0.82, B + 150), "gris", 2, verts=20)
+    for z in range(int(B + 40), int(B + 280), 30):
+        cyl(66, 6, (x * 0.82, y * 0.82, z), "acier", 0, verts=20)
+    isolateur((x * 0.82, y * 0.82, B + 290), 4, 18)
+    tube((x * 0.82, y * 0.82, B + 360), (x * 0.5, y * 0.5, B + 560), 6, "chrome")
+    sphere(18, (x * 0.5, y * 0.5, B + 570), "lumiere", segs=(12, 6))
+# passerelle annulaire autour de la sphère
+anneau_z(0, 0, B + 400, 8, RS + 230, RS + 330, 48, "acier")
+rambarde([((RS + 325) * math.cos(2 * math.pi * k / 24), (RS + 325) * math.sin(2 * math.pi * k / 24), B + 404) for k in range(25)], pas=200)
+for k in range(4):
+    a = math.pi / 2 * k
+    box((30, 30, 400), ((RS + 280) * math.cos(a), (RS + 280) * math.sin(a), B + 200), "acier", 1)
+echelle(0, -RS - 340, B + 14, B + 400, 90)
+# batteries de refroidissement (côté prise, Blender +Y)
+box((500, 160, 260), (0, 620, B + 130), "secondaire", 4)
+for k in range(10):
+    box((6, 166, 220), (-225 + k * 50, 620, B + 130), "chrome", 0.3)
+helice((0, 620, B + 270), 70, 7, "gris")
 embase_port(*PORT)
-decal((160, 20), (0, -451.6, 110), LOGO, "-Y")
-decal_tri(50, (452, -330, 250), "attention", "+X")
 
-finir("SM_" + NOM, P, [((900, 900, B - Z0 + 14), (0, 0, (B + Z0 + 14) / 2)), ((960, 960, Z0), (0, 0, Z0 / 2)),
-                       ((460, 460, 460), (0, 0, ZS)), ((740, 740, 560), (0, 0, B + 280))],
-      OUT, [("vue_avant", (1600, -1400, 1300)), ("vue_arriere", (-1500, 1500, 1200))], cible=(0, 0, 420), port=PORT)
+CLEAR = [[-800, -800, 0], [800, 800, 1500]]
+fiche_bp(OUT, NOM, "Cube", ["Sphere"], RAC, CLEAR, PORT)
+finir("SM_" + NOM, P, [((2 * D, 2 * D, B - Z0 + 14), (0, 0, (B + Z0 + 14) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
+                       ((2 * RS + 450, 2 * RS + 450, 2 * RS + 450), (0, 0, ZS)), ((1240, 1240, ZS + 300 - B), (0, 0, (ZS + 300 + B) / 2))],
+      OUT, [("vue_avant", (2700, -2400, 2200)), ("vue_arriere", (-2500, 2600, 2100))], cible=(0, 0, 750), port=PORT)
 print("FINI")

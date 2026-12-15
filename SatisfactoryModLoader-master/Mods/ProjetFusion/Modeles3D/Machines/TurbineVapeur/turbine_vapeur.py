@@ -1,6 +1,6 @@
-"""Turbine à vapeur du Projet Fusion (2026-12-15) : corps de turbine horizontal (révolution le long de X, du petit
-étage haute pression côté entrée -X au gros carter d'échappement), alternateur peint à l'arrière, sur un châssis.
-Raccords du Blueprint : tuyau d'entrée (-300,0,175), sortie (300,0,175), prise (0,-200,300). Pas de port thermique.
+"""Turbine à vapeur du Projet Fusion — v2 (2026-12-15) : groupe turbo-alternateur de 16 × 8 m : corps haute pression et
+basse pression à demi-carters peints, conduite de liaison, boîte à soupapes et vérins d'admission, paliers,
+alternateur à ailettes et excitatrice, centrale à huile, passerelle de service.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -12,43 +12,59 @@ from pf_machines import *
 NOM = "TurbineVapeur"
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/machines/" + NOM)
 P = C.body_parts
-AX = 175.0          # axe de la turbine (hauteur des tuyaux)
+RAC = {"FGPipeConnectionFactory": {"pos": [-800, 0, 175], "yaw": 180},
+       "FGPipeConnectionFactory1": {"pos": [800, 0, 175], "yaw": 0},
+       "FGPowerConnection": {"pos": [0, -400, 300], "yaw": -90}}
+AX = 330.0
 
-pieds(275, 175)
-Z0 = dalle(285, 185)
-raccords(NOM)
-# berceaux sous la turbine
-for x in (-170, 0, 170):
-    box((40, 220, AX - Z0 - 60), (x, 0, Z0 + (AX - Z0 - 60) / 2), "acier", 2)
-# corps de turbine : révolution le long de X (lathe), carter gris, brides chromées
-prof = [(-255, 70), (-200, 72), (-200, 88), (-120, 95), (-120, 108), (-20, 115), (-20, 128), (90, 132), (90, 118), (110, 118)]
-lathe(prof, 36, "gris", axe="X", lisse=False).location = (0, 0, AX)
-for x in (-200, -120, -20, 90):
-    cyl(prof[[p[0] for p in prof].index(x)][1] + 8 if x != 90 else 140, 10, (x, 0, AX), "chrome", 1, rot=(0, math.pi / 2, 0), verts=36)
-# moitié haute du carter peinte (capot primaire) : demi-coques
-for x0, x1, r in ((-200, -120, 97), (-120, -20, 117), (-20, 90, 134)):
-    o = cyl(r, x1 - x0, ((x0 + x1) / 2, 0, AX), "primaire", 1.5, rot=(0, math.pi / 2, 0), verts=36)
-    bm = bmesh.new(); bm.from_mesh(o.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x * 0 + (o.matrix_world @ v.co).z < AX - 5], context="VERTS")
-    bm.to_mesh(o.data); bm.free()
-# alternateur (secondaire) : x 110..250, ailettes de refroidissement
-box((140, 230, 210), (180, 0, Z0 + 105 + 20), "secondaire", 4)
-for k in range(7):
-    box((6, 240, 150), (122 + k * 20, 0, Z0 + 125), "acier", 0.8)
-box((150, 150, 30), (180, 0, Z0 + 250), "gris", 3)
-cyl(40, 30, (180, 0, Z0 + 275), "gris", 2, verts=24)
-# arbre et accouplement
-cyl(30, 30, (100, 0, AX), "chrome", 1, rot=(0, math.pi / 2, 0), verts=24)
-# armoire et plaque de la prise (Blender +Y = Unreal -Y)
-box((90, 16, 200), (0, 140, 230), "primaire", 2)
-box((60, 30, 70), (-60, 120, Z0 + 35), "gris", 2)
-box((40, 4, 24), (-60, 136, Z0 + 45), "lumiere", 0.5)
-# conduite de vapeur entrée → carter
-cyl(60, 50, (-270, 0, AX), "gris", 1, rot=(0, math.pi / 2, 0), verts=24)
-lumiere((250, 0, Z0 + 245), 0)
-decal((90, 14), (0, -180.6, Z0 - 10), LOGO, "-Y")
-decal_tri(34, (180, -116, Z0 + 160), "attention", "-Y")
+pieds(775, 375, pas=150)
+Z0 = dalle(785, 385)
+raccords(NOM, RAC)
+box((1500, 700, 100), (0, 0, Z0 + 50), "acier", 4)                                  # massif
+for x in (-680, -170, 260, 700):                                                     # paliers
+    box((70, 260, AX - Z0 - 100), (x, 0, (AX + Z0 + 100) / 2), "gris", 3)
+    cyl(60, 80, (x, 0, AX), "chrome", 1, rot=(0, math.pi / 2, 0), verts=24)
+# corps HP (x -650..-200) et BP (x -150..230) : révolution + demi-carters supérieurs peints
+def corps(x0, x1, r0, r1, rr):
+    lathe([(x0, r0), (x0 + 30, r0 + 10), (x1 - 30, r1), (x1, r1 - 10)], 40, "gris", axe="X").location = (0, 0, AX)
+    n = 4
+    for i in range(n):
+        xa = x0 + 30 + i * (x1 - x0 - 60) / n; xb = xa + (x1 - x0 - 60) / n
+        r = r0 + 10 + (r1 - r0 - 10) * (i + 0.5) / n
+        demi_cyl(r + 8, xb - xa - 6, ((xa + xb) / 2, 0, AX), "primaire", axe="X", verts=40)
+    for x in (x0 + 30, x1 - 30):
+        cyl((r0 + 22) if x < x0 + 40 else (r1 + 14), 14, (x, 0, AX), "acier", 1, rot=(0, math.pi / 2, 0), verts=40)
+corps(-650, -200, 110, 170, 0)
+corps(-150, 230, 190, 240, 0)
+box((420, 500, 40), (40, 0, AX - 140), "acier", 3)                                   # plan de joint
+# conduite de liaison HP → BP (en arc au-dessus) et boîte à soupapes avec vérins
+tuyauterie([(-300, 0, AX + 170), (-300, 0, AX + 330), (-40, 0, AX + 330), (-40, 0, AX + 240)], 55, "gris")
+box((200, 220, 120), (-520, 0, AX + 200), "secondaire", 4)
+for y in (-60, 60):
+    cyl(26, 110, (-520, y, AX + 315), "primaire", 1.5, verts=16)
+    cyl(8, 60, (-520, y, AX + 395), "chrome", 0.5, verts=10)
+tuyauterie([(-750, 0, 175), (-750, 0, AX + 200), (-620, 0, AX + 200)], 50, "gris")
+# alternateur (x 300..650) et excitatrice
+box((340, 520, 380), (480, 0, Z0 + 100 + 190), "secondaire", 6)
+for k in range(9):
+    box((10, 540, 260), (330 + k * 38, 0, Z0 + 100 + 200), "acier", 1)
+box((360, 300, 40), (480, 0, Z0 + 100 + 400), "gris", 3)
+for x in (380, 580):
+    isolateur((x, 0, Z0 + 520), 5, 20)
+cyl(110, 120, (700, 0, AX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)
+helice((765, 0, AX), 90, 8, "acier", axe="X")
+# centrale à huile (côté -Y Blender) et passerelle de service (côté +Y Blender, côté prise)
+box((240, 140, 160), (-300, -300, Z0 + 180), "primaire", 4)
+cyl(50, 140, (-380, -300, Z0 + 330), "gris", 2, verts=20)
+tuyauterie([(-300, -230, Z0 + 230), (-300, -120, AX - 60), (-170, -120, AX - 60)], 10, "chrome")
+passerelle(-700, 230, 700, 360, Z0 + 100, "N")
+box((240, 100, 280), (0, 330, Z0 + 240), "primaire", 4)
+box((180, 6, 60), (0, 279, Z0 + 300), "lumiere", 1)
+lumiere((780, -250, Z0 + 230), 0)
+decal((260, 18), (0, -385.6, Z0 - 10), LOGO, "-Y") if False else None
 
-finir("SM_" + NOM, P, [((560, 360, Z0), (0, 0, Z0 / 2)), ((520, 280, 300 - Z0), (0, 0, (300 + Z0) / 2))],
-      OUT, [("vue_avant", (800, -800, 520)), ("vue_arriere", (-800, 800, 520))], cible=(0, 0, 160))
+CLEAR = [[-800, -400, 0], [800, 400, 760]]
+fiche_bp(OUT, NOM, "Cylinder (Location et Rotation à 0)", [], RAC, CLEAR)
+finir("SM_" + NOM, P, [((1560, 760, Z0 + 100), (0, 0, (Z0 + 100) / 2)), ((900, 500, 500), (-200, 0, AX)), ((360, 540, 460), (480, 0, Z0 + 330))],
+      OUT, [("vue_avant", (1800, -1700, 1200)), ("vue_arriere", (-1700, 1800, 1200))], cible=(0, 0, 330))
 print("FINI")

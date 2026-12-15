@@ -1,0 +1,44 @@
+{
+ "nom": "Cheminee",
+ "garder": "Cylinder",
+ "supprimer": [],
+ "clearance": [
+  [
+   -400,
+   -400,
+   0
+  ],
+  [
+   400,
+   400,
+   2420
+  ]
+ ],
+ "port": null,
+ "raccords": {
+  "FGPipeConnectionFactory": {
+   "pos": [
+    -400,
+    0,
+    175
+   ],
+   "yaw": 180
+  },
+  "FGPipeConnectionFactory1": {
+   "pos": [
+    400,
+    0,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -400,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

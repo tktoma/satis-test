@@ -1,0 +1,59 @@
+{
+ "nom": "CentraleFusion",
+ "garder": "Cylinder",
+ "supprimer": [],
+ "clearance": [
+  [
+   -1600,
+   -1600,
+   0
+  ],
+  [
+   1600,
+   1600,
+   2000
+  ]
+ ],
+ "port": [
+  [
+   0,
+   1574,
+   150
+  ],
+  90
+ ],
+ "raccords": {
+  "FGFactoryConnection1": {
+   "pos": [
+    -1600,
+    600,
+    100
+   ],
+   "yaw": 180
+  },
+  "FGFactoryConnection": {
+   "pos": [
+    -1600,
+    0,
+    100
+   ],
+   "yaw": 180
+  },
+  "FGPipeConnectionFactory": {
+   "pos": [
+    -1600,
+    -600,
+    175
+   ],
+   "yaw": 180
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -1600,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "nom": "ModuleExtracteurMk2",
+ "garder": "Cube",
+ "supprimer": [],
+ "clearance": [
+  [
+   -300,
+   -300,
+   0
+  ],
+  [
+   300,
+   300,
+   560.0
+  ]
+ ],
+ "port": null,
+ "raccords": {
+  "FGPipeConnectionFactory1": {
+   "pos": [
+    150,
+    -300,
+    175
+   ],
+   "yaw": -90
+  },
+  "FGPipeConnectionFactory": {
+   "pos": [
+    -150,
+    -300,
+    175
+   ],
+   "yaw": -90
+  }
+ }
+}

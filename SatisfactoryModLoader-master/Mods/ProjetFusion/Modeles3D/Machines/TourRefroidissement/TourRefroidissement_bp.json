@@ -1,0 +1,44 @@
+{
+ "nom": "TourRefroidissement",
+ "garder": "Cylinder",
+ "supprimer": [],
+ "clearance": [
+  [
+   -500,
+   -500,
+   0
+  ],
+  [
+   500,
+   500,
+   1800
+  ]
+ ],
+ "port": null,
+ "raccords": {
+  "FGPipeConnectionFactory": {
+   "pos": [
+    -500,
+    0,
+    175
+   ],
+   "yaw": 180
+  },
+  "FGPipeConnectionFactory1": {
+   "pos": [
+    500,
+    0,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -500,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

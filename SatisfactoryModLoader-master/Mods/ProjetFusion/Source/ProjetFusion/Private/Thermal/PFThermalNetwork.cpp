@@ -206,15 +206,15 @@ namespace
 		{ TEXT("Build_OilPump_C"), FVector(-231.f, -138.f, 150.f), 180.f },
 		{ TEXT("Build_WaterPump_C"), FVector(818.f, -4.f, 110.f), 0.f },
 		{ TEXT("Build_FrackingExtractor_C"), FVector(161.f, 0.f, 200.f), 0.f },
-		// Machines du mod modélisées le 2026-12-15 (claude/PLAN_MODELES.md) : embase sur la face +Y, point 24 cm devant.
-		{ TEXT("Build_Refroidisseur_C"), FVector(0.f, 174.f, 150.f), 90.f },
-		{ TEXT("Build_CollecteurGaz_C"), FVector(0.f, 124.f, 150.f), 90.f },
-		{ TEXT("Build_MachineTri_C"), FVector(0.f, 474.f, 150.f), 90.f },
-		{ TEXT("Build_Electrolyseur_C"), FVector(0.f, 374.f, 150.f), 90.f },
-		{ TEXT("Build_ChambreIrradiation_C"), FVector(0.f, 374.f, 150.f), 90.f },
-		{ TEXT("Build_CentraleFusion_C"), FVector(0.f, 774.f, 150.f), 90.f },
-		{ TEXT("Build_Accumulateur_C"), FVector(0.f, 474.f, 150.f), 90.f },
-		{ TEXT("Build_CatapulteOrbitale_C"), FVector(0.f, 574.f, 150.f), 90.f },
+		// Machines du mod modélisées le 2026-12-15, v2 agrandie (claude/PLAN_MODELES.md) : embase sur la face +Y, point 24 cm devant.
+		{ TEXT("Build_Refroidisseur_C"), FVector(0.f, 374.f, 150.f), 90.f },
+		{ TEXT("Build_CollecteurGaz_C"), FVector(0.f, 374.f, 150.f), 90.f },
+		{ TEXT("Build_MachineTri_C"), FVector(0.f, 774.f, 150.f), 90.f },
+		{ TEXT("Build_Electrolyseur_C"), FVector(0.f, 574.f, 150.f), 90.f },
+		{ TEXT("Build_ChambreIrradiation_C"), FVector(0.f, 674.f, 150.f), 90.f },
+		{ TEXT("Build_CentraleFusion_C"), FVector(0.f, 1574.f, 150.f), 90.f },
+		{ TEXT("Build_Accumulateur_C"), FVector(0.f, 774.f, 150.f), 90.f },
+		{ TEXT("Build_CatapulteOrbitale_C"), FVector(0.f, 1174.f, 150.f), 90.f },
 	};
 
 	/** Emplacement prévu pour cette classe (ou une classe parente). Faux si aucun. */

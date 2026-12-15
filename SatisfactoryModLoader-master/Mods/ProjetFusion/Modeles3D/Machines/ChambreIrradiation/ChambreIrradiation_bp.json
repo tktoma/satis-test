@@ -1,0 +1,67 @@
+{
+ "nom": "ChambreIrradiation",
+ "garder": "Cube",
+ "supprimer": [],
+ "clearance": [
+  [
+   -700,
+   -700,
+   0
+  ],
+  [
+   700,
+   700,
+   1420
+  ]
+ ],
+ "port": [
+  [
+   0,
+   674,
+   150
+  ],
+  90
+ ],
+ "raccords": {
+  "FGFactoryConnection": {
+   "pos": [
+    -700,
+    -300,
+    100
+   ],
+   "yaw": 180
+  },
+  "FGFactoryConnection1": {
+   "pos": [
+    -700,
+    300,
+    100
+   ],
+   "yaw": 180
+  },
+  "FGFactoryConnection2": {
+   "pos": [
+    700,
+    300,
+    100
+   ],
+   "yaw": 0
+  },
+  "FGPipeConnectionFactory": {
+   "pos": [
+    700,
+    -300,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -700,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

@@ -1,6 +1,6 @@
-"""Modules de foreuse et d'extracteur du Projet Fusion (2026-12-15) : boîtier compact posé à côté de la machine,
-bandeau d'émetteurs laser lumineux sur le dessus, ailettes, raccords du Blueprint (corrigés quand ils se chevauchaient).
-Lancement : python3 modules.py -- <dossier de sortie> <AssetName>
+"""Modules de foreuse et d'extracteur du Projet Fusion — v2 (2026-12-15), 6 × 6 m (Mk3 de foreuse 9 × 6 m) :
+caisson de traitement, tourelles laser (une par Mk) avec lentille lumineuse et radiateurs, goulotte de tri vers les
+tapis, compresseur de gaz, têtes de pompe à pistons pour les extracteurs. Lancement : python3 modules.py -- <sortie> <Nom>
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -12,43 +12,65 @@ from pf_machines import *
 NOM = sys.argv[sys.argv.index("--") + 2]
 OUT = debut(sys.argv[sys.argv.index("--") + 1])
 P = C.body_parts
-# demi-tailles du boîtier (Blender), hauteur, corrections des raccords (Unreal), nombre de bandeaux laser
 SPEC = {
-    "ModuleForeuse":       dict(dx=150, dy=150, h=360, corr={"FGFactoryConnection": {}, "FGPipeConnectionFactory": {"yaw": -90}}, mk=1),
-    "ModuleForeuseMk2":    dict(dx=150, dy=150, h=280, corr={"FGFactoryConnection1": {"pos": [110, -200, 100]}, "FGFactoryConnection": {"pos": [-110, -200, 100]},
-                                                           "FGPipeConnectionFactory": {"pos": [200, 0, 175], "yaw": 0}}, mk=2),
-    "ModuleForeuseMk3":    dict(dx=250, dy=150, h=280, corr={"FGFactoryConnection1": {"pos": [-220, -200, 100]}, "FGFactoryConnection2": {"pos": [220, -200, 100]},
-                                                           "FGPipeConnectionFactory": {"pos": [300, 0, 175], "yaw": 0}}, mk=3),
-    "ModuleExtracteurMk1": dict(dx=150, dy=150, h=280, corr={}, mk=1),
-    "ModuleExtracteurMk2": dict(dx=150, dy=150, h=280, corr={}, mk=2),
+    "ModuleForeuse": dict(dx=250, dy=250, mk=1, foreuse=True, corr={
+        "FGFactoryConnection": {"pos": [300, 0, 100], "yaw": 0}, "FGPipeConnectionFactory": {"pos": [0, -300, 175], "yaw": -90}}),
+    "ModuleForeuseMk2": dict(dx=250, dy=250, mk=2, foreuse=True, corr={
+        "FGFactoryConnection1": {"pos": [150, -300, 100], "yaw": -90}, "FGFactoryConnection": {"pos": [-150, -300, 100], "yaw": -90},
+        "FGPipeConnectionFactory": {"pos": [300, 0, 175], "yaw": 0}}),
+    "ModuleForeuseMk3": dict(dx=400, dy=250, mk=3, foreuse=True, corr={
+        "FGFactoryConnection1": {"pos": [-250, -300, 100], "yaw": -90}, "FGFactoryConnection": {"pos": [0, -300, 100], "yaw": -90},
+        "FGFactoryConnection2": {"pos": [250, -300, 100], "yaw": -90}, "FGPipeConnectionFactory": {"pos": [450, 0, 175], "yaw": 0}}),
+    "ModuleExtracteurMk1": dict(dx=250, dy=250, mk=1, foreuse=False, corr={
+        "FGPipeConnectionFactory": {"pos": [0, -300, 175], "yaw": -90}}),
+    "ModuleExtracteurMk2": dict(dx=250, dy=250, mk=2, foreuse=False, corr={
+        "FGPipeConnectionFactory1": {"pos": [150, -300, 175], "yaw": -90}, "FGPipeConnectionFactory": {"pos": [-150, -300, 175], "yaw": -90}}),
 }[NOM]
-dx, dy, H = SPEC["dx"], SPEC["dy"], SPEC["h"]
+DX, DY, MK = SPEC["dx"], SPEC["dy"], SPEC["mk"]
 
-pieds(dx + 25, dy + 25)
-Z0 = dalle(dx + 35, dy + 35)
+pieds(DX + 25, DY + 25, pas=130)
+Z0 = dalle(DX + 35, DY + 35)
 raccords(NOM, SPEC["corr"])
-# boîtier
-box((2 * dx, 2 * dy, H - Z0), (0, 0, (H + Z0) / 2), "primaire", 3)
+H1 = 300.0
+box((2 * DX, 2 * DY, H1 - Z0), (0, 0, (H1 + Z0) / 2), "primaire", 4)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        box((20, 20, H - Z0 + 6), (sx * (dx - 1), sy * (dy - 1), (H + Z0) / 2), "acier", 1.5)
-box((2 * dx + 10, 2 * dy + 10, 12), (0, 0, H + 6), "acier", 2)
-# ailettes sur la face Blender -Y (côté machine / port libre) et la face -X
-for k in range(int((2 * dx - 60) // 24)):
-    box((6, 8, (H - Z0) * 0.55), (-dx + 40 + k * 24, -dy - 3, Z0 + (H - Z0) * 0.45), "gris", 0.5)
-# bandeaux d'émetteurs laser (un par Mk) sur le dessus
-for i in range(SPEC["mk"]):
-    x = (i - (SPEC["mk"] - 1) / 2) * (2 * dx - 80) / max(1, SPEC["mk"])
-    box((60, 2 * dy - 60, 40), (x, 0, H + 32), "secondaire", 3)
-    box((40, 2 * dy - 80, 6), (x, 0, H + 54), "lumiere", 1)
-    for s in (-1, 1):
-        cyl(10, 50, (x, s * (dy - 40), H + 40), "chrome", 1, rot=(math.pi / 2, 0, 0), verts=12)
-# câble d'alimentation vers la machine voisine (gaine)
-cyl(12, 2 * dy, (-dx + 30, 0, H - 40), "caoutchouc", 1, rot=(math.pi / 2, 0, 0), verts=12)
-lumiere((dx + 2, -dy + 50, H - 30), 0)
-decal_tri(40, (0, -dy - 0.6, H - 50), "attention", "-Y") if False else None
-decal((min(140, 2 * dx - 60), 14), (0, -dy - 6.6, Z0 + 30), LOGO, "-Y")
+        box((30, 30, H1 - Z0 + 8), (sx * (DX - 2), sy * (DY - 2), (H1 + Z0) / 2), "acier", 2)
+box((2 * DX + 10, 2 * DY + 10, 12), (0, 0, H1 + 6), "acier", 3)
+grille((-DX - 1, 0, 190), 2 * DY - 140, 140, "-X")
+# tourelles laser (une par Mk) : socle tournant, corps, lentille, radiateurs
+for i in range(MK):
+    x = -DX + (i + 0.5) * 2 * DX / MK
+    cyl(80, 40, (x, -60, H1 + 32), "acier", 2, verts=24)
+    box((140, 120, 110), (x, -60, H1 + 110), "secondaire", 4)
+    cyl(40, 120, (x, -60 + 110, H1 + 110), "gris", 2, rot=(math.pi / 2, 0, 0), verts=20)   # canon vers -Y Unreal (+Y Blender)
+    cyl(30, 10, (x, -60 + 172, H1 + 110), "lumiere", 1, rot=(math.pi / 2, 0, 0), verts=20)
+    for k in range(5):
+        box((150, 6, 60), (x, -60 - 70 - k * 14, H1 + 120), "chrome", 0.3)
+    tube((x, -60, H1 + 170), (x, -60, H1 + 230), 8, "chrome")
+    sphere(14, (x, -60, H1 + 236), "lumiere", segs=(12, 6))
+if SPEC["foreuse"]:
+    # goulotte de tri vers les sorties de tapis + compresseur de gaz
+    lathe([(H1 + 60, 40), (H1 + 160, 110), (H1 + 170, 110)], 20, "acier", axe="Z", lisse=False).location = (DX - 90, 150, 0)
+    cyl(50, 120, (DX - 90, -150, H1 + 70), "gris", 2, verts=20)
+    box((80, 60, 50), (DX - 90, -150, H1 + 155), "primaire", 2)
+else:
+    # têtes de pompe à pistons (une par sortie) et vase anti-bélier
+    for i in range(MK):
+        x = -DX + (i + 0.5) * 2 * DX / MK
+        box((120, 120, 90), (x, 150, H1 + 50), "gris", 3)
+        for dx in (-30, 30):
+            cyl(22, 100, (x + dx, 150, H1 + 145), "chrome", 1, verts=14)
+        box((140, 40, 20), (x, 150, H1 + 200), "acier", 1)
+    sphere(60, (DX - 70, -170, H1 + 70), "secondaire", segs=(20, 10))
+tube((-DX + 20, DY - 30, H1 - 30), (-DX + 20, -DY + 30, H1 - 30), 12, "caoutchouc")
+lumiere((DX + 2, -DY + 60, H1 - 30), 0)
+decal((min(200, 2 * DX - 80), 16), (0, -DY - 0.6, Z0 + 30), LOGO, "-Y") if False else None
 
-finir("SM_" + NOM, P, [((2 * dx, 2 * dy, H - Z0 + 12), (0, 0, (H + Z0 + 12) / 2)), ((2 * dx + 60, 2 * dy + 60, Z0), (0, 0, Z0 / 2))],
-      OUT, [("vue_avant", (900, 800, 650))], cible=(0, 0, H / 2))
+H = H1 + 260
+CLEAR = [[-DX - 50, -DY - 50, 0], [DX + 50, DY + 50, H]]
+fiche_bp(OUT, NOM, "Cube", [], SPEC["corr"], CLEAR)
+finir("SM_" + NOM, P, [((2 * DX, 2 * DY, H1 - Z0 + 12), (0, 0, (H1 + Z0 + 12) / 2)), ((2 * DX + 60, 2 * DY + 60, Z0), (0, 0, Z0 / 2)),
+                       ((2 * DX - 40, 2 * DY - 40, 240), (0, 0, H1 + 120))],
+      OUT, [("vue_avant", (1300, 1200, 950))], cible=(0, 0, 260))
 print("FINI")

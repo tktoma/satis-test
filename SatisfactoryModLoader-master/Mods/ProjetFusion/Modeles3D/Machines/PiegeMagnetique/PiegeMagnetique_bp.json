@@ -1,0 +1,46 @@
+{
+ "nom": "PiegeMagnetique",
+ "garder": "Cube",
+ "supprimer": [
+  "Sphere"
+ ],
+ "clearance": [
+  [
+   -400,
+   -500,
+   0
+  ],
+  [
+   400,
+   500,
+   700
+  ]
+ ],
+ "port": null,
+ "raccords": {
+  "FGFactoryConnection": {
+   "pos": [
+    -400,
+    0,
+    100
+   ],
+   "yaw": 180
+  },
+  "FGFactoryConnection1": {
+   "pos": [
+    400,
+    0,
+    100
+   ],
+   "yaw": 0
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -500,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

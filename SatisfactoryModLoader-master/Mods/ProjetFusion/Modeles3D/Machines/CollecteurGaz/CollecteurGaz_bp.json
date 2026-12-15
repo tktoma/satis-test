@@ -1,0 +1,43 @@
+{
+ "nom": "CollecteurGaz",
+ "garder": "Cylinder",
+ "supprimer": [],
+ "clearance": [
+  [
+   -400,
+   -400,
+   0
+  ],
+  [
+   400,
+   400,
+   1120
+  ]
+ ],
+ "port": [
+  [
+   0,
+   374,
+   150
+  ],
+  90
+ ],
+ "raccords": {
+  "FGPipeConnectionFactory": {
+   "pos": [
+    400,
+    0,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -400,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

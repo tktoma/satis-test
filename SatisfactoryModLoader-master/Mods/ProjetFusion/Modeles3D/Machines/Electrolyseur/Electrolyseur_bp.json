@@ -1,0 +1,59 @@
+{
+ "nom": "Electrolyseur",
+ "garder": "Cube",
+ "supprimer": [],
+ "clearance": [
+  [
+   -700,
+   -600,
+   0
+  ],
+  [
+   700,
+   600,
+   960
+  ]
+ ],
+ "port": [
+  [
+   0,
+   574,
+   150
+  ],
+  90
+ ],
+ "raccords": {
+  "FGPipeConnectionFactory2": {
+   "pos": [
+    -700,
+    0,
+    175
+   ],
+   "yaw": 180
+  },
+  "FGPipeConnectionFactory": {
+   "pos": [
+    700,
+    200,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPipeConnectionFactory1": {
+   "pos": [
+    700,
+    -200,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -600,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

@@ -1,6 +1,6 @@
-"""Électrolyseur du Projet Fusion (2026-12-15) : empilement de cellules serré par des tirants, barres de courant,
-redresseur (armoire de la prise), deux dômes de gaz (une sortie +X chacun). Correction du BP : prise (-400,-400,300) →
-(0,-400,300). Port thermique face +Y Unreal (0,374,150).
+"""Électrolyseur du Projet Fusion — v2 (2026-12-15), 14 × 12 m : deux empilements de cellules sur glissières serrés
+par des tirants, barres de courant continu en hauteur, poste transformateur-redresseur (radiateurs, traversées
+isolantes), séparateurs gaz-liquide à niveau lumineux (un par sortie), cuve d'eau déminéralisée, passerelle centrale.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -12,51 +12,80 @@ from pf_machines import *
 NOM = "Electrolyseur"
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/machines/" + NOM)
 P = C.body_parts
-CORR = {"FGPowerConnection": {"pos": [0, -400, 300], "yaw": -90}}
-PORT = ((0, 374, 150), 90)
+DX, DY = 650, 550
+RAC = {"FGPipeConnectionFactory2": {"pos": [-700, 0, 175], "yaw": 180},
+       "FGPipeConnectionFactory": {"pos": [700, 200, 175], "yaw": 0},
+       "FGPipeConnectionFactory1": {"pos": [700, -200, 175], "yaw": 0},
+       "FGPowerConnection": {"pos": [0, -600, 300], "yaw": -90}}
+PORT = ((0, DY + 24, 150), 90)
 
-pieds(375, 375)
-Z0 = dalle(385, 385)
-raccords(NOM, CORR)
-# socle (x ±350, y ±350, z 45..150)
-B = 150.0
-box((700, 700, B - Z0), (0, 0, (B + Z0) / 2), "acier", 3)
+pieds(DX + 25, DY + 25, pas=150)
+Z0 = dalle(DX + 35, DY + 35)
+raccords(NOM, RAC)
+B = 160.0
+box((2 * DX, 2 * DY, B - Z0), (0, 0, (B + Z0) / 2), "acier", 4)
 for s in (-1, 1):
-    box((710, 18, 18), (0, s * 350, B - 8), "primaire", 1.5)
-    box((18, 710, 18), (s * 350, 0, B - 8), "primaire", 1.5)
-# empilement de cellules (x -300..120), plaques alternées, plaques de bout primaires
-X0, X1, H = -300, 120, 420
-n = 15
-for k in range(n):
-    x = X0 + 30 + k * (X1 - X0 - 60) / (n - 1)
-    box((14, 420, H - B - 40), (x, 0, (H + B) / 2 - 10), "secondaire" if k % 2 else "gris", 1)
-for x in (X0 + 10, X1 - 10):
-    box((24, 470, H - B + 10), (x, 0, (H + B) / 2), "primaire", 3)
-for y in (-200, 200):                                  # tirants
-    for z in (B + 40, H - 30):
-        cyl(7, X1 - X0 + 40, ((X0 + X1) / 2, y, z), "chrome", 0.5, rot=(0, math.pi / 2, 0), verts=12)
-# barres de courant (composite) du redresseur vers les plaques de bout
-box((40, 40, 120), (X0 + 10, 150, H + 40), "composite", 2)
-box((40, 40, 120), (X1 - 10, 150, H + 40), "composite", 2)
-box((X1 - X0 + 40, 30, 20), ((X0 + X1) / 2, 150, H + 110), "composite", 2)
-# redresseur (armoire primaire) sous la prise, côté Blender +Y
-box((200, 100, 260), (0, 295, B + 130), "primaire", 3)
-box((150, 6, 60), (0, 346, B + 170), "lumiere", 0.5)
-for k in range(4):
-    box((160, 4, 6), (0, 347, B + 60 + k * 14), "gris", 0.3)
-# deux dômes de gaz (x 250, Blender y ±200 = sorties +X)
+    box((2 * DX + 10, 20, 20), (0, s * DY, B - 10), "primaire", 2)
+    box((20, 2 * DY + 10, 20), (s * DX, 0, B - 10), "primaire", 2)
+# deux empilements de cellules (x -480..220), à Blender y ±240
+for yc in (-240, 240):
+    for y in (yc - 120, yc + 120):
+        box((760, 20, 20), (-130, y, B + 10), "chrome", 1)                     # glissières
+    n = 22
+    for k in range(n):
+        x = -470 + 20 + k * 660 / (n - 1)
+        box((20, 260, 380), (x, yc, B + 210), "secondaire" if k % 2 else "gris", 1)
+    for x in (-490, 210):
+        box((40, 320, 440), (x, yc, B + 230), "primaire", 3)
+    for dy in (-130, 130):
+        for z in (B + 60, B + 410):
+            cyl(9, 760, (-140, yc + dy, z), "chrome", 0.5, rot=(0, math.pi / 2, 0), verts=12)
+    for x in (-500, 220):
+        for dy in (-130, 130):
+            for z in (B + 60, B + 410):
+                cyl(16, 20, (x + (-10 if x < 0 else 10), yc + dy, z), "acier", 0, rot=(0, math.pi / 2, 0), verts=6)
+    tube((-140, yc, B + 470), (-140, yc, B + 600), 18, "gris")                # collecteur des gaz
+    tube((-470, yc, B + 600), (430, yc, B + 600), 18, "gris")
+# barres de courant continu en hauteur (composite) depuis le redresseur
+for x in (-490, 210):
+    for yc in (-240, 240):
+        box((30, 30, 260), (x, yc - 170, B + 560), "composite", 1)
+    box((30, 520, 30), (x, -240 - 170 + 240, B + 690), "composite", 1)
+box((730, 30, 30), (-140, 430, B + 690), "composite", 1)
+for x in (-490, 210):
+    box((30, 230, 30), (x, 300, B + 690), "composite", 1)
+# poste transformateur-redresseur (côté Blender +Y = côté prise)
+box((380, 160, 300), (-200, 430, B + 150), "secondaire", 5)
+for k in range(8):
+    box((14, 40, 240), (-370 + k * 48, 518, B + 150), "acier", 1)            # radiateurs
+for x in (-280, -200, -120):
+    isolateur((x, 430, B + 300), 6, 20)
+box((200, 130, 260), (180, 450, B + 130), "primaire", 4)                        # redresseur
+box((150, 6, 70), (180, 384, B + 180), "lumiere", 1)
+# séparateurs gaz-liquide (+X), un par sortie (Blender y ±200)
 for y in (-200, 200):
-    cyl(85, 260, (255, y, B + 130), "gris", 2, verts=28)
-    lathe([(B + 260, 85), (B + 300, 60), (B + 320, 20), (B + 322, 0.1)], 28, "gris", axe="Z", lisse=False).location = (255, y, 0)
-    cyl(88, 12, (255, y, B + 200), "primaire", 1, verts=28)
-    cyl(18, 30, (255, y, B + 330), "chrome", 1, verts=12)
-    cyl(16, 140, (190, y, H - 10), "gris", 1, rot=(0, math.pi / 2, 0), verts=14)     # collecteur des cellules
-lumiere((352, 0, B + 220), 0)
+    cyl(95, 520, (520, y, B + 260), "gris", 3, verts=28)
+    lathe([(B + 520, 95), (B + 575, 60), (B + 590, 0.1)], 28, "gris", axe="Z").location = (520, y, 0)
+    for z in (B + 80, B + 440):
+        cyl(99, 20, (520, y, z), "primaire", 1, verts=28)
+    box((10, 16, 300), (520 - 95, y, B + 260), "lumiere", 0.5)
+    cyl(14, 60, (520, y, B + 615), "chrome", 1, verts=12)
+    tube((430, -240 if y < 0 else 240, B + 600), (520, y, B + 560), 16, "gris")
+# cuve d'eau déminéralisée (côté -X) couchée
+cyl(110, 300, (-560, 0, B + 150), "secondaire", 3, rot=(math.pi / 2, 0, 0), verts=28)
+for y in (-110, 110):
+    box((240, 40, 60), (-560, y, B + 20), "acier", 1)
+# passerelle centrale entre les empilements
+passerelle(-480, -60, 220, 60, B + 260, "NS")
+for x in (-480, 220):
+    box((20, 20, 100), (x, 0, B + 210), "acier", 1)
+lumiere((DX + 2, 0, B + 140), 0)
+lumiere((-DX - 2, 300, B + 140), 180)
 embase_port(*PORT)
-decal((140, 18), (0, -350.6, 97), LOGO, "-Y")
-decal_tri(40, (X1 + 2.5, 0, H - 40), "attention", "+X")
 
-finir("SM_" + NOM, P, [((700, 700, B - Z0), (0, 0, (B + Z0) / 2)), ((760, 760, Z0), (0, 0, Z0 / 2)),
-                       ((460, 500, H - B + 150), (-90, 0, (H + B + 150) / 2)), ((180, 580, 330), (255, 0, B + 165))],
-      OUT, [("vue_avant", (1300, -1100, 950)), ("vue_arriere", (-1200, 1200, 900))], cible=(0, 0, 260), port=PORT)
+CLEAR = [[-700, -600, 0], [700, 600, 960]]
+fiche_bp(OUT, NOM, "Cube", [], RAC, CLEAR, PORT)
+finir("SM_" + NOM, P, [((2 * DX, 2 * DY, B - Z0), (0, 0, (B + Z0) / 2)), ((2 * DX + 60, 2 * DY + 60, Z0), (0, 0, Z0 / 2)),
+                       ((760, 900, 560), (-140, 0, B + 280)), ((260, 640, 600), (520, 0, B + 300))],
+      OUT, [("vue_avant", (2200, -2000, 1700)), ("vue_arriere", (-2000, 2200, 1600))], cible=(0, 0, 380), port=PORT)
 print("FINI")

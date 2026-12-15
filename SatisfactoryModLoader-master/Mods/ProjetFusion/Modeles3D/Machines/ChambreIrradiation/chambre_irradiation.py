@@ -1,6 +1,6 @@
-"""Chambre d'irradiation du Projet Fusion (2026-12-15) : bloc de blindage (béton gris, cadre acier), voûte de la
-chambre, hublot, pinces de manutention et cheminées de refroidissement. Raccords du BP : tapis d'entrée -X (y ±200),
-tapis de sortie (400,200,100), tuyau de sortie (400,0,175), prise (0,-400,300). Port thermique face +Y Unreal (0,374,150).
+"""Chambre d'irradiation du Projet Fusion — v2 (2026-12-15), 14 × 14 m : cellule chaude en béton, hublot en verre
+au plomb avec deux télémanipulateurs, sas des tapis à rideaux, pont roulant sur rails, château de transport,
+ventilation à filtres et cheminée, bandeaux « attention ». Raccords déplacés ; port thermique face +Y Unreal.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -12,48 +12,76 @@ from pf_machines import *
 NOM = "ChambreIrradiation"
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/machines/" + NOM)
 P = C.body_parts
-PORT = ((0, 374, 150), 90)
+D = 650
+RAC = {"FGFactoryConnection": {"pos": [-700, -300, 100], "yaw": 180},
+       "FGFactoryConnection1": {"pos": [-700, 300, 100], "yaw": 180},
+       "FGFactoryConnection2": {"pos": [700, 300, 100], "yaw": 0},
+       "FGPipeConnectionFactory": {"pos": [700, -300, 175], "yaw": 0},
+       "FGPowerConnection": {"pos": [0, -700, 300], "yaw": -90}}
+PORT = ((0, D + 24, 150), 90)
 
-pieds(375, 375)
-Z0 = dalle(385, 385)
-raccords(NOM)
-# bloc de blindage (x ±350, y ±350, z 45..420)
-TOP = 420.0
-box((700, 700, TOP - Z0), (0, 0, (TOP + Z0) / 2), "gris", 5)
+pieds(D + 25, D + 25, pas=150)
+Z0 = dalle(D + 35, D + 35)
+raccords(NOM, RAC)
+HB = 640.0
+box((2 * D, 2 * D, HB - Z0), (0, 0, (HB + Z0) / 2), "gris", 6)                 # bunker
 for sx in (-1, 1):
     for sy in (-1, 1):
-        box((36, 36, TOP - Z0 + 10), (sx * 348, sy * 348, (TOP + Z0) / 2), "primaire", 2)
-for z in (Z0 + 12, TOP - 8, 250):
+        box((60, 60, HB - Z0 + 10), (sx * (D - 5), sy * (D - 5), (HB + Z0) / 2), "primaire", 3)
+for z in (Z0 + 15, HB - 15):
     for s in (-1, 1):
-        box((714, 20, 22), (0, s * 352, z), "primaire", 2)
-        box((20, 714, 22), (s * 352, 0, z), "primaire", 2)
-# voûte de la chambre (secondaire) le long de X, embouts acier
-demi_cyl(230, 520, (0, 0, TOP), "secondaire", axe="X", verts=40)
-for x in (-260, 260):
-    cyl(240, 20, (x, 0, TOP), "acier", 2, rot=(0, math.pi / 2, 0), verts=40)
-for x in (-130, 0, 130):
-    cyl(236, 12, (x, 0, TOP), "acier", 1, rot=(0, math.pi / 2, 0), verts=40)
-# hublot (lumière verdâtre = case lumière) sur la face Blender +Y... côté -Y Blender (= +Y Unreal) occupé par le port :
-# hublot sur la voûte, côté Blender +Y
-box((120, 30, 70), (0, 205, TOP + 80), "acier", 3, rot=(-0.6, 0, 0))
-box((90, 10, 45), (0, 215, TOP + 92), "lumiere", 1, rot=(-0.6, 0, 0))
-# cheminées de refroidissement sur la voûte
-for x in (-160, 160):
-    cyl(40, 120, (x, 0, TOP + 260), "gris", 2, verts=20)
-    cyl(46, 12, (x, 0, TOP + 322), "chrome", 1, verts=20)
-    cyl(42, 10, (x, 0, TOP + 200), "primaire", 1, verts=20)
-# bras de manutention au-dessus de l'entrée -X
-box((40, 40, 160), (-300, -200, TOP + 80), "primaire", 2)
-box((180, 30, 30), (-230, -200, TOP + 150), "primaire", 2)
-cyl(18, 60, (-150, -200, TOP + 120), "chrome", 1, verts=12)
-# panneau « attention » et décalques
-box((8, 90, 80), (354, -150, 300), "primaire", 2)
-decal_tri(70, (358.5, -150, 300), "attention", "+X")
-decal((160, 18), (0, 351.6, 330), LOGO, "+Y")
-lumiere((-352, 0, 330), 180)
+        box((2 * D + 20, 30, 30), (0, s * D, z), "primaire", 2)
+        box((30, 2 * D + 20, 30), (s * D, 0, z), "primaire", 2)
+for s in (-1, 1):                                                                # bandeaux « attention »
+    decal((2 * D - 200, 40), (0, s * (D + 0.6), Z0 + 60), HAZARD, "+Y" if s > 0 else "-Y")
+    decal((2 * D - 200, 40), (s * (D + 0.6), 0, Z0 + 60), HAZARD, "+X" if s > 0 else "-X")
+# sas des tapis : encadrement + rideaux (caoutchouc) au-dessus de chaque raccord de tapis
+for x, y in ((-D, 300), (-D, -300), (D, -300)):
+    s = 1 if x > 0 else -1
+    box((60, 260, 240), (x + s * 10, y, Z0 + 170), "acier", 3)
+    for k in range(6):
+        box((8, 36, 150), (x + s * 42, y - 100 + k * 40, Z0 + 140), "caoutchouc", 0.5)
+# hublot en verre au plomb + télémanipulateurs (face Blender +Y = côté prise)
+box((420, 50, 260), (0, D + 10, 380), "acier", 4)
+box((340, 8, 190), (0, D + 36, 390), "lumiere", 1)
+for x in (-130, 130):
+    tube((x, D - 40, 500), (x, D + 120, 500), 18, "chrome")
+    tube((x, D + 120, 500), (x, D + 170, 380), 14, "chrome")
+    sphere(26, (x, D + 120, 500), "gris")
+    box((40, 60, 30), (x, D + 180, 350), "primaire", 2)                        # poignée
+box((300, 140, 10), (0, D + 70, 180), "acier", 1)                               # pupitre
+box((300, 20, 110), (0, D + 130, 125), "primaire", 2)
+# pont roulant sur rails (dessus) avec chariot et crochet
+for y in (-480, 480):
+    box((1200, 40, 40), (0, y, HB + 80), "acier", 2)
+    for x in (-560, 0, 560):
+        box((40, 40, 80), (x, y, HB + 40), "acier", 2)
+box((60, 1000, 70), (-150, 0, HB + 135), "primaire", 3)
+box((60, 1000, 70), (-30, 0, HB + 135), "primaire", 3)
+box((200, 180, 90), (-90, 120, HB + 215), "secondaire", 3)
+tube((-90, 120, HB + 170), (-90, 120, HB + 60), 4, "acier")
+box((40, 40, 30), (-90, 120, HB + 50), "primaire", 1)
+# château de transport (cylindre à ailettes) sur le toit
+cyl(150, 300, (300, -250, HB + 150), "gris", 4, verts=32)
+for k in range(16):
+    a = 2 * math.pi * k / 16
+    box((40, 8, 260), (165 * math.cos(a) + 300, 165 * math.sin(a) - 250, HB + 150), "acier", 0.5, rot=(0, 0, a))
+cyl(160, 30, (300, -250, HB + 315), "primaire", 2, verts=32)
+# ventilation : caissons de filtres + cheminée
+box((260, 180, 160), (-380, -320, HB + 80), "secondaire", 4)
+for k in range(4):
+    box((50, 6, 120), (-470 + k * 60, -320 - 91, HB + 80), "gris", 0.5)
+cyl(60, 600, (-380, -320, HB + 460), "gris", 2, verts=24)
+cyl(66, 30, (-380, -320, HB + 760), "primaire", 1, verts=24)
+cyl(10, 14, (-380, -320, HB + 790), "lumiere", 0.5, verts=10)
+rambarde([(-D + 20, -D + 20, HB), (D - 20, -D + 20, HB), (D - 20, D - 20, HB), (-D + 20, D - 20, HB), (-D + 20, -D + 20, HB)], pas=200)
+echelle(-D - 12, 0, Z0, HB, 0)
+lumiere((D + 2, 0, HB - 60), 0)
 embase_port(*PORT)
 
-finir("SM_" + NOM, P, [((700, 700, TOP - Z0), (0, 0, (TOP + Z0) / 2)), ((760, 760, Z0), (0, 0, Z0 / 2)),
-                       ((540, 470, 240), (0, 0, TOP + 115)), ((420, 100, 140), (0, 0, TOP + 270))],
-      OUT, [("vue_avant", (1300, -1100, 1000)), ("vue_arriere", (-1200, 1200, 950))], cible=(0, 0, 330), port=PORT)
+CLEAR = [[-700, -700, 0], [700, 700, 1420]]
+fiche_bp(OUT, NOM, "Cube", [], RAC, CLEAR, PORT)
+finir("SM_" + NOM, P, [((2 * D, 2 * D, HB - Z0), (0, 0, (HB + Z0) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
+                       ((340, 340, 330), (300, -250, HB + 165))],
+      OUT, [("vue_avant", (2300, -2100, 1900)), ("vue_arriere", (-2100, 2300, 1800))], cible=(0, 0, 500), port=PORT)
 print("FINI")

@@ -1,7 +1,6 @@
-"""Catapulte orbitale du Projet Fusion (2026-12-15) : lanceur électromagnétique vertical (tube à anneaux
-d'accélération, bouche lumineuse) tenu par quatre jambes en treillis, sur un bâtiment de chargement.
-Raccords du BP : tapis ±Y en -X (entrées) et +X (sorties), tuyau (600,0,175). Corrections : 2e tuyau
-(500,0,175) → (600,-400,175) ; prise z 100 → 300. Port thermique face +Y Unreal (0,574,150).
+"""Catapulte orbitale du Projet Fusion — v2 (2026-12-15), 24 × 24 m, 45 m : lanceur électromagnétique vertical dans une
+tour en treillis (croisillons), anneaux d'accélération et blocs de bobines, bouche à anneau lumineux, ascenseur de
+chargement des capsules, deux bancs de condensateurs à isolateurs, salle de contrôle avec antenne parabolique.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -13,53 +12,77 @@ from pf_machines import *
 NOM = "CatapulteOrbitale"
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/machines/" + NOM)
 P = C.body_parts
-CORR = {"FGPipeConnectionFactory1": {"pos": [600, -400, 175]}, "FGPowerConnection": {"pos": [0, -600, 300], "yaw": -90}}
-PORT = ((0, 574, 150), 90)
+D = 1150
+RAC = {"FGFactoryConnection": {"pos": [-1200, -300, 100], "yaw": 180}, "FGFactoryConnection1": {"pos": [-1200, 300, 100], "yaw": 180},
+       "FGFactoryConnection2": {"pos": [1200, -300, 100], "yaw": 0}, "FGFactoryConnection3": {"pos": [1200, 300, 100], "yaw": 0},
+       "FGPipeConnectionFactory": {"pos": [1200, 0, 175], "yaw": 0}, "FGPipeConnectionFactory1": {"pos": [1200, -700, 175], "yaw": 0},
+       "FGPowerConnection": {"pos": [0, -1200, 300], "yaw": -90}}
+PORT = ((0, D + 24, 150), 90)
 
-pieds(575, 575, pas=150)
-Z0 = dalle(585, 585)
-raccords(NOM, CORR)
-B = 420.0
-box((1100, 1100, B - Z0), (0, 0, (B + Z0) / 2), "primaire", 5)
+pieds(D + 25, D + 25, pas=200)
+Z0 = dalle(D + 35, D + 35)
+raccords(NOM, RAC)
+B = 480.0
+box((2 * D, 2 * D, B - Z0), (0, 0, (B + Z0) / 2), "primaire", 6)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        box((40, 40, B - Z0 + 10), (sx * 548, sy * 548, (B + Z0) / 2), "acier", 2)
-for s in (-1, 1):
-    for z in (Z0 + 10, B - 10):
-        box((1110, 24, 22), (0, s * 550, z), "acier", 2)
-        box((24, 1110, 22), (s * 550, 0, z), "acier", 2)
-box((1110, 1110, 16), (0, 0, B + 8), "acier", 3)
+        box((60, 60, B - Z0 + 10), (sx * (D - 5), sy * (D - 5), (B + Z0) / 2), "acier", 3)
+for x in (-700, 0, 700):
+    grille((x, -D - 1, 260), 400, 220, "-Y")
+box((2 * D + 10, 2 * D + 10, 16), (0, 0, B + 8), "acier", 4)
 # culasse et tube de lancement
-lathe([(B, 260), (B + 120, 230), (B + 160, 150)], 40, "gris", axe="Z", lisse=False)
-HT = 2050.0
-cyl(130, HT - B - 160, (0, 0, (HT + B + 160) / 2), "gris", 3, verts=36)
-for z in range(int(B + 260), int(HT - 100), 140):
-    tore(150, 22, (0, 0, z), "primaire", segs=(36, 8))
-    cyl(140, 10, (0, 0, z + 40), "acier", 1, verts=36)
-anneau(HT - 20, 50, 110, 175, 36, "chrome", axe="Z")
-tore(118, 8, (0, 0, HT + 5), "lumiere", segs=(36, 6))
-# quatre jambes en treillis du bâtiment au tube (à z 1500)
+HT = 4400.0
+lathe([(B, 520), (B + 200, 420), (B + 300, 260)], 48, "gris", axe="Z", lisse=False)
+cyl(220, HT - B - 300, (0, 0, (HT + B + 300) / 2), "gris", 4, verts=40)
+for z in range(int(B + 500), int(HT - 150), 260):
+    tore(250, 34, (0, 0, z), "primaire", segs=(40, 8))
+    for k in range(4):
+        a = math.pi / 2 * k + math.pi / 4
+        box((80, 80, 120), (300 * math.cos(a), 300 * math.sin(a), z + 40), "secondaire", 3, rot=(0, 0, a))
+anneau_z(0, 0, HT - 40, 100, 190, 300, 40, "chrome")
+tore(205, 14, (0, 0, HT + 12), "lumiere", segs=(40, 6))
+# tour en treillis : 4 montants + croisillons
+L4 = [(-480, -480), (480, -480), (480, 480), (-480, 480)]
+TOPT = HT - 300
+for x, y in L4:
+    poutre((x, y, B + 16), (x * 0.55, y * 0.55, TOPT), 60, "acier", 2)
+niv = [B + 16 + i * (TOPT - B - 16) / 6 for i in range(7)]
+for i in range(6):
+    za, zb = niv[i], niv[i + 1]
+    fa = 1 - 0.45 * (za - B) / (TOPT - B); fb = 1 - 0.45 * (zb - B) / (TOPT - B)
+    for (xa, ya), (xb, yb) in zip(L4, L4[1:] + L4[:1]):
+        poutre((xa * fa, ya * fa, za), (xb * fb, yb * fb, zb), 26, "acier", 1)
+        poutre((xb * fa, yb * fa, za), (xa * fb, ya * fb, zb), 26, "acier", 1)
+        poutre((xa * fb, ya * fb, zb), (xb * fb, yb * fb, zb), 30, "primaire", 1)
+    for x, y in L4:
+        poutre((x * fb, y * fb, zb), (x * fb * 0.62, y * fb * 0.62, zb), 20, "acier", 1)
+# ascenseur de chargement des capsules (côté -X)
+for y in (-120, 120):
+    box((30, 30, 2400), (-700, y, B + 1200), "acier", 2)
+box((200, 300, 220), (-700, 0, B + 1300), "secondaire", 4)
+box((150, 6, 80), (-599, 0, B + 1340), "lumiere", 1)
+box((260, 360, 300), (-700, 0, B + 150), "primaire", 4)
+tuyauterie([(-600, 0, B + 2400), (-300, 0, B + 2400), (-240, 0, B + 2300)], 30, "gris")
+# bancs de condensateurs (2)
+for y in (-650, 650):
+    box((900, 300, 300), (450, y, B + 150), "gris", 5)
+    for k in range(5):
+        isolateur((130 + k * 160, y, B + 300), 6, 26)
+    for k in range(9):
+        box((8, 306, 240), (50 + k * 100, y, B + 150), "acier", 0.5)
+# salle de contrôle + antenne parabolique (côté prise, Blender +Y)
+box((500, 300, 400), (-650, 850, B + 200), "primaire", 5)
+box((420, 8, 100), (-650, 699, B + 280), "lumiere", 1)
+box((40, 40, 300), (-650, 900, B + 550), "acier", 2)
+lathe([(0, 0.1), (40, 120), (70, 180), (75, 180)], 32, "gris", axe="Z", lisse=True).location = (-650, 900, B + 700)
+tube((-650, 900, B + 720), (-650, 900, B + 900), 6, "chrome")
 for sx in (-1, 1):
-    for sy in (-1, 1):
-        A = Vector((sx * 470, sy * 470, B + 10)); Bt = Vector((sx * 150, sy * 150, 1500))
-        d = Bt - A; L = d.length
-        rot = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler()
-        box((40, 40, L), tuple((A + Bt) / 2), "acier", 2, rot=rot)
-        box((60, 60, 30), (sx * 470, sy * 470, B + 20), "gris", 2)
-        cyl(150, 12, (0, 0, 1500), "acier", 1, verts=36) if sx == 1 and sy == 1 else None
-# chargeur de capsules (côté entrée -X) et salle de contrôle (côté prise, Blender +Y)
-box((260, 300, 220), (-330, 0, B + 110), "secondaire", 4)
-box((270, 310, 16), (-330, 0, B + 225), "acier", 2)
-cyl(40, 260, (-200, 0, B + 150), "gris", 1, rot=(0, math.pi / 2, 0), verts=16)
-box((300, 140, 200), (0, 460, B + 100), "primaire", 4)
-box((240, 8, 60), (0, 389, B + 140), "lumiere", 1)
-for sx in (-1, 1):
-    lumiere((sx * 552, -300, B - 40), 0 if sx > 0 else 180)
+    lumiere((sx * (D + 2), 700, B - 60), 0 if sx > 0 else 180)
 embase_port(*PORT)
-decal((220, 22), (0, -551.6, 120), LOGO, "-Y")
-decal_tri(60, (552, 0, 320), "attention", "+X")
 
-finir("SM_" + NOM, P, [((1100, 1100, B - Z0 + 16), (0, 0, (B + Z0 + 16) / 2)), ((1160, 1160, Z0), (0, 0, Z0 / 2)),
-                       ((340, 340, HT - B), (0, 0, (HT + B) / 2))],
-      OUT, [("vue_avant", (3000, -2700, 2000)), ("vue_bas", (1300, -1200, 900))], cible=(0, 0, 900), port=PORT)
+CLEAR = [[-1200, -1200, 0], [1200, 1200, 4450]]
+fiche_bp(OUT, NOM, "Cube", ["Cube1", "Sphere"], RAC, CLEAR, PORT)
+finir("SM_" + NOM, P, [((2 * D, 2 * D, B - Z0 + 16), (0, 0, (B + Z0 + 16) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
+                       ((1000, 1000, TOPT - B), (0, 0, (TOPT + B) / 2)), ((600, 600, HT - TOPT), (0, 0, (HT + TOPT) / 2))],
+      OUT, [("vue_avant", (6500, -6000, 4500)), ("vue_bas", (2600, -2400, 1500))], cible=(0, 0, 1800), port=PORT)
 print("FINI")

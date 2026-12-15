@@ -1,6 +1,7 @@
-"""Refroidisseur à fluide du Projet Fusion (2026-12-15). Échangeur : caisson peint, réservoir de fluide sur le dessus,
-serpentins chromés derrière des grilles, raccords du Blueprint (tapis + tuyau en -X, tuyau en +X, prise en -Y Unreal),
-port thermique sur la face +Y Unreal (point (0, 174, 150), sortie +Y).
+"""Refroidisseur à fluide du Projet Fusion — v2 (2026-12-15, plus grand, détails du métier).
+8 × 8 m (comme le conditionneur du jeu). Échangeur à faisceau tubulaire couché sur ses berceaux, trémie + concasseur
+pour la glace (tapis), pompe de circulation, vases d'expansion avec niveau lumineux, ventilateurs de dissipation,
+plateforme avec garde-corps. Raccords déplacés (voir RAC) ; port thermique face +Y Unreal.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -12,52 +13,80 @@ from pf_machines import *
 NOM = "Refroidisseur"
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/machines/" + NOM)
 P = C.body_parts
-PORT = ((0, 174, 150), 90)
+D = 350                                     # demi-côté du corps ; raccords à 400
+RAC = {"FGFactoryConnection": {"pos": [-400, -200, 100], "yaw": 180},
+       "FGPipeConnectionFactory": {"pos": [-400, 200, 175], "yaw": 180},
+       "FGPipeConnectionFactory1": {"pos": [400, 0, 175], "yaw": 0},
+       "FGPowerConnection": {"pos": [0, -400, 300], "yaw": -90}}
+PORT = ((0, D + 24, 150), 90)
 
-pieds(175, 175)
-Z0 = dalle(185, 185)                                  # 45
-raccords(NOM)
-# ---- caisson (x ±150, y ±150)
-TOP = 300.0
-box((300, 300, TOP - Z0), (0, 0, (TOP + Z0) / 2), "primaire", 3)
+pieds(D + 25, D + 25, pas=130)
+Z0 = dalle(D + 35, D + 35)
+raccords(NOM, RAC)
+# ---- caisson bas (machinerie), montants, grilles
+H1 = 270.0
+box((2 * D, 2 * D, H1 - Z0), (0, 0, (H1 + Z0) / 2), "primaire", 4)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        box((22, 22, TOP - Z0 + 10), (sx * 148, sy * 148, (TOP + Z0) / 2), "acier", 2)        # montants
-for z in (Z0 + 8, TOP - 6):
-    for s in (-1, 1):
-        box((316, 18, 16), (0, s * 150, z), "acier", 2)
-        box((18, 316, 16), (s * 150, 0, z), "acier", 2)
-# grilles d'échange sur les faces ±Y (Blender), serpentins chromés derrière
-for sy in (-1, 1):
-    for x0, x1 in ((-132, -52), (52, 132)):
-        cx = (x0 + x1) / 2
-        box((x1 - x0, 6, 150), (cx, sy * 147, 185), "secondaire", 1.5)                    # creux sombre
-        for k in range(5):
-            x = x0 + 8 + k * (x1 - x0 - 16) / 4
-            cyl(4.5, 150, (x, sy * 151, 185), "chrome", 0.5, verts=10)                      # tubes du serpentin
-        for z in (115, 255):
-            box((x1 - x0 + 6, 8, 8), (cx, sy * 153, z), "gris", 1)
-# ---- réservoir de fluide sur le dessus (secondaire), cerclages acier, couvercle
-cyl(95, 30, (0, 0, TOP + 10), "acier", 2, verts=32)
-cyl(82, 95, (0, 0, TOP + 70), "secondaire", 2, verts=32)
-for z in (TOP + 45, TOP + 95):
-    cyl(85, 8, (0, 0, z), "acier", 1, verts=32)
-cyl(60, 14, (0, 0, TOP + 124), "gris", 2, verts=32)
-cyl(16, 22, (0, 0, TOP + 140), "chrome", 1, verts=16)                                       # soupape
-# jauge du fluide (fente lumineuse) sur la face +X du réservoir
-box((8, 18, 60), (82, 0, TOP + 70), "lumiere", 1)
-# ---- façade +X : armoire de commande + écran, au-dessus du tuyau de sortie
-box((12, 110, 80), (152, 0, 268), "gris", 2)
-box((4, 70, 40), (158, 0, 272), "lumiere", 0.5)
-lumiere((156, -110, 286), 0)
-# ---- conduites internes visibles : tuyau d'entrée → réservoir (côté -X)
-cyl(14, 120, (-120, -100, 240), "gris", 1, verts=16)
-cyl(14, 140, (-55, -100, TOP + 10), "gris", 1, rot=(0, math.pi / 2, 0), verts=16)
-# ---- port thermique (face +Y Unreal = -Y Blender) et décalques
+        box((34, 34, H1 - Z0 + 8), (sx * (D - 2), sy * (D - 2), (H1 + Z0) / 2), "acier", 2)
+for s in (-1, 1):
+    box((2 * D + 10, 20, 18), (0, s * D, H1 - 8), "acier", 2)
+    box((20, 2 * D + 10, 18), (s * D, 0, H1 - 8), "acier", 2)
+for x in (-220, 220):
+    grille((x, -D - 1, 165), 170, 140, "-Y")
+grille((-120, D + 1, 165), 170, 140, "+Y")
+box((2 * D + 10, 2 * D + 10, 12), (0, 0, H1 + 6), "acier", 3)
+# ---- échangeur à faisceau tubulaire (le long de X)
+ZE, RE = H1 + 180, 145.0
+for x in (-190, 190):                                   # berceaux
+    box((50, 260, 110), (x, 0, H1 + 55), "acier", 2)
+    box((60, 200, 20), (x, 0, H1 + 105), "gris", 1)
+cyl(RE, 500, (0, 0, ZE), "secondaire", 3, rot=(0, math.pi / 2, 0), verts=40)
+for x in (-160, 0, 160):
+    cyl(RE + 5, 20, (x, 0, ZE), "primaire", 1, rot=(0, math.pi / 2, 0), verts=40)
+for s in (-1, 1):                                       # plaques tubulaires boulonnées + fonds bombés
+    cyl(RE + 18, 16, (s * 258, 0, ZE), "chrome", 1.5, rot=(0, math.pi / 2, 0), verts=40)
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        cyl(4, 22, (s * 258, (RE + 10) * math.cos(a), ZE + (RE + 10) * math.sin(a)), "acier", 0, rot=(0, math.pi / 2, 0), verts=6)
+    lathe([(0, RE), (40, RE * 0.8), (70, RE * 0.35), (76, 0.1)] if s > 0 else [(-76, 0.1), (-70, RE * 0.35), (-40, RE * 0.8), (0, RE)],
+          32, "gris", axe="X", lisse=True).location = (s * 266, 0, ZE)
+box((260, 8, 40), (0, -RE + 6, ZE + 40), "lumiere", 1, rot=(0.45, 0, 0))   # givre visible (fenêtre)
+# ---- trémie + concasseur à glace au-dessus de l'entrée tapis (Blender y +200, côté -X)
+box((180, 200, 200), (-250, 200, H1 + 100), "gris", 3)
+lathe([(H1 + 200, 70), (H1 + 330, 130), (H1 + 340, 130)], 24, "acier", axe="Z", lisse=False).location = (-250, 200, 0)
+box((70, 50, 90), (-250, 320, H1 + 120), "primaire", 2)                           # moteur du concasseur
+cyl(26, 40, (-250, 365, H1 + 120), "chrome", 1, rot=(math.pi / 2, 0, 0), verts=16)
+# ---- pompe de circulation (+X) et tuyauterie vers la sortie
+cyl(55, 120, (250, -220, H1 + 60), "gris", 2, verts=24)
+box((90, 70, 80), (250, -220, H1 + 160), "primaire", 2)
+helice((250, -220, H1 + 205), 30, 5, "acier")
+tuyauterie([(266 + 60, 0, ZE - 40), (330, 0, H1 + 40), (330, -120, H1 + 40), (250, -175, H1 + 40)], 18, "gris")
+tuyauterie([(-266 - 60, 0, ZE + 40), (-300, -200, ZE + 40), (-300, -200, H1 + 10)], 18, "gris")
+# ---- vases d'expansion (niveau lumineux) côté +Y Blender
+for x in (90, 230):
+    cyl(48, 220, (x, 240, H1 + 110), "secondaire", 2, verts=24)
+    lathe([(H1 + 220, 48), (H1 + 245, 30), (H1 + 252, 0.1)], 24, "gris", axe="Z", lisse=False).location = (x, 240, 0)
+    box((10, 12, 150), (x, 240 - 48, H1 + 110), "lumiere", 0.5)
+    tube((x, 240, H1 + 250), (x, 60, ZE + RE - 10), 9, "chrome")
+# ---- ventilateurs de dissipation (sur le dessus du caisson, côté -Y Blender)
+for x in (-170, 170):
+    cyl(85, 30, (x, -240, H1 + 25), "acier", 2, verts=32)
+    anneau_z(x, -240, H1 + 45, 10, 75, 88, 32, "gris")
+    helice((x, -240, H1 + 45), 70, 7, "gris")
+# ---- plateforme : garde-corps sur le pourtour du dessus, échelle sur +X
+rambarde([(-D + 5, -D + 5, H1 + 12), (D - 5, -D + 5, H1 + 12), (D - 5, D - 5, H1 + 12), (-D + 5, D - 5, H1 + 12), (-D + 5, -D + 5, H1 + 12)])
+echelle(D + 12, 250, Z0, H1 + 12, 90)
+lumiere((D + 2, -250, H1 - 40), 0)
+lumiere((-D - 2, 0, H1 - 40), 180)
 embase_port(*PORT)
-decal((90, 14), (0, 152.6, 90), LOGO, "+Y")
-decal_tri(34, (152.8, 0, 120), "attention", "+X")
+decal((240, 20), (0, -D - 0.6, Z0 + 40), LOGO, "-Y") if False else None
+decal((200, 18), (D + 0.6, -120, Z0 + 40), LOGO, "+X")
+decal_tri(46, (-D - 0.6, 0, 215), "attention", "-X")
 
-finir("SM_" + NOM, P, [((300, 300, TOP - Z0), (0, 0, (TOP + Z0) / 2)), ((190, 190, 140), (0, 0, TOP + 70)), ((360, 360, Z0), (0, 0, Z0 / 2))],
-      OUT, [("vue_avant", (700, -650, 520)), ("vue_arriere", (-700, 650, 520))], cible=(0, 0, 190), port=PORT)
+CLEAR = [[-400, -400, 0], [400, 400, 700]]
+fiche_bp(OUT, NOM, "Cube", [], RAC, CLEAR, PORT)
+finir("SM_" + NOM, P, [((2 * D, 2 * D, H1 - Z0 + 12), (0, 0, (H1 + Z0 + 12) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
+                       ((700, 300, 300), (0, 0, ZE))],
+      OUT, [("vue_avant", (1300, -1200, 1000)), ("vue_arriere", (-1200, 1300, 950))], cible=(0, 0, 320), port=PORT)
 print("FINI")

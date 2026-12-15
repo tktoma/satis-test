@@ -1,0 +1,86 @@
+{
+ "nom": "CatapulteOrbitale",
+ "garder": "Cube",
+ "supprimer": [
+  "Cube1",
+  "Sphere"
+ ],
+ "clearance": [
+  [
+   -1200,
+   -1200,
+   0
+  ],
+  [
+   1200,
+   1200,
+   4450
+  ]
+ ],
+ "port": [
+  [
+   0,
+   1174,
+   150
+  ],
+  90
+ ],
+ "raccords": {
+  "FGFactoryConnection": {
+   "pos": [
+    -1200,
+    -300,
+    100
+   ],
+   "yaw": 180
+  },
+  "FGFactoryConnection1": {
+   "pos": [
+    -1200,
+    300,
+    100
+   ],
+   "yaw": 180
+  },
+  "FGFactoryConnection2": {
+   "pos": [
+    1200,
+    -300,
+    100
+   ],
+   "yaw": 0
+  },
+  "FGFactoryConnection3": {
+   "pos": [
+    1200,
+    300,
+    100
+   ],
+   "yaw": 0
+  },
+  "FGPipeConnectionFactory": {
+   "pos": [
+    1200,
+    0,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPipeConnectionFactory1": {
+   "pos": [
+    1200,
+    -700,
+    175
+   ],
+   "yaw": 0
+  },
+  "FGPowerConnection": {
+   "pos": [
+    0,
+    -1200,
+    300
+   ],
+   "yaw": -90
+  }
+ }
+}

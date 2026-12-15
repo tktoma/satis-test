@@ -1,0 +1,36 @@
+{
+ "nom": "ModuleForeuse",
+ "garder": "Cube",
+ "supprimer": [],
+ "clearance": [
+  [
+   -300,
+   -300,
+   0
+  ],
+  [
+   300,
+   300,
+   560.0
+  ]
+ ],
+ "port": null,
+ "raccords": {
+  "FGFactoryConnection": {
+   "pos": [
+    300,
+    0,
+    100
+   ],
+   "yaw": 0
+  },
+  "FGPipeConnectionFactory": {
+   "pos": [
+    0,
+    -300,
+    175
+   ],
+   "yaw": -90
+  }
+ }
+}

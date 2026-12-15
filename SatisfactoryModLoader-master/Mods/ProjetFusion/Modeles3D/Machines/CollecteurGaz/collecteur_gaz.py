@@ -1,6 +1,6 @@
-"""Collecteur de gaz du Projet Fusion (2026-12-15) : caisson de compression, colonne d'aspiration à volets,
-chapeau grillagé au sommet, cartouche filtrante. Tuyau de sortie +X (corrigé à z 175), prise -Y Unreal (0,-150,300),
-port thermique face +Y Unreal (0,124,150).
+"""Collecteur de gaz du Projet Fusion — v2 (2026-12-15) : station de 8 × 8 m et 11 m : bâtiment de compression,
+cheminée d'aspiration à trois étages de filtres, chapeau d'aspiration avec grand ventilateur sous une cage,
+compresseurs à pistons, refroidisseur intermédiaire, réservoirs-tampons couchés, passerelle et échelle.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -12,36 +12,68 @@ from pf_machines import *
 NOM = "CollecteurGaz"
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/machines/" + NOM)
 P = C.body_parts
-CORR = {"FGPipeConnectionFactory": {"pos": [150, 0, 175]}}
-PORT = ((0, 124, 150), 90)
+D = 350
+RAC = {"FGPipeConnectionFactory": {"pos": [400, 0, 175], "yaw": 0},
+       "FGPowerConnection": {"pos": [0, -400, 300], "yaw": -90}}
+PORT = ((0, D + 24, 150), 90)
 
-pieds(125, 125)
-Z0 = dalle(135, 135)
-raccords(NOM, CORR, prise="PowerConnector_Compact")
-# caisson de compression (x ±100, y ±100)
-TOP = 270.0
-box((200, 200, TOP - Z0), (0, 0, (TOP + Z0) / 2), "primaire", 3)
+pieds(D + 25, D + 25, pas=130)
+Z0 = dalle(D + 35, D + 35)
+raccords(NOM, RAC)
+H1 = 320.0
+box((2 * D, 2 * D, H1 - Z0), (0, 0, (H1 + Z0) / 2), "primaire", 4)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        box((18, 18, TOP - Z0 + 6), (sx * 99, sy * 99, (TOP + Z0) / 2), "acier", 1.5)
-box((210, 210, 14), (0, 0, TOP), "acier", 2)
-# colonne d'aspiration (secondaire) à volets
-cyl(70, 140, (0, 0, TOP + 75), "secondaire", 2, verts=32)
-for k in range(5):
-    cyl(73, 6, (0, 0, TOP + 25 + k * 25), "acier", 0.5, verts=32)
-# chapeau grillagé (révolution) + grille
-lathe([(TOP + 145, 70), (TOP + 150, 95), (TOP + 175, 95), (TOP + 180, 60), (TOP + 200, 20), (TOP + 202, 0.1)], 32, "gris", axe="Z", lisse=False)
-for k in range(16):
-    a = 2 * math.pi * k / 16
-    box((4, 6, 28), (92 * math.cos(a), 92 * math.sin(a), TOP + 162), "caoutchouc", 0.3, rot=(0, 0, a))
-# cartouche filtrante sur le côté +X, au-dessus du tuyau
-cyl(32, 110, (70, 70, TOP + 60), "gris", 2, verts=20)
-cyl(34, 10, (70, 70, TOP + 115), "chrome", 1, verts=20)
-box((8, 40, 18), (103, 0, 240), "lumiere", 0.5)
-lumiere((70, -104, TOP - 10), -90)
-embase_port(*PORT, taille=70)
-decal((80, 12), (0, 101.6, 90), LOGO, "+Y")
+        box((34, 34, H1 - Z0 + 8), (sx * (D - 2), sy * (D - 2), (H1 + Z0) / 2), "acier", 2)
+box((2 * D + 10, 2 * D + 10, 12), (0, 0, H1 + 6), "acier", 3)
+grille((-D - 1, 0, 200), 300, 150, "-X")
+grille((150, D + 1, 200), 200, 150, "+Y")
+# cheminée d'aspiration (secondaire) et étages de filtres
+ZT = 870.0
+cyl(170, ZT - H1, (0, 0, (ZT + H1) / 2), "secondaire", 3, verts=40)
+for z in (H1 + 120, H1 + 300, H1 + 480):
+    cyl(185, 50, (0, 0, z), "gris", 2, verts=40)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        box((8, 30, 40), (186 * math.cos(a), 186 * math.sin(a), z), "caoutchouc", 0.5, rot=(0, 0, a))
+# chapeau d'aspiration, ventilateur et cage
+lathe([(ZT, 170), (ZT + 30, 240), (ZT + 40, 240)], 40, "acier", axe="Z", lisse=False)
+anneau_z(0, 0, ZT + 70, 60, 210, 240, 40, "primaire")
+helice((0, 0, ZT + 70), 200, 9, "gris")
+for k in range(6):
+    a = math.pi * k / 6
+    poutre((230 * math.cos(a), 230 * math.sin(a), ZT + 105), (-230 * math.cos(a), -230 * math.sin(a), ZT + 105), 8, "acier")
+for k in range(4):
+    a = math.pi / 2 * k + math.pi / 4
+    poutre((235 * math.cos(a), 235 * math.sin(a), ZT + 100), (60 * math.cos(a), 60 * math.sin(a), ZT + 220), 12, "acier")
+cyl(60, 20, (0, 0, ZT + 225), "acier", 1, verts=16)
+cyl(10, 30, (0, 0, ZT + 245), "lumiere", 0.5, verts=10)
+# compresseurs à pistons (4) autour de la cheminée sur le toit
+for k, (x, y) in enumerate(((-250, -230), (-250, 230), (250, -230), (250, 230))):
+    box((110, 110, 70), (x, y, H1 + 47), "gris", 3)
+    for dx in (-28, 28):
+        cyl(24, 90, (x + dx, y, H1 + 125), "acier", 1.5, verts=16)
+        cyl(28, 14, (x + dx, y, H1 + 175), "chrome", 1, verts=16)
+    tube((x, y, H1 + 60), (x * 0.5, y * 0.5, H1 + 60), 10, "chrome")
+# refroidisseur intermédiaire (côté -X, au-dessus du bâtiment) et réservoirs-tampons couchés (+X)
+box((80, 300, 200), (-300, 0, H1 + 110), "primaire", 3)
+for k in range(9):
+    box((86, 4, 180), (-300, -130 + k * 32, H1 + 110), "chrome", 0.3)
+for y in (-130, 130):
+    cyl(70, 260, (250, y, H1 + 260), "gris", 2, rot=(0, math.pi / 2, 0), verts=24)
+    lathe([(0, 70), (30, 50), (40, 0.1)], 24, "gris", axe="X").location = (380, y, H1 + 260)
+    for x in (170, 330):
+        box((30, 100, 120), (x, y, H1 + 200), "acier", 1)
+tuyauterie([(390, 0, H1 + 260), (420, 0, H1 + 260), (420, 0, 175)], 22, "gris")
+passerelle(-D, -D, D, -D + 110, H1 + 12, "SW")
+echelle(-D - 12, -250, Z0, H1 + 12, 0)
+lumiere((D + 2, -250, H1 - 40), 0)
+embase_port(*PORT)
+decal((200, 18), (D + 0.6, -150, Z0 + 40), LOGO, "+X")
 
-finir("SM_" + NOM, P, [((200, 200, TOP - Z0), (0, 0, (TOP + Z0) / 2)), ((260, 260, Z0), (0, 0, Z0 / 2)), ((180, 180, 205), (0, 0, TOP + 100))],
-      OUT, [("vue_avant", (550, -500, 450)), ("vue_arriere", (-500, 550, 450))], cible=(0, 0, 230), port=PORT)
+CLEAR = [[-400, -400, 0], [400, 400, 1120]]
+fiche_bp(OUT, NOM, "Cylinder", [], RAC, CLEAR, PORT)
+finir("SM_" + NOM, P, [((2 * D, 2 * D, H1 - Z0 + 12), (0, 0, (H1 + Z0 + 12) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
+                       ((380, 380, ZT - H1 + 240), (0, 0, (ZT + H1 + 240) / 2))],
+      OUT, [("vue_avant", (1700, -1500, 1500)), ("vue_arriere", (-1500, 1700, 1400))], cible=(0, 0, 520), port=PORT)
 print("FINI")

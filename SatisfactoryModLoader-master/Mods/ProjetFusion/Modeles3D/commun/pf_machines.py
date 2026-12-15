@@ -9,7 +9,7 @@ Port thermique : son modèle (SM_PortThermique, posé par le code) occupe les 24
 on met une embase sur la paroi, et le point du port à paroi + 24 (table GamePortSpots du C++).
 """
 import json, math, os
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 import bpy
 import pf_commun as C
 from pf_commun import box, cyl, decal, decal_tri, kit, join, noms_du_jeu, collision_boite, bilan, export, HAZARD, LOGO
@@ -170,3 +170,103 @@ def sphere(r, centre_b, cell, segs=(32, 16), group=None):
     o = bpy.context.object
     for p in o.data.polygons: p.use_smooth = True
     return C.finish(o, cell, 0, C.body_parts if group is None else group)
+
+
+# ---------------------------------------------------------------------------- outils de construction (v2, 2026-12-15)
+def poutre(A, B, section, cell, bevel=1.0, group=None):
+    """Poutre de section carrée entre deux points Blender."""
+    A, B = Vector(A), Vector(B); d = B - A
+    rot = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler()
+    return box((section, section, d.length), tuple((A + B) / 2), cell, bevel, rot=rot, group=group)
+
+
+def tube(A, B, r, cell, verts=16, bevel=0.5, group=None):
+    """Tuyau droit entre deux points Blender."""
+    A, B = Vector(A), Vector(B); d = B - A
+    rot = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler()
+    return cyl(r, d.length, tuple((A + B) / 2), cell, bevel, rot=rot, verts=verts, group=group)
+
+
+def tuyauterie(points, r, cell, coudes=True, verts=16, group=None):
+    """Tuyau qui suit une polyligne (points Blender), avec une sphère à chaque coude."""
+    for a, b in zip(points[:-1], points[1:]):
+        tube(a, b, r, cell, verts, group=group)
+    if coudes:
+        for p in points[1:-1]:
+            sphere(r * 1.05, tuple(p), cell, segs=(verts, max(6, verts // 2)), group=group)
+    for p in (points[0], points[-1]):
+        pass
+
+
+def rambarde(points, h=100, cell="primaire", pas=150, group=None):
+    """Garde-corps le long d'une polyligne au sol (points Blender, z = plancher) : poteaux, main courante, lisse."""
+    for a, b in zip(points[:-1], points[1:]):
+        A, B = Vector(a), Vector(b); L = (B - A).length
+        n = max(1, int(L // pas))
+        for i in range(n + 1):
+            p = A + (B - A) * (i / n)
+            box((5, 5, h), (p.x, p.y, p.z + h / 2), cell, 0.5, group=group)
+        for z in (h, h * 0.5):
+            poutre(A + Vector((0, 0, z)), B + Vector((0, 0, z)), 4, cell, 0.3, group=group)
+
+
+def passerelle(x0, y0, x1, y1, z, cotes="NSEW", group=None):
+    """Plancher de passerelle (acier) + garde-corps sur les côtés demandés (N = +Y, S = -Y, E = +X, W = -X Blender)."""
+    box((abs(x1 - x0), abs(y1 - y0), 8), ((x0 + x1) / 2, (y0 + y1) / 2, z - 4), "acier", 1, group=group)
+    xa, xb, ya, yb = min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1)
+    if "N" in cotes: rambarde([(xa, yb - 3, z), (xb, yb - 3, z)], group=group)
+    if "S" in cotes: rambarde([(xa, ya + 3, z), (xb, ya + 3, z)], group=group)
+    if "E" in cotes: rambarde([(xb - 3, ya, z), (xb - 3, yb, z)], group=group)
+    if "W" in cotes: rambarde([(xa + 3, ya, z), (xa + 3, yb, z)], group=group)
+
+
+def isolateur(loc, n=6, r=22, pas=14, cell="plastique", group=None):
+    """Isolateur haute tension : pile de disques + tige chromée."""
+    x, y, z = loc
+    cyl(6, n * pas + 20, (x, y, z + (n * pas + 20) / 2), "chrome", 0.3, verts=10, group=group)
+    for i in range(n):
+        cyl(r, 5, (x, y, z + 10 + i * pas), cell, 0.8, verts=16, group=group)
+
+
+def helice(loc, r, pales=6, cell="gris", axe="Z", group=None):
+    """Hélice de ventilateur (moyeu + pales inclinées), axe Z, X ou Y (Blender)."""
+    rot0 = (0, 0, 0) if axe == "Z" else ((0, math.pi / 2, 0) if axe == "X" else (math.pi / 2, 0, 0))
+    g = C.body_parts if group is None else group
+    parts = [cyl(r * 0.18, r * 0.25, (0, 0, 0), "chrome", 1, verts=16, group=g)]
+    for k in range(pales):
+        a = 2 * math.pi * k / pales
+        parts.append(box((r * 0.8, r * 0.28, 3), (r * 0.5 * math.cos(a), r * 0.5 * math.sin(a), 0), cell, 0.5, rot=(0.35, 0, a), group=g))
+    bpy.context.view_layer.update()
+    M = Matrix.Translation(loc) @ Euler(rot0).to_matrix().to_4x4()
+    for o in parts:
+        o.matrix_world = M @ o.matrix_world
+
+
+def grille(centre, larg, haut, normal, n=8, cell="gris", group=None):
+    """Grille à lames horizontales sur une face (normal '+X', '-X', '+Y', '-Y'), creux sombre derrière."""
+    x, y, z = centre
+    ax = normal[1]; s = 1 if normal[0] == "+" else -1
+    if ax == "X":
+        box((6, larg, haut), (x - s * 3, y, z), "caoutchouc", 0.5, group=group)
+        for i in range(n):
+            box((5, larg, haut / n * 0.45), (x + s * 1, y, z - haut / 2 + (i + 0.5) * haut / n), cell, 0.3, rot=(0, s * 0.5, 0), group=group)
+    else:
+        box((larg, 6, haut), (x, y - s * 3, z), "caoutchouc", 0.5, group=group)
+        for i in range(n):
+            box((larg, 5, haut / n * 0.45), (x, y + s * 1, z - haut / 2 + (i + 0.5) * haut / n), cell, 0.3, rot=(-s * 0.5, 0, 0), group=group)
+
+
+def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None):
+    """Écrit Machines/<Nom>/<Nom>_bp.json : ce que tktoma règle dans le Blueprint (positions Unreal)."""
+    data = dict(nom=nom, garder=garder, supprimer=supprimer, clearance=clearance, port=port,
+                raccords={k: v for k, v in corrections.items()})
+    json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def anneau_z(cx, cy, z, longueur, r_in, r_out, cotes, cell, group=None):
+    """Anneau creux d'axe vertical centré en (cx, cy, z)."""
+    g = C.body_parts if group is None else group
+    n = len(g)
+    C.anneau(z, longueur, r_in, r_out, cotes, cell, g, axe="Z")
+    for o in g[n:]:
+        o.location = (cx, cy, 0)
