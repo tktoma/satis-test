@@ -17,6 +17,7 @@
 #include "FGFactoryConnectionComponent.h"
 #include "FGInventoryComponent.h"
 #include "Misc/ScopeLock.h"
+#include "FGPowerInfoComponent.h"
 #include "HAL/PlatformTime.h"
 #include "Equipment/FGObjectScanner.h"
 #include "World/PFZoneBeacon.h"
@@ -34,6 +35,35 @@ namespace
 	bool IsShutdown(const AFGBuildableFactory* Factory)
 	{
 		return APFHeatSubsystem::GetSpeedMultiplier(Factory) <= 0.001f;
+	}
+
+	/**
+	 * Machine du mod qui consomme de l'électricité (PFBalance::GetBuildingPowerMW > 0) mais qui n'est pas alimentée.
+	 * Le jeu les faisait tourner sans câble (radiateur le 2026-12-14, collecteur de gaz le 2026-12-15 13:46) :
+	 * HasPower() de la machine ne suffit pas, il faut aussi que son info électrique soit reliée et alimentée.
+	 * Appelé depuis les threads de production : cache par classe sous verrou, lecture seule ensuite.
+	 */
+	bool IsModMachineUnpowered(const AFGBuildableFactory* Factory)
+	{
+		static FCriticalSection Lock;
+		static TMap<const UClass*, bool> NeedsPower;
+		const UClass* Class = Factory->GetClass();
+		bool bNeeds = false;
+		{
+			FScopeLock Guard(&Lock);
+			if (const bool* Found = NeedsPower.Find(Class)) { bNeeds = *Found; }
+			else
+			{
+				FString Name = Class->GetName();
+				bNeeds = Class->GetPathName().StartsWith(TEXT("/ProjetFusion/")) && Name.RemoveFromStart(TEXT("Build_"))
+					&& Name.RemoveFromEnd(TEXT("_C")) && PFBalance::GetBuildingPowerMW(Name) > 0.f;
+				NeedsPower.Add(Class, bNeeds);
+			}
+		}
+		if (!bNeeds) { return false; }
+		if (!Factory->HasPower()) { return true; }
+		const UFGPowerInfoComponent* Info = Factory->GetPowerInfo();
+		return Info && !(Info->IsConnected() && Info->HasPower());
 	}
 }
 
@@ -235,7 +265,7 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 		SUBSCRIBE_METHOD_VIRTUAL(FPFManufacturerHook::CanProduce_Implementation, Sample,
 			[](auto& Scope, const AFGBuildableManufacturer* Self)
 			{
-				if (IsShutdown(Self)) { Scope.Override(false); }
+				if (IsShutdown(Self) || IsModMachineUnpowered(Self)) { Scope.Override(false); }
 			});
 	}
 };
