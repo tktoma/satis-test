@@ -59,17 +59,12 @@ box((360, 300, 40), (480, 0, Z0 + 100 + 400), "gris", 3)
 for x in (380, 580):
     isolateur((x, 0, Z0 + 520), 5, 20)
 arc((380, 0, Z0 + 605), (580, 0, Z0 + 605))                                            # arc électrique entre les têtes des isolateurs quand la turbine tourne
-# excitatrice : tout s'arrête avant x 750 (début du module du raccord de sortie, dont l'anneau monte à z 275)
-cyl(110, 108, (690, 0, AX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)              # tambour x 636..744
-# flasque boulonné côté raccord, ventilateur dans un capot sur le dessus (avant, ses pales passaient dans l'anneau du raccord de sortie)
-cyl(96, 6, (746, 0, AX), "acier", 1, rot=(0, math.pi / 2, 0), verts=32)
-for k in range(10):
-    a = 2 * math.pi * k / 10
-    cyl(5, 3, (750, 80 * math.cos(a), AX + 80 * math.sin(a)), "chrome", 0, rot=(0, math.pi / 2, 0), verts=6)
-cyl(24, 8, (752, 0, AX), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)               # moyeu (au-dessus de l'anneau)
-box((110, 150, 70), (705, 0, AX + 100), "gris", 3)                                    # capot du ventilateur, posé dans le tambour
-anneau_z(705, 0, AX + 140, 14, 50, 60, 24, "acier")
-helice((705, 0, AX + 140), 48, 6, "acier", vitesse=3)
+# excitatrice SURÉLEVÉE (18:04) : le bas de son ventilateur (r 90) passe au-dessus de l'anneau du raccord de sortie (haut à z 275)
+ZX = AX + 50                                                                          # axe de l'excitatrice : z 380
+box((90, 200, ZX - 60 - (Z0 + 100)), (700, 0, (ZX - 60 + Z0 + 100) / 2), "gris", 3)    # socle de l'excitatrice sur le massif
+cyl(110, 112, (692, 0, ZX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)              # tambour x 636..748
+cyl(100, 6, (751, 0, ZX), "acier", 1, rot=(0, math.pi / 2, 0), verts=32)               # flasque (bas à z 280)
+helice((765, 0, ZX), 90, 8, "acier", axe="X", vitesse=3)                                # ventilateur d'origine (bas des pales à z 290)
 # évent de vapeur (silencieux) sur la boîte à soupapes : panache de vapeur quand la turbine tourne
 cyl(30, 260, (-570, 0, AX + 390), "gris", 2, verts=20)                               # posé sur la boîte (ne déborde plus)
 cyl(44, 70, (-570, 0, AX + 470), "acier", 2, verts=20)

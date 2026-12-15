@@ -39,7 +39,7 @@ static const FPFFxEffectDef GPFEffects_TourRefroidissement[] = {
 	{ TEXT("vapeur_geo"), FVector(0, 0, 1660), FVector(0.000, 0.000, 1.000), 1.50f },
 };
 static const FPFFxRotorDef GPFRotors_TurbineVapeur[] = {
-	{ TEXT("SM_TurbineVapeur_Helice1"), FVector(705, 0, 470), FVector(0.000, 0.000, 1.000), 3.00f },
+	{ TEXT("SM_TurbineVapeur_Helice1"), FVector(765, 0, 380), FVector(1.000, 0.000, 0.000), 3.00f },
 };
 static const FPFFxEffectDef GPFEffects_TurbineVapeur[] = {
 	{ TEXT("arc"), FVector(380, 0, 650), FVector(200, 0, 0), 1.00f },
