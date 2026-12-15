@@ -96,5 +96,24 @@
     223
    ]
   }
- ]
+ ],
+ "animations": {
+  "helices": [
+   {
+    "mesh": "SM_Accumulateur_Helice1",
+    "pos": [
+     0,
+     -620,
+     630
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 2
+   }
+  ],
+  "effets": []
+ }
 }

@@ -55,5 +55,24 @@
     852
    ]
   }
- ]
+ ],
+ "animations": {
+  "helices": [],
+  "effets": [
+   {
+    "genre": "vapeur_tour",
+    "pos": [
+     0,
+     0,
+     1630
+    ],
+    "axe": [
+     0,
+     0,
+     1
+    ],
+    "echelle": 0.49
+   }
+  ]
+ }
 }

@@ -47,6 +47,7 @@ for z in range(int(ZB + 300), int(HT - 150), 300):                              
     cyl(R(z) + 2, 6, (0, 0, z), "acier", 0.5, verts=48)
 # passerelle et garde-corps au sommet, feux
 rt = prof[-1][1]
+effet("vapeur_tour", (0, 0, HT - 150), echelle=round(rt / 700, 2))   # panache (effet de la centrale nucléaire du jeu)
 anneau_z(0, 0, HT - 70, 8, rt - 4, rt + 140, 48, "acier")
 pts = [((rt + 136) * math.cos(2 * math.pi * k / 24), (rt + 136) * math.sin(2 * math.pi * k / 24), HT - 66) for k in range(25)]
 rambarde(pts, pas=200)

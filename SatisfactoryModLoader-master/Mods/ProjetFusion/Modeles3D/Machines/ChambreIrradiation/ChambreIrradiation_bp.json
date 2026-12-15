@@ -78,5 +78,24 @@
     328
    ]
   }
- ]
+ ],
+ "animations": {
+  "helices": [],
+  "effets": [
+   {
+    "genre": "fumee",
+    "pos": [
+     -380,
+     320,
+     1420
+    ],
+    "axe": [
+     0,
+     0,
+     1
+    ],
+    "echelle": 0.8
+   }
+  ]
+ }
 }

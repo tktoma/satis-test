@@ -70,5 +70,52 @@
     148
    ]
   }
- ]
+ ],
+ "animations": {
+  "helices": [
+   {
+    "mesh": "SM_Refroidisseur_Helice1",
+    "pos": [
+     250,
+     220,
+     475
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 4
+   },
+   {
+    "mesh": "SM_Refroidisseur_Helice2",
+    "pos": [
+     -190,
+     240,
+     315
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 2
+   },
+   {
+    "mesh": "SM_Refroidisseur_Helice3",
+    "pos": [
+     70,
+     240,
+     315
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 2
+   }
+  ],
+  "effets": []
+ }
 }

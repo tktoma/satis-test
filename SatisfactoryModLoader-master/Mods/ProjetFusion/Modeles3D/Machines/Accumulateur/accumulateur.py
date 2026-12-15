@@ -73,7 +73,7 @@ echelle(0, -RS - 340, B + 14, B + 400, 90)
 box((500, 160, 260), (0, 620, B + 130), "secondaire", 4)
 for k in range(10):
     box((6, 166, 220), (-225 + k * 50, 620, B + 130), "chrome", 0.3)
-helice((0, 620, B + 270), 70, 7, "gris")
+helice((0, 620, B + 270), 70, 7, "gris", vitesse=2)
 embase_port(*PORT)
 
 CLEAR = [[-800, -800, 0], [800, 800, 1500]]

@@ -143,6 +143,14 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
             zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
             if min(zs) < -2: print("SOUS LE SOL", o.name, round(min(zs)))
     corps = join(parts, nom_sm)
+    if HELICES:                                     # hélices animées : un FBX chacune, origine = moyeu, axe Z local
+        os.makedirs(os.path.join(out_dir, "anim"), exist_ok=True)
+        for h in HELICES:
+            o = h["obj"]; o.name = o.data.name = "%s_%s" % (nom_sm, h["nom"])
+            o.matrix_world = Matrix.Identity(4)
+            export([o], os.path.join(out_dir, "anim", o.name + ".fbx"))
+            o.matrix_world = h["M"]
+            print("HELICE", o.name, h["pos"], h["axe"])
     cols = []
     for i, (t, c) in enumerate(boites):
         b = collision_boite(nom_sm, t, c); b.name = "UCX_%s_%02d" % (nom_sm, i); cols.append(b)
@@ -267,18 +275,44 @@ def isolateur(loc, n=6, r=22, pas=14, cell="plastique", group=None):
         cyl(r, 5, (x, y, z + 10 + i * pas), cell, 0.8, verts=16, group=group)
 
 
-def helice(loc, r, pales=6, cell="gris", axe="Z", group=None):
-    """Hélice de ventilateur (moyeu + pales inclinées), axe Z, X ou Y (Blender)."""
+HELICES = []      # hélices animées : maillages à part (SM_<Nom>_Helice<k>), tournées par le C++ quand la machine produit
+EFFETS = []       # effets du jeu (fumée, vapeur, flamme) allumés par le C++ quand la machine produit
+
+
+def b2ue(p):
+    return [round(p[0]), round(-p[1]), round(p[2])]
+
+
+def helice(loc, r, pales=6, cell="gris", axe="Z", group=None, anime=True, vitesse=1.0):
+    """Hélice de ventilateur (moyeu + pales inclinées), axe Z, X ou Y (Blender).
+    anime=True (défaut, 2026-12-15 « ventilateurs animés quand la machine marche ») : l'hélice n'est PAS fondue dans le corps,
+    elle est exportée seule (origine = moyeu, axe = Z local) dans <sortie>/anim/SM_<Nom>_Helice<k>.fbx ; la fiche donne sa
+    place et son axe (Unreal) au C++ (table PFMachineFxTable.inl). vitesse = tours par seconde à 100 %."""
     rot0 = (0, 0, 0) if axe == "Z" else ((0, math.pi / 2, 0) if axe == "X" else (math.pi / 2, 0, 0))
-    g = C.body_parts if group is None else group
+    g = [] if anime else (C.body_parts if group is None else group)
     parts = [cyl(r * 0.18, r * 0.25, (0, 0, 0), "chrome", 1, verts=16, group=g)]
     for k in range(pales):
         a = 2 * math.pi * k / pales
         parts.append(box((r * 0.8, r * 0.28, 3), (r * 0.5 * math.cos(a), r * 0.5 * math.sin(a), 0), cell, 0.5, rot=(0.35, 0, a), group=g))
     bpy.context.view_layer.update()
     M = Matrix.Translation(loc) @ Euler(rot0).to_matrix().to_4x4()
+    if anime:
+        o = join(parts, "Helice%d" % (len(HELICES) + 1))
+        o.matrix_world = Matrix.Identity(4)
+        bpy.context.view_layer.update()
+        axe_b = Euler(rot0).to_matrix() @ Vector((0, 0, 1))
+        HELICES.append(dict(obj=o, M=M, nom=o.name, pos=b2ue(loc), axe=[round(axe_b.x, 3), round(-axe_b.y, 3), round(axe_b.z, 3)],
+                            vitesse=vitesse))
+        o.matrix_world = M
+        return o
     for o in parts:
         o.matrix_world = M @ o.matrix_world
+
+
+def effet(genre, loc, axe=(0, 0, 1), echelle=1.0):
+    """Effet du jeu posé en loc (Blender), orienté selon axe (Blender) : 'vapeur_tour', 'vapeur', 'fumee', 'flamme',
+    'fumee_torchere' (correspondance avec les effets du jeu dans PFMachineFx.cpp). Rien n'est dessiné dans le modèle."""
+    EFFETS.append(dict(genre=genre, pos=b2ue(loc), axe=[axe[0], -axe[1], axe[2]], echelle=echelle))
 
 
 def grille(centre, larg, haut, normal, n=8, cell="gris", group=None):
@@ -299,7 +333,10 @@ def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None)
     """Écrit Machines/<Nom>/<Nom>_bp.json : ce que tktoma règle dans le Blueprint (positions Unreal)."""
     data = dict(nom=nom, garder=garder, supprimer=supprimer, clearance=clearance, port=port,
                 raccords={k: v for k, v in corrections.items()},
-                echelles=[{k: e[k] for k in ("pos", "yaw", "extent")} for e in ECHELLES])
+                echelles=[{k: e[k] for k in ("pos", "yaw", "extent")} for e in ECHELLES],
+                animations=dict(helices=[dict(mesh="SM_%s_%s" % (nom, h["nom"]), pos=h["pos"], axe=h["axe"], vitesse=h["vitesse"])
+                                         for h in HELICES],
+                                effets=list(EFFETS)))
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 

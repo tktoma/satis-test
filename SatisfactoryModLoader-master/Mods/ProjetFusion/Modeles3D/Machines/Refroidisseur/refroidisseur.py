@@ -60,7 +60,7 @@ cyl(26, 40, (-100, 250, H1 + 120), "chrome", 1, rot=(0, math.pi / 2, 0), verts=1
 # ---- pompe de circulation (+X) et tuyauterie vers la sortie
 cyl(55, 120, (250, -220, H1 + 60), "gris", 2, verts=24)
 box((90, 70, 80), (250, -220, H1 + 160), "primaire", 2)
-helice((250, -220, H1 + 205), 30, 5, "acier")
+helice((250, -220, H1 + 205), 30, 5, "acier", vitesse=4)
 tuyauterie([(290, 0, ZE - 40), (330, 0, H1 + 40), (330, -120, H1 + 40), (250, -175, H1 + 40)], 18, "gris")
 tuyauterie([(-290, 0, ZE + 40), (-300, -200, ZE + 40), (-300, -200, H1 + 10)], 18, "gris")
 # ---- vases d'expansion (niveau lumineux) côté +Y Blender
@@ -73,7 +73,7 @@ for x in (90, 230):
 for x in (-190, 70):
     cyl(85, 30, (x, -240, H1 + 25), "acier", 2, verts=32)
     anneau_z(x, -240, H1 + 45, 10, 75, 88, 32, "gris")
-    helice((x, -240, H1 + 45), 70, 7, "gris")
+    helice((x, -240, H1 + 45), 70, 7, "gris", vitesse=2)
 # ---- plateforme : garde-corps sur le pourtour du dessus, échelle sur +X
 rambarde([(D - 5, 205, H1 + 12), (D - 5, -D + 5, H1 + 12), (-D + 5, -D + 5, H1 + 12), (-D + 5, D - 5, H1 + 12), (D - 5, D - 5, H1 + 12), (D - 5, 295, H1 + 12)])
 echelle(D + 14, 250, Z0, H1 + 12, 0)

@@ -1,0 +1,41 @@
+﻿// Généré par Modeles3D/Machines/genere_fx.py depuis les fiches <Nom>_bp.json : ne pas modifier à la main.
+// Hélices : maillage /ProjetFusion/Buildings/<Nom>/mesh/<Mesh>, position et axe dans le repère du bâtiment, tours/s à 100 %.
+// Effets : genre (voir PFMachineFx.cpp), position, axe, échelle.
+
+static const FPFFxRotorDef GPFRotors_Accumulateur[] = {
+	{ TEXT("SM_Accumulateur_Helice1"), FVector(0, -620, 630), FVector(0.000, 0.000, 1.000), 2.00f },
+};
+static const FPFFxEffectDef GPFEffects_ChambreIrradiation[] = {
+	{ TEXT("fumee"), FVector(-380, 320, 1420), FVector(0.000, 0.000, 1.000), 0.80f },
+};
+static const FPFFxEffectDef GPFEffects_Cheminee[] = {
+	{ TEXT("flamme"), FVector(0, 0, 2400), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("fumee_torchere"), FVector(0, 0, 2550), FVector(0.000, 0.000, 1.000), 1.00f },
+};
+static const FPFFxRotorDef GPFRotors_CollecteurGaz[] = {
+	{ TEXT("SM_CollecteurGaz_Helice1"), FVector(0, 0, 940), FVector(0.000, 0.000, 1.000), 0.80f },
+};
+static const FPFFxRotorDef GPFRotors_Refroidisseur[] = {
+	{ TEXT("SM_Refroidisseur_Helice1"), FVector(250, 220, 475), FVector(0.000, 0.000, 1.000), 4.00f },
+	{ TEXT("SM_Refroidisseur_Helice2"), FVector(-190, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
+	{ TEXT("SM_Refroidisseur_Helice3"), FVector(70, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
+};
+static const FPFFxEffectDef GPFEffects_TourRefroidissement[] = {
+	{ TEXT("vapeur_tour"), FVector(0, 0, 1630), FVector(0.000, 0.000, 1.000), 0.49f },
+};
+static const FPFFxRotorDef GPFRotors_TurbineVapeur[] = {
+	{ TEXT("SM_TurbineVapeur_Helice1"), FVector(765, 0, 330), FVector(1.000, 0.000, 0.000), 3.00f },
+};
+static const FPFFxEffectDef GPFEffects_TurbineVapeur[] = {
+	{ TEXT("vapeur"), FVector(-600, 0, 840), FVector(0.000, 0.000, 1.000), 1.00f },
+};
+
+static const FPFFxMachineDef GPFMachineFx[] = {
+	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, nullptr, 0 },
+	{ TEXT("ChambreIrradiation"), nullptr, 0, GPFEffects_ChambreIrradiation, 1 },
+	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2 },
+	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0 },
+	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, nullptr, 0 },
+	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 1 },
+	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 1 },
+};

@@ -54,5 +54,24 @@
     174
    ]
   }
- ]
+ ],
+ "animations": {
+  "helices": [
+   {
+    "mesh": "SM_CollecteurGaz_Helice1",
+    "pos": [
+     0,
+     0,
+     940
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.8
+   }
+  ],
+  "effets": []
+ }
 }

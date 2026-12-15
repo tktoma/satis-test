@@ -2,6 +2,7 @@
 #include "PFBalance.h"
 #include "Heat/PFHeatHooks.h"
 #include "Content/PFArche.h"
+#include "Buildables/PFMachineFx.h"
 
 DEFINE_LOG_CATEGORY(LogProjetFusion);
 
@@ -13,6 +14,7 @@ void FProjetFusionModule::StartupModule()
 #if !WITH_EDITOR
 	PFHeatHooks::Install();
 	PFArche::InstallHooks();
+	UPFMachineFxComponent::InstallHooks();
 #endif
 }
 

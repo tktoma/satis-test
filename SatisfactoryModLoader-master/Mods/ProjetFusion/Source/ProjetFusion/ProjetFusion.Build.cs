@@ -25,7 +25,8 @@ public class ProjetFusion : ModuleRules
 			"Foliage",
 			"NetCore",
 			"GameplayTags",
-			"Json", "JsonUtilities"
+			"Json", "JsonUtilities",
+			"Niagara"   // effets des machines (PFMachineFx, 2026-12-15)
 		});
 
 		PublicDependencyModuleNames.AddRange(new string[] { "DummyHeaders" });

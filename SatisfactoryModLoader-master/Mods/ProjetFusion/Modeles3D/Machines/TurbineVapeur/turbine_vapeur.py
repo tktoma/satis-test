@@ -52,7 +52,12 @@ box((360, 300, 40), (480, 0, Z0 + 100 + 400), "gris", 3)
 for x in (380, 580):
     isolateur((x, 0, Z0 + 520), 5, 20)
 cyl(110, 120, (700, 0, AX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)
-helice((765, 0, AX), 90, 8, "acier", axe="X")
+helice((765, 0, AX), 90, 8, "acier", axe="X", vitesse=3)
+# évent de vapeur (silencieux) sur la boîte à soupapes : panache de vapeur quand la turbine tourne
+cyl(30, 260, (-600, 0, AX + 390), "gris", 2, verts=20)
+cyl(44, 70, (-600, 0, AX + 470), "acier", 2, verts=20)
+cyl(36, 4, (-600, 0, AX + 507), "caoutchouc", 0, verts=20)
+effet("vapeur", (-600, 0, AX + 510), echelle=1.0)
 # centrale à huile (côté -Y Blender) et passerelle de service (côté +Y Blender, côté prise)
 box((240, 140, 160), (-300, -300, Z0 + 180), "primaire", 4)
 cyl(50, 140, (-380, -300, Z0 + 330), "gris", 2, verts=20)
@@ -63,7 +68,7 @@ box((180, 6, 60), (0, 279, Z0 + 300), "lumiere", 1)
 lumiere((780, -250, Z0 + 230), 0)
 decal((260, 18), (0, -385.6, Z0 - 10), LOGO, "-Y") if False else None
 
-CLEAR = [[-800, -400, 0], [800, 400, 760]]
+CLEAR = [[-800, -400, 0], [800, 400, 860]]
 fiche_bp(OUT, NOM, "Cylinder (Location et Rotation à 0)", [], RAC, CLEAR)
 finir("SM_" + NOM, P, [((1560, 760, Z0 + 100), (0, 0, (Z0 + 100) / 2)), ((900, 500, 500), (-200, 0, AX)), ((360, 540, 460), (480, 0, Z0 + 330))],
       OUT, [("vue_avant", (1800, -1700, 1200)), ("vue_arriere", (-1700, 1800, 1200))], cible=(0, 0, 330))

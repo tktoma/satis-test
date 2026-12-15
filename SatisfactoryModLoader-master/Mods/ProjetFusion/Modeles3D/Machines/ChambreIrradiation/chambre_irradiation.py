@@ -73,7 +73,12 @@ for k in range(4):
     box((50, 6, 120), (-470 + k * 60, -320 - 91, HB + 80), "gris", 0.5)
 cyl(60, 600, (-380, -320, HB + 460), "gris", 2, verts=24)
 cyl(66, 30, (-380, -320, HB + 760), "primaire", 1, verts=24)
-cyl(10, 14, (-380, -320, HB + 790), "lumiere", 0.5, verts=10)
+cyl(36, 4, (-380, -320, HB + 776), "caoutchouc", 0, verts=24)   # bouche de la cheminée
+for k in range(3):
+    a = 2 * math.pi * k / 3
+    poutre((-380 + 60 * math.cos(a), -320 + 60 * math.sin(a), HB + 775), (-380 + 66 * math.cos(a), -320 + 66 * math.sin(a), HB + 805), 6, "acier")
+cyl(10, 14, (-380 + 66, -320, HB + 812), "lumiere", 0.5, verts=10)
+effet("fumee", (-380, -320, HB + 780), echelle=0.8)
 rambarde([(-D + 20, -D + 20, HB), (D - 20, -D + 20, HB), (D - 20, D - 20, HB), (-D + 20, D - 20, HB), (-D + 20, -D + 20, HB)], pas=200)
 echelle(-D - 12, 0, Z0, HB, 0)
 lumiere((D + 2, 0, HB - 60), 0)

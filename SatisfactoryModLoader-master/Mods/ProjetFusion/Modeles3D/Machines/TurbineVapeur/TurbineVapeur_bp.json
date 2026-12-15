@@ -11,7 +11,7 @@
   [
    800,
    400,
-   760
+   860
   ]
  ],
  "port": null,
@@ -41,5 +41,39 @@
    "yaw": -90
   }
  },
- "echelles": []
+ "echelles": [],
+ "animations": {
+  "helices": [
+   {
+    "mesh": "SM_TurbineVapeur_Helice1",
+    "pos": [
+     765,
+     0,
+     330
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "vitesse": 3
+   }
+  ],
+  "effets": [
+   {
+    "genre": "vapeur",
+    "pos": [
+     -600,
+     0,
+     840
+    ],
+    "axe": [
+     0,
+     0,
+     1
+    ],
+    "echelle": 1.0
+   }
+  ]
+ }
 }

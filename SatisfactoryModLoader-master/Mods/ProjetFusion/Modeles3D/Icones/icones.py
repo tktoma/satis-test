@@ -42,6 +42,9 @@ for o in list(SCENE.objects):
     o.hide_render = True
 
 # ------------------------------------------------------------ import des modèles
+VRAIES = {}
+from mathutils import Matrix
+
 def importe(chemin):
     """Importe un FBX du mod, rebranche les matériaux du kit, enlève les collisions. Renvoie l'objet maillage."""
     avant = set(bpy.data.objects)
@@ -57,6 +60,7 @@ def importe(chemin):
         o.hide_render = True
         garde = o
     # les FBX sont écrits en cm avec FBX_SCALE_UNITS : on remet 1 unité Blender = 1 cm
+    VRAIES[garde.name] = Matrix.Scale(100, 4) @ garde.matrix_world   # vraie place du maillage (pour y raccrocher les hélices)
     garde.rotation_euler = (0, 0, 0)
     garde.scale = (1, 1, 1)
     bpy.context.view_layer.update()
@@ -228,5 +232,22 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
     nom = os.path.basename(os.path.dirname(chemin))
     if SEULS and nom not in SEULS: continue
     src = importe(os.path.relpath(chemin, MOD3D))
-    rendu(nom, [copie(src)])
+    objets = [copie(src)]
+    # hélices animées (exportées à part dans anim/) : remises à leur place pour l'icône
+    fiche = os.path.join(os.path.dirname(chemin), nom + "_bp.json")
+    if os.path.exists(fiche):
+        import json
+        from mathutils import Vector
+        for h in json.load(open(fiche, encoding="utf-8")).get("animations", {}).get("helices", []):
+            fbx = os.path.join(os.path.dirname(chemin), "anim", h["mesh"] + ".fbx")
+            if not os.path.exists(fbx): continue
+            # place vraie de l'hélice, ramenée dans le repère où l'icône pose le corps (importe remet sa rotation à 0)
+            R = Matrix.Translation((h["pos"][0], -h["pos"][1], h["pos"][2])) @ \
+                Vector((0, 0, 1)).rotation_difference(Vector((h["axe"][0], -h["axe"][1], h["axe"][2]))).to_matrix().to_4x4()
+            bpy.context.view_layer.update()
+            Mi = objets[0].matrix_world @ VRAIES[src.name].inverted() @ R
+            o = copie(importe(os.path.relpath(fbx, MOD3D)))
+            o.matrix_world = Mi
+            objets.append(o)
+    rendu(nom, objets)
 print("FINI")

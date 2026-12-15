@@ -54,6 +54,8 @@ lathe([(HT, 95), (HT + 30, 120), (HT + 90, 120), (HT + 100, 105)], 32, "chrome",
 lathe([(HT + 100, 105), (HT + 20, 105)], 32, "caoutchouc", axe="Z", interieur=True)
 cyl(105, 3, (0, 0, HT + 30), "caoutchouc", 0, verts=32)
 anneau_z(0, 0, HT + 95, 10, 90, 104, 32, "lumiere")
+effet("flamme", (0, 0, HT + 100), echelle=1.5)         # flamme de torchère quand du gaz est relâché
+effet("fumee_torchere", (0, 0, HT + 250), echelle=1.0)
 for k in range(3):
     a = 2 * math.pi * k / 3
     tube((130 * math.cos(a), 130 * math.sin(a), HT - 150), (112 * math.cos(a), 112 * math.sin(a), HT + 110), 7, "acier")
