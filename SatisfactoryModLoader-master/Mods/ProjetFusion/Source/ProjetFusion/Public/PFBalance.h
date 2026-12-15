@@ -91,6 +91,8 @@ namespace PFBalance
 	// ------------------------------------------------------- Sites de collecte
 	/** Rayon autour d'un pilier de gaz toxique ou d'une source d'hélium (cm). */
 	constexpr float GasSiteRadius = 3000.f;
+	/** Demi-épaisseur des boîtes de collision des câbles thermiques (cm) : un peu plus large que le câble Mk3 (r 11,5) pour viser facilement. */
+	constexpr float CableCollisionHalfSize = 16.f;
 	/**
 	 * Région du jeu riche en hélium (idée de tktoma, 2026-12-10) : un collecteur posé n'importe où dedans collecte le gaz
 	 * hélium. Reconnue par ce mot dans le nom de la région de la carte (volumes AFGVolumeMapArea ; voir /pf_zone).

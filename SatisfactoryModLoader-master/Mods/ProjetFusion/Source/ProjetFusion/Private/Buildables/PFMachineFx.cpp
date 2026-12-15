@@ -21,6 +21,8 @@ namespace
 	const FPFFxKind GPFFxKinds[] = {
 		// panache de la tour de refroidissement de la centrale nucléaire du jeu
 		{ TEXT("vapeur_tour"), TEXT("/Game/FactoryGame/VFX/Factory/Generator_Nuclear/NS_NuclearPowerStationExhaustSmoke.NS_NuclearPowerStationExhaustSmoke") },
+		// vapeur continue d'un puits géothermique du jeu : évaporation de la tour de refroidissement
+		{ TEXT("vapeur_geo"), TEXT("/Game/FactoryGame/Buildable/Factory/GeneratorGeoThermal/Particle/NiagaraSystem/NS_GeoThermalSteam.NS_GeoThermalSteam") },
 		// jet de vapeur (stockage d'énergie du jeu)
 		{ TEXT("vapeur"), TEXT("/Game/FactoryGame/VFX/Factory/PowerStorage/NiagaraSystem/NS_PowerStorage_SteamExhaust.NS_PowerStorage_SteamExhaust") },
 		// fumée de cheminée (fabricant du jeu)

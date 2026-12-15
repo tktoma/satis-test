@@ -138,10 +138,24 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
         _rambarde_maintenant(r[0], r[1], r[2], r[3], parts if r[4] is None else r[4])
     RAMBARDES.clear()
     noms_du_jeu()
+    boites_p = []
     for o in parts:
         if o.type == "MESH" and o.data.vertices:
-            zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
-            if min(zs) < -2: print("SOUS LE SOL", o.name, round(min(zs)))
+            pts = [o.matrix_world @ v.co for v in o.data.vertices]
+            if min(p.z for p in pts) < -2: print("SOUS LE SOL", o.name, round(min(p.z for p in pts)))
+            boites_p.append((o, [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]))
+    # pièces qui ne touchent rien (2026-12-15 : « éléments volants ») : boîte englobante isolée, au-dessus du sol
+    for o, mn, mx in boites_p:
+        if mn[2] < 1:
+            continue
+        seule = True
+        for q, mn2, mx2 in boites_p:
+            if q is o:
+                continue
+            if all(mn[i] - 2 <= mx2[i] and mn2[i] - 2 <= mx[i] for i in range(3)):
+                seule = False; break
+        if seule:
+            print("FLOTTANT", o.name, [round((mn[i] + mx[i]) / 2) for i in range(3)], [round(mx[i] - mn[i]) for i in range(3)])
     corps = join(parts, nom_sm)
     if HELICES or PISTONS:                          # pièces animées : un FBX chacune, origine = moyeu / pied de tige, axe Z local
         os.makedirs(os.path.join(out_dir, "anim"), exist_ok=True)
@@ -159,6 +173,10 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
     cols = []
     for i, (t, c) in enumerate(boites):
         b = collision_boite(nom_sm, t, c); b.name = "UCX_%s_%02d" % (nom_sm, i); cols.append(b)
+    for o in COLLISIONS:
+        o.name = "UCX_%s_%02d" % (nom_sm, len(cols)); cols.append(o)
+    COLLISIONS.clear()
+    print("COLLISIONS", len(cols))
     bilan(corps)
     export([corps] + cols, os.path.join(out_dir, nom_sm + ".fbx"))
     for b in cols: b.hide_render = True
@@ -260,6 +278,8 @@ def _rambarde_maintenant(points, h, cell, pas, group):
                 box((5, 5, h), (p.x, p.y, p.z + h / 2), cell, 0.5, group=group)
             for z in (h, h * 0.5):
                 poutre(P0 + Vector((0, 0, z)), P1 + Vector((0, 0, z)), 4, cell, 0.3, group=group)
+            d = P1 - P0                                     # collision : le joueur ne passe pas par-dessus
+            col_boite((l + 4, 8, h + 10), ((P0.x + P1.x) / 2, (P0.y + P1.y) / 2, P0.z + (h + 10) / 2), math.atan2(d.y, d.x))
 
 
 def passerelle(x0, y0, x1, y1, z, cotes="NSEW", group=None):
@@ -337,7 +357,7 @@ def piston(loc, course=25.0, freq=1.5, phase=0.0, r=8.0, cell="chrome"):
 
 def effet(genre, loc, axe=(0, 0, 1), echelle=1.0):
     """Effet du jeu posé en loc (Blender), orienté selon axe (Blender) : 'vapeur_tour', 'vapeur', 'fumee', 'flamme',
-    'fumee_torchere', 'brume_froide' (correspondance avec les effets du jeu dans PFMachineFx.cpp). Rien n'est dessiné dans le modèle."""
+    'fumee_torchere', 'brume_froide', 'vapeur_geo' (correspondance avec les effets du jeu dans PFMachineFx.cpp). Rien n'est dessiné dans le modèle."""
     EFFETS.append(dict(genre=genre, pos=b2ue(loc), axe=[axe[0], -axe[1], axe[2]], echelle=echelle))
 
 
@@ -387,6 +407,41 @@ def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None)
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
+COLLISIONS = []   # collisions convexes en plus des boîtes de finir (plateformes, garde-corps, coques) -> UCX du FBX
+
+
+def col_convexe(points):
+    """Collision convexe = enveloppe convexe des points (Blender, cm). Ajoutée aux UCX du FBX par finir."""
+    import bmesh
+    me = bpy.data.meshes.new("col"); bm = bmesh.new()
+    for p in points:
+        bm.verts.new(p)
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("col", me); bpy.context.scene.collection.objects.link(o)
+    o.display_type = "WIRE"; o.hide_render = True
+    COLLISIONS.append(o)
+    return o
+
+
+def col_boite(taille, centre, rot_z=0.0):
+    """Boîte de collision tournée de rot_z (radians) autour de Z."""
+    hx, hy, hz = taille[0] / 2, taille[1] / 2, taille[2] / 2
+    c, s_ = math.cos(rot_z), math.sin(rot_z)
+    return col_convexe([(centre[0] + x * c - y * s_, centre[1] + x * s_ + y * c, centre[2] + z)
+                        for x in (-hx, hx) for y in (-hy, hy) for z in (-hz, hz)])
+
+
+def col_tronc(cx, cy, z0, r0, z1, r1, cotes=16):
+    """Tronc de cône plein (coque, fût) entre z0 et z1."""
+    return col_convexe([(cx + r * math.cos(2 * math.pi * k / cotes), cy + r * math.sin(2 * math.pi * k / cotes), z)
+                        for z, r in ((z0, r0), (z1, r1)) for k in range(cotes)])
+
+
+def _dans(p, trappes, marge=0.0):
+    return any(x0 - marge <= p[0] <= x1 + marge and y0 - marge <= p[1] <= y1 + marge for (x0, x1), (y0, y1) in trappes)
+
+
 def plateforme_ronde(cx, cy, z, r_in, r_out, ep, cell, trappes=(), cotes=48, group=None):
     """Plancher circulaire (couronne) dont le DESSUS est à z, percé de trappes rectangulaires (2026-12-15 : l'échelle
     de la cheminée était bloquée par les plateformes). trappes = [((x0, x1), (y0, y1))] en Blender."""
@@ -403,6 +458,15 @@ def plateforme_ronde(cx, cy, z, r_in, r_out, ep, cell, trappes=(), cotes=48, gro
         bpy.data.objects.remove(c, do_unlink=True)
     C.uv_into_cell(sol, cell)
     g.append(sol)
+    # collision praticable : secteurs convexes, sauf ceux qui touchent une trappe
+    n = 32
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        coins = [(cx + r * math.cos(a), cy + r * math.sin(a)) for r in (r_in, r_out) for a in (a0, a1)]
+        milieu = (cx + (r_in + r_out) / 2 * math.cos((a0 + a1) / 2), cy + (r_in + r_out) / 2 * math.sin((a0 + a1) / 2))
+        if any(_dans(c, trappes) for c in coins + [milieu]):
+            continue
+        col_convexe([(x, y, z_) for x, y in coins for z_ in (z - ep, z)])
     return sol
 
 

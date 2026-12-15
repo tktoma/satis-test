@@ -5,13 +5,13 @@
  "clearance": [
   [
    -500,
-   -500,
+   -600,
    0
   ],
   [
    500,
    500,
-   1800
+   1830
   ]
  ],
  "port": null,
@@ -46,32 +46,47 @@
    "pos": [
     0,
     490,
-    888
+    890
    ],
    "yaw": -90,
    "extent": [
     40,
     40,
-    852
+    854
    ]
   }
  ],
  "animations": {
   "helices": [],
+  "pistons": [],
   "effets": [
    {
     "genre": "vapeur_tour",
     "pos": [
      0,
      0,
-     1630
+     1760
     ],
     "axe": [
      0,
      0,
      1
     ],
-    "echelle": 0.49
+    "echelle": 0.7
+   },
+   {
+    "genre": "vapeur_geo",
+    "pos": [
+     0,
+     0,
+     1660
+    ],
+    "axe": [
+     0,
+     0,
+     1
+    ],
+    "echelle": 1.5
    }
   ]
  }

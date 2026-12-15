@@ -93,9 +93,13 @@ for k in (1, -1):                                                            # f
 lumiere((D + 2, 250, H1 - 40), 0)
 decal((200, 18), (D + 0.6, -150, Z0 + 40), LOGO, "+X")
 
+# collision du fût au plus près (les coins d'une boîte mangeaient le passage des plateformes)
+col_tronc(0, 0, H1, 170, H1 + 80, 140)
+col_tronc(0, 0, H1 + 80, 140, HT - 100, 95)
+col_tronc(0, 0, HT - 100, 95, HT + 100, 120)
 CLEAR = [[-400, -400, 0], [400, 400, 2420]]
 fiche_bp(OUT, NOM, "Cylinder", [], RAC, CLEAR)
 finir("SM_" + NOM, P, [((2 * D, 2 * D, H1 - Z0 + 12), (0, 0, (H1 + Z0 + 12) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
-                       ((300, 300, HT - H1), (0, 0, (HT + H1) / 2)), ((320, 320, 500), (-160, -180 * -1, H1 + 250))],
+                       ((320, 320, 500), (-160, -180 * -1, H1 + 250))],
       OUT, [("vue_avant", (2600, -2400, 2000)), ("vue_haut", (700, -650, 2500))], cible=(0, 0, 1100))
 print("FINI")

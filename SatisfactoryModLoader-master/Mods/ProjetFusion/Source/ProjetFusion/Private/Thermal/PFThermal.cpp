@@ -8,6 +8,7 @@
 #include "Components/MeshComponent.h"
 #include "Content/PFContentBase.h"
 #include "FGBuildableSubsystem.h"
+#include "FGSplineCollisionComponent.h"
 
 // ------------------------------------------------------------------ Port
 UPFThermalConnection::UPFThermalConnection()
@@ -156,11 +157,53 @@ APFThermalCableMk1::APFThermalCableMk1() { MaxHeatFlow = PFBalance::CableCapacit
 APFThermalCableMk2::APFThermalCableMk2() { MaxHeatFlow = PFBalance::CableCapacityMk2; }
 APFThermalCableMk3::APFThermalCableMk3() { MaxHeatFlow = PFBalance::CableCapacityMk3; }
 
+namespace
+{
+	/**
+	 * Collision à la taille du câble (2026-12-15, tktoma : « les câbles thermiques ont une trop grosse hitbox »).
+	 * La classe de base (tuyau du jeu) pose des boîtes fixes de 80 x 160 x 160 cm (COLLISION_EXTENT de
+	 * FGBuildablePipeBase) : bien trop gros pour un câble de 14 à 23 cm. On coupe sa collision et on pose des
+	 * boîtes de PFBalance::CableCollisionHalfSize le long du tracé, avec le même profil (visée, démontage).
+	 */
+	void ResizeCableCollision(AFGBuildablePipeBase* Cable, USplineComponent* Spline, UFGSplineCollisionComponent* BaseCollision)
+	{
+		if (!Spline || Spline->GetNumberOfSplinePoints() < 2) { return; }
+		const float Length = Spline->GetSplineLength();
+		if (Length <= 1.f) { return; }
+
+		const FName Profile = BaseCollision ? BaseCollision->GetCollisionProfileName() : FName(TEXT("BlockAll"));
+		if (BaseCollision)
+		{
+			BaseCollision->DestroyPhysics();
+			BaseCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+
+		UFGSplineCollisionComponent* Collision = NewObject<UFGSplineCollisionComponent>(Cable, TEXT("PFCableCollision"));
+		Collision->SetupAttachment(Spline);
+		Collision->SetCollisionProfileName(Profile);
+		Collision->RegisterComponent();
+
+		const float StepLength = 50.f;
+		const int32 Count = FMath::Clamp(FMath::CeilToInt(Length / StepLength), 1, 2000);
+		const float Step = Length / Count;
+		const float Half = PFBalance::CableCollisionHalfSize;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			const float D = Step * (Index + 0.5f);
+			const FVector Location = Spline->GetLocationAtDistanceAlongSpline(D, ESplineCoordinateSpace::Local);
+			const FRotator Rotation = Spline->GetRotationAtDistanceAlongSpline(D, ESplineCoordinateSpace::Local);
+			Collision->AddBox(Location, FVector(Step * 0.5f + 2.f, Half, Half), Rotation);
+		}
+		Collision->CreatePhysics();
+	}
+}
+
 void APFThermalCable::BeginPlay()
 {
 	Super::BeginPlay();
 	PlaceConnectionsAtEnds();
 	BuildVisualMeshes();
+	ResizeCableCollision(this, mSplineComponent, mCollisionComponent);
 }
 
 void APFThermalCable::PlaceConnectionsAtEnds()

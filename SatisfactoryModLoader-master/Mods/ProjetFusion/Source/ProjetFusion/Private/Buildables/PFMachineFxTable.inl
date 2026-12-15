@@ -35,7 +35,8 @@ static const FPFFxEffectDef GPFEffects_Refroidisseur[] = {
 	{ TEXT("brume_froide"), FVector(-250, -250, 560), FVector(0.000, 0.000, 1.000), 0.60f },
 };
 static const FPFFxEffectDef GPFEffects_TourRefroidissement[] = {
-	{ TEXT("vapeur_tour"), FVector(0, 0, 1630), FVector(0.000, 0.000, 1.000), 0.49f },
+	{ TEXT("vapeur_tour"), FVector(0, 0, 1760), FVector(0.000, 0.000, 1.000), 0.70f },
+	{ TEXT("vapeur_geo"), FVector(0, 0, 1660), FVector(0.000, 0.000, 1.000), 1.50f },
 };
 static const FPFFxRotorDef GPFRotors_TurbineVapeur[] = {
 	{ TEXT("SM_TurbineVapeur_Helice1"), FVector(765, 0, 330), FVector(1.000, 0.000, 0.000), 3.00f },
@@ -50,6 +51,6 @@ static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0 },
 	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8 },
 	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0 },
-	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 1, nullptr, 0 },
+	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0 },
 	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 1, nullptr, 0 },
 };
