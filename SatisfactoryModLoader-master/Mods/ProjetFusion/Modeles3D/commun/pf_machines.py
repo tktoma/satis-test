@@ -254,7 +254,8 @@ def coude(P, d1, d2, r, cell, rb=None, verts=16, pas=10, brides=True, group=None
     for a, b in zip(anneaux[:-1], anneaux[1:]):
         for k in range(verts):
             bm.faces.new((a[k], a[(k + 1) % verts], b[(k + 1) % verts], b[k]))
-    for f in bm.faces:                                       # normales vers l'extérieur du tuyau
+    bm.normal_update()                                       # (sans ça, f.normal est nul et rien n'est retourné)
+    for f in bm.faces:                                       # normales vers l'extérieur du tuyau (Unreal n'affiche qu'une face)
         ctr = f.calc_center_median(); i = min(range(len(anneaux)), key=lambda j: (anneaux[j][0].co - ctr).length)
         axe_c = sum((v.co for v in anneaux[i]), Vector()) / verts
         if f.normal.dot(ctr - axe_c) < 0: f.normal_flip()
