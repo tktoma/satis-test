@@ -22,6 +22,8 @@
 #include "EngineUtils.h"
 #include "Engine/Texture2D.h"
 #include "Thermal/PFThermal.h"
+#include "FGPipeConnectionComponent.h"
+#include "Resources/FGItemDescriptor.h"
 
 namespace
 {
@@ -59,6 +61,22 @@ namespace
 	constexpr int32 NumExchangeBars = 24;
 	constexpr float TankHeight = 250.f;
 	constexpr float BarHalfHeight = 60.f;
+	constexpr float FlowGraphHeight = 110.f;
+	constexpr int32 MaxPortCells = 4;
+
+	FText CubicPerMinute(float Value)
+	{
+		FNumberFormattingOptions Options;
+		Options.MaximumFractionalDigits = Value < 10.f ? 1 : 0;
+		return FText::Format(NSLOCTEXT("ProjetFusion", "M3Fmt", "{0} m³/min"), FText::AsNumber(Value, &Options));
+	}
+
+	/** Échelle « ronde » du graphique du débit : 60, 120, 300 ou 600 m³/min. */
+	float FlowScale(float Peak)
+	{
+		for (const float Step : { 60.f, 120.f, 300.f }) { if (Peak <= Step) { return Step; } }
+		return FMath::Max(PFBalance::GasVentFlowPerMinute, Peak);
+	}
 
 	FLinearColor HeatColor(float Alpha)
 	{
@@ -174,6 +192,11 @@ bool UPFThermalWindow::IsReservoir() const
 	return Cast<APFColdReservoir>(GetBuilding()) != nullptr;
 }
 
+bool UPFThermalWindow::IsVent() const
+{
+	return Cast<APFGasVent>(GetBuilding()) != nullptr;
+}
+
 // ------------------------------------------------------------------ Outils de construction
 UTextBlock* UPFThermalWindow::Text(const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color)
 {
@@ -271,8 +294,9 @@ void UPFThermalWindow::BuildLayout()
 	if (!WidgetTree || WidgetTree->RootWidget) { return; }
 	GameFont = LoadObject<UObject>(nullptr, FontPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	bBuiltForReservoir = IsReservoir();
+	bBuiltForVent = IsVent();
 
-	UWidget* Content = bBuiltForReservoir ? BuildReservoirBody() : BuildCoolerBody();
+	UWidget* Content = bBuiltForVent ? BuildVentBody() : (bBuiltForReservoir ? BuildReservoirBody() : BuildCoolerBody());
 
 	// Fond sombre flouté du jeu derrière le contenu, avec une marge.
 	UOverlay* Body = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
@@ -634,7 +658,9 @@ void UPFThermalWindow::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	RefreshTimer -= InDeltaTime;
 	if (RefreshTimer > 0.f) { return; }
 	RefreshTimer = 0.25f;
-	if (bBuiltForReservoir) { RefreshReservoir(); } else { RefreshCooler(); }
+	if (bBuiltForVent) { RefreshVent(); }
+	else if (bBuiltForReservoir) { RefreshReservoir(); }
+	else { RefreshCooler(); }
 }
 
 void UPFThermalWindow::HandleWindowClose()
@@ -879,4 +905,240 @@ void UPFThermalWindow::RefreshReservoir()
 	const FCableAlert Alert = OverloadedCables(this, Heat, Network, Reservoir);
 	ResStateSub->SetColorAndOpacity(FSlateColor(Alert.Overloaded > 0 ? BrightRed : TextGrey));
 	if (Alert.Overloaded > 0) { ResStateSub->SetText(CableAlertText(Alert)); }
+}
+
+// ------------------------------------------------------------------ Cheminée de dégazage
+UWidget* UPFThermalWindow::BuildVentBody()
+{
+	UHorizontalBox* Main = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Main->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
+	// --- Gauche : jauge du débit relâché (part du débit maximal)
+	UBorder* Left = Panel(Dark, FMargin(16.f), 8.f);
+	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	LeftCol->AddChildToVerticalBox(Text(TEXT("DÉBIT RELÂCHÉ"), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	{
+		UOverlay* Gauge = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+		UBorder* Shell = Panel(DarkTrack, FMargin(0.f), 12.f);
+		UOverlaySlot* ShellSlot = Gauge->AddChildToOverlay(Shell);
+		ShellSlot->SetHorizontalAlignment(HAlign_Fill); ShellSlot->SetVerticalAlignment(VAlign_Fill);
+		FlowFill = Sized(Panel(Orange, FMargin(0.f), 10.f), 0.f, 1.f);
+		UOverlaySlot* FillSlot = Gauge->AddChildToOverlay(FlowFill);
+		FillSlot->SetHorizontalAlignment(HAlign_Fill); FillSlot->SetVerticalAlignment(VAlign_Bottom);
+		FillSlot->SetPadding(FMargin(4.f));
+		for (int32 Mark = 1; Mark <= 3; ++Mark)   // repères à 25, 50, 75 %
+		{
+			UImage* Line = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+			Line->SetColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.18f));
+			UOverlaySlot* LineSlot = Gauge->AddChildToOverlay(Sized(Line, 0.f, 2.f));
+			LineSlot->SetHorizontalAlignment(HAlign_Fill); LineSlot->SetVerticalAlignment(VAlign_Top);
+			LineSlot->SetPadding(FMargin(8.f, TankHeight * (1.f - Mark * 0.25f), 8.f, 0.f));
+		}
+		UVerticalBoxSlot* GaugeSlot = LeftCol->AddChildToVerticalBox(Sized(Gauge, 100.f, TankHeight));
+		GaugeSlot->SetHorizontalAlignment(HAlign_Center);
+		GaugeSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	}
+	FlowPercentText = Text(TEXT("-"), 22.f, TEXT("SemiBold"), Orange);
+	LeftCol->AddChildToVerticalBox(FlowPercentText)->SetHorizontalAlignment(HAlign_Center);
+	FlowValueText = Text(TEXT(""), 9.f, TEXT("Regular"), TextDim);
+	LeftCol->AddChildToVerticalBox(FlowValueText)->SetHorizontalAlignment(HAlign_Center);
+	Left->SetContent(LeftCol);
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Left, 190.f, 0.f)))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
+
+	// --- Droite
+	UVerticalBox* Right = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	{
+		UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		UTextBlock* Value = nullptr;
+		UTextBlock* Sub = nullptr;
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("État"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		VentStateText = Value; VentStateSub = Sub;
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("Gaz relâchés"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		VentGasText = Value; VentGasSub = Sub;
+		VentGasText->SetAutoWrapText(true);
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("Électricité"), Value, &Sub, White)));
+		VentPowerText = Value; VentPowerSub = Sub;
+		VentPowerText->SetColorAndOpacity(FSlateColor(Orange));
+		Right->AddChildToVerticalBox(Cards)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+		// Graphique du débit
+		UBorder* Graph = Panel(White, FMargin(14.f, 10.f));
+		UVerticalBox* GraphCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		UHorizontalBox* GraphHead = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		SetFill(GraphHead->AddChildToHorizontalBox(Text(TEXT("DÉBIT DES 2 DERNIÈRES MINUTES"), 11.f, TEXT("SemiBold"), TextGrey)));
+		FlowScaleText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+		SetAuto(GraphHead->AddChildToHorizontalBox(FlowScaleText))->SetVerticalAlignment(VAlign_Center);
+		GraphCol->AddChildToVerticalBox(GraphHead)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+
+		UHorizontalBox* Bars = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		FlowBars.Reset();
+		for (int32 Index = 0; Index < APFGasVent::FlowHistoryLength; ++Index)
+		{
+			UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			SetFill(Column->AddChildToVerticalBox(WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass())));
+			USizeBox* Bar = Sized(Panel(Orange, FMargin(0.f), 2.f), 0.f, 0.01f);
+			SetAuto(Column->AddChildToVerticalBox(Bar));
+			SetFill(Bars->AddChildToHorizontalBox(Sized(Column, 0.f, FlowGraphHeight)))->SetPadding(FMargin(1.5f, 0.f));
+			FlowBars.Add(Bar);
+		}
+		GraphCol->AddChildToVerticalBox(Bars);
+		UImage* Base = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		Base->SetColorAndOpacity(AbbrGrey);
+		GraphCol->AddChildToVerticalBox(Sized(Base, 0.f, 1.f));
+		UHorizontalBox* Axis = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		SetFill(Axis->AddChildToHorizontalBox(Text(TEXT("−2 min"), 9.f, TEXT("Regular"), TextGrey)));
+		SetAuto(Axis->AddChildToHorizontalBox(Text(TEXT("maintenant"), 9.f, TEXT("Regular"), TextGrey)));
+		GraphCol->AddChildToVerticalBox(Axis)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+		Graph->SetContent(GraphCol);
+		Right->AddChildToVerticalBox(Graph)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+		// Ports de tuyau
+		UBorder* Ports = Panel(White, FMargin(14.f, 8.f));
+		UVerticalBox* PortsCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		PortsCol->AddChildToVerticalBox(Text(TEXT("PORTS DE TUYAU"), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		UHorizontalBox* PortRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		PortNames.Reset(); PortStates.Reset(); PortDots.Reset(); PortCells.Reset();
+		const APFGasVent* Vent = Cast<APFGasVent>(GetBuilding());
+		const int32 NumPorts = FMath::Clamp(Vent ? Vent->GetPipeInputs().Num() : 2, 1, MaxPortCells);
+		for (int32 Index = 0; Index < NumPorts; ++Index)
+		{
+			UBorder* Cell = Panel(RowGrey, FMargin(8.f, 5.f), 5.f);
+			UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+			UImage* Dot = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+			Dot->SetColorAndOpacity(TrackGrey);
+			SetAuto(Line->AddChildToHorizontalBox(Sized(Dot, 10.f, 10.f)))->SetVerticalAlignment(VAlign_Center);
+			UVerticalBox* Words = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			UTextBlock* Name = Text(FString::Printf(TEXT("Port %d"), Index + 1), 10.f, TEXT("SemiBold"), TextDark);
+			Words->AddChildToVerticalBox(Name);
+			UTextBlock* State = Text(TEXT("-"), 9.f, TEXT("Regular"), TextGrey);
+			State->SetAutoWrapText(true);
+			Words->AddChildToVerticalBox(State);
+			SetFill(Line->AddChildToHorizontalBox(Words))->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
+			Cell->SetContent(Line);
+			SetFill(PortRow->AddChildToHorizontalBox(Cell))->SetPadding(FMargin(0.f, 0.f, Index + 1 < NumPorts ? 8.f : 0.f, 0.f));
+			PortNames.Add(Name); PortStates.Add(State); PortDots.Add(Dot); PortCells.Add(Cell);
+		}
+		PortsCol->AddChildToVerticalBox(PortRow);
+		Ports->SetContent(PortsCol);
+		Right->AddChildToVerticalBox(Ports);
+	}
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Right, 560.f, 0.f)));
+	return Main;
+}
+
+void UPFThermalWindow::RefreshVent()
+{
+	APFGasVent* Vent = Cast<APFGasVent>(GetBuilding());
+	if (!IsValid(Vent)) { return; }
+
+	const float MaxFlow = FMath::Max(Vent->GetMaxVentPerMinute(), 1.f);
+	const float Flow = FMath::Max(0.f, Vent->GetVentedPerMinute());
+	const float Ratio = FMath::Clamp(Flow / MaxFlow, 0.f, 1.f);
+	FlowFill->SetHeightOverride(FMath::Max(1.f, (TankHeight - 8.f) * Ratio));
+	FlowPercentText->SetText(Percent(Ratio));
+	FlowValueText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "VentFlowOf", "{0} / {1}"), CubicPerMinute(Flow), CubicPerMinute(MaxFlow)));
+
+	// Ports : ce qui arrive par chaque tuyau (les liquides sont refusés et restent dans le tuyau).
+	int32 Connected = 0, GasPorts = 0, LiquidPorts = 0;
+	const TArray<TObjectPtr<UFGPipeConnectionComponent>>& Inputs = Vent->GetPipeInputs();
+	for (int32 Index = 0; Index < PortCells.Num(); ++Index)
+	{
+		const UFGPipeConnectionComponent* Connection = Inputs.IsValidIndex(Index) ? Inputs[Index].Get() : nullptr;
+		FText State;
+		FLinearColor DotColor = TrackGrey, TextColor = TextGrey;
+		if (!Connection || !Connection->IsConnected())
+		{
+			State = NSLOCTEXT("ProjetFusion", "PortFree", "rien de branché");
+		}
+		else
+		{
+			++Connected;
+			const TSubclassOf<UFGItemDescriptor> Fluid = Connection->GetFluidDescriptor();
+			if (!Fluid)
+			{
+				State = NSLOCTEXT("ProjetFusion", "PortEmpty", "tuyau branché, vide");
+				DotColor = AbbrGrey;
+			}
+			else if (UFGItemDescriptor::GetForm(Fluid) != EResourceForm::RF_GAS)
+			{
+				++LiquidPorts;
+				State = FText::Format(NSLOCTEXT("ProjetFusion", "PortLiquid", "{0} : liquide refusé, il reste dans le tuyau"), UFGItemDescriptor::GetItemName(Fluid));
+				DotColor = BrightRed; TextColor = BrightRed;
+			}
+			else
+			{
+				++GasPorts;
+				State = UFGItemDescriptor::GetItemName(Fluid);
+				DotColor = Flow > 0.01f ? Green : Orange;
+				TextColor = TextDark;
+			}
+		}
+		PortStates[Index]->SetText(State);
+		PortStates[Index]->SetColorAndOpacity(FSlateColor(TextColor));
+		PortDots[Index]->SetColorAndOpacity(DotColor);
+	}
+
+	// État
+	const bool bPaused = Vent->IsProductionPaused();
+	const UFGPowerInfoComponent* Power = Vent->GetPowerInfo();
+	const bool bPowered = Vent->HasPower() && (!Power || (Power->IsConnected() && Power->HasPower()));
+	if (bPaused)
+	{
+		VentStateText->SetText(NSLOCTEXT("ProjetFusion", "VentPaused", "En pause"));
+		VentStateText->SetColorAndOpacity(FSlateColor(Orange));
+		VentStateSub->SetText(NSLOCTEXT("ProjetFusion", "VentPausedSub", "ne relâche rien"));
+	}
+	else if (!bPowered)
+	{
+		VentStateText->SetText(NSLOCTEXT("ProjetFusion", "VentNoPower", "Sans courant"));
+		VentStateText->SetColorAndOpacity(FSlateColor(Red));
+		VentStateSub->SetText(NSLOCTEXT("ProjetFusion", "VentNoPowerSub", "ne relâche rien sans électricité"));
+	}
+	else if (Flow > 0.01f)
+	{
+		VentStateText->SetText(NSLOCTEXT("ProjetFusion", "VentRunning", "Relâche du gaz"));
+		VentStateText->SetColorAndOpacity(FSlateColor(Green));
+		VentStateSub->SetText(Flow >= MaxFlow * 0.98f ? NSLOCTEXT("ProjetFusion", "VentFull", "au maximum : le surplus attend dans le tuyau")
+			: NSLOCTEXT("ProjetFusion", "VentRunningSub", "dans l'atmosphère"));
+	}
+	else
+	{
+		VentStateText->SetText(NSLOCTEXT("ProjetFusion", "VentIdle", "En attente"));
+		VentStateText->SetColorAndOpacity(FSlateColor(TextDark));
+		VentStateSub->SetText(Connected == 0 ? NSLOCTEXT("ProjetFusion", "VentNoPipe", "aucun tuyau branché")
+			: (LiquidPorts > 0 && GasPorts == 0 ? NSLOCTEXT("ProjetFusion", "VentOnlyLiquid", "seulement du liquide : refusé")
+			: NSLOCTEXT("ProjetFusion", "VentNoGas", "aucun gaz n'arrive")));
+	}
+	VentStateSub->SetColorAndOpacity(FSlateColor(LiquidPorts > 0 && Flow <= 0.01f ? BrightRed : TextGrey));
+
+	// Gaz relâchés
+	VentGasText->SetText(Vent->GetVentedGasNames());
+	VentGasText->SetColorAndOpacity(FSlateColor(Flow > 0.01f ? TextDark : TextGrey));
+	VentGasSub->SetText(LiquidPorts > 0 ? FText::Format(NSLOCTEXT("ProjetFusion", "VentLiquidPorts", "{0} port(s) avec du liquide (refusé)"), LiquidPorts)
+		: NSLOCTEXT("ProjetFusion", "VentGasSub", "tout gaz ; les liquides sont refusés"));
+	VentGasSub->SetColorAndOpacity(FSlateColor(LiquidPorts > 0 ? BrightRed : TextGrey));
+
+	// Électricité
+	FNumberFormattingOptions PowerOptions;
+	PowerOptions.MaximumFractionalDigits = 1;
+	VentPowerText->SetText(Power ? FText::Format(NSLOCTEXT("ProjetFusion", "PowerFmt", "{0} MW"), FText::AsNumber(Power->GetActualConsumption(), &PowerOptions))
+		: NSLOCTEXT("ProjetFusion", "NoPowerNeeded", "aucune"));
+	VentPowerSub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "VentPowerSub", "max. {0}"), CubicPerMinute(MaxFlow)));
+
+	// Graphique : historique tenu par la cheminée (moyennes sur 5 s) ; la dernière barre = débit actuel.
+	TArray<float> History = Vent->GetFlowHistory();
+	History.Add(Flow);
+	if (History.Num() > FlowBars.Num()) { History.RemoveAt(0, History.Num() - FlowBars.Num()); }
+	float Peak = 0.f;
+	for (const float Sample : History) { Peak = FMath::Max(Peak, Sample); }
+	const float Scale = FlowScale(Peak);
+	FlowScaleText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "VentScale", "haut du graphique : {0}"), CubicPerMinute(Scale)));
+	const int32 Offset = FlowBars.Num() - History.Num();
+	for (int32 Index = 0; Index < FlowBars.Num(); ++Index)
+	{
+		const int32 Sample = Index - Offset;
+		const float Value = History.IsValidIndex(Sample) ? History[Sample] : 0.f;
+		const float BarRatio = FMath::Clamp(Value / Scale, 0.f, 1.f);
+		FlowBars[Index]->SetHeightOverride(Value > 0.01f ? FMath::Max(2.f, FlowGraphHeight * BarRatio) : 0.01f);
+	}
 }

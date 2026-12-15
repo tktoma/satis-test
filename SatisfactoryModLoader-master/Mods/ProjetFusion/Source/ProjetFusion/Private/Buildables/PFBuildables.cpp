@@ -441,6 +441,7 @@ bool APFIrradiationChamber::CanProduce_Implementation() const
 APFGasVent::APFGasVent()
 {
 	PFSetFactoryPowerConsumption(this, PFBalance::GetBuildingPowerMW(TEXT("Cheminee")));
+	FlowHistory.Init(0.f, FlowHistoryLength);
 }
 
 void APFGasVent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -449,6 +450,7 @@ void APFGasVent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(APFGasVent, VentedPerMinute);
 	DOREPLIFETIME(APFGasVent, VentedGases);
 	DOREPLIFETIME(APFGasVent, bVentPowered);
+	DOREPLIFETIME(APFGasVent, FlowHistory);
 }
 
 float APFGasVent::GetMaxVentPerMinute() const
@@ -502,9 +504,22 @@ void APFGasVent::Factory_Tick(float dt)
 			if (Pulled.NumItems > 0)
 			{
 				PulledSinceUpdate += Pulled.NumItems;
+				PulledSinceSample += Pulled.NumItems;
 				GasesSinceUpdate.AddUnique(Fluid);
 			}
 		}
+	}
+
+	// Historique du débit pour le graphique de la fenêtre : une moyenne toutes les 5 s, 2 minutes gardées.
+	// Le tableau garde sa taille : on décale les valeurs sur place (pas de réallocation hors du thread de jeu).
+	TimeSinceSample += dt;
+	if (TimeSinceSample >= FlowSampleSeconds)
+	{
+		if (FlowHistory.Num() != FlowHistoryLength) { FlowHistory.SetNumZeroed(FlowHistoryLength); }
+		for (int32 Index = 0; Index + 1 < FlowHistory.Num(); ++Index) { FlowHistory[Index] = FlowHistory[Index + 1]; }
+		FlowHistory.Last() = PulledSinceSample / 1000.f / TimeSinceSample * 60.f;
+		PulledSinceSample = 0;
+		TimeSinceSample = 0.f;
 	}
 
 	// Valeurs affichées par l'interface, mises à jour toutes les 2 s.

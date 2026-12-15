@@ -44,6 +44,8 @@ struct FPFExchangeBar
  *   et le panneau Overclock du jeu (avec le panneau 400 % du mod).
  * - Réservoir de froid : jauge du froid stocké, état (charge, rend du froid), échange, temps avant plein / vide,
  *   graphique des échanges depuis l'ouverture, résumé du réseau.
+ * - Cheminée de dégazage : jauge du débit relâché, état, gaz relâchés, électricité, graphique du débit des
+ *   2 dernières minutes, état de chaque port de tuyau (gaz, liquide refusé, rien de branché).
  * Dans le Blueprint du bâtiment : Interact Widget Class = PFThermalWindow.
  */
 UCLASS(Blueprintable)
@@ -70,9 +72,12 @@ private:
 	void BuildLayout();
 	UWidget* BuildCoolerBody();
 	UWidget* BuildReservoirBody();
+	UWidget* BuildVentBody();
 	void RefreshCooler();
 	void RefreshReservoir();
+	void RefreshVent();
 	bool IsReservoir() const;
+	bool IsVent() const;
 
 	// Petits outils de construction
 	UTextBlock* Text(const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color);
@@ -118,8 +123,26 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResCoolingText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ResReservoirsText;
 
+	// Cheminée de dégazage
+	UPROPERTY(Transient) TObjectPtr<USizeBox> FlowFill;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> FlowPercentText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> FlowValueText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> VentStateText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> VentStateSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> VentGasText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> VentGasSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> VentPowerText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> VentPowerSub;
+	UPROPERTY(Transient) TArray<TObjectPtr<USizeBox>> FlowBars;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> FlowScaleText;
+	UPROPERTY(Transient) TArray<TObjectPtr<UTextBlock>> PortNames;
+	UPROPERTY(Transient) TArray<TObjectPtr<UTextBlock>> PortStates;
+	UPROPERTY(Transient) TArray<TObjectPtr<UImage>> PortDots;
+	UPROPERTY(Transient) TArray<TObjectPtr<UWidget>> PortCells;
+
 	UPROPERTY(Transient) TObjectPtr<UObject> GameFont;
 	bool bBuiltForReservoir = false;
+	bool bBuiltForVent = false;
 	float RefreshTimer = 0.f;
 	float SampleTimer = 0.f;
 	/** Échanges du réservoir relevés toutes les 5 s depuis l'ouverture (°C, + charge, - décharge). */

@@ -228,6 +228,13 @@ public:
 	/** Vrai si la cheminée est alimentée en électricité (sans courant, elle ne relâche rien). */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Cheminée")
 	bool IsVentPowered() const { return bVentPowered; }
+	/** Débit relâché (m³/min, moyenne sur FlowSampleSeconds), du plus ancien au plus récent : FlowHistoryLength relevés.
+	 *  Tenu en continu par la cheminée (répliqué), pour que le graphique de sa fenêtre ne reparte pas de zéro. Non sauvegardé. */
+	const TArray<float>& GetFlowHistory() const { return FlowHistory; }
+	static constexpr int32 FlowHistoryLength = 24;
+	static constexpr float FlowSampleSeconds = 5.f;
+	/** Ports de tuyau de la cheminée (pour sa fenêtre). */
+	const TArray<TObjectPtr<class UFGPipeConnectionComponent>>& GetPipeInputs() const { return PipeInputs; }
 
 protected:
 	virtual bool CanProduce_Implementation() const override { return true; }
@@ -237,8 +244,12 @@ protected:
 	UPROPERTY(Replicated) float VentedPerMinute = 0.f;
 	UPROPERTY(Replicated) TArray<TSubclassOf<class UFGItemDescriptor>> VentedGases;
 	UPROPERTY(Replicated) bool bVentPowered = false;
+	/** Taille fixe (FlowHistoryLength) : décalée sur place, jamais réallouée (Factory_Tick tourne hors du thread de jeu). */
+	UPROPERTY(Replicated) TArray<float> FlowHistory;
 
 private:
+	int64 PulledSinceSample = 0;
+	float TimeSinceSample = 0.f;
 	/** Cumul serveur entre deux mises à jour de l'affichage. */
 	int64 PulledSinceUpdate = 0;
 	float TimeSinceUpdate = 0.f;
