@@ -177,6 +177,15 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	IdleTime = bRunning ? 0.f : IdleTime + DeltaTime;
 	if (bRunning) { SetEffectsActive(true); }
 	else if (IdleTime >= 1.f) { SetEffectsActive(false); }   // pas d'extinction sur un raté d'une image
+	// Certains effets du jeu ne jouent qu'une fois (ex. NS_FrackerCoolingSmoke : « completed naturally » dans le log
+	// du 2026-12-15 12:54, brume visible moins d'une seconde) : on les relance tant que la machine tourne.
+	if (bEffectsOn)
+	{
+		for (UFXSystemComponent* Comp : Effects)
+		{
+			if (Comp && !Comp->IsActive()) { Comp->Activate(true); }
+		}
+	}
 
 	if (Rotors.IsEmpty()) { return; }
 	// Comme le ventilateur du radiateur : vitesse selon le curseur (0 à 250 %), démarrage et arrêt progressifs.

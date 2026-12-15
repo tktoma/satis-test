@@ -16,7 +16,7 @@ static const FPFFxRotorDef GPFRotors_CollecteurGaz[] = {
 	{ TEXT("SM_CollecteurGaz_Helice1"), FVector(0, 0, 940), FVector(0.000, 0.000, 1.000), 0.80f },
 };
 static const FPFFxRotorDef GPFRotors_Refroidisseur[] = {
-	{ TEXT("SM_Refroidisseur_Helice1"), FVector(250, 220, 475), FVector(0.000, 0.000, 1.000), 4.00f },
+	{ TEXT("SM_Refroidisseur_Helice1"), FVector(250, 220, 394), FVector(0.000, 0.000, 1.000), 4.00f },
 	{ TEXT("SM_Refroidisseur_Helice2"), FVector(-190, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
 	{ TEXT("SM_Refroidisseur_Helice3"), FVector(70, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
 };

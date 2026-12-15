@@ -67,8 +67,9 @@ box((50, 70, 90), (-135, 250, H1 + 120), "primaire", 2)                         
 cyl(26, 40, (-100, 250, H1 + 120), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)
 # ---- pompe de circulation (+X) et tuyauterie vers la sortie
 cyl(55, 120, (250, -220, H1 + 60), "gris", 2, verts=24)
-box((90, 70, 80), (250, -220, H1 + 160), "primaire", 2)
-helice((250, -220, H1 + 205), 30, 5, "acier", vitesse=4)
+# ventilateur de refroidissement du moteur de pompe, posé sur le dessus du cylindre (sans le caisson jaune, 12:54)
+anneau_z(250, -220, H1 + 120, 14, 46, 57, 24, "gris")
+helice((250, -220, H1 + 124), 42, 5, "acier", vitesse=4)
 tuyauterie([(290, 0, ZE - 40), (330, 0, H1 + 40), (330, -120, H1 + 40), (250, -175, H1 + 40)], 18, "gris")
 tuyauterie([(-290, 0, ZE + 40), (-300, -200, ZE + 40), (-300, -200, H1 + 10)], 18, "gris")
 # ---- vases d'expansion (niveau lumineux) côté +Y Blender
