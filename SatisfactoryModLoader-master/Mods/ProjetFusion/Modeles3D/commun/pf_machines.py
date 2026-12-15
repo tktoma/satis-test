@@ -311,7 +311,7 @@ def helice(loc, r, pales=6, cell="gris", axe="Z", group=None, anime=True, vitess
 
 def effet(genre, loc, axe=(0, 0, 1), echelle=1.0):
     """Effet du jeu posé en loc (Blender), orienté selon axe (Blender) : 'vapeur_tour', 'vapeur', 'fumee', 'flamme',
-    'fumee_torchere' (correspondance avec les effets du jeu dans PFMachineFx.cpp). Rien n'est dessiné dans le modèle."""
+    'fumee_torchere', 'brume_froide' (correspondance avec les effets du jeu dans PFMachineFx.cpp). Rien n'est dessiné dans le modèle."""
     EFFETS.append(dict(genre=genre, pos=b2ue(loc), axe=[axe[0], -axe[1], axe[2]], echelle=echelle))
 
 

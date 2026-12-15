@@ -26,6 +26,8 @@ namespace
 		{ TEXT("fumee"), TEXT("/Game/FactoryGame/VFX/Factory/Manufacturer/P_Manufacturer_Chimney_01.P_Manufacturer_Chimney_01") },
 		// flamme (feu de l'épave de capsule du jeu)
 		{ TEXT("flamme"), TEXT("/Game/FactoryGame/VFX/World/DropPod/P_FireBig_01.P_FireBig_01") },
+		// brume froide (refroidissement du fracker du jeu) : glace du refroidisseur
+		{ TEXT("brume_froide"), TEXT("/Game/FactoryGame/VFX/Factory/Fracker/NiagaraSystem/NS_FrackerCoolingSmoke.NS_FrackerCoolingSmoke") },
 		// fumée de la grande cheminée de la raffinerie du jeu
 		{ TEXT("fumee_torchere"), TEXT("/Game/FactoryGame/VFX/Factory/Oil_Refinery/P_OilRefinery_BigChimney.P_OilRefinery_BigChimney") },
 	};

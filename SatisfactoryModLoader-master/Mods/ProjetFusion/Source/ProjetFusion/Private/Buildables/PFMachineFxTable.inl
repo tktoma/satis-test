@@ -20,6 +20,9 @@ static const FPFFxRotorDef GPFRotors_Refroidisseur[] = {
 	{ TEXT("SM_Refroidisseur_Helice2"), FVector(-190, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
 	{ TEXT("SM_Refroidisseur_Helice3"), FVector(70, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
 };
+static const FPFFxEffectDef GPFEffects_Refroidisseur[] = {
+	{ TEXT("brume_froide"), FVector(-250, -250, 560), FVector(0.000, 0.000, 1.000), 0.60f },
+};
 static const FPFFxEffectDef GPFEffects_TourRefroidissement[] = {
 	{ TEXT("vapeur_tour"), FVector(0, 0, 1630), FVector(0.000, 0.000, 1.000), 0.49f },
 };
@@ -35,7 +38,7 @@ static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("ChambreIrradiation"), nullptr, 0, GPFEffects_ChambreIrradiation, 1 },
 	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2 },
 	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0 },
-	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, nullptr, 0 },
+	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1 },
 	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 1 },
 	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 1 },
 };
