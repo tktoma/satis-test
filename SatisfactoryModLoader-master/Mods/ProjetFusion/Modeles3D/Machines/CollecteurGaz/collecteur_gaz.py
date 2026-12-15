@@ -51,20 +51,32 @@ cyl(10, 30, (0, 0, ZT + 245), "lumiere", 0.5, verts=10)
 # compresseurs à pistons (4) autour de la cheminée sur le toit
 for k, (x, y) in enumerate(((-250, -230), (-250, 230), (250, -230), (250, 230))):
     box((110, 110, 70), (x, y, H1 + 47), "gris", 3)
-    for dx in (-28, 28):
+    for j, dx in enumerate((-28, 28)):
         cyl(24, 90, (x + dx, y, H1 + 125), "acier", 1.5, verts=16)
         cyl(28, 14, (x + dx, y, H1 + 175), "chrome", 1, verts=16)
+        cyl(12, 4, (x + dx, y, H1 + 183), "caoutchouc", 0, verts=12)          # presse-étoupe
+        piston((x + dx, y, H1 + 172), course=22, freq=1.5, phase=(k * 0.25 + j * 0.5) % 1)   # pompage de l'air
     tube((x, y, H1 + 60), (x * 0.5, y * 0.5, H1 + 60), 10, "chrome")
-# refroidisseur intermédiaire (côté -X, au-dessus du bâtiment) et réservoirs-tampons couchés (+X)
+# refroidisseur intermédiaire (côté -X, au-dessus du bâtiment) et réservoirs-tampons DEBOUT (+X, 2026-12-15 13:18 :
+# les réservoirs couchés entraient dans les filtres de la cheminée, et le tuyau de sortie partait du vide)
 box((80, 300, 200), (-300, 0, H1 + 110), "primaire", 3)
 for k in range(9):
     box((86, 4, 180), (-300, -130 + k * 32, H1 + 110), "chrome", 0.3)
-for y in (-130, 130):
-    cyl(70, 260, (250, y, H1 + 260), "gris", 2, rot=(0, math.pi / 2, 0), verts=24)
-    lathe([(0, 70), (30, 50), (40, 0.1)], 24, "gris", axe="X").location = (380, y, H1 + 260)
-    for x in (170, 330):
-        box((30, 100, 120), (x, y, H1 + 200), "acier", 1)
-tuyauterie([(390, 0, H1 + 260), (420, 0, H1 + 260), (420, 0, 175)], 22, "gris")
+for y in (-105, 105):
+    x = 265
+    cyl(66, 30, (x, y, H1 + 27), "acier", 2, verts=24)                                   # socle
+    cyl(58, 230, (x, y, H1 + 157), "gris", 2, verts=24)
+    lathe([(H1 + 272, 58), (H1 + 300, 44), (H1 + 318, 18), (H1 + 322, 0.1)], 24, "gris", axe="Z").location = (x, y, 0)
+    for z in (H1 + 90, H1 + 230):
+        cyl(60, 10, (x, y, z), "primaire", 1, verts=24)                                   # cerclages
+    cyl(9, 26, (x, y, H1 + 330), "chrome", 1, verts=10)                                   # soupape
+    tuyauterie([(x - 50, y, H1 + 200), (190, y * 0.5, H1 + 200), (150, y * 0.5, H1 + 200)], 12, "chrome")   # réservoir ↔ cheminée
+# collecteur de sortie : des deux réservoirs vers le toit, au-dessus du raccord de tuyau (+X)
+tuyauterie([(265, -105 + 58, H1 + 70), (320, -20, H1 + 70)], 14, "gris")
+tuyauterie([(265, 105 - 58, H1 + 70), (320, 20, H1 + 70)], 14, "gris")
+cyl(30, 60, (320, 0, H1 + 70), "gris", 2, rot=(math.pi / 2, 0, 0), verts=20)
+tube((320, 0, H1 + 70), (320, 0, H1 + 6), 16, "gris")
+cyl(26, 8, (320, 0, H1 + 14), "acier", 1, verts=20)                                       # bride sur le toit
 passerelle(-D, -D, D, -D + 110, H1 + 12, "SW")
 echelle(-D - 12, -250, Z0, H1 + 12, 0)
 lumiere((D + 2, -250, H1 - 40), 0)

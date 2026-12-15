@@ -143,10 +143,15 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
             zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
             if min(zs) < -2: print("SOUS LE SOL", o.name, round(min(zs)))
     corps = join(parts, nom_sm)
-    if HELICES:                                     # hélices animées : un FBX chacune, origine = moyeu, axe Z local
+    if HELICES or PISTONS:                          # pièces animées : un FBX chacune, origine = moyeu / pied de tige, axe Z local
         os.makedirs(os.path.join(out_dir, "anim"), exist_ok=True)
-        for h in HELICES:
-            o = h["obj"]; o.name = o.data.name = "%s_%s" % (nom_sm, h["nom"])
+        deja = set()
+        for h in HELICES + PISTONS:
+            o = h["obj"]
+            if h["nom"] in deja:                    # maillage partagé déjà exporté
+                continue
+            deja.add(h["nom"])
+            o.name = o.data.name = "%s_%s" % (nom_sm, h["nom"])
             o.matrix_world = Matrix.Identity(4)
             export([o], os.path.join(out_dir, "anim", o.name + ".fbx"))
             o.matrix_world = h["M"]
@@ -309,6 +314,27 @@ def helice(loc, r, pales=6, cell="gris", axe="Z", group=None, anime=True, vitess
         o.matrix_world = M @ o.matrix_world
 
 
+PISTONS = []      # pistons animés : maillages à part (SM_<Nom>_Piston<k>), montent et descendent quand la machine produit
+
+
+def piston(loc, course=25.0, freq=1.5, phase=0.0, r=8.0, cell="chrome"):
+    """Tige de piston + traverse qui sortent d'un cylindre (2026-12-15, « animation de pompage de l'air »).
+    loc = point bas de la tige au repos (Blender), elle monte de `course` cm, `freq` coups par seconde à 100 %,
+    `phase` en tours (0 à 1) pour décaler les pistons entre eux. Exportée seule (anim/SM_<Nom>_Piston<k>.fbx)."""
+    g = []
+    cyl(r, 50, (0, 0, 25), cell, 0.5, verts=12, group=g)
+    box((r * 4.5, r * 2, 10), (0, 0, 50), "acier", 1, group=g)
+    cyl(r * 0.7, r * 2.2 + 2, (0, 0, 50), "chrome", 0.3, rot=(math.pi / 2, 0, 0), verts=10, group=g)
+    bpy.context.view_layer.update()
+    o = join(g, "Piston_tmp%d" % (len(PISTONS) + 1))
+    o.matrix_world = Matrix.Identity(4)
+    M = Matrix.Translation(loc)
+    # un seul maillage (SM_<Nom>_Piston) partagé par tous les pistons de la machine
+    PISTONS.append(dict(obj=o, M=M, nom="Piston", pos=b2ue(loc), axe=[0.0, 0.0, 1.0], course=course, freq=freq, phase=phase))
+    o.matrix_world = M
+    return o
+
+
 def effet(genre, loc, axe=(0, 0, 1), echelle=1.0):
     """Effet du jeu posé en loc (Blender), orienté selon axe (Blender) : 'vapeur_tour', 'vapeur', 'fumee', 'flamme',
     'fumee_torchere', 'brume_froide' (correspondance avec les effets du jeu dans PFMachineFx.cpp). Rien n'est dessiné dans le modèle."""
@@ -355,6 +381,8 @@ def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None)
                 echelles=[{k: e[k] for k in ("pos", "yaw", "extent")} for e in ECHELLES],
                 animations=dict(helices=[dict(mesh="SM_%s_%s" % (nom, h["nom"]), pos=h["pos"], axe=h["axe"], vitesse=h["vitesse"])
                                          for h in HELICES],
+                                pistons=[dict(mesh="SM_%s_%s" % (nom, p["nom"]), pos=p["pos"], axe=p["axe"], course=p["course"],
+                                              freq=p["freq"], phase=p["phase"]) for p in PISTONS],
                                 effets=list(EFFETS)))
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 

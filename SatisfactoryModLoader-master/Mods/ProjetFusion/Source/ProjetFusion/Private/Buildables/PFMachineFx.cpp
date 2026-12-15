@@ -124,6 +124,28 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 		RotorDegPerSec.Add(R.TurnsPerSecond * 360.f);
 	}
 
+	// Pistons : un maillage partagé, un composant par tige, déplacé le long de son axe dans TickComponent.
+	for (int32 i = 0; i < Def.NumPistons; ++i)
+	{
+		const FPFFxPistonDef& P = Def.Pistons[i];
+		const FString Path = FString::Printf(TEXT("/ProjetFusion/Buildings/%s/mesh/%s.%s"), Def.Name, P.Mesh, P.Mesh);
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Mesh)
+		{
+			if (i == 0) { UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] maillage absent : %s (à importer depuis Modeles3D/Machines/%s/anim/)"), *Path, Def.Name); }
+			continue;
+		}
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Machine, *FString::Printf(TEXT("%s_%d"), P.Mesh, i));
+		Comp->SetMobility(EComponentMobility::Movable);
+		Comp->SetStaticMesh(Mesh);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->SetupAttachment(Root);
+		Comp->SetRelativeLocationAndRotation(P.Location, FRotationMatrix::MakeFromZ(P.Axis).Rotator());
+		Comp->RegisterComponent();
+		Pistons.Add(Comp);
+		PistonDefs.Add(P);
+	}
+
 	// Effets du jeu : créés éteints, allumés quand la machine produit.
 	for (int32 i = 0; i < Def.NumEffects; ++i)
 	{
@@ -152,7 +174,7 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 		Effects.Add(Comp);
 	}
 
-	if (Rotors.IsEmpty() && Effects.IsEmpty()) { SetComponentTickEnabled(false); }
+	if (Rotors.IsEmpty() && Effects.IsEmpty() && Pistons.IsEmpty()) { SetComponentTickEnabled(false); }
 }
 
 void UPFMachineFxComponent::SetEffectsActive(bool bActive)
@@ -187,12 +209,24 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		}
 	}
 
-	if (Rotors.IsEmpty()) { return; }
+	if (Rotors.IsEmpty() && Pistons.IsEmpty()) { return; }
 	// Comme le ventilateur du radiateur : vitesse selon le curseur (0 à 250 %), démarrage et arrêt progressifs.
 	const float Target = bRunning ? FMath::Clamp(Machine->GetCurrentPotential(), 0.1f, 2.5f) : 0.f;
 	const float Rate = Target > Spin ? PFBalance::RadiatorFanSpinUp : PFBalance::RadiatorFanSpinDown;
 	Spin += (Target - Spin) * FMath::Min(1.f, Rate * DeltaTime);
 	if (Spin < 0.003f && Target <= 0.f) { Spin = 0.f; return; }
+	// Pistons : course sinusoïdale, cadence selon le curseur ; ils s'arrêtent là où ils sont quand la machine s'arrête.
+	PumpPhase = FMath::Fmod(PumpPhase + Spin * DeltaTime, 1000.f);
+	for (int32 i = 0; i < Pistons.Num(); ++i)
+	{
+		if (UStaticMeshComponent* Comp = Pistons[i])
+		{
+			const FPFFxPistonDef& P = PistonDefs[i];
+			const float Cycle = PumpPhase * P.StrokesPerSecond + P.Phase;
+			const float Offset = P.Stroke * 0.5f * (1.f - FMath::Cos(2.f * PI * Cycle));
+			Comp->SetRelativeLocation(P.Location + P.Axis.GetSafeNormal() * Offset);
+		}
+	}
 	for (int32 i = 0; i < Rotors.Num(); ++i)
 	{
 		if (UStaticMeshComponent* Comp = Rotors[i])

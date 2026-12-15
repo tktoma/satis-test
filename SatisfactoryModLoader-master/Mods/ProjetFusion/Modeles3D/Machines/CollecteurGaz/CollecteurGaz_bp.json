@@ -72,6 +72,136 @@
     "vitesse": 0.8
    }
   ],
+  "pistons": [
+   {
+    "mesh": "SM_CollecteurGaz_Piston",
+    "pos": [
+     -278,
+     230,
+     492
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 22,
+    "freq": 1.5,
+    "phase": 0.0
+   },
+   {
+    "mesh": "SM_CollecteurGaz_Piston",
+    "pos": [
+     -222,
+     230,
+     492
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 22,
+    "freq": 1.5,
+    "phase": 0.5
+   },
+   {
+    "mesh": "SM_CollecteurGaz_Piston",
+    "pos": [
+     -278,
+     -230,
+     492
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 22,
+    "freq": 1.5,
+    "phase": 0.25
+   },
+   {
+    "mesh": "SM_CollecteurGaz_Piston",
+    "pos": [
+     -222,
+     -230,
+     492
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 22,
+    "freq": 1.5,
+    "phase": 0.75
+   },
+   {
+    "mesh": "SM_CollecteurGaz_Piston",
+    "pos": [
+     222,
+     230,
+     492
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 22,
+    "freq": 1.5,
+    "phase": 0.5
+   },
+   {
+    "mesh": "SM_CollecteurGaz_Piston",
+    "pos": [
+     278,
+     230,
+     492
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 22,
+    "freq": 1.5,
+    "phase": 0.0
+   },
+   {
+    "mesh": "SM_CollecteurGaz_Piston",
+    "pos": [
+     222,
+     -230,
+     492
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 22,
+    "freq": 1.5,
+    "phase": 0.75
+   },
+   {
+    "mesh": "SM_CollecteurGaz_Piston",
+    "pos": [
+     278,
+     -230,
+     492
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 22,
+    "freq": 1.5,
+    "phase": 0.25
+   }
+  ],
   "effets": []
  }
 }

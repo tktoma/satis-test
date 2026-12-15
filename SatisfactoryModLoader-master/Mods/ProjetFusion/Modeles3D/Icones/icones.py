@@ -238,7 +238,8 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
     if os.path.exists(fiche):
         import json
         from mathutils import Vector
-        for h in json.load(open(fiche, encoding="utf-8")).get("animations", {}).get("helices", []):
+        anim = json.load(open(fiche, encoding="utf-8")).get("animations", {})
+        for h in anim.get("helices", []) + anim.get("pistons", []):
             fbx = os.path.join(os.path.dirname(chemin), "anim", h["mesh"] + ".fbx")
             if not os.path.exists(fbx): continue
             # place vraie de l'hélice, ramenée dans le repère où l'icône pose le corps (importe remet sa rotation à 0)

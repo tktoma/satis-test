@@ -18,13 +18,14 @@ def axe(v):
 
 lignes = ["// Généré par Modeles3D/Machines/genere_fx.py depuis les fiches <Nom>_bp.json : ne pas modifier à la main.",
           "// Hélices : maillage /ProjetFusion/Buildings/<Nom>/mesh/<Mesh>, position et axe dans le repère du bâtiment, tours/s à 100 %.",
-          "// Effets : genre (voir PFMachineFx.cpp), position, axe, échelle.", ""]
+          "// Effets : genre (voir PFMachineFx.cpp), position, axe, échelle.",
+          "// Pistons : maillage partagé, pied de tige, axe, course (cm), coups/s à 100 %, décalage (tours).", ""]
 machines = []
 for fiche in sorted(glob.glob(os.path.join(ICI, "*", "*_bp.json"))):
     d = json.load(open(fiche, encoding="utf-8"))
     anim = d.get("animations") or {}
-    helices, effets = anim.get("helices", []), anim.get("effets", [])
-    if not helices and not effets:
+    helices, effets, pistons = anim.get("helices", []), anim.get("effets", []), anim.get("pistons", [])
+    if not helices and not effets and not pistons:
         continue
     nom = d["nom"]
     if helices:
@@ -37,9 +38,15 @@ for fiche in sorted(glob.glob(os.path.join(ICI, "*", "*_bp.json"))):
         for e in effets:
             lignes.append('\t{ TEXT("%s"), %s, %s, %.2ff },' % (e["genre"], vec(e["pos"]), axe(e["axe"]), e["echelle"]))
         lignes.append("};")
-    machines.append('\t{ TEXT("%s"), %s, %d, %s, %d },' % (
+    if pistons:
+        lignes.append("static const FPFFxPistonDef GPFPistons_%s[] = {" % nom)
+        for p in pistons:
+            lignes.append('\t{ TEXT("%s"), %s, %s, %.2ff, %.2ff, %.3ff },' % (p["mesh"], vec(p["pos"]), axe(p["axe"]), p["course"], p["freq"], p["phase"]))
+        lignes.append("};")
+    machines.append('\t{ TEXT("%s"), %s, %d, %s, %d, %s, %d },' % (
         nom, ("GPFRotors_" + nom) if helices else "nullptr", len(helices),
-        ("GPFEffects_" + nom) if effets else "nullptr", len(effets)))
+        ("GPFEffects_" + nom) if effets else "nullptr", len(effets),
+        ("GPFPistons_" + nom) if pistons else "nullptr", len(pistons)))
 lignes += ["", "static const FPFFxMachineDef GPFMachineFx[] = {"] + machines + ["};", ""]
 open(SORTIE, "w", encoding="utf-8-sig", newline="\n").write("\n".join(lignes))
 print("ÉCRIT", os.path.normpath(SORTIE), len(machines), "machines")

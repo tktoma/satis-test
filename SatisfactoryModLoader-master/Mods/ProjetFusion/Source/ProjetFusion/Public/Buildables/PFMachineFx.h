@@ -17,6 +17,17 @@ struct FPFFxRotorDef
 	float TurnsPerSecond;   // à 100 %
 };
 
+/** Piston animé (tige qui monte et descend), table générée PFMachineFxTable.inl. */
+struct FPFFxPistonDef
+{
+	const TCHAR* Mesh;      // SM_<Nom>_Piston (partagé), dans /ProjetFusion/Buildings/<Nom>/mesh/
+	FVector Location;       // pied de la tige au repos
+	FVector Axis;           // sens de la course
+	float Stroke;           // course en cm
+	float StrokesPerSecond; // à 100 %
+	float Phase;            // décalage en tours (0 à 1)
+};
+
 /** Effet du jeu (fumée, vapeur, flamme) posé sur une machine (table générée PFMachineFxTable.inl). */
 struct FPFFxEffectDef
 {
@@ -31,6 +42,7 @@ struct FPFFxMachineDef
 	const TCHAR* Name;      // <Nom> : classe Build_<Nom>_C
 	const FPFFxRotorDef* Rotors; int32 NumRotors;
 	const FPFFxEffectDef* Effects; int32 NumEffects;
+	const FPFFxPistonDef* Pistons; int32 NumPistons;
 };
 
 /**
@@ -63,6 +75,10 @@ private:
 	TArray<float> RotorDegPerSec;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UFXSystemComponent>> Effects;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Pistons;
+	TArray<FPFFxPistonDef> PistonDefs;
+	float PumpPhase = 0.f;      // tours de pompe accumulés (pistons)
 
 	TWeakObjectPtr<AFGBuildableFactory> Owner;
 	float Spin = 0.f;           // 0 à 2,5 : part de la vitesse nominale des hélices

@@ -1,6 +1,7 @@
 ﻿// Généré par Modeles3D/Machines/genere_fx.py depuis les fiches <Nom>_bp.json : ne pas modifier à la main.
 // Hélices : maillage /ProjetFusion/Buildings/<Nom>/mesh/<Mesh>, position et axe dans le repère du bâtiment, tours/s à 100 %.
 // Effets : genre (voir PFMachineFx.cpp), position, axe, échelle.
+// Pistons : maillage partagé, pied de tige, axe, course (cm), coups/s à 100 %, décalage (tours).
 
 static const FPFFxRotorDef GPFRotors_Accumulateur[] = {
 	{ TEXT("SM_Accumulateur_Helice1"), FVector(0, -620, 630), FVector(0.000, 0.000, 1.000), 2.00f },
@@ -14,6 +15,16 @@ static const FPFFxEffectDef GPFEffects_Cheminee[] = {
 };
 static const FPFFxRotorDef GPFRotors_CollecteurGaz[] = {
 	{ TEXT("SM_CollecteurGaz_Helice1"), FVector(0, 0, 940), FVector(0.000, 0.000, 1.000), 0.80f },
+};
+static const FPFFxPistonDef GPFPistons_CollecteurGaz[] = {
+	{ TEXT("SM_CollecteurGaz_Piston"), FVector(-278, 230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.000f },
+	{ TEXT("SM_CollecteurGaz_Piston"), FVector(-222, 230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.500f },
+	{ TEXT("SM_CollecteurGaz_Piston"), FVector(-278, -230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.250f },
+	{ TEXT("SM_CollecteurGaz_Piston"), FVector(-222, -230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.750f },
+	{ TEXT("SM_CollecteurGaz_Piston"), FVector(222, 230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.500f },
+	{ TEXT("SM_CollecteurGaz_Piston"), FVector(278, 230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.000f },
+	{ TEXT("SM_CollecteurGaz_Piston"), FVector(222, -230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.750f },
+	{ TEXT("SM_CollecteurGaz_Piston"), FVector(278, -230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.250f },
 };
 static const FPFFxRotorDef GPFRotors_Refroidisseur[] = {
 	{ TEXT("SM_Refroidisseur_Helice1"), FVector(250, 220, 394), FVector(0.000, 0.000, 1.000), 4.00f },
@@ -34,11 +45,11 @@ static const FPFFxEffectDef GPFEffects_TurbineVapeur[] = {
 };
 
 static const FPFFxMachineDef GPFMachineFx[] = {
-	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, nullptr, 0 },
-	{ TEXT("ChambreIrradiation"), nullptr, 0, GPFEffects_ChambreIrradiation, 1 },
-	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2 },
-	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0 },
-	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1 },
-	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 1 },
-	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 1 },
+	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, nullptr, 0, nullptr, 0 },
+	{ TEXT("ChambreIrradiation"), nullptr, 0, GPFEffects_ChambreIrradiation, 1, nullptr, 0 },
+	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0 },
+	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8 },
+	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0 },
+	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 1, nullptr, 0 },
+	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 1, nullptr, 0 },
 };
