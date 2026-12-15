@@ -59,11 +59,12 @@
     "vitesse": 3
    }
   ],
+  "pistons": [],
   "effets": [
    {
     "genre": "vapeur",
     "pos": [
-     -600,
+     -570,
      0,
      840
     ],

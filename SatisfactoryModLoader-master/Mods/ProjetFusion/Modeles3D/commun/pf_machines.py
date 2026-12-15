@@ -269,14 +269,14 @@ def coude(P, d1, d2, r, cell, rb=None, verts=16, pas=10, brides=True, group=None
     return t
 
 
-def tuyauterie(points, r, cell, coudes=True, verts=16, group=None):
+def tuyauterie(points, r, cell, coudes=True, verts=16, group=None, rb=None):
     """Tuyau qui suit une polyligne (points Blender). coudes=True : sphère à chaque coude ;
-    coudes="cintre" : vrais coudes cintrés avec brides (rayon 1,5 × r) ; False : rien."""
+    coudes="cintre" : vrais coudes cintrés avec brides (rayon rb, défaut 1,5 × r) ; False : rien."""
     if coudes == "cintre":
         pts = [Vector(p) for p in points]
         reculs = [0.0] * len(pts)
         for i in range(1, len(pts) - 1):
-            reculs[i] = coude(pts[i], pts[i] - pts[i - 1], pts[i + 1] - pts[i], r, cell, verts=verts, group=group)
+            reculs[i] = coude(pts[i], pts[i] - pts[i - 1], pts[i + 1] - pts[i], r, cell, rb=rb, verts=verts, group=group)
         for i in range(len(pts) - 1):
             A, B = pts[i], pts[i + 1]; d = (B - A).normalized()
             A2, B2 = A + d * reculs[i], B - d * reculs[i + 1]

@@ -21,7 +21,7 @@ pieds(775, 375, pas=150)
 Z0 = dalle(785, 385)
 raccords(NOM, RAC)
 box((1500, 700, 100), (0, 0, Z0 + 50), "acier", 4)                                  # massif
-for x in (-680, -170, 260, 700):                                                     # paliers
+for x in (-615, -170, 260, 700):                                                     # paliers (HP sous l'avant du corps : la colonne de vapeur passe devant)
     box((70, 260, AX - Z0 - 100), (x, 0, (AX + Z0 + 100) / 2), "gris", 3)
     cyl(60, 80, (x, 0, AX), "chrome", 1, rot=(0, math.pi / 2, 0), verts=24)
 # corps HP (x -650..-200) et BP (x -150..230) : révolution + demi-carters supérieurs peints
@@ -36,14 +36,19 @@ def corps(x0, x1, r0, r1, rr):
         cyl((r0 + 22) if x < x0 + 40 else (r1 + 14), 14, (x, 0, AX), "acier", 1, rot=(0, math.pi / 2, 0), verts=40)
 corps(-650, -200, 110, 170, 0)
 corps(-150, 230, 190, 240, 0)
-box((420, 500, 40), (40, 0, AX - 140), "acier", 3)                                   # plan de joint
+ZJ = AX - 120                                                                        # socle du corps BP : posé sur le massif (flottait 25 cm au-dessus)
+box((420, 500, ZJ - (Z0 + 100)), (40, 0, (ZJ + Z0 + 100) / 2), "acier", 3)
 # conduite de liaison HP → BP (en arc au-dessus) et boîte à soupapes avec vérins
-tuyauterie([(-300, 0, AX + 170), (-300, 0, AX + 330), (-40, 0, AX + 330), (-40, 0, AX + 240)], 55, "gris")
+# les pieds entrent dans les corps (avant : ils s'arrêtaient au-dessus), brides boulonnées à la surface
+tuyauterie([(-300, 0, AX + 140), (-300, 0, AX + 330), (-60, 0, AX + 330), (-60, 0, AX + 185)], 55, "gris", coudes="cintre")
+for x, z in ((-300, AX + 168), (-60, AX + 212)):
+    cyl(70, 12, (x, 0, z), "acier", 1, verts=24)
 box((200, 220, 120), (-520, 0, AX + 200), "secondaire", 4)
 for y in (-60, 60):
     cyl(26, 110, (-520, y, AX + 315), "primaire", 1.5, verts=16)
     cyl(8, 60, (-520, y, AX + 395), "chrome", 0.5, verts=10)
-tuyauterie([(-750, 0, 175), (-750, 0, AX + 200), (-620, 0, AX + 200)], 50, "gris")
+# admission : sort du raccord (arrière du module à x -750) vers +X, monte devant le corps HP, entre dans la boîte à soupapes
+tuyauterie([(-752, 0, 175), (-705, 0, 175), (-705, 0, AX + 200), (-618, 0, AX + 200)], 50, "gris", coudes="cintre", rb=45)
 # alternateur (x 300..650) et excitatrice
 box((340, 520, 380), (480, 0, Z0 + 100 + 190), "secondaire", 6)
 for k in range(9):
@@ -54,18 +59,21 @@ for x in (380, 580):
 cyl(110, 120, (700, 0, AX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)
 helice((765, 0, AX), 90, 8, "acier", axe="X", vitesse=3)
 # évent de vapeur (silencieux) sur la boîte à soupapes : panache de vapeur quand la turbine tourne
-cyl(30, 260, (-600, 0, AX + 390), "gris", 2, verts=20)
-cyl(44, 70, (-600, 0, AX + 470), "acier", 2, verts=20)
-cyl(36, 4, (-600, 0, AX + 507), "caoutchouc", 0, verts=20)
-effet("vapeur", (-600, 0, AX + 510), echelle=1.0)
+cyl(30, 260, (-570, 0, AX + 390), "gris", 2, verts=20)                               # posé sur la boîte (ne déborde plus)
+cyl(44, 70, (-570, 0, AX + 470), "acier", 2, verts=20)
+cyl(36, 4, (-570, 0, AX + 507), "caoutchouc", 0, verts=20)
+effet("vapeur", (-570, 0, AX + 510), echelle=1.0)
 # centrale à huile (côté -Y Blender) et passerelle de service (côté +Y Blender, côté prise)
 box((240, 140, 160), (-300, -300, Z0 + 180), "primaire", 4)
-cyl(50, 140, (-380, -300, Z0 + 330), "gris", 2, verts=20)
+cyl(50, 140, (-360, -300, Z0 + 330), "gris", 2, verts=20)                           # réservoir d'huile : sur le caisson, sans dépasser
 tuyauterie([(-300, -230, Z0 + 230), (-300, -120, AX - 60), (-170, -120, AX - 60)], 10, "chrome")
 passerelle(-700, 230, 700, 360, Z0 + 100, "N")
 box((240, 100, 280), (0, 330, Z0 + 240), "primaire", 4)
 box((180, 6, 60), (0, 279, Z0 + 300), "lumiere", 1)
-lumiere((780, -250, Z0 + 230), 0)
+lumiere((656, -180, Z0 + 230), 0)                                                    # lampe sur la face +X de l'alternateur (flottait)
+# sortie (condensat) : traversée du raccord +X jusqu'au palier de l'excitatrice
+tube((733, 0, 175), (753, 0, 175), 42, "gris")
+cyl(52, 8, (737, 0, 175), "acier", 1, rot=(0, math.pi / 2, 0), verts=20)
 decal((260, 18), (0, -385.6, Z0 - 10), LOGO, "-Y") if False else None
 
 CLEAR = [[-800, -400, 0], [800, 400, 860]]

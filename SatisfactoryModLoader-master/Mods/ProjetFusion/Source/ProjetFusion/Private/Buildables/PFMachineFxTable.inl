@@ -42,7 +42,7 @@ static const FPFFxRotorDef GPFRotors_TurbineVapeur[] = {
 	{ TEXT("SM_TurbineVapeur_Helice1"), FVector(765, 0, 330), FVector(1.000, 0.000, 0.000), 3.00f },
 };
 static const FPFFxEffectDef GPFEffects_TurbineVapeur[] = {
-	{ TEXT("vapeur"), FVector(-600, 0, 840), FVector(0.000, 0.000, 1.000), 1.00f },
+	{ TEXT("vapeur"), FVector(-570, 0, 840), FVector(0.000, 0.000, 1.000), 1.00f },
 };
 
 static const FPFFxMachineDef GPFMachineFx[] = {
