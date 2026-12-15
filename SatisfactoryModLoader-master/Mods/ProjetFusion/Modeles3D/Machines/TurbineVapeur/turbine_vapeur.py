@@ -59,13 +59,14 @@ box((360, 300, 40), (480, 0, Z0 + 100 + 400), "gris", 3)
 for x in (380, 580):
     isolateur((x, 0, Z0 + 520), 5, 20)
 arc((380, 0, Z0 + 605), (580, 0, Z0 + 605))                                            # arc électrique entre les têtes des isolateurs quand la turbine tourne
-cyl(110, 120, (700, 0, AX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)
-# excitatrice : flasque boulonné côté raccord, ventilateur dans un capot sur le dessus (avant, ses pales passaient dans l'anneau du raccord de sortie)
-cyl(96, 8, (762, 0, AX), "acier", 1, rot=(0, math.pi / 2, 0), verts=32)
+# excitatrice : tout s'arrête avant x 750 (début du module du raccord de sortie, dont l'anneau monte à z 275)
+cyl(110, 108, (690, 0, AX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)              # tambour x 636..744
+# flasque boulonné côté raccord, ventilateur dans un capot sur le dessus (avant, ses pales passaient dans l'anneau du raccord de sortie)
+cyl(96, 6, (746, 0, AX), "acier", 1, rot=(0, math.pi / 2, 0), verts=32)
 for k in range(10):
     a = 2 * math.pi * k / 10
-    cyl(5, 8, (767, 80 * math.cos(a), AX + 80 * math.sin(a)), "chrome", 0, rot=(0, math.pi / 2, 0), verts=6)
-cyl(24, 10, (768, 0, AX), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)
+    cyl(5, 3, (750, 80 * math.cos(a), AX + 80 * math.sin(a)), "chrome", 0, rot=(0, math.pi / 2, 0), verts=6)
+cyl(24, 8, (752, 0, AX), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)               # moyeu (au-dessus de l'anneau)
 box((110, 150, 70), (705, 0, AX + 100), "gris", 3)                                    # capot du ventilateur, posé dans le tambour
 anneau_z(705, 0, AX + 140, 14, 50, 60, 24, "acier")
 helice((705, 0, AX + 140), 48, 6, "acier", vitesse=3)
@@ -79,11 +80,11 @@ box((240, 140, 160), (-300, -300, Z0 + 180), "primaire", 4)
 cyl(50, 140, (-360, -300, Z0 + 330), "gris", 2, verts=20)                           # réservoir d'huile : sur le caisson, sans dépasser
 lathe([(Z0 + 400, 50), (Z0 + 414, 34), (Z0 + 418, 0.1)], 20, "acier", axe="Z", lisse=False).location = (-360, -300, 0)
 box((6, 8, 100), (-360, -351, Z0 + 330), "lumiere", 0.5)                               # niveau d'huile lumineux
-box((90, 70, 50), (-240, -300, Z0 + 285), "acier", 2)                                 # pompe
-cyl(30, 90, (-180, -300, Z0 + 290), "secondaire", 2, rot=(0, math.pi / 2, 0), verts=16)   # moteur de la pompe
+# moteur contre le réservoir, pompe au bout (inversés, 17:52) ; les deux tiennent sur le caisson (x -310..-180)
+cyl(30, 70, (-272, -300, Z0 + 290), "secondaire", 2, rot=(0, math.pi / 2, 0), verts=16)   # moteur de la pompe
 for k in range(6):                                                                    # ailettes du moteur
-    box((70, 64, 3), (-180, -300, Z0 + 268 + k * 9), "gris", 0)
-tuyauterie([(-310, -300, Z0 + 290), (-285, -300, Z0 + 290)], 9, "chrome")
+    box((60, 64, 3), (-272, -300, Z0 + 268 + k * 9), "gris", 0)
+box((56, 70, 50), (-209, -300, Z0 + 285), "acier", 2)                                 # pompe
 for x in (-280, -220):                                                                # filtres sur la face avant
     cyl(14, 70, (x, -384, Z0 + 200), "secondaire", 1, verts=14)
     cyl(16, 8, (x, -384, Z0 + 238), "acier", 0.5, verts=14)
@@ -108,12 +109,10 @@ box((230, 130, 10), (0, 275, ZA1 + 5), "acier", 1)                              
 decal_tri(28, (-53, 338.6, ZA0 + 45), "attention", "+Y")
 for x in (-90, 90):                                                                   # consoles tenues au corps BP
     poutre((x, 222, 290), (x, 300, ZA0 + 2), 10, "acier")
-# gaine du câble PAR EN DESSOUS (17:45) : descend du poteau dans le plancher de la passerelle, ressort sous l'armoire
-tuyauterie([(0, 352, 240), (0, 334, 240), (0, 334, Z0 + 96)], 8, "caoutchouc", coudes="cintre", rb=14)
-tube((0, 250, Z0 + 96), (0, 250, ZA0 + 2), 8, "caoutchouc")
-for y in (334, 250):                                                                  # passages de plancher
-    cyl(14, 4, (0, y, Z0 + 102), "acier", 0.5, verts=14)
-box((40, 30, 16), (0, 250, ZA0 - 6), "acier", 1)                                      # presse-étoupe sous l'armoire
+# gaine du câble : sort du poteau, tourne et monte dans le FOND de l'armoire (17:53 : ne passe plus dans le plancher) ;
+# au bord de la passerelle, à 1,45 m du plancher, pour laisser le passage libre
+tuyauterie([(0, 352, Z0 + 245), (0, 326, Z0 + 245), (0, 326, ZA0 + 2)], 8, "caoutchouc", coudes="cintre", rb=14)
+box((36, 24, 14), (0, 326, ZA0 - 5), "acier", 1)                                      # presse-étoupe sous l'armoire
 lumiere((656, -180, Z0 + 230), 0)                                                    # lampe sur la face +X de l'alternateur (flottait)
 # sortie (condensat) : traversée du raccord +X jusqu'au palier de l'excitatrice
 tube((733, 0, 175), (753, 0, 175), 42, "gris")
