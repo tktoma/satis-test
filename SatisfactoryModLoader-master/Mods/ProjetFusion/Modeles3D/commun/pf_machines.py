@@ -10,7 +10,7 @@ on met une embase sur la paroi, et le point du port à paroi + 24 (table GamePor
 """
 import json, math, os
 from mathutils import Vector, Matrix, Euler
-import bpy
+import bpy, bmesh
 import pf_commun as C
 from pf_commun import box, cyl, decal, decal_tri, kit, join, noms_du_jeu, collision_boite, bilan, export, HAZARD, LOGO
 
@@ -231,15 +231,62 @@ def tube(A, B, r, cell, verts=16, bevel=0.5, group=None):
     return cyl(r, d.length, tuple((A + B) / 2), cell, bevel, rot=rot, verts=verts, group=group)
 
 
+def coude(P, d1, d2, r, cell, rb=None, verts=16, pas=10, brides=True, group=None):
+    """Coude cintré au point P (Blender) entre la direction d'arrivée d1 et celle de départ d2.
+    rb = rayon de cintrage (défaut 1,5 × r). Renvoie le recul t (le tuyau droit s'arrête à t du point P)."""
+    P, d1, d2 = Vector(P), Vector(d1).normalized(), Vector(d2).normalized()
+    th = d1.angle(d2)
+    if th < 1e-3:
+        return 0.0
+    rb = rb or 1.5 * r
+    t = rb * math.tan(th / 2)
+    w = d1.cross(d2).normalized()                            # axe du cintrage
+    S = P - d1 * t
+    n = (d2 - d1 * d1.dot(d2)).normalized()
+    Cc = S + n * rb                                          # centre du cintrage
+    u0 = (S - Cc).normalized()
+    bm = bmesh.new(); anneaux = []
+    m = max(3, int(math.degrees(th) / pas))
+    for i in range(m + 1):
+        R = Matrix.Rotation(th * i / m, 3, w)
+        c = Cc + R @ (S - Cc); u = R @ u0
+        anneaux.append([bm.verts.new(c + r * (math.cos(2 * math.pi * k / verts) * u + math.sin(2 * math.pi * k / verts) * w)) for k in range(verts)])
+    for a, b in zip(anneaux[:-1], anneaux[1:]):
+        for k in range(verts):
+            bm.faces.new((a[k], a[(k + 1) % verts], b[(k + 1) % verts], b[k]))
+    for f in bm.faces:                                       # normales vers l'extérieur du tuyau
+        ctr = f.calc_center_median(); i = min(range(len(anneaux)), key=lambda j: (anneaux[j][0].co - ctr).length)
+        axe_c = sum((v.co for v in anneaux[i]), Vector()) / verts
+        if f.normal.dot(ctr - axe_c) < 0: f.normal_flip()
+    me = bpy.data.meshes.new("Coude"); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap")
+    o = bpy.data.objects.new("Coude", me); C.sc.collection.objects.link(o)
+    for p in me.polygons: p.use_smooth = True
+    C.finish(o, cell, 0, C.body_parts if group is None else group)
+    if brides:                                               # brides boulonnées aux deux bouts du coude
+        for Q, d in ((S, d1), (P + d2 * t, d2)):
+            tube(Q - d * 4, Q + d * 4, r * 1.22, "acier", verts, group=group)
+    return t
+
+
 def tuyauterie(points, r, cell, coudes=True, verts=16, group=None):
-    """Tuyau qui suit une polyligne (points Blender), avec une sphère à chaque coude."""
+    """Tuyau qui suit une polyligne (points Blender). coudes=True : sphère à chaque coude ;
+    coudes="cintre" : vrais coudes cintrés avec brides (rayon 1,5 × r) ; False : rien."""
+    if coudes == "cintre":
+        pts = [Vector(p) for p in points]
+        reculs = [0.0] * len(pts)
+        for i in range(1, len(pts) - 1):
+            reculs[i] = coude(pts[i], pts[i] - pts[i - 1], pts[i + 1] - pts[i], r, cell, verts=verts, group=group)
+        for i in range(len(pts) - 1):
+            A, B = pts[i], pts[i + 1]; d = (B - A).normalized()
+            A2, B2 = A + d * reculs[i], B - d * reculs[i + 1]
+            if (B2 - A2).dot(d) > 1:
+                tube(tuple(A2), tuple(B2), r, cell, verts, group=group)
+        return
     for a, b in zip(points[:-1], points[1:]):
         tube(a, b, r, cell, verts, group=group)
     if coudes:
         for p in points[1:-1]:
             sphere(r * 1.05, tuple(p), cell, segs=(verts, max(6, verts // 2)), group=group)
-    for p in (points[0], points[-1]):
-        pass
 
 
 RAMBARDES = []    # garde-corps construits à la fin (finir) pour laisser une ouverture en haut de chaque échelle

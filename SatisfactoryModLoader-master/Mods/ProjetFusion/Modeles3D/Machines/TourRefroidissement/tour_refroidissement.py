@@ -1,6 +1,6 @@
 """Tour de refroidissement du Projet Fusion — v2 (2026-12-15) : vraie tour à tirage naturel de 18 m (10 × 10 m au sol) :
 coque hyperbolique en béton sur une couronne de poteaux en V, bassin d'eau froide, colonne montante d'eau chaude,
-station de pompage, armoire électrique, échelle à crinoline, passerelle et feux de balisage au sommet.
+station de pompage, prise sur poteau libre, échelle à crinoline, passerelle et feux de balisage au sommet.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -96,18 +96,16 @@ for z0, z1 in ((ZB - 200, HT - 70),):
         for x in (-28, 28):
             poutre((x, -492, z), (x, -math.sqrt(max(R(max(z, ZB + 1)) ** 2 - x * x, 1)) + 5, z), 8, "acier")
 # colonne montante d'eau chaude (depuis l'entrée -X) jusqu'à 6 m, puis dans la coque
-tuyauterie([(-450, 0, 175), (-470, 120, 175), (-470, 120, ZA), (-R(ZA) + 10, 120, ZA)], 40, "gris")
+tuyauterie([(-450, 0, 175), (-470, 120, 175), (-470, 120, ZA), (-R(ZA) + 10, 120, ZA)], 40, "gris", coudes="cintre")   # coudes cintrés (plus de boules)
 tube((-R(ZA) + 10, 120, ZA), (-30, 10, ZA), 30, "gris")                         # jusqu'au moyeu des rampes
 for z in (450, 600):                                                             # colliers tenus à la coque
     cyl(48, 14, (-470, 120, z), "chrome", 1, verts=20)
     poutre((-424, 120, z), (-math.sqrt(R(z) ** 2 - 120 ** 2) + 6, 120, z), 10, "acier")
-# station de pompage (+X) et armoire électrique (côté prise, Blender +Y)
+# station de pompage (+X) ; la prise (côté Blender +Y) est un poteau libre, sans plaque ni armoire (15/12 16:23)
 box((220, 280, 260), (370, 0, Z0 + 130), "primaire", 4)
 box((230, 290, 14), (370, 0, Z0 + 265), "acier", 2)
 cyl(50, 90, (370, 0, Z0 + 310), "gris", 2, verts=24)
 box((80, 60, 70), (370, 0, Z0 + 390), "primaire", 2)
-box((260, 160, 340), (0, 418, Z0 + 170), "primaire", 4)                         # armoire : la plaque de la prise est encastrée dans sa face
-box((200, 6, 80), (0, 337, Z0 + 200), "lumiere", 1)
 lumiere((481, 60, Z0 + 200), 0)
 decal((220, 18), (475.6, 0, Z0 + 15), LOGO, "+X") if False else None
 decal_tri(50, (481.6, 0, Z0 + 200), "attention", "+X") if False else None
@@ -117,7 +115,6 @@ fiche_bp(OUT, NOM, "Cylinder", [], RAC, CLEAR)
 for (z1, r1), (z2, r2) in zip(prof[:-1], prof[1:]):                             # coque en troncs (plus de grosse boîte)
     col_tronc(0, 0, z1, r1, z2, r2)
 col_boite((220, 280, 400), (370, 0, Z0 + 200))
-col_boite((260, 160, 340), (0, 418, Z0 + 170))
 finir("SM_" + NOM, P, [((960, 960, Z0 + 90), (0, 0, (Z0 + 90) / 2))],
       OUT, [("vue_avant", (2600, -2300, 1800)), ("vue_bas", (1300, -1100, 500))], cible=(0, 0, 850))
 print("FINI")
