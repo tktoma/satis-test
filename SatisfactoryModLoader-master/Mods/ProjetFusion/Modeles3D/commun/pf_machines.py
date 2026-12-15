@@ -154,3 +154,19 @@ def demi_cyl(r, longueur, centre_b, cell, axe="X", bevel=1.5, verts=32, group=No
     """Voûte : cylindre couché (axe X ou Y Blender) dont la moitié basse est cachée dans le bloc qui le porte."""
     rot = (0, math.pi / 2, 0) if axe == "X" else (math.pi / 2, 0, 0)
     return cyl(r, longueur, centre_b, cell, bevel, rot=rot, verts=verts, group=group)
+
+
+def tore(R, r, centre_b, cell, rot=(0, 0, 0), segs=(48, 16), group=None):
+    """Tore (anneau plein) : grand rayon R, petit rayon r, axe Z avant rotation."""
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=segs[0], minor_segments=segs[1],
+                                     location=centre_b, rotation=rot)
+    o = bpy.context.object
+    for p in o.data.polygons: p.use_smooth = True
+    return C.finish(o, cell, 0, C.body_parts if group is None else group)
+
+
+def sphere(r, centre_b, cell, segs=(32, 16), group=None):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=centre_b, segments=segs[0], ring_count=segs[1])
+    o = bpy.context.object
+    for p in o.data.polygons: p.use_smooth = True
+    return C.finish(o, cell, 0, C.body_parts if group is None else group)

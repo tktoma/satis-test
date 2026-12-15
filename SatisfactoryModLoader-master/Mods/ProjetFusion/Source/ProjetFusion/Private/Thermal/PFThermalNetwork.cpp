@@ -212,6 +212,9 @@ namespace
 		{ TEXT("Build_MachineTri_C"), FVector(0.f, 474.f, 150.f), 90.f },
 		{ TEXT("Build_Electrolyseur_C"), FVector(0.f, 374.f, 150.f), 90.f },
 		{ TEXT("Build_ChambreIrradiation_C"), FVector(0.f, 374.f, 150.f), 90.f },
+		{ TEXT("Build_CentraleFusion_C"), FVector(0.f, 774.f, 150.f), 90.f },
+		{ TEXT("Build_Accumulateur_C"), FVector(0.f, 474.f, 150.f), 90.f },
+		{ TEXT("Build_CatapulteOrbitale_C"), FVector(0.f, 574.f, 150.f), 90.f },
 	};
 
 	/** Emplacement prévu pour cette classe (ou une classe parente). Faux si aucun. */
