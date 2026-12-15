@@ -47,13 +47,17 @@ for i in range(MK):
     cyl(30, 10, (x, -60 + 172, H1 + 110), "lumiere", 1, rot=(math.pi / 2, 0, 0), verts=20)
     for k in range(5):
         box((150, 6, 60), (x, -60 - 70 - k * 14, H1 + 120), "chrome", 0.3)
+    for dz in (-18, 18):                                                            # barres qui tiennent les ailettes au corps
+        box((16, 76, 10), (x, -157, H1 + 120 + dz), "acier", 1)
     tube((x, -60, H1 + 170), (x, -60, H1 + 230), 8, "chrome")
     sphere(14, (x, -60, H1 + 236), "lumiere", segs=(12, 6))
 if SPEC["foreuse"]:
     # goulotte de tri vers les sorties de tapis + compresseur de gaz
-    entonnoir((DX - 90, 150), [(H1 + 60, 40), (H1 + 160, 110), (H1 + 170, 110)], 20, "acier")
-    cyl(50, 120, (DX - 90, -150, H1 + 70), "gris", 2, verts=20)
-    box((80, 60, 50), (DX - 90, -150, H1 + 155), "primaire", 2)
+    # goulotte posée sur le toit (col vertical depuis le toit ; avant : 48 cm de vide dessous), bride à la base
+    entonnoir((DX - 90, 150), [(H1 + 12, 40), (H1 + 60, 40), (H1 + 160, 110), (H1 + 170, 110)], 20, "acier")
+    cyl(52, 8, (DX - 90, 150, H1 + 16), "acier", 1, verts=20)
+    cyl(50, 120, (DX - 90, -150, H1 + 72), "gris", 2, verts=20)                    # compresseur (le bloc posé dessus est retiré, 18:12)
+    cyl(54, 8, (DX - 90, -150, H1 + 132), "acier", 1, verts=20)                    # couvercle
 else:
     # têtes de pompe à pistons (une par sortie) et vase anti-bélier
     for i in range(MK):

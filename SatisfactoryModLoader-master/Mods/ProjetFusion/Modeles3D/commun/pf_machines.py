@@ -138,6 +138,7 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
         _rambarde_maintenant(r[0], r[1], r[2], r[3], parts if r[4] is None else r[4])
     RAMBARDES.clear()
     noms_du_jeu()
+    bpy.context.view_layer.update()      # positions à jour (sinon une pièce posée en dernier garde sa place d'origine : faux FLOTTANT)
     boites_p = []
     for o in parts:
         if o.type == "MESH" and o.data.vertices:
