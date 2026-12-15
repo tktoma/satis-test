@@ -58,6 +58,7 @@
  ],
  "animations": {
   "helices": [],
+  "pistons": [],
   "effets": [
    {
     "genre": "flamme",

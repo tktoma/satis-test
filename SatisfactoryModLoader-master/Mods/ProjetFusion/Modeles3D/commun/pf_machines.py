@@ -387,6 +387,25 @@ def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None)
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
+def plateforme_ronde(cx, cy, z, r_in, r_out, ep, cell, trappes=(), cotes=48, group=None):
+    """Plancher circulaire (couronne) dont le DESSUS est à z, percé de trappes rectangulaires (2026-12-15 : l'échelle
+    de la cheminée était bloquée par les plateformes). trappes = [((x0, x1), (y0, y1))] en Blender."""
+    g = C.body_parts if group is None else group
+    sol = cyl(r_out, ep, (cx, cy, z - ep / 2), cell, 0, verts=cotes, group=[])
+    coupes = [cyl(r_in, ep + 20, (cx, cy, z - ep / 2), cell, 0, verts=cotes, group=[])]
+    for (x0, x1), (y0, y1) in trappes:
+        coupes.append(box((x1 - x0, y1 - y0, ep + 20), ((x0 + x1) / 2, (y0 + y1) / 2, z - ep / 2), cell, 0, group=[]))
+    bpy.context.view_layer.objects.active = sol
+    for c in coupes:
+        m = sol.modifiers.new("Trou", "BOOLEAN"); m.operation = "DIFFERENCE"; m.object = c; m.solver = "EXACT"
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    for c in coupes:
+        bpy.data.objects.remove(c, do_unlink=True)
+    C.uv_into_cell(sol, cell)
+    g.append(sol)
+    return sol
+
+
 def anneau_z(cx, cy, z, longueur, r_in, r_out, cotes, cell, group=None):
     """Anneau creux d'axe vertical centré en (cx, cy, z)."""
     g = C.body_parts if group is None else group
