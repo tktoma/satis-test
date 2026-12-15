@@ -36,7 +36,8 @@ for fiche in sorted(glob.glob(os.path.join(ICI, "*", "*_bp.json"))):
     if effets:
         lignes.append("static const FPFFxEffectDef GPFEffects_%s[] = {" % nom)
         for e in effets:
-            lignes.append('\t{ TEXT("%s"), %s, %s, %.2ff },' % (e["genre"], vec(e["pos"]), axe(e["axe"]), e["echelle"]))
+            # arc : l'axe est le vecteur départ → arrivée (cm), pas une direction
+            lignes.append('\t{ TEXT("%s"), %s, %s, %.2ff },' % (e["genre"], vec(e["pos"]), vec(e["axe"]) if e["genre"] == "arc" else axe(e["axe"]), e["echelle"]))
         lignes.append("};")
     if pistons:
         lignes.append("static const FPFFxPistonDef GPFPistons_%s[] = {" % nom)

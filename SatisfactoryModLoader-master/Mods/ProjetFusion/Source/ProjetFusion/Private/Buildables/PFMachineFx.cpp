@@ -33,6 +33,10 @@ namespace
 		{ TEXT("brume_froide"), TEXT("/Game/FactoryGame/VFX/Factory/Fracker/NiagaraSystem/NS_FrackerCoolingSmoke.NS_FrackerCoolingSmoke") },
 		// fumée de la grande cheminée de la raffinerie du jeu
 		{ TEXT("fumee_torchere"), TEXT("/Game/FactoryGame/VFX/Factory/Oil_Refinery/P_OilRefinery_BigChimney.P_OilRefinery_BigChimney") },
+		// arc électrique (électricité de l'accélérateur de particules du jeu) : faisceau entre User.BeamStartLocation et
+		// User.BeamEndLocation, dans le repère de l'effet (valeurs du jeu par défaut : (0,0,-420) → (0,0,400)).
+		// Dans la table, Axis = vecteur départ → arrivée (cm), pas une direction.
+		{ TEXT("arc"), TEXT("/Game/FactoryGame/VFX/Factory/HadronCollider/NS_Hadron_Electricity_01.NS_Hadron_Electricity_01") },
 	};
 
 	/** « En marche » pour les animations. Cheminée de dégazage : tant qu'elle relâche du gaz (débit moyen sur 2 s,
@@ -163,13 +167,25 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 		const FPFFxEffectDef& E = Def.Effects[i];
 		const TCHAR* Path = EffectPath(E.Kind);
 		UObject* Asset = Path ? LoadObject<UObject>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
-		const FRotator Rot = FRotationMatrix::MakeFromZ(E.Axis).Rotator();
-		const FVector Scale(E.Scale);
+		const bool bArc = FCString::Strcmp(E.Kind, TEXT("arc")) == 0;
+		// Arc : effet non tourné ni agrandi (ses points sont donnés dans son repère, qui suit celui du bâtiment).
+		const FRotator Rot = bArc ? FRotator::ZeroRotator : FRotationMatrix::MakeFromZ(E.Axis).Rotator();
+		const FVector Scale(bArc ? 1.f : E.Scale);
 		UFXSystemComponent* Comp = nullptr;
 		if (UNiagaraSystem* System = Cast<UNiagaraSystem>(Asset))
 		{
 			Comp = UNiagaraFunctionLibrary::SpawnSystemAttached(System, Root, NAME_None, E.Location, Rot, Scale,
 				EAttachLocation::KeepRelativeOffset, false, ENCPoolMethod::None, false, false);
+			if (UNiagaraComponent* Niagara = Cast<UNiagaraComponent>(Comp); Niagara && bArc)
+			{
+				Niagara->SetVariablePosition(TEXT("User.BeamStartLocation"), FVector::ZeroVector);
+				Niagara->SetVariablePosition(TEXT("User.BeamEndLocation"), E.Axis);
+				Niagara->SetVariableFloat(TEXT("User.SizeMin"), 2.f * E.Scale);   // jeu : 4 à 8 (faisceau de l'accélérateur)
+				Niagara->SetVariableFloat(TEXT("User.SizeMax"), 4.f * E.Scale);
+				Niagara->SetVariableLinearColor(TEXT("User.Color"), FLinearColor(0.35f, 0.6f, 1.f, 1.f));
+				// L'anneau lumineux autour du tube de l'accélérateur (maillage SM_VFX_Torus_01) n'a rien à faire ici.
+				Niagara->SetEmitterEnable(TEXT("Electric_Cylinder_Mesh"), false);
+			}
 		}
 		else if (UParticleSystem* Particles = Cast<UParticleSystem>(Asset))
 		{

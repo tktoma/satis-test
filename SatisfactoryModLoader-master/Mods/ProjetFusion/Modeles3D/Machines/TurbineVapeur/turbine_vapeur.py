@@ -58,6 +58,7 @@ for k in range(9):
 box((360, 300, 40), (480, 0, Z0 + 100 + 400), "gris", 3)
 for x in (380, 580):
     isolateur((x, 0, Z0 + 520), 5, 20)
+arc((380, 0, Z0 + 605), (580, 0, Z0 + 605))                                            # arc électrique entre les têtes des isolateurs quand la turbine tourne
 cyl(110, 120, (700, 0, AX), "gris", 3, rot=(0, math.pi / 2, 0), verts=32)
 # excitatrice : flasque boulonné côté raccord, ventilateur dans un capot sur le dessus (avant, ses pales passaient dans l'anneau du raccord de sortie)
 cyl(96, 8, (762, 0, AX), "acier", 1, rot=(0, math.pi / 2, 0), verts=32)
@@ -107,7 +108,12 @@ box((230, 130, 10), (0, 275, ZA1 + 5), "acier", 1)                              
 decal_tri(28, (-53, 338.6, ZA0 + 45), "attention", "+Y")
 for x in (-90, 90):                                                                   # consoles tenues au corps BP
     poutre((x, 222, 290), (x, 300, ZA0 + 2), 10, "acier")
-tuyauterie([(0, 386, 320), (0, 386, 420), (0, 336, 420)], 8, "caoutchouc", coudes="cintre", rb=18)   # gaine du câble
+# gaine du câble PAR EN DESSOUS (17:45) : descend du poteau dans le plancher de la passerelle, ressort sous l'armoire
+tuyauterie([(0, 352, 240), (0, 334, 240), (0, 334, Z0 + 96)], 8, "caoutchouc", coudes="cintre", rb=14)
+tube((0, 250, Z0 + 96), (0, 250, ZA0 + 2), 8, "caoutchouc")
+for y in (334, 250):                                                                  # passages de plancher
+    cyl(14, 4, (0, y, Z0 + 102), "acier", 0.5, verts=14)
+box((40, 30, 16), (0, 250, ZA0 - 6), "acier", 1)                                      # presse-étoupe sous l'armoire
 lumiere((656, -180, Z0 + 230), 0)                                                    # lampe sur la face +X de l'alternateur (flottait)
 # sortie (condensat) : traversée du raccord +X jusqu'au palier de l'excitatrice
 tube((733, 0, 175), (753, 0, 175), 42, "gris")

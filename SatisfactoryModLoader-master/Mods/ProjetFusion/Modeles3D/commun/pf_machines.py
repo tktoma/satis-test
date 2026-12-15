@@ -405,8 +405,15 @@ def piston(loc, course=25.0, freq=1.5, phase=0.0, r=8.0, cell="chrome"):
 
 def effet(genre, loc, axe=(0, 0, 1), echelle=1.0):
     """Effet du jeu posé en loc (Blender), orienté selon axe (Blender) : 'vapeur_tour', 'vapeur', 'fumee', 'flamme',
-    'fumee_torchere', 'brume_froide', 'vapeur_geo' (correspondance avec les effets du jeu dans PFMachineFx.cpp). Rien n'est dessiné dans le modèle."""
+    'fumee_torchere', 'brume_froide', 'vapeur_geo' ; arc électrique : voir arc() (correspondance avec les effets du jeu dans PFMachineFx.cpp). Rien n'est dessiné dans le modèle."""
     EFFETS.append(dict(genre=genre, pos=b2ue(loc), axe=[axe[0], -axe[1], axe[2]], echelle=echelle))
+
+
+def arc(a, b, echelle=1.0):
+    """Arc électrique du jeu (électricité de l'accélérateur de particules) entre deux points Blender, allumé par le C++
+    quand la machine produit. Dans la fiche : genre 'arc', pos = départ, axe = vecteur départ → arrivée (Unreal, en cm)."""
+    A, B = b2ue(a), b2ue(b)
+    EFFETS.append(dict(genre="arc", pos=A, axe=[B[0] - A[0], B[1] - A[1], B[2] - A[2]], echelle=echelle))
 
 
 def entonnoir(centre, profil, cotes, cell, cell_int="caoutchouc", ep=4.0, fond=True, group=None):
