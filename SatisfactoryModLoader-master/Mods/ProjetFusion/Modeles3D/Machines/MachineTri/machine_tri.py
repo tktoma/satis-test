@@ -65,7 +65,7 @@ for y in (400, 0, -400):
     for zp in (H1 + 400, H1 + 800):
         anneau_z(x, y, zp, 6, 84, 140, 24, "acier")
         rambarde([(x + 136 * math.cos(2 * math.pi * k / 10), y + 136 * math.sin(2 * math.pi * k / 10), zp + 3) for k in range(11)], h=80, pas=120)
-echelle(660, -560, H1 + 14, H1 + 800, 90)
+echelle(520, -555, H1 + 14, H1 + 800, 90)
 # condenseur commun et rack de tuyaux (cascade → colonnes)
 cyl(70, 760, (360, 0, HC - 140), "secondaire", 2, rot=(math.pi / 2, 0, 0), verts=24)
 for y in (-300, 0, 300):

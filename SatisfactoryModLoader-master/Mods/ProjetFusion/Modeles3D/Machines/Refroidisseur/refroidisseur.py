@@ -53,40 +53,41 @@ for s in (-1, 1):                                       # plaques tubulaires bou
           32, "gris", axe="X", lisse=True).location = (s * 266, 0, ZE)
 box((260, 8, 40), (0, -RE + 6, ZE + 40), "lumiere", 1, rot=(0.45, 0, 0))   # givre visible (fenêtre)
 # ---- trémie + concasseur à glace au-dessus de l'entrée tapis (Blender y +200, côté -X)
-box((180, 200, 200), (-250, 200, H1 + 100), "gris", 3)
-lathe([(H1 + 200, 70), (H1 + 330, 130), (H1 + 340, 130)], 24, "acier", axe="Z", lisse=False).location = (-250, 200, 0)
-box((70, 50, 90), (-250, 320, H1 + 120), "primaire", 2)                           # moteur du concasseur
-cyl(26, 40, (-250, 365, H1 + 120), "chrome", 1, rot=(math.pi / 2, 0, 0), verts=16)
+box((180, 160, 200), (-250, 250, H1 + 100), "gris", 3)
+lathe([(H1 + 200, 60), (H1 + 320, 92), (H1 + 330, 92)], 24, "acier", axe="Z", lisse=False).location = (-250, 250, 0)
+box((50, 70, 90), (-135, 250, H1 + 120), "primaire", 2)                           # moteur du concasseur
+cyl(26, 40, (-100, 250, H1 + 120), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)
 # ---- pompe de circulation (+X) et tuyauterie vers la sortie
 cyl(55, 120, (250, -220, H1 + 60), "gris", 2, verts=24)
 box((90, 70, 80), (250, -220, H1 + 160), "primaire", 2)
 helice((250, -220, H1 + 205), 30, 5, "acier")
-tuyauterie([(266 + 60, 0, ZE - 40), (330, 0, H1 + 40), (330, -120, H1 + 40), (250, -175, H1 + 40)], 18, "gris")
-tuyauterie([(-266 - 60, 0, ZE + 40), (-300, -200, ZE + 40), (-300, -200, H1 + 10)], 18, "gris")
+tuyauterie([(290, 0, ZE - 40), (330, 0, H1 + 40), (330, -120, H1 + 40), (250, -175, H1 + 40)], 18, "gris")
+tuyauterie([(-290, 0, ZE + 40), (-300, -200, ZE + 40), (-300, -200, H1 + 10)], 18, "gris")
 # ---- vases d'expansion (niveau lumineux) côté +Y Blender
 for x in (90, 230):
     cyl(48, 220, (x, 240, H1 + 110), "secondaire", 2, verts=24)
     lathe([(H1 + 220, 48), (H1 + 245, 30), (H1 + 252, 0.1)], 24, "gris", axe="Z", lisse=False).location = (x, 240, 0)
     box((10, 12, 150), (x, 240 - 48, H1 + 110), "lumiere", 0.5)
-    tube((x, 240, H1 + 250), (x, 60, ZE + RE - 10), 9, "chrome")
+    tube((x, 240, H1 + 236), (x, 60, ZE + RE - 45), 9, "chrome")
 # ---- ventilateurs de dissipation (sur le dessus du caisson, côté -Y Blender)
-for x in (-170, 170):
+for x in (-190, 70):
     cyl(85, 30, (x, -240, H1 + 25), "acier", 2, verts=32)
     anneau_z(x, -240, H1 + 45, 10, 75, 88, 32, "gris")
     helice((x, -240, H1 + 45), 70, 7, "gris")
 # ---- plateforme : garde-corps sur le pourtour du dessus, échelle sur +X
-rambarde([(-D + 5, -D + 5, H1 + 12), (D - 5, -D + 5, H1 + 12), (D - 5, D - 5, H1 + 12), (-D + 5, D - 5, H1 + 12), (-D + 5, -D + 5, H1 + 12)])
-echelle(D + 12, 250, Z0, H1 + 12, 90)
+rambarde([(D - 5, 205, H1 + 12), (D - 5, -D + 5, H1 + 12), (-D + 5, -D + 5, H1 + 12), (-D + 5, D - 5, H1 + 12), (D - 5, D - 5, H1 + 12), (D - 5, 295, H1 + 12)])
+echelle(D + 14, 250, Z0, H1 + 12, 0)
 lumiere((D + 2, -250, H1 - 40), 0)
-lumiere((-D - 2, 0, H1 - 40), 180)
+lumiere((-D - 2, 0, H1 - 25), 180)
 embase_port(*PORT)
 decal((240, 20), (0, -D - 0.6, Z0 + 40), LOGO, "-Y") if False else None
 decal((200, 18), (D + 0.6, -120, Z0 + 40), LOGO, "+X")
-decal_tri(46, (-D - 0.6, 0, 215), "attention", "-X")
+box((6, 64, 58), (-D - 3, 0, 200), "primaire", 1.5)                          # plaque « attention »
+decal_tri(46, (-D - 6.6, 0, 200), "attention", "-X")
 
 CLEAR = [[-400, -400, 0], [400, 400, 700]]
 fiche_bp(OUT, NOM, "Cube", [], RAC, CLEAR, PORT)
 finir("SM_" + NOM, P, [((2 * D, 2 * D, H1 - Z0 + 12), (0, 0, (H1 + Z0 + 12) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
                        ((700, 300, 300), (0, 0, ZE))],
-      OUT, [("vue_avant", (1300, -1200, 1000)), ("vue_arriere", (-1200, 1300, 950))], cible=(0, 0, 320), port=PORT)
+      OUT, [("vue_avant", (1300, -1200, 1000)), ("vue_arriere", (-1200, 1300, 950)), ("vue_echelle", (1000, 900, 500)), ("vue_dessus", (250, -650, 1300))], cible=(0, 0, 320), port=PORT)
 print("FINI")

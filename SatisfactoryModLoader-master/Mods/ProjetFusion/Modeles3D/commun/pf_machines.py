@@ -106,12 +106,17 @@ def lumiere(loc_b, rot_deg, group=None):
     return kit("LightCage_Simple", loc_b, rot_deg, group)
 
 
+ECHELLES = []     # échelles posées par le script → composants BP_LadderComponent à mettre dans le Blueprint
+
+
 def echelle(x, y, z0, z1, rot_deg, group=None):
-    """Échelle simple (montants + barreaux) de z0 à z1, tournée de rot_deg autour de Z (barreaux le long de X local)."""
+    """Échelle (montants + barreaux) de z0 à z1. Le plan de l'échelle fait face à l'axe X local tourné de rot_deg :
+    rot 0 = échelle posée contre une paroi ±X, rot 90 = contre une paroi ±Y. Enregistre le composant d'échelle du jeu
+    à mettre dans le Blueprint (boîte 80 x 80 cm sur la hauteur, X du composant tourné vers la paroi, comme le jeu)."""
     parts = []
     h = z1 - z0
     for s in (-1, 1):
-        parts.append(box((5, 5, h), (0, s * 28, z0 + h / 2), "acier", 0.8, group=[]))
+        parts.append(box((5, 5, h + 60), (0, s * 28, z0 + (h + 60) / 2), "acier", 0.8, group=[]))   # montants qui dépassent (main courante)
     n = int(h // 30)
     for i in range(n):
         parts.append(box((4, 56, 4), (0, 0, z0 + 20 + i * 30), "gris", 0.5, group=[]))
@@ -119,11 +124,19 @@ def echelle(x, y, z0, z1, rot_deg, group=None):
     for o in parts:
         o.matrix_world = M @ o.matrix_world
     (C.body_parts if group is None else group).extend(parts)
+    nl = Vector((math.cos(math.radians(rot_deg)), math.sin(math.radians(rot_deg)), 0))
+    mur = -nl if nl.dot(Vector((x, y, 0))) > 0 else nl          # vers le centre de la machine = vers la paroi
+    yaw_ue = round(math.degrees(math.atan2(-mur.y, mur.x)))
+    ECHELLES.append(dict(pos=[round(x), round(-y), round((z0 + z1) / 2)], yaw=yaw_ue, extent=[40, 40, round(h / 2 + 30)],
+                         bx=x, by=y, ztop=z1))
 
 
 def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=None):
     """Assemble, ajoute les collisions UCX (boites = [(taille, centre)] en Blender), exporte le FBX et fait les rendus.
     port = (point Unreal, yaw) pour poser SM_PortThermique dans l'aperçu."""
+    for r in RAMBARDES:
+        _rambarde_maintenant(r[0], r[1], r[2], r[3], parts if r[4] is None else r[4])
+    RAMBARDES.clear()
     noms_du_jeu()
     for o in parts:
         if o.type == "MESH" and o.data.vertices:
@@ -198,16 +211,42 @@ def tuyauterie(points, r, cell, coudes=True, verts=16, group=None):
         pass
 
 
-def rambarde(points, h=100, cell="primaire", pas=150, group=None):
-    """Garde-corps le long d'une polyligne au sol (points Blender, z = plancher) : poteaux, main courante, lisse."""
+RAMBARDES = []    # garde-corps construits à la fin (finir) pour laisser une ouverture en haut de chaque échelle
+
+
+def rambarde(points, h=100, cell="primaire", pas=100, group=None):
+    """Garde-corps le long d'une polyligne (points Blender, z = plancher) : poteaux, main courante, lisse.
+    Construit dans finir() : une ouverture de 1 m est laissée là où une échelle arrive."""
+    RAMBARDES.append((points, h, cell, pas, group))
+
+
+def _rambarde_maintenant(points, h, cell, pas, group):
+    hauts = [(Vector((e["bx"], e["by"], 0)), e["ztop"]) for e in ECHELLES]
     for a, b in zip(points[:-1], points[1:]):
         A, B = Vector(a), Vector(b); L = (B - A).length
-        n = max(1, int(L // pas))
-        for i in range(n + 1):
-            p = A + (B - A) * (i / n)
-            box((5, 5, h), (p.x, p.y, p.z + h / 2), cell, 0.5, group=group)
-        for z in (h, h * 0.5):
-            poutre(A + Vector((0, 0, z)), B + Vector((0, 0, z)), 4, cell, 0.3, group=group)
+        if L < 1: continue
+        coupes = []
+        for P, ztop in hauts:
+            if abs(ztop - A.z) > 60: continue
+            d = Vector((B.x - A.x, B.y - A.y, 0)); t = (P - Vector((A.x, A.y, 0))).dot(d) / (L * L)
+            proche = Vector((A.x, A.y, 0)) + d * t
+            if 0 <= t <= 1 and (proche - P).length < 90:
+                coupes.append((t - 50 / L, t + 50 / L))
+        morceaux, t0 = [], 0.0
+        for c0, c1 in sorted(coupes):
+            if c0 > t0: morceaux.append((t0, c0))
+            t0 = max(t0, c1)
+        if t0 < 1: morceaux.append((t0, 1.0))
+        for u0, u1 in morceaux:
+            P0, P1 = A + (B - A) * u0, A + (B - A) * u1
+            l = (P1 - P0).length
+            if l < 5: continue
+            n = max(1, int(l // pas))
+            for i in range(n + 1):
+                p = P0 + (P1 - P0) * (i / n)
+                box((5, 5, h), (p.x, p.y, p.z + h / 2), cell, 0.5, group=group)
+            for z in (h, h * 0.5):
+                poutre(P0 + Vector((0, 0, z)), P1 + Vector((0, 0, z)), 4, cell, 0.3, group=group)
 
 
 def passerelle(x0, y0, x1, y1, z, cotes="NSEW", group=None):
@@ -259,7 +298,8 @@ def grille(centre, larg, haut, normal, n=8, cell="gris", group=None):
 def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None):
     """Écrit Machines/<Nom>/<Nom>_bp.json : ce que tktoma règle dans le Blueprint (positions Unreal)."""
     data = dict(nom=nom, garder=garder, supprimer=supprimer, clearance=clearance, port=port,
-                raccords={k: v for k, v in corrections.items()})
+                raccords={k: v for k, v in corrections.items()},
+                echelles=[{k: e[k] for k in ("pos", "yaw", "extent")} for e in ECHELLES])
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 

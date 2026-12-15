@@ -47,12 +47,12 @@ for z in range(int(ZB + 300), int(HT - 150), 300):                              
     cyl(R(z) + 2, 6, (0, 0, z), "acier", 0.5, verts=48)
 # passerelle et garde-corps au sommet, feux
 rt = prof[-1][1]
-anneau_z(0, 0, HT - 70, 8, rt - 4, rt + 70, 48, "acier")
-pts = [((rt + 66) * math.cos(2 * math.pi * k / 24), (rt + 66) * math.sin(2 * math.pi * k / 24), HT - 66) for k in range(25)]
+anneau_z(0, 0, HT - 70, 8, rt - 4, rt + 140, 48, "acier")
+pts = [((rt + 136) * math.cos(2 * math.pi * k / 24), (rt + 136) * math.sin(2 * math.pi * k / 24), HT - 66) for k in range(25)]
 rambarde(pts, pas=200)
 for k in range(4):
     a = math.pi / 2 * k + math.pi / 4
-    cyl(9, 14, ((rt + 66) * math.cos(a), (rt + 66) * math.sin(a), HT + 50), "lumiere", 0.5, verts=10)
+    cyl(9, 14, ((rt + 136) * math.cos(a), (rt + 136) * math.sin(a), HT + 50), "lumiere", 0.5, verts=10)
 # échelle à crinoline (côté +X Blender, hors raccord) jusqu'à la passerelle
 for z0, z1 in ((ZB - 200, HT - 70),):
     echelle(0, -490, Z0 + 20, HT - 70, 90)

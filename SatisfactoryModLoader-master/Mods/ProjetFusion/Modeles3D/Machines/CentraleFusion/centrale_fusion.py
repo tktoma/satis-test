@@ -80,7 +80,7 @@ rambarde([((RT + rt + 155) * math.cos(2 * math.pi * k / 32), (RT + rt + 155) * m
 for k in range(6):
     a = 2 * math.pi * k / 6 + 0.2
     box((40, 40, ZT - 200 - B), ((RT + rt + 120) * math.cos(a), (RT + rt + 120) * math.sin(a), (ZT - 200 + B) / 2), "acier", 2)
-echelle(-RT - rt - 200, -500, B + 16, ZT - 200, 0)
+echelle(-RT - rt - 170, -150, B + 16, ZT - 200, 0)
 # bâtiment de commande (côté prise, Blender +Y)
 box((900, 400, 600), (500, 1250, B + 300), "primaire", 6)
 box((800, 8, 140), (500, 1049, B + 420), "lumiere", 1)
