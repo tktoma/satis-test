@@ -482,8 +482,10 @@ void APFGasVent::Factory_Tick(float dt)
 	Super::Factory_Tick(dt);
 	if (!HasAuthority()) { return; }
 
-	// Sans électricité, la cheminée ne relâche rien.
-	const bool bPowered = HasPower();
+	// Sans électricité, la cheminée ne relâche rien. HasPower() seul ne suffit pas (le jeu la croyait alimentée
+	// sans câble, comme le radiateur et le collecteur) : son info électrique doit être reliée et alimentée.
+	const UFGPowerInfoComponent* PowerInfo = GetPowerInfo();
+	const bool bPowered = HasPower() && (!PowerInfo || (PowerInfo->IsConnected() && PowerInfo->HasPower()));
 	if (bPowered && PipeInputs.Num() > 0)
 	{
 		// Débit maximal partagé entre les ports, en unités du jeu (1 m³ = 1000).

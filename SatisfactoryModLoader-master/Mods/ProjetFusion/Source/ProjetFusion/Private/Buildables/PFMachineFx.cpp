@@ -1,6 +1,7 @@
 ﻿#include "Buildables/PFMachineFx.h"
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
+#include "Buildables/PFBuildables.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Kismet/GameplayStatics.h"
@@ -31,6 +32,14 @@ namespace
 		// fumée de la grande cheminée de la raffinerie du jeu
 		{ TEXT("fumee_torchere"), TEXT("/Game/FactoryGame/VFX/Factory/Oil_Refinery/P_OilRefinery_BigChimney.P_OilRefinery_BigChimney") },
 	};
+
+	/** « En marche » pour les animations. Cheminée de dégazage : tant qu'elle relâche du gaz (débit moyen sur 2 s,
+	 *  répliqué : continu, sans à-coups, aussi chez les autres joueurs) ; elle n'a pas de recette. Autres : IsProducing. */
+	bool IsMachineRunning(const AFGBuildableFactory* Machine)
+	{
+		if (const APFGasVent* Vent = Cast<APFGasVent>(Machine)) { return Vent->GetVentedPerMinute() > 0.01f; }
+		return Machine->IsProducing();
+	}
 
 	const FPFFxMachineDef* FindDef(const UClass* Class)
 	{
@@ -195,7 +204,7 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	const AFGBuildableFactory* Machine = Owner.Get();
 	if (!Machine) { return; }
 
-	const bool bRunning = Machine->IsProducing();
+	const bool bRunning = IsMachineRunning(Machine);
 	IdleTime = bRunning ? 0.f : IdleTime + DeltaTime;
 	if (bRunning) { SetEffectsActive(true); }
 	else if (IdleTime >= 1.f) { SetEffectsActive(false); }   // pas d'extinction sur un raté d'une image
@@ -211,7 +220,7 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 
 	if (Rotors.IsEmpty() && Pistons.IsEmpty()) { return; }
 	// Comme le ventilateur du radiateur : vitesse selon le curseur (0 à 250 %), démarrage et arrêt progressifs.
-	const float Target = bRunning ? FMath::Clamp(Machine->GetCurrentPotential(), 0.1f, 2.5f) : 0.f;
+	const float Target = bRunning ? FMath::Clamp(Machine->IsA<APFGasVent>() ? 1.f : Machine->GetCurrentPotential(), 0.1f, 2.5f) : 0.f;
 	const float Rate = Target > Spin ? PFBalance::RadiatorFanSpinUp : PFBalance::RadiatorFanSpinDown;
 	Spin += (Target - Spin) * FMath::Min(1.f, Rate * DeltaTime);
 	if (Spin < 0.003f && Target <= 0.f) { Spin = 0.f; return; }
