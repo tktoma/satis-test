@@ -40,13 +40,13 @@ for i in range(4):
         cyl(34, 420, (x, y, H1 + 225), "chrome", 1.5, verts=20)
         cyl(40, 30, (x, y, H1 + 30), "gris", 1, verts=20)
         cyl(38, 20, (x, y, H1 + 440), "primaire", 1, verts=20)
-        tube((x, y, H1 + 455), (x, y, H1 + 520), 6, "gris")
+        tube((x, y, H1 + 446), (x, y, H1 + 520), 6, "gris")                       # du chapeau au collecteur
 for y in (-420, 420):
     for x in (-700, -200):
         box((30, 30, 560), (x, y, H1 + 280), "acier", 2)
     box((540, 30, 30), (-450, y, H1 + 560), "acier", 2)
 for y in (-260, 0, 260):
-    tube((-640, y, H1 + 520), (-240, y, H1 + 520), 10, "gris")
+    tube((-640, y, H1 + 520), (-215, y, H1 + 520), 10, "gris")                      # collecteur jusqu'à la dernière centrifugeuse
 box((40, 880, 40), (-450, 0, H1 + 580), "primaire", 2)
 box((120, 90, 60), (-450, 120, H1 + 540), "primaire", 2)            # palan
 # ---- trois colonnes de distillation (+X), une par sortie (Blender y 400, 0, -400)
@@ -61,22 +61,34 @@ for y in (400, 0, -400):
         cyl(90, 22, (x, y, z), "primaire", 1, verts=28)
     box((10, 16, 600), (x + 86, y, H1 + 450), "lumiere", 0.5)
     cyl(55, 140, (x + 140, y, H1 + 80), "secondaire", 2, rot=(0, math.pi / 2, 0), verts=20)   # rebouilleur
-    tuyauterie([(x, y, HC + 5), (x, y, HC + 40), (x - 160, y, HC + 40), (x - 160, y, HC - 200)], 14, "chrome")
+    tuyauterie([(x, y, HC + 5), (x, y, HC + 40), (x - 220, y, HC + 40), (x - 220, y, HC - 200)], 14, "chrome", coudes="cintre")   # reflux : entre par le dessus du condenseur
     for zp in (H1 + 400, H1 + 800):
         anneau_z(x, y, zp, 6, 84, 140, 24, "acier")
         rambarde([(x + 136 * math.cos(2 * math.pi * k / 10), y + 136 * math.sin(2 * math.pi * k / 10), zp + 3) for k in range(11)], h=80, pas=120)
-echelle(520, -555, H1 + 14, H1 + 800, 90)
+# échelle collée au bord des plateformes (avant : 12 cm de vide), tenue à la colonne par des pattes
+YE = -542
+echelle(520, YE, H1 + 14, H1 + 800, 90)
+for z in (H1 + 180, H1 + 600):
+    for xe in (492, 548):
+        poutre((xe, YE + 2, z), (xe, -400 - math.sqrt(85 ** 2 - (xe - 520) ** 2) + 4, z), 6, "acier")
 # condenseur commun et rack de tuyaux (cascade → colonnes)
-cyl(70, 760, (360, 0, HC - 140), "secondaire", 2, rot=(math.pi / 2, 0, 0), verts=24)
-for y in (-300, 0, 300):
-    box((30, 30, HC - 140 - H1), (360, y, (HC - 140 + H1) / 2), "acier", 1.5)
-for z in (H1 + 300, H1 + 360):
-    tube((-200, -200, z), (440, -200, z), 12, "gris")
-    tube((-200, 200, z), (440, 200, z), 12, "gris")
-for x in (-200, 120):
-    box((24, 440, 24), (x, 0, H1 + 280), "acier", 1)
-    for y in (-200, 200):
-        box((24, 24, 280), (x, y, H1 + 140), "acier", 1)
+# condenseur : couvre les 3 colonnes (y ±440) pour recevoir les 3 reflux, et passe à côté des plateformes (x 230..370)
+cyl(70, 880, (300, 0, HC - 140), "secondaire", 2, rot=(math.pi / 2, 0, 0), verts=24)
+for y in (-440, 440):
+    cyl(76, 10, (300, y, HC - 140), "acier", 1, rot=(math.pi / 2, 0, 0), verts=24)      # fonds
+for y in (-380, 0, 380):
+    box((30, 30, HC - 140 - H1), (300, y, (HC - 140 + H1) / 2), "acier", 1.5)
+# rack : cascade (collecteurs sur les poteaux du portique) → pied des colonnes y ±400, deux niveaux tenus par des traverses
+for y in (-400, 400):
+    box((40, 50, 160), (-200, y, H1 + 330), "gris", 2)                                  # collecteur sur le poteau du portique
+    for z in (H1 + 300, H1 + 360):
+        tube((-180, y, z), (450, y, z), 12, "gris")                                     # entre dans la colonne (x 435)
+for x in (-40, 220):
+    for y in (-400, 400):
+        box((24, 24, 348), (x, y, H1 + 174), "acier", 1)                                # poteaux
+    for zt in (H1 + 276, H1 + 336):
+        for y in (-400, 400):
+            box((24, 60, 24), (x, y, zt), "acier", 1)                                   # traverses sous chaque tuyau
 # salle de contrôle vitrée (côté prise, Blender +Y, entre cascade et colonnes)
 box((360, 200, 260), (60, 600, H1 + 130), "primaire", 4)
 box((300, 6, 90), (60, 499, H1 + 170), "lumiere", 1)
