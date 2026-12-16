@@ -26,6 +26,10 @@ static const FPFFxPistonDef GPFPistons_CollecteurGaz[] = {
 	{ TEXT("SM_CollecteurGaz_Piston"), FVector(222, -230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.750f },
 	{ TEXT("SM_CollecteurGaz_Piston"), FVector(278, -230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.250f },
 };
+static const FPFFxEffectDef GPFEffects_Electrolyseur[] = {
+	{ TEXT("arc"), FVector(-280, -430, 562), FVector(80, 0, 0), 1.00f },
+	{ TEXT("arc"), FVector(-200, -430, 562), FVector(80, 0, 0), 1.00f },
+};
 static const FPFFxRotorDef GPFRotors_Refroidisseur[] = {
 	{ TEXT("SM_Refroidisseur_Helice1"), FVector(250, 220, 394), FVector(0.000, 0.000, 1.000), 4.00f },
 	{ TEXT("SM_Refroidisseur_Helice2"), FVector(-190, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
@@ -51,6 +55,7 @@ static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("ChambreIrradiation"), nullptr, 0, GPFEffects_ChambreIrradiation, 1, nullptr, 0 },
 	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0 },
 	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8 },
+	{ TEXT("Electrolyseur"), nullptr, 0, GPFEffects_Electrolyseur, 2, nullptr, 0 },
 	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0 },
 	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0 },
 	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 2, nullptr, 0 },
