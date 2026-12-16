@@ -34,7 +34,7 @@
   "FGPipeConnectionFactory": {
    "pos": [
     700,
-    200,
+    240,
     175
    ],
    "yaw": 0
@@ -42,7 +42,7 @@
   "FGPipeConnectionFactory1": {
    "pos": [
     700,
-    -200,
+    -240,
     175
    ],
    "yaw": 0
@@ -74,6 +74,35 @@
  "animations": {
   "helices": [],
   "pistons": [],
-  "effets": []
+  "effets": [
+   {
+    "genre": "arc",
+    "pos": [
+     -280,
+     -430,
+     562
+    ],
+    "axe": [
+     80,
+     0,
+     0
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     -200,
+     -430,
+     562
+    ],
+    "axe": [
+     80,
+     0,
+     0
+    ],
+    "echelle": 1.0
+   }
+  ]
  }
 }

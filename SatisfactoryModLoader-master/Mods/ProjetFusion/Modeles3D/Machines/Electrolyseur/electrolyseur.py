@@ -14,8 +14,8 @@ OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/c
 P = C.body_parts
 DX, DY = 650, 550
 RAC = {"FGPipeConnectionFactory2": {"pos": [-700, 0, 175], "yaw": 180},
-       "FGPipeConnectionFactory": {"pos": [700, 200, 175], "yaw": 0},
-       "FGPipeConnectionFactory1": {"pos": [700, -200, 175], "yaw": 0},
+       "FGPipeConnectionFactory": {"pos": [700, 240, 175], "yaw": 0},
+       "FGPipeConnectionFactory1": {"pos": [700, -240, 175], "yaw": 0},
        "FGPowerConnection": {"pos": [0, -600, 300], "yaw": -90}}
 PORT = ((0, DY + 24, 150), 90)
 
@@ -45,7 +45,9 @@ for yc in (-240, 240):
             for z in (B + 60, B + 410):
                 cyl(16, 20, (x + (-10 if x < 0 else 10), yc + dy, z), "acier", 0, rot=(0, math.pi / 2, 0), verts=6)
     tube((-140, yc, B + 395), (-140, yc, B + 600), 18, "gris")                # collecteur des gaz (part du haut des cellules)
-    tube((-470, yc, B + 600), (430, yc, B + 600), 18, "gris")
+    # collecteur d'un seul tenant jusqu'au dôme du séparateur, coude cintré (16/12 : deux tubes aboutés en biais laissaient un jour)
+    tuyauterie([(-470, yc, B + 600), (520, yc, B + 600), (520, yc, B + 555)], 18, "gris")
+    cyl(26, 10, (520, yc, B + 588), "acier", 1, verts=16)                     # bride sur le dôme
 # barres de courant continu en hauteur (composite) depuis le redresseur
 for x in (-490, 210):
     for yc in (-240, 240):
@@ -63,17 +65,25 @@ for k in range(8):
     box((14, 40, 240), (-370 + k * 48, 518, B + 150), "acier", 1)            # radiateurs
 for x in (-280, -200, -120):
     isolateur((x, 430, B + 300), 6, 20)
+for x in (-280, -200):
+    arc((x, 430, B + 402), (x + 80, 430, B + 402))                                # arcs électriques entre les têtes quand il tourne
 box((200, 130, 260), (180, 450, B + 130), "primaire", 4)                        # redresseur
 box((150, 6, 70), (180, 384, B + 180), "lumiere", 1)
-# séparateurs gaz-liquide (+X), un par sortie (Blender y ±200)
-for y in (-200, 200):
-    cyl(95, 520, (520, y, B + 260), "gris", 3, verts=28)
-    lathe([(B + 520, 95), (B + 575, 60), (B + 590, 0.1)], 28, "gris", axe="Z").location = (520, y, 0)
+# séparateurs gaz-liquide (+X), un par sortie : Ø 2,5 m (avant 1,9 m), dans l'axe des collecteurs (Blender y ±240),
+# piquage Ø 1,8 m bridé contre la face arrière du module de tuyau (16/12 : 35 cm de vide entre la cuve et le raccord)
+RS = 125
+for y in (-240, 240):
+    cyl(RS, 520, (520, y, B + 260), "gris", 3, verts=32)
+    lathe([(B + 520, RS), (B + 570, RS * 0.62), (B + 592, 0.1)], 32, "gris", axe="Z").location = (520, y, 0)
     for z in (B + 80, B + 440):
-        cyl(99, 20, (520, y, z), "primaire", 1, verts=28)
-    box((10, 16, 300), (520 - 95, y, B + 260), "lumiere", 0.5)
-    cyl(14, 60, (520, y, B + 615), "chrome", 1, verts=12)
-    tube((430, -240 if y < 0 else 240, B + 600), (520, y, B + 560), 16, "gris")
+        cyl(RS + 4, 20, (520, y, z), "primaire", 1, verts=32)
+    box((10, 16, 300), (520 - RS, y, B + 260), "lumiere", 0.5)
+    yp = y                                                                     # raccord de tuyau dans l'axe du séparateur (16/12 13:21)
+    cyl(90, 90, (605, yp, 175), "gris", 1, rot=(0, math.pi / 2, 0), verts=28)  # piquage (x 560..650)
+    cyl(104, 10, (645, yp, 175), "acier", 1, rot=(0, math.pi / 2, 0), verts=28)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        cyl(7, 6, (637, yp + 96 * math.cos(a), 175 + 96 * math.sin(a)), "chrome", 0, rot=(0, math.pi / 2, 0), verts=6) if 175 + 96 * math.sin(a) > B + 4 else None
 # cuve d'eau déminéralisée (côté -X) couchée
 cyl(110, 300, (-560, 0, B + 150), "secondaire", 3, rot=(math.pi / 2, 0, 0), verts=28)
 for y in (-110, 110):
