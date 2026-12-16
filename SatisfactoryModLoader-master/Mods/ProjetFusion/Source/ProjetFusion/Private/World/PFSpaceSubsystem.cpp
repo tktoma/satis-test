@@ -218,7 +218,8 @@ void APFSpaceSubsystem::UpdateTraps(float Dt)
 		APFMagneticTrap* Trap = *It;
 		const int32 Stored = Trap->GameThreadUpdate();
 		float& Unpowered = UnpoweredSeconds.FindOrAdd(TWeakObjectPtr<APFMagneticTrap>(Trap));
-		if (Stored <= 0 || Trap->HasPower() || bLoading) { Unpowered = 0.f; continue; }
+		// IsTrapPowered : mis à jour juste au-dessus par GameThreadUpdate (câble relié ET circuit alimenté, pas seulement HasPower).
+		if (Stored <= 0 || Trap->IsTrapPowered() || bLoading) { Unpowered = 0.f; continue; }
 		Unpowered += Dt;
 		if (Unpowered < PFBalance::MagneticTrapGraceSeconds) { continue; }
 		Unpowered = 0.f;

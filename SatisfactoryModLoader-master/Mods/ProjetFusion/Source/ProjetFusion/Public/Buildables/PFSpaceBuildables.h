@@ -37,7 +37,9 @@ public:
 	/** Capacité du piège. */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Antimatière")
 	int32 GetTrapCapacity() const;
-	/** Vrai si le piège est alimenté. */
+	/** Relié à un circuit qui a du courant (HasPower() seul peut être vrai sans câble). */
+	bool IsReallyPowered() const;
+	/** Vrai si le piège est alimenté (répliqué, mis à jour par GameThreadUpdate). */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Antimatière")
 	bool IsTrapPowered() const { return bTrapPowered; }
 

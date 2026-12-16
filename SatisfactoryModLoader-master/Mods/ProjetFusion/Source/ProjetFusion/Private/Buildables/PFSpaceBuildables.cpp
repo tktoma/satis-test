@@ -6,6 +6,7 @@
 #include "FGFactoryConnectionComponent.h"
 #include "FGRecipe.h"
 #include "FGBuildableSubsystem.h"
+#include "FGPowerInfoComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Net/UnrealNetwork.h"
@@ -22,6 +23,14 @@ void APFMagneticTrap::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(APFMagneticTrap, StoredCount);
 	DOREPLIFETIME(APFMagneticTrap, bTrapPowered);
 	DOREPLIFETIME(APFMagneticTrap, bLinked);
+}
+
+bool APFMagneticTrap::IsReallyPowered() const
+{
+	// Comme le radiateur (2026-12-14) et les machines du mod (pc89) : HasPower() seul peut être vrai sans câble.
+	if (!HasPower()) { return false; }
+	const UFGPowerInfoComponent* Info = GetPowerInfo();
+	return !Info || (Info->IsConnected() && Info->HasPower());
 }
 
 bool APFMagneticTrap::IsAccumulator(const AActor* Actor)
@@ -159,7 +168,8 @@ int32 APFMagneticTrap::GameThreadUpdate()
 	AFGBuildableManufacturer* Accumulator = LinkedAccumulator.Get();
 	UFGInventoryComponent* Source = Accumulator ? Accumulator->GetOutputInventory() : nullptr;
 	// GetSizeLinear > 0 : inventaire de l'accumulateur pas encore créé juste après sa pose (crash du 15/12 13:38, pc88).
-	if (Source && Source->GetSizeLinear() > 0 && Storage && Storage->GetSizeLinear() > 0 && HasPower())
+	const bool bPowered = IsReallyPowered();
+	if (Source && Source->GetSizeLinear() > 0 && Storage && Storage->GetSizeLinear() > 0 && bPowered)
 	{
 		const TSubclassOf<UFGItemDescriptor> Antimatter = UPFDesc_Antimatiere::StaticClass();
 		const int32 Room = PFBalance::MagneticTrapCapacity - Storage->GetNumItems(Antimatter);
@@ -172,7 +182,7 @@ int32 APFMagneticTrap::GameThreadUpdate()
 	}
 
 	StoredCount = Storage ? Storage->GetNumItems(UPFDesc_Antimatiere::StaticClass()) : 0;
-	bTrapPowered = HasPower();
+	bTrapPowered = bPowered;
 	return StoredCount;
 }
 
