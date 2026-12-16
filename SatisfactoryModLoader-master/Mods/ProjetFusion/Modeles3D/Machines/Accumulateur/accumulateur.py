@@ -52,8 +52,6 @@ for s_ in (-1, 1):
 for sx in (-1, 1):
     for sy in (-1, 1):
         x, y = sx * 560, sy * 560
-        if sx > 0 and sy > 0:
-            x, y = 420, 640           # 16/12 (tktoma) : pylône décalé pour la liaison du piège magnétique (hors de la passerelle)
         box((90, 90, ZS + 260 - B), (x, y, (ZS + 260 + B) / 2), "gris", 4)
         box((110, 110, 30), (x, y, ZS + 270), "acier", 2)
         isolateur((x, y, ZS + 285), 7, 26)
@@ -90,7 +88,6 @@ embase_port(*PORT)
 CLEAR = [[-800, -800, 0], [800, 800, 1500]]
 fiche_bp(OUT, NOM, "Cube", ["Sphere"], RAC, CLEAR, PORT)
 finir("SM_" + NOM, P, [((2 * D, 2 * D, B - Z0 + 14), (0, 0, (B + Z0 + 14) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
-                       ((2 * RS + 450, 2 * RS + 450, 2 * RS + 450), (0, 0, ZS)), ((1240, 1240, ZS + 300 - B), (0, 0, (ZS + 300 + B) / 2)),
-                       ((90, 90, ZS + 260 - B), (420, 640, (ZS + 260 + B) / 2))],
+                       ((2 * RS + 450, 2 * RS + 450, 2 * RS + 450), (0, 0, ZS)), ((1240, 1240, ZS + 300 - B), (0, 0, (ZS + 300 + B) / 2))],
       OUT, [("vue_avant", (2700, -2400, 2200)), ("vue_arriere", (-2500, 2600, 2100))], cible=(0, 0, 750), port=PORT)
 print("FINI")

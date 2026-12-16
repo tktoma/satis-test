@@ -299,9 +299,11 @@ namespace PFBalance
 	constexpr float MagneticTrapGraceSeconds = 2.f;
 	/** Piège = module de l'accumulateur (2026-12-16, tktoma) : place du piège dans le repère de l'accumulateur (cm, yaw en degrés).
 	 *  Nez du piège (-X local) vers la face -Y de l'accumulateur, décalé de 5,45 m pour laisser libre la prise de l'accumulateur.
-	 *  16/12 13:59 (tktoma : « colle-le à la machine ») : collé, clearance du piège à -385 en X local → elle s'arrête à
-	 *  y -801, celle de l'accumulateur à -800. La liaison (maillage SM_PiegeMagnetique_Liaison) est dessinée pour cette place. */
-	inline const FVector TrapAttachOffset(545.f, -1186.f, 0.f);
+	 *  16/12 14:11 (tktoma : « qu'il ne dépasse pas de l'accumulateur, qu'il rentre dans son côté ») : piège de 6,5 m de large
+	 *  (x 63..783, dans la largeur de l'accumulateur, sa prise à x 0 libre), paroi du piège contre celle de l'accumulateur
+	 *  (y -750) ; clearance du piège à -295 en X local → elle s'arrête à y -805, celle de l'accumulateur à -800.
+	 *  La liaison (maillage SM_PiegeMagnetique_Liaison) est dessinée pour cette place. */
+	inline const FVector TrapAttachOffset(423.f, -1100.f, 0.f);
 	constexpr float TrapAttachYaw = -90.f;
 	/** Écart toléré entre le piège et sa place pour le rattacher à un accumulateur (cm). */
 	constexpr float TrapLinkTolerance = 50.f;
