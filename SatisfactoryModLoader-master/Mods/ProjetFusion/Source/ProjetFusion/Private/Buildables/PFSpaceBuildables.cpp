@@ -158,7 +158,8 @@ int32 APFMagneticTrap::GameThreadUpdate()
 	// L'antimatière de l'accumulateur entre dans le piège, seulement s'il est alimenté (sinon elle reste dans l'accumulateur).
 	AFGBuildableManufacturer* Accumulator = LinkedAccumulator.Get();
 	UFGInventoryComponent* Source = Accumulator ? Accumulator->GetOutputInventory() : nullptr;
-	if (Source && Storage && HasPower())
+	// GetSizeLinear > 0 : inventaire de l'accumulateur pas encore créé juste après sa pose (crash du 15/12 13:38, pc88).
+	if (Source && Source->GetSizeLinear() > 0 && Storage && Storage->GetSizeLinear() > 0 && HasPower())
 	{
 		const TSubclassOf<UFGItemDescriptor> Antimatter = UPFDesc_Antimatiere::StaticClass();
 		const int32 Room = PFBalance::MagneticTrapCapacity - Storage->GetNumItems(Antimatter);
