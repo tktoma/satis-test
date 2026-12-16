@@ -45,8 +45,13 @@ for k in range(4):
 for x in (-150, 0, 150):
     cyl(36, 100, (x, 0, ZC + RC + 90), "gris", 2, verts=16)
     cyl(42, 20, (x, 0, ZC + RC + 150), "chrome", 1, verts=16)
-    tube((x, 0, ZC + RC + 158), (x, 0, ZC + RC + 230), 6, "chrome")             # part du chapeau (avant : 25 cm de vide)
-tube((-150, 0, ZC + RC + 230), (150, 0, ZC + RC + 230), 8, "chrome")
+ZH = ZC + RC + 230
+# ligne d'hélium d'un seul tenant, coudes cintrés aux deux bouts (16/12 13:30 : angle droit à bout plat) ; piquage central en T
+tuyauterie([(-150, 0, ZC + RC + 158), (-150, 0, ZH), (150, 0, ZH), (150, 0, ZC + RC + 158)], 8, "chrome")
+tube((0, 0, ZC + RC + 158), (0, 0, ZH), 6, "chrome")
+for x in (-150, 0, 150):
+    cyl(12, 8, (x, 0, ZC + RC + 164), "acier", 1, verts=12)                     # bride sur le chapeau
+cyl(14, 24, (0, 0, ZH), "acier", 1, rot=(0, math.pi / 2, 0), verts=12)          # manchon du té
 # pompes à vide (côté -Y Blender)
 for x in (-120, 120):
     cyl(50, 160, (x, -260, B + 80), "gris", 2, verts=20)
@@ -56,6 +61,28 @@ box((420, 160, 300), (0, 340, B + 150), "secondaire", 4)
 for k in range(6):
     box((40, 6, 40), (-150 + k * 60, 259, B + 230), "lumiere", 0.5)
 box((430, 170, 16), (0, 340, B + 305), "acier", 2)
+# face côté prise (Blender +Y) : 3 portes, poignées, grilles d'aération, voyants, pictogramme (16/12 13:30 : face nue)
+for i, x in enumerate((-140, 0, 140)):
+    box((128, 3, 250), (x, 421.5, B + 150), "secondaire", 1)
+    box((5, 6, 50), (x + 48, 425, B + 165), "chrome", 1)                          # poignée
+    for z in (B + 150 - 70, B + 150 + 70):
+        box((8, 4, 14), (x - 62, 424.5, z), "acier", 0.5)                         # charnières
+    grille((x, 423.5, B + 60), 96, 56, "+Y", n=6)
+    if i == 1:
+        decal_tri(46, (0, 423.6, B + 215), "attention", "+Y")
+    else:
+        for k in range(3):
+            box((14, 4, 10), (x - 30 + k * 26, 424.5, B + 240), "lumiere", 0.5)  # voyants
+        box((60, 3, 34), (x, 424, B + 200), "caoutchouc", 0.5)                    # écran
+        box((52, 2, 26), (x, 425.5, B + 200), "lumiere", 0.5)
+for x in (-70, 70):
+    box((12, 2, 250), (x, 420.8, B + 150), "caoutchouc", 0.5)                     # joints entre portes
+# grilles latérales et chapeaux d'aération sur le toit
+grille((213.5, 340, B + 200), 110, 90, "+X", n=7)
+grille((-213.5, 340, B + 200), 110, 90, "-X", n=7)
+for x in (-120, 120):
+    cyl(20, 30, (x, 340, B + 328), "acier", 1, verts=16)
+    cyl(30, 6, (x, 340, B + 346), "gris", 1, verts=16)
 box((40, 40, 260), (300, -360, B + 130), "acier", 1)                                 # gyrophare
 cyl(26, 40, (300, -360, B + 280), "lumiere", 1, verts=16)
 box((90, 6, 90), (0, -DY - 2, B - 90), "primaire", 1.5)
