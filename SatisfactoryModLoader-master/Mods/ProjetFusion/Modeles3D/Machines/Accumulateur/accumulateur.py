@@ -33,19 +33,30 @@ box((2 * D + 10, 2 * D + 10, 14), (0, 0, B + 7), "acier", 3)
 # sphère de confinement + cardan à trois anneaux
 ZS, RS = B + 620, 300.0
 lathe([(B, 380), (B + 80, 300), (B + 90, 200)], 48, "gris", axe="Z", lisse=False)
-sphere(RS, (0, 0, ZS), "secondaire", segs=(48, 24))
-tore(RS + 8, 16, (0, 0, ZS), "chrome", segs=(56, 8))
+# 16/12 14:26 (tktoma) : CARDAN ANIMÉ. Anneau 2 (tourne autour de d2, tenu par l'anneau 3 fixe) → anneau 1 (accroché à
+# l'anneau 2, tourne autour de Z) → sphère (accrochée à l'anneau 1, tourne autour de X). Maillages à part (gyro), vitesse selon
+# la courbe de puissance de l'accélérateur au fil du cycle ; à l'arrêt ils finissent leur tour et s'arrêtent au repos.
+d2 = Vector((-math.sin(math.pi / 4), math.cos(math.pi / 4), 0))                    # axe horizontal de l'anneau 2
+g = []
+tore(RS + 140, 24, (0, 0, ZS), "primaire", rot=(0, math.pi / 2, math.pi / 4), segs=(56, 8), group=g)
+for s_ in (-1, 1):
+    poutre((0, 0, ZS + s_ * (RS + 80)), (0, 0, ZS + s_ * (RS + 150)), 26, "chrome", group=g)  # anneau 1 ↔ anneau 2 (axe Z)
+gyro("Anneau2", g, (0, 0, ZS), tuple(d2), 0.20)
+g = []
+tore(RS + 90, 24, (0, 0, ZS), "primaire", rot=(math.pi / 2, 0, 0), segs=(56, 8), group=g)
+for s_ in (-1, 1):
+    poutre((s_ * (RS - 10), 0, ZS), (s_ * (RS + 90), 0, ZS), 26, "chrome", group=g)          # sphère ↔ anneau 1 (axe X)
+gyro("Anneau1", g, (0, 0, ZS), (0, 0, 1), 0.35, parent="Anneau2")
+g = []
+sphere(RS, (0, 0, ZS), "secondaire", segs=(48, 24), group=g)
+tore(RS + 8, 16, (0, 0, ZS), "chrome", segs=(56, 8), group=g)
 for k in range(8):
     a = 2 * math.pi * k / 8
-    cyl(46, 14, ((RS - 3) * math.cos(a), (RS - 3) * math.sin(a), ZS + 110), "lumiere", 1, rot=(0, math.radians(68), a), verts=16)
-tore(RS + 90, 24, (0, 0, ZS), "primaire", rot=(math.pi / 2, 0, 0), segs=(56, 8))
-tore(RS + 140, 24, (0, 0, ZS), "primaire", rot=(0, math.pi / 2, math.pi / 4), segs=(56, 8))
+    cyl(46, 14, ((RS - 3) * math.cos(a), (RS - 3) * math.sin(a), ZS + 110), "lumiere", 1, rot=(0, math.radians(68), a), verts=16, group=g)
+gyro("Sphere", g, (0, 0, ZS), (1, 0, 0), 0.6, parent="Anneau1")
+# anneau 3 fixe, tenu par les bras des pylônes, et ses pivots vers l'anneau 2 (axe d2)
 tore(RS + 190, 26, (0, 0, ZS), "primaire", segs=(56, 8))
-# pivots du cardan (16/12 : la sphère et les anneaux n'étaient reliés par rien)
-d2 = Vector((-math.sin(math.pi / 4), math.cos(math.pi / 4), 0))                    # axe horizontal de l'anneau 2
 for s_ in (-1, 1):
-    poutre((s_ * (RS - 10), 0, ZS), (s_ * (RS + 90), 0, ZS), 26, "chrome")          # sphère ↔ anneau 1 (axe X)
-    poutre((0, 0, ZS + s_ * (RS + 80)), (0, 0, ZS + s_ * (RS + 150)), 26, "chrome")  # anneau 1 ↔ anneau 2 (axe Z)
     a_ = d2 * s_ * (RS + 130); b_ = d2 * s_ * (RS + 200)
     poutre((a_.x, a_.y, ZS), (b_.x, b_.y, ZS), 26, "chrome")                        # anneau 2 ↔ anneau 3
 # quatre pylônes à isolateurs, bras vers l'anneau extérieur
@@ -55,6 +66,9 @@ for sx in (-1, 1):
         box((90, 90, ZS + 260 - B), (x, y, (ZS + 260 + B) / 2), "gris", 4)
         box((110, 110, 30), (x, y, ZS + 270), "acier", 2)
         isolateur((x, y, ZS + 285), 7, 26)
+        tg = Vector((-sy, sx, 0)).normalized()                                     # côté du pylône (perpendiculaire au rayon)
+        for s_ in (-1, 1):                                                         # 2 arcs le long de l'isolateur, branché
+            arc((x, y, ZS + 285 + 116), (x + s_ * 50 * tg.x, y + s_ * 50 * tg.y, ZS + 287), alim=True)
         a = math.atan2(y, x)
         poutre((x, y, ZS), ((RS + 200) * math.cos(a), (RS + 200) * math.sin(a), ZS), 50, "acier", 2)
         lumiere((x - sx * 48, y, B + 300), 0 if sx > 0 else 180)
@@ -67,8 +81,12 @@ for k in range(8):
     for z in range(int(B + 40), int(B + 280), 30):
         cyl(66, 6, (x * 0.82, y * 0.82, z), "acier", 0, verts=20)
     isolateur((x * 0.82, y * 0.82, B + 290), 4, 18)
-    tube((x * 0.82, y * 0.82, B + 360), (x * 0.5, y * 0.5, B + 560), 6, "chrome")
-    sphere(18, (x * 0.5, y * 0.5, B + 570), "lumiere", segs=(12, 6))
+    # tige de décharge télescopique (16/12) : charnière sur l'isolateur ; posée sur la sphère à l'arrêt, rentrée puis
+    # redressée à la verticale quand la machine produit (hors de portée des anneaux qui tournent)
+    sphere(14, (x * 0.82, y * 0.82, B + 360), "acier", segs=(12, 6))
+    bras((x * 0.82, y * 0.82, B + 360), (x * 0.5, y * 0.5, B + 565))
+    tg = Vector((-math.sin(a), math.cos(a), 0))
+    arc((x * 0.82, y * 0.82, B + 352), (x * 0.82 + 52 * tg.x, y * 0.82 + 52 * tg.y, B + 292), alim=True)   # arc vers le rebord
 # passerelle annulaire autour de la sphère
 # (16/12) 1,50 m de large (avant 1,00 m) ; l'échelle arrive contre le bord extérieur (avant : elle traversait le plancher)
 R_IN, R_OUT = RS + 230, RS + 380

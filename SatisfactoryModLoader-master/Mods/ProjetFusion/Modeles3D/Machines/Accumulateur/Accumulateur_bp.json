@@ -115,6 +115,408 @@
    }
   ],
   "pistons": [],
-  "effets": []
+  "effets": [
+   {
+    "genre": "arc_alim",
+    "pos": [
+     -560,
+     560,
+     1381
+    ],
+    "axe": [
+     -35,
+     -35,
+     -114
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     -560,
+     560,
+     1381
+    ],
+    "axe": [
+     35,
+     35,
+     -114
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     -560,
+     -560,
+     1381
+    ],
+    "axe": [
+     35,
+     -35,
+     -114
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     -560,
+     -560,
+     1381
+    ],
+    "axe": [
+     -35,
+     35,
+     -114
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     560,
+     560,
+     1381
+    ],
+    "axe": [
+     -35,
+     35,
+     -114
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     560,
+     560,
+     1381
+    ],
+    "axe": [
+     35,
+     -35,
+     -114
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     560,
+     -560,
+     1381
+    ],
+    "axe": [
+     35,
+     35,
+     -114
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     560,
+     -560,
+     1381
+    ],
+    "axe": [
+     -35,
+     -35,
+     -114
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     485,
+     -201,
+     712
+    ],
+    "axe": [
+     -20,
+     -48,
+     -60
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     201,
+     -485,
+     712
+    ],
+    "axe": [
+     -48,
+     -20,
+     -60
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     -201,
+     -485,
+     712
+    ],
+    "axe": [
+     -48,
+     20,
+     -60
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     -485,
+     -201,
+     712
+    ],
+    "axe": [
+     -20,
+     48,
+     -60
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     -485,
+     201,
+     712
+    ],
+    "axe": [
+     20,
+     48,
+     -60
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     -201,
+     485,
+     712
+    ],
+    "axe": [
+     48,
+     20,
+     -60
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     201,
+     485,
+     712
+    ],
+    "axe": [
+     48,
+     -20,
+     -60
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc_alim",
+    "pos": [
+     485,
+     201,
+     712
+    ],
+    "axe": [
+     20,
+     -48,
+     -60
+    ],
+    "echelle": 1.0
+   }
+  ],
+  "gyros": [
+   {
+    "mesh": "SM_Accumulateur_Anneau2",
+    "parent": null,
+    "pos": [
+     0,
+     0,
+     980
+    ],
+    "axe": [
+     -0.7071,
+     -0.7071,
+     0.0
+    ],
+    "vitesse": 0.2
+   },
+   {
+    "mesh": "SM_Accumulateur_Anneau1",
+    "parent": "Anneau2",
+    "pos": [
+     0,
+     0,
+     980
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.35
+   },
+   {
+    "mesh": "SM_Accumulateur_Sphere",
+    "parent": "Anneau1",
+    "pos": [
+     0,
+     0,
+     980
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "vitesse": 0.6
+   }
+  ],
+  "bras": [
+   {
+    "fourreau": "SM_Accumulateur_TigeFourreau",
+    "coulisse": "SM_Accumulateur_TigeCoulisse",
+    "pos": [
+     485,
+     -201,
+     720
+    ],
+    "dir": [
+     -0.653,
+     0.2705,
+     0.7075
+    ],
+    "retrait": 93.0,
+    "haut": 84.0
+   },
+   {
+    "fourreau": "SM_Accumulateur_TigeFourreau",
+    "coulisse": "SM_Accumulateur_TigeCoulisse",
+    "pos": [
+     201,
+     -485,
+     720
+    ],
+    "dir": [
+     -0.2705,
+     0.653,
+     0.7075
+    ],
+    "retrait": 93.0,
+    "haut": 84.0
+   },
+   {
+    "fourreau": "SM_Accumulateur_TigeFourreau",
+    "coulisse": "SM_Accumulateur_TigeCoulisse",
+    "pos": [
+     -201,
+     -485,
+     720
+    ],
+    "dir": [
+     0.2705,
+     0.653,
+     0.7075
+    ],
+    "retrait": 93.0,
+    "haut": 84.0
+   },
+   {
+    "fourreau": "SM_Accumulateur_TigeFourreau",
+    "coulisse": "SM_Accumulateur_TigeCoulisse",
+    "pos": [
+     -485,
+     -201,
+     720
+    ],
+    "dir": [
+     0.653,
+     0.2705,
+     0.7075
+    ],
+    "retrait": 93.0,
+    "haut": 84.0
+   },
+   {
+    "fourreau": "SM_Accumulateur_TigeFourreau",
+    "coulisse": "SM_Accumulateur_TigeCoulisse",
+    "pos": [
+     -485,
+     201,
+     720
+    ],
+    "dir": [
+     0.653,
+     -0.2705,
+     0.7075
+    ],
+    "retrait": 93.0,
+    "haut": 84.0
+   },
+   {
+    "fourreau": "SM_Accumulateur_TigeFourreau",
+    "coulisse": "SM_Accumulateur_TigeCoulisse",
+    "pos": [
+     -201,
+     485,
+     720
+    ],
+    "dir": [
+     0.2705,
+     -0.653,
+     0.7075
+    ],
+    "retrait": 93.0,
+    "haut": 84.0
+   },
+   {
+    "fourreau": "SM_Accumulateur_TigeFourreau",
+    "coulisse": "SM_Accumulateur_TigeCoulisse",
+    "pos": [
+     201,
+     485,
+     720
+    ],
+    "dir": [
+     -0.2705,
+     -0.653,
+     0.7075
+    ],
+    "retrait": 93.0,
+    "haut": 84.0
+   },
+   {
+    "fourreau": "SM_Accumulateur_TigeFourreau",
+    "coulisse": "SM_Accumulateur_TigeCoulisse",
+    "pos": [
+     485,
+     201,
+     720
+    ],
+    "dir": [
+     -0.653,
+     -0.2705,
+     0.7075
+    ],
+    "retrait": 93.0,
+    "haut": 84.0
+   }
+  ]
  }
 }

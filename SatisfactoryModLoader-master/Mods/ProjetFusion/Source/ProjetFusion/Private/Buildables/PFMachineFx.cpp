@@ -1,6 +1,10 @@
 ﻿#include "Buildables/PFMachineFx.h"
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
+#include "Buildables/FGBuildableManufacturerVariablePower.h"
+#include "FGPowerInfoComponent.h"
+#include "Curves/CurveFloat.h"
+#include "UObject/UnrealType.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFSpaceBuildables.h"
 #include "Components/StaticMeshComponent.h"
@@ -38,7 +42,37 @@ namespace
 		// User.BeamEndLocation, dans le repère de l'effet (valeurs du jeu par défaut : (0,0,-420) → (0,0,400)).
 		// Dans la table, Axis = vecteur départ → arrivée (cm), pas une direction.
 		{ TEXT("arc"), TEXT("/Game/FactoryGame/VFX/Factory/HadronCollider/NS_Hadron_Electricity_01.NS_Hadron_Electricity_01") },
+		// même arc, mais allumé dès que la machine est branchée et alimentée, même à l'arrêt (isolateurs de l'accumulateur)
+		{ TEXT("arc_alim"), TEXT("/Game/FactoryGame/VFX/Factory/HadronCollider/NS_Hadron_Electricity_01.NS_Hadron_Electricity_01") },
 	};
+
+	bool IsArcKind(const TCHAR* Kind) { return FCString::Strncmp(Kind, TEXT("arc"), 3) == 0; }
+	bool IsPoweredKind(const TCHAR* Kind) { return FCString::Strcmp(Kind, TEXT("arc_alim")) == 0; }
+
+	/** « Branchée » : reliée à un réseau qui a du courant (fusible non sauté). HasPower() est répliqué ; chez le serveur on
+	 *  vérifie aussi la prise elle-même (leçon du piège magnétique : HasPower() seul ne suffit pas pour les machines du mod). */
+	bool IsMachinePowered(const AFGBuildableFactory* Machine)
+	{
+		if (!Machine->HasPower()) { return false; }
+		if (Machine->HasAuthority())
+		{
+			const UFGPowerInfoComponent* Info = Machine->GetPowerInfo();
+			return Info && Info->IsConnected() && Info->HasPower();
+		}
+		return true;
+	}
+
+	float SmoothStep01(float X) { X = FMath::Clamp(X, 0.f, 1.f); return X * X * (3.f - 2.f * X); }
+
+	// Cardans et tiges de l'accumulateur (2026-12-16).
+	constexpr float GyroMinShare = 0.15f;      // part de la vitesse max au creux du cycle
+	constexpr float GyroRateDown = 6.f;        // ralentit vite après le pic
+	constexpr float GyroRateUp = 1.2f;         // reprend de la vitesse doucement
+	constexpr float GyroCruiseShare = 0.35f;   // à l'arrêt : vitesse de croisière jusqu'au tour entier
+	constexpr float GyroCruiseMinDeg = 45.f;   //   (au moins 45°/s : 8 s au plus pour l'anneau lent)
+	constexpr float GyroBrakeTime = 2.5f;      // freinage : de la vitesse max à 0 en 2,5 s au plus fort
+	constexpr float ArmTransition = 3.f;       // secondes pour lever ou poser les tiges
+	constexpr float ArmIdleDelay = 1.f;        // pas de mouvement sur un raté de production d'une seconde
 
 	/** « En marche » pour les animations. Cheminée de dégazage : tant qu'elle relâche du gaz (débit moyen sur 2 s,
 	 *  répliqué : continu, sans à-coups, aussi chez les autres joueurs) ; elle n'a pas de recette. Piège : alimenté. Autres : IsProducing. */
@@ -170,7 +204,7 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 		const FPFFxEffectDef& E = Def.Effects[i];
 		const TCHAR* Path = EffectPath(E.Kind);
 		UObject* Asset = Path ? LoadObject<UObject>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
-		const bool bArc = FCString::Strcmp(E.Kind, TEXT("arc")) == 0;
+		const bool bArc = IsArcKind(E.Kind);
 		// Arc : effet non tourné ni agrandi (ses points sont donnés dans son repère, qui suit celui du bâtiment).
 		const FRotator Rot = bArc ? FRotator::ZeroRotator : FRotationMatrix::MakeFromZ(E.Axis).Rotator();
 		const FVector Scale(bArc ? 1.f : E.Scale);
@@ -201,10 +235,100 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 			continue;
 		}
 		Comp->Deactivate();
-		Effects.Add(Comp);
+		if (IsPoweredKind(E.Kind)) { PoweredEffects.Add(Comp); }
+		else { Effects.Add(Comp); }
 	}
 
-	if (Rotors.IsEmpty() && Effects.IsEmpty() && Pistons.IsEmpty()) { SetComponentTickEnabled(false); }
+	// Cardans : maillage à part (origine = centre), accroché à son porteur ; au repos (angle 0) exactement à sa place du modèle.
+	for (int32 i = 0; i < Def.NumGyros; ++i)
+	{
+		const FPFFxGyroDef& G = Def.Gyros[i];
+		GyroDefs.Add(G);
+		GyroAngle.Add(0.f);
+		GyroSpeed.Add(0.f);
+		GyroRemain.Add(-1.f);
+		const FString Path = FString::Printf(TEXT("/ProjetFusion/Buildings/%s/mesh/%s.%s"), Def.Name, G.Mesh, G.Mesh);
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Mesh)
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] maillage absent : %s (à importer depuis Modeles3D/Machines/%s/anim/)"), *Path, Def.Name);
+			Gyros.Add(nullptr);
+			continue;
+		}
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Machine, FName(G.Mesh));
+		Comp->SetMobility(EComponentMobility::Movable);
+		Comp->SetStaticMesh(Mesh);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		UStaticMeshComponent* Carrier = Gyros.IsValidIndex(G.Parent) ? Gyros[G.Parent].Get() : nullptr;
+		if (Carrier)
+		{
+			Comp->SetupAttachment(Carrier);
+			Comp->SetRelativeLocationAndRotation(G.Location - GyroDefs[G.Parent].Location, FQuat::Identity);
+		}
+		else
+		{
+			Comp->SetupAttachment(Root);
+			Comp->SetRelativeLocationAndRotation(G.Location, FQuat::Identity);
+		}
+		Comp->RegisterComponent();
+		Gyros.Add(Comp);
+	}
+	if (Def.NumGyros > 0)
+	{
+		// Courbe de puissance de la machine (accélérateur de particules du jeu : HadronColliderPowerConsumptionCurve) :
+		// la vitesse des cardans suit la puissance demandée au fil du cycle. Propriété protégée : lue par réflexion.
+		if (const AFGBuildableManufacturerVariablePower* Variable = Cast<AFGBuildableManufacturerVariablePower>(Machine))
+		{
+			if (const FObjectProperty* Prop = FindFProperty<FObjectProperty>(AFGBuildableManufacturerVariablePower::StaticClass(), TEXT("mPowerConsumptionCurve")))
+			{
+				PowerCurve = Cast<UCurveFloat>(Prop->GetObjectPropertyValue_InContainer(Variable));
+			}
+		}
+		if (PowerCurve)
+		{
+			PowerCurve->FloatCurve.GetValueRange(CurveMin, CurveMax);
+			if (CurveMax - CurveMin < KINDA_SMALL_NUMBER) { PowerCurve = nullptr; }
+		}
+	}
+
+	// Tiges : fourreau accroché au bâtiment (charnière), coulisse accrochée au fourreau (glisse le long de son X).
+	for (int32 i = 0; i < Def.NumArms; ++i)
+	{
+		const FPFFxArmDef& A = Def.Arms[i];
+		auto LoadMesh = [&](const TCHAR* Name) -> UStaticMesh*
+		{
+			const FString Path = FString::Printf(TEXT("/ProjetFusion/Buildings/%s/mesh/%s.%s"), Def.Name, Name, Name);
+			UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			if (!Mesh && i == 0) { UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] maillage absent : %s (à importer depuis Modeles3D/Machines/%s/anim/)"), *Path, Def.Name); }
+			return Mesh;
+		};
+		UStaticMesh* SleeveMesh = LoadMesh(A.SleeveMesh);
+		UStaticMesh* SliderMesh = LoadMesh(A.SliderMesh);
+		if (!SleeveMesh || !SliderMesh) { continue; }
+		UStaticMeshComponent* Sleeve = NewObject<UStaticMeshComponent>(Machine, *FString::Printf(TEXT("%s_%d"), A.SleeveMesh, i));
+		Sleeve->SetMobility(EComponentMobility::Movable);
+		Sleeve->SetStaticMesh(SleeveMesh);
+		Sleeve->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Sleeve->SetupAttachment(Root);
+		Sleeve->SetRelativeLocationAndRotation(A.Location, FRotationMatrix::MakeFromX(A.RestDir).Rotator());
+		Sleeve->RegisterComponent();
+		UStaticMeshComponent* Slider = NewObject<UStaticMeshComponent>(Machine, *FString::Printf(TEXT("%s_%d"), A.SliderMesh, i));
+		Slider->SetMobility(EComponentMobility::Movable);
+		Slider->SetStaticMesh(SliderMesh);
+		Slider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Slider->SetupAttachment(Sleeve);
+		Slider->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
+		Slider->RegisterComponent();
+		ArmSleeves.Add(Sleeve);
+		ArmSliders.Add(Slider);
+		ArmDefs.Add(A);
+	}
+	AppliedArmPos = 0.f;
+
+	if (Rotors.IsEmpty() && Effects.IsEmpty() && Pistons.IsEmpty() && PoweredEffects.IsEmpty() && GyroDefs.IsEmpty() && ArmDefs.IsEmpty())
+	{
+		SetComponentTickEnabled(false);
+	}
 }
 
 void UPFMachineFxComponent::SetEffectsActive(bool bActive)
@@ -216,6 +340,127 @@ void UPFMachineFxComponent::SetEffectsActive(bool bActive)
 		if (!Comp) { continue; }
 		if (bActive) { Comp->Activate(true); }
 		else { Comp->Deactivate(); }   // les particules déjà parties finissent leur vie
+	}
+}
+
+void UPFMachineFxComponent::SetPoweredEffectsActive(bool bActive)
+{
+	if (bPoweredOn == bActive) { return; }
+	bPoweredOn = bActive;
+	for (UFXSystemComponent* Comp : PoweredEffects)
+	{
+		if (!Comp) { continue; }
+		if (bActive) { Comp->Activate(true); }
+		else { Comp->Deactivate(); }
+	}
+}
+
+float UPFMachineFxComponent::UpdateProgress(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime)
+{
+	// Valeur réelle quand elle bouge (serveur, ou client avec l'interface ouverte) ; sinon on avance au rythme du cycle.
+	const float Real = Machine->GetProductionProgress();
+	if (!FMath::IsNearlyEqual(Real, LastRealProgress, 1.e-5f))
+	{
+		LastRealProgress = Real;
+		LocalProgress = FMath::Clamp(Real, 0.f, 1.f);
+	}
+	else if (bRunning)
+	{
+		const float Cycle = Machine->GetProductionCycleTime();
+		if (Cycle > 0.05f) { LocalProgress = FMath::Fmod(LocalProgress + DeltaTime / Cycle, 1.f); }
+	}
+	return LocalProgress;
+}
+
+void UPFMachineFxComponent::ApplyArms()
+{
+	if (FMath::IsNearlyEqual(AppliedArmPos, ArmPos, 1.e-4f)) { return; }
+	AppliedArmPos = ArmPos;
+	// 1re moitié : la coulisse rentre (le globe quitte la boule) ; 2e moitié : le fourreau se redresse dans son plan vertical.
+	const float In = SmoothStep01(2.f * ArmPos);
+	const float Up = SmoothStep01(2.f * ArmPos - 1.f);
+	for (int32 i = 0; i < ArmDefs.Num(); ++i)
+	{
+		const FPFFxArmDef& A = ArmDefs[i];
+		const FVector Rest = A.RestDir.GetSafeNormal();
+		FVector Flat(Rest.X, Rest.Y, 0.f);
+		if (!Flat.Normalize()) { Flat = FVector::XAxisVector; }
+		const float E0 = FMath::Asin(FMath::Clamp(Rest.Z, -1.f, 1.f));
+		const float E = E0 + (FMath::DegreesToRadians(A.RaisedDeg) - E0) * Up;
+		const FVector Dir = Flat * FMath::Cos(E) + FVector::UpVector * FMath::Sin(E);
+		if (UStaticMeshComponent* Sleeve = ArmSleeves[i]) { Sleeve->SetRelativeRotation(FRotationMatrix::MakeFromX(Dir).Rotator()); }
+		if (UStaticMeshComponent* Slider = ArmSliders[i]) { Slider->SetRelativeLocation(FVector(-A.Retract * In, 0.f, 0.f)); }
+	}
+}
+
+void UPFMachineFxComponent::TickGyrosAndArms(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime)
+{
+	// Démarrage : les tiges se relèvent (3 s), puis le cardan tourne. Arrêt : le cardan finit son tour et s'arrête à sa
+	// position de repos, puis les tiges se reposent sur la boule. Une reprise pendant l'arrêt repart d'où on en est.
+	const bool bWantUp = bRunning || IdleTime < ArmIdleDelay;
+	const bool bSpin = bRunning && (ArmDefs.IsEmpty() || ArmPos >= 1.f);
+
+	if (!GyroDefs.IsEmpty())
+	{
+		float Share = 0.f;
+		if (bSpin)
+		{
+			const float Progress = UpdateProgress(Machine, bRunning, DeltaTime);
+			const float F = PowerCurve ? FMath::Clamp((PowerCurve->GetFloatValue(Progress) - CurveMin) / (CurveMax - CurveMin), 0.f, 1.f) : Progress;
+			Share = GyroMinShare + (1.f - GyroMinShare) * F;
+		}
+		else
+		{
+			UpdateProgress(Machine, bRunning, DeltaTime);
+		}
+		bool bAllRest = true;
+		for (int32 i = 0; i < GyroDefs.Num(); ++i)
+		{
+			const float MaxDeg = FMath::Abs(GyroDefs[i].TurnsPerSecond) * 360.f;
+			float& Angle = GyroAngle[i];
+			float& Speed = GyroSpeed[i];
+			float& Remain = GyroRemain[i];
+			const float Before = Angle;
+			if (bSpin)
+			{
+				Remain = -1.f;
+				const float Target = MaxDeg * Share;
+				const float Rate = Target < Speed ? GyroRateDown : GyroRateUp;
+				Speed += (Target - Speed) * FMath::Min(1.f, Rate * DeltaTime);
+				Angle = FMath::Fmod(Angle + Speed * DeltaTime, 360.f);
+			}
+			else if (Speed > 0.f || Angle > 0.f)
+			{
+				// Freinage jusqu'au prochain tour entier : croisière douce, puis décélération constante pour s'arrêter pile.
+				const float Brake = FMath::Max(MaxDeg / GyroBrakeTime, 1.f);
+				if (Remain < 0.f)
+				{
+					Remain = 360.f - Angle;
+					while (Remain < Speed * Speed / (2.f * Brake)) { Remain += 360.f; }
+				}
+				const float Cruise = FMath::Max(MaxDeg * GyroCruiseShare, GyroCruiseMinDeg);
+				Speed += (Cruise - Speed) * FMath::Min(1.f, 1.5f * DeltaTime);
+				Speed = FMath::Min(Speed, FMath::Sqrt(2.f * Brake * Remain));
+				const float Step = FMath::Min(FMath::Max(Speed, 2.f) * DeltaTime, Remain);
+				Remain -= Step;
+				Angle = FMath::Fmod(Angle + Step, 360.f);
+				if (Remain <= 0.05f) { Angle = 0.f; Speed = 0.f; Remain = -1.f; }
+			}
+			if (Angle > 0.f || Speed > 0.f) { bAllRest = false; }
+			UStaticMeshComponent* Comp = Gyros[i];
+			if (Comp && Angle != Before)
+			{
+				Comp->SetRelativeRotation(FQuat(GyroDefs[i].Axis.GetSafeNormal(), FMath::DegreesToRadians(Angle)));
+			}
+		}
+		bGyrosAtRest = bAllRest;
+	}
+
+	if (!ArmDefs.IsEmpty())
+	{
+		const float Target = bWantUp ? 1.f : (bGyrosAtRest ? 0.f : ArmPos);
+		ArmPos = FMath::FInterpConstantTo(ArmPos, Target, DeltaTime, 1.f / ArmTransition);
+		ApplyArms();
 	}
 }
 
@@ -238,6 +483,24 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 			if (Comp && !Comp->IsActive()) { Comp->Activate(true); }
 		}
 	}
+
+	// Arcs des isolateurs : dès que la machine est branchée (½ s de délai à l'extinction, pas de clignotement).
+	if (!PoweredEffects.IsEmpty())
+	{
+		const bool bPowered = IsMachinePowered(Machine);
+		UnpoweredTime = bPowered ? 0.f : UnpoweredTime + DeltaTime;
+		if (bPowered) { SetPoweredEffectsActive(true); }
+		else if (UnpoweredTime >= 0.5f) { SetPoweredEffectsActive(false); }
+		if (bPoweredOn)
+		{
+			for (UFXSystemComponent* Comp : PoweredEffects)
+			{
+				if (Comp && !Comp->IsActive()) { Comp->Activate(true); }
+			}
+		}
+	}
+
+	if (!GyroDefs.IsEmpty() || !ArmDefs.IsEmpty()) { TickGyrosAndArms(Machine, bRunning, DeltaTime); }
 
 	if (Rotors.IsEmpty() && Pistons.IsEmpty()) { return; }
 	// Comme le ventilateur du radiateur : vitesse selon le curseur (0 à 250 %), démarrage et arrêt progressifs.
@@ -269,5 +532,6 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 void UPFMachineFxComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	SetEffectsActive(false);
+	SetPoweredEffectsActive(false);
 	Super::EndPlay(EndPlayReason);
 }

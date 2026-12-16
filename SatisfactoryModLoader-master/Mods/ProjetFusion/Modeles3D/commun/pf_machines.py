@@ -215,10 +215,10 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
                 print("DANS_RACCORD", k.name, "←", o.name, [round((mn[i] + mx[i]) / 2) for i in range(3)], [round(mx[i] - mn[i]) for i in range(3)])
     RACCORD_KITS.clear()
     corps = join(parts, nom_sm)
-    if HELICES or PISTONS:                          # pièces animées : un FBX chacune, origine = moyeu / pied de tige, axe Z local
+    if HELICES or PISTONS or GYROS or BRAS_MAILLAGES:   # pièces animées : un FBX chacune, origine = moyeu / pied de tige
         os.makedirs(os.path.join(out_dir, "anim"), exist_ok=True)
         deja = set()
-        for h in HELICES + PISTONS:
+        for h in HELICES + PISTONS + GYROS + BRAS_MAILLAGES:
             o = h["obj"]
             if h["nom"] in deja:                    # maillage partagé déjà exporté
                 continue
@@ -227,7 +227,7 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
             o.matrix_world = Matrix.Identity(4)
             export([o], os.path.join(out_dir, "anim", o.name + ".fbx"))
             o.matrix_world = h["M"]
-            print("HELICE", o.name, h["pos"], h["axe"])
+            print("HELICE", o.name, h.get("pos"), h.get("axe"))
     for p in PIECES:
         o = p["obj"]; o.name = o.data.name = "%s_%s" % (nom_sm, p["nom"])
         pc = []
@@ -470,6 +470,65 @@ def rotor(parts, loc, axe="Z", vitesse=1.0, anime=True):
             C.body_parts.append(o)
 
 
+GYROS = []        # pièces tournantes imbriquées (cardan de l'accumulateur, 16/12) : anim/SM_<Nom>_<nom>, origine = centre
+
+
+def _fige(o):
+    """Applique la transformation de l'objet à son maillage (objet à l'identité)."""
+    o.data.transform(o.matrix_world)
+    o.matrix_world = Matrix.Identity(4)
+    return o
+
+
+def gyro(nom, parts, centre, axe, vitesse, parent=None):
+    """Pièce qui tourne autour de `axe` (Blender) passant par `centre`, jusqu'à `vitesse` tr/s (2026-12-16, cardan de
+    l'accumulateur). parts construites avec group=[] dans le repère de la machine. parent = nom d'un autre gyro déclaré
+    avant : l'enfant est accroché au parent et tourne en plus de lui (cardan imbriqué). Exporté seul dans
+    anim/SM_<Nom>_<nom>.fbx, origine = centre, axes de la machine. Au repos (angles multiples de 360°) = modèle d'origine."""
+    o = _fige(join(parts, nom))
+    o.data.transform(Matrix.Translation(-Vector(centre)))
+    M = Matrix.Translation(centre)
+    o.matrix_world = M
+    ax = Vector(axe).normalized()
+    GYROS.append(dict(obj=o, M=M, nom=nom, pos=b2ue(centre), axe=[round(ax.x, 4), round(-ax.y, 4), round(ax.z, 4)],
+                      vitesse=vitesse, parent=parent))
+    return o
+
+
+BRAS = []         # tiges télescopiques (accumulateur, 16/12) : fourreau + coulisse partagés, une entrée par tige
+BRAS_MAILLAGES = []
+
+
+def bras(base, bout, r_fourreau=7.0, l_fourreau=120.0, r_tige=5.0, debut_tige=100.0, r_bout=18.0, retrait=93.0, haut=84.0):
+    """Tige de décharge télescopique : un fourreau pivote sur `base` (charnière), la coulisse (tige + globe lumineux au bout)
+    glisse dedans. Repos = modèle (fourreau orienté vers `bout`, coulisse sortie, globe en `bout`). Le C++ rentre la coulisse
+    de `retrait` cm puis redresse le fourreau jusqu'à `haut` degrés au-dessus de l'horizontale (dans son plan vertical),
+    quand la machine démarre, et l'inverse à l'arrêt.
+    Maillages partagés anim/SM_<Nom>_TigeFourreau et anim/SM_<Nom>_TigeCoulisse (axe = +X local, origine = charnière)."""
+    d = Vector(bout) - Vector(base)
+    L = d.length
+    if not BRAS_MAILLAGES:
+        g = []
+        cyl(r_fourreau, l_fourreau, (l_fourreau / 2, 0, 0), "acier", 1, rot=(0, math.pi / 2, 0), verts=12, group=g)
+        cyl(r_fourreau + 3, 10, (l_fourreau - 5, 0, 0), "chrome", 0.5, rot=(0, math.pi / 2, 0), verts=12, group=g)   # bague
+        f = _fige(join(g, "TigeFourreau"))
+        g = []
+        cyl(r_tige, L - debut_tige, ((L + debut_tige) / 2, 0, 0), "chrome", 0.5, rot=(0, math.pi / 2, 0), verts=10, group=g)
+        sphere(r_bout, (L, 0, 0), "lumiere", segs=(12, 6), group=g)
+        c = _fige(join(g, "TigeCoulisse"))
+        for o in (f, c):
+            o.hide_render = True
+            BRAS_MAILLAGES.append(dict(obj=o, M=Matrix.Identity(4), nom=o.name))
+    # copies visibles pour les rendus (pas exportées dans le corps)
+    rot = Vector((1, 0, 0)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+    for m in BRAS_MAILLAGES:
+        o = m["obj"].copy(); bpy.context.scene.collection.objects.link(o)
+        o.hide_render = False
+        o.matrix_world = Matrix.Translation(base) @ rot
+    du = d.normalized()
+    BRAS.append(dict(pos=b2ue(base), dir=[round(du.x, 4), round(-du.y, 4), round(du.z, 4)], retrait=retrait, haut=haut))
+
+
 PIECES = []       # maillages à part posés par le C++ (ex. liaison piège ↔ accumulateur) : SM_<Nom>_<nom>.fbx, repère de la machine
 
 
@@ -507,11 +566,12 @@ def effet(genre, loc, axe=(0, 0, 1), echelle=1.0):
     EFFETS.append(dict(genre=genre, pos=b2ue(loc), axe=[axe[0], -axe[1], axe[2]], echelle=echelle))
 
 
-def arc(a, b, echelle=1.0):
+def arc(a, b, echelle=1.0, alim=False):
     """Arc électrique du jeu (électricité de l'accélérateur de particules) entre deux points Blender, allumé par le C++
     quand la machine produit. Dans la fiche : genre 'arc', pos = départ, axe = vecteur départ → arrivée (Unreal, en cm)."""
     A, B = b2ue(a), b2ue(b)
-    EFFETS.append(dict(genre="arc", pos=A, axe=[B[0] - A[0], B[1] - A[1], B[2] - A[2]], echelle=echelle))
+    # alim=True (genre « arc_alim », 16/12) : allumé dès que la machine est branchée, même sans produire
+    EFFETS.append(dict(genre="arc_alim" if alim else "arc", pos=A, axe=[B[0] - A[0], B[1] - A[1], B[2] - A[2]], echelle=echelle))
 
 
 def entonnoir(centre, profil, cotes, cell, cell_int="caoutchouc", ep=4.0, fond=True, group=None):
@@ -556,7 +616,11 @@ def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None)
                                          for h in HELICES],
                                 pistons=[dict(mesh="SM_%s_%s" % (nom, p["nom"]), pos=p["pos"], axe=p["axe"], course=p["course"],
                                               freq=p["freq"], phase=p["phase"]) for p in PISTONS],
-                                effets=list(EFFETS)))
+                                effets=list(EFFETS),
+                                gyros=[dict(mesh="SM_%s_%s" % (nom, g["nom"]), parent=g["parent"], pos=g["pos"], axe=g["axe"],
+                                            vitesse=g["vitesse"]) for g in GYROS],
+                                bras=[dict(fourreau="SM_%s_TigeFourreau" % nom, coulisse="SM_%s_TigeCoulisse" % nom, pos=b["pos"],
+                                           dir=b["dir"], retrait=b["retrait"], haut=b["haut"]) for b in BRAS]))
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 

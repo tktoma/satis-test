@@ -2,9 +2,44 @@
 // Hélices : maillage /ProjetFusion/Buildings/<Nom>/mesh/<Mesh>, position et axe dans le repère du bâtiment, tours/s à 100 %.
 // Effets : genre (voir PFMachineFx.cpp), position, axe, échelle.
 // Pistons : maillage partagé, pied de tige, axe, course (cm), coups/s à 100 %, décalage (tours).
+// Cardans : maillage, indice du parent (-1 : bâtiment), centre, axe (repère du parent au repos = celui du bâtiment), tours/s max.
+// Tiges : fourreau, coulisse, charnière, direction au repos, retrait de la coulisse (cm), angle levé (degrés).
 
 static const FPFFxRotorDef GPFRotors_Accumulateur[] = {
 	{ TEXT("SM_Accumulateur_Helice1"), FVector(0, -620, 630), FVector(0.000, 0.000, 1.000), 2.00f },
+};
+static const FPFFxEffectDef GPFEffects_Accumulateur[] = {
+	{ TEXT("arc_alim"), FVector(-560, 560, 1381), FVector(-35, -35, -114), 1.00f },
+	{ TEXT("arc_alim"), FVector(-560, 560, 1381), FVector(35, 35, -114), 1.00f },
+	{ TEXT("arc_alim"), FVector(-560, -560, 1381), FVector(35, -35, -114), 1.00f },
+	{ TEXT("arc_alim"), FVector(-560, -560, 1381), FVector(-35, 35, -114), 1.00f },
+	{ TEXT("arc_alim"), FVector(560, 560, 1381), FVector(-35, 35, -114), 1.00f },
+	{ TEXT("arc_alim"), FVector(560, 560, 1381), FVector(35, -35, -114), 1.00f },
+	{ TEXT("arc_alim"), FVector(560, -560, 1381), FVector(35, 35, -114), 1.00f },
+	{ TEXT("arc_alim"), FVector(560, -560, 1381), FVector(-35, -35, -114), 1.00f },
+	{ TEXT("arc_alim"), FVector(485, -201, 712), FVector(-20, -48, -60), 1.00f },
+	{ TEXT("arc_alim"), FVector(201, -485, 712), FVector(-48, -20, -60), 1.00f },
+	{ TEXT("arc_alim"), FVector(-201, -485, 712), FVector(-48, 20, -60), 1.00f },
+	{ TEXT("arc_alim"), FVector(-485, -201, 712), FVector(-20, 48, -60), 1.00f },
+	{ TEXT("arc_alim"), FVector(-485, 201, 712), FVector(20, 48, -60), 1.00f },
+	{ TEXT("arc_alim"), FVector(-201, 485, 712), FVector(48, 20, -60), 1.00f },
+	{ TEXT("arc_alim"), FVector(201, 485, 712), FVector(48, -20, -60), 1.00f },
+	{ TEXT("arc_alim"), FVector(485, 201, 712), FVector(20, -48, -60), 1.00f },
+};
+static const FPFFxGyroDef GPFGyros_Accumulateur[] = {
+	{ TEXT("SM_Accumulateur_Anneau2"), -1, FVector(0, 0, 980), FVector(-0.707, -0.707, 0.000), 0.200f },
+	{ TEXT("SM_Accumulateur_Anneau1"), 0, FVector(0, 0, 980), FVector(0.000, 0.000, 1.000), 0.350f },
+	{ TEXT("SM_Accumulateur_Sphere"), 1, FVector(0, 0, 980), FVector(1.000, 0.000, 0.000), 0.600f },
+};
+static const FPFFxArmDef GPFArms_Accumulateur[] = {
+	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(485, -201, 720), FVector(-0.653, 0.271, 0.708), 93.0f, 84.0f },
+	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(201, -485, 720), FVector(-0.271, 0.653, 0.708), 93.0f, 84.0f },
+	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(-201, -485, 720), FVector(0.271, 0.653, 0.708), 93.0f, 84.0f },
+	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(-485, -201, 720), FVector(0.653, 0.271, 0.708), 93.0f, 84.0f },
+	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(-485, 201, 720), FVector(0.653, -0.271, 0.708), 93.0f, 84.0f },
+	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(-201, 485, 720), FVector(0.271, -0.653, 0.708), 93.0f, 84.0f },
+	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(201, 485, 720), FVector(-0.271, -0.653, 0.708), 93.0f, 84.0f },
+	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(485, 201, 720), FVector(-0.653, -0.271, 0.708), 93.0f, 84.0f },
 };
 static const FPFFxEffectDef GPFEffects_ChambreIrradiation[] = {
 	{ TEXT("fumee"), FVector(-380, 320, 1420), FVector(0.000, 0.000, 1.000), 0.80f },
@@ -54,13 +89,13 @@ static const FPFFxEffectDef GPFEffects_TurbineVapeur[] = {
 };
 
 static const FPFFxMachineDef GPFMachineFx[] = {
-	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, nullptr, 0, nullptr, 0 },
-	{ TEXT("ChambreIrradiation"), nullptr, 0, GPFEffects_ChambreIrradiation, 1, nullptr, 0 },
-	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0 },
-	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8 },
-	{ TEXT("Electrolyseur"), nullptr, 0, GPFEffects_Electrolyseur, 2, nullptr, 0 },
-	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0 },
-	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0 },
-	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0 },
-	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 2, nullptr, 0 },
+	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, GPFEffects_Accumulateur, 16, nullptr, 0, GPFGyros_Accumulateur, 3, GPFArms_Accumulateur, 8 },
+	{ TEXT("ChambreIrradiation"), nullptr, 0, GPFEffects_ChambreIrradiation, 1, nullptr, 0, nullptr, 0, nullptr, 0 },
+	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0, nullptr, 0, nullptr, 0 },
+	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8, nullptr, 0, nullptr, 0 },
+	{ TEXT("Electrolyseur"), nullptr, 0, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0 },
+	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0 },
+	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0, nullptr, 0, nullptr, 0 },
+	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0, nullptr, 0, nullptr, 0 },
+	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 2, nullptr, 0, nullptr, 0, nullptr, 0 },
 };

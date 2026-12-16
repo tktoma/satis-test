@@ -60,7 +60,10 @@ def importe(chemin):
         o.hide_render = True
         garde = o
     # les FBX sont écrits en cm avec FBX_SCALE_UNITS : on remet 1 unité Blender = 1 cm
-    VRAIES[garde.name] = Matrix.Scale(100, 4) @ garde.matrix_world   # vraie place du maillage (pour y raccrocher les hélices)
+    bpy.context.view_layer.update()   # sans ça matrix_world est encore l'identité (hélices réduites à 1 % sur les icônes)
+    # vraie place du maillage en cm, sans l'échelle d'import (0,01 ou 1 selon la scène) : pour y raccrocher les hélices
+    mw = garde.matrix_world; ech = mw.to_scale().x or 1.0
+    VRAIES[garde.name] = Matrix.Translation(mw.to_translation() / ech) @ mw.to_quaternion().to_matrix().to_4x4()
     garde.rotation_euler = (0, 0, 0)
     garde.scale = (1, 1, 1)
     bpy.context.view_layer.update()
@@ -248,6 +251,19 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
                 Vector((0, 0, 1)).rotation_difference(Vector((h["axe"][0], -h["axe"][1], h["axe"][2]))).to_matrix().to_4x4()
             bpy.context.view_layer.update()
             Mi = objets[0].matrix_world @ VRAIES[src.name].inverted() @ R
+            o = copie(importe(os.path.relpath(fbx, MOD3D)))
+            o.matrix_world = Mi
+            objets.append(o)
+        # cardans (au repos : sans rotation, origine au centre) et tiges télescopiques (au repos : le long de leur direction)
+        poses = [(g["mesh"], g["pos"], Matrix.Identity(4)) for g in anim.get("gyros", [])]
+        for t in anim.get("bras", []):
+            Rt = Vector((1, 0, 0)).rotation_difference(Vector((t["dir"][0], -t["dir"][1], t["dir"][2]))).to_matrix().to_4x4()
+            poses += [(t["fourreau"], t["pos"], Rt), (t["coulisse"], t["pos"], Rt)]
+        for mesh, pos, Rt in poses:
+            fbx = os.path.join(os.path.dirname(chemin), "anim", mesh + ".fbx")
+            if not os.path.exists(fbx): continue
+            bpy.context.view_layer.update()
+            Mi = objets[0].matrix_world @ VRAIES[src.name].inverted() @ Matrix.Translation((pos[0], -pos[1], pos[2])) @ Rt
             o = copie(importe(os.path.relpath(fbx, MOD3D)))
             o.matrix_world = Mi
             objets.append(o)

@@ -7,6 +7,7 @@
 class AFGBuildableFactory;
 class UStaticMeshComponent;
 class UFXSystemComponent;
+class UCurveFloat;
 
 /** Hélice animée d'une machine (table générée PFMachineFxTable.inl). */
 struct FPFFxRotorDef
@@ -37,12 +38,42 @@ struct FPFFxEffectDef
 	float Scale;
 };
 
+/**
+ * Anneau de cardan (ou boule) qui tourne autour de son centre, éventuellement porté par un autre (table générée).
+ * Au repos (angle 0) le maillage est exactement à sa place du modèle ; le C++ le ramène toujours à un tour entier avant de l'arrêter.
+ */
+struct FPFFxGyroDef
+{
+	const TCHAR* Mesh;      // SM_<Nom>_<Partie>, origine = centre de rotation
+	int32 Parent;           // indice du cardan porteur dans la même table (-1 : bâtiment)
+	FVector Location;       // centre, repère du bâtiment
+	FVector Axis;           // axe, repère du porteur au repos (= celui du bâtiment)
+	float TurnsPerSecond;   // vitesse maximale (au plus fort du cycle)
+};
+
+/**
+ * Tige télescopique (fourreau + coulisse), table générée. Repos = modèle (posée vers la boule) ; quand la machine démarre,
+ * la coulisse rentre de Retract cm puis le fourreau se redresse jusqu'à RaisedDeg degrés au-dessus de l'horizontale, dans son
+ * plan vertical ; l'inverse à l'arrêt, une fois le cardan revenu au repos.
+ */
+struct FPFFxArmDef
+{
+	const TCHAR* SleeveMesh;  // fourreau, origine = charnière, le long de son X
+	const TCHAR* SliderMesh;  // coulisse (avec le globe au bout), même origine au repos
+	FVector Location;         // charnière, repère du bâtiment
+	FVector RestDir;          // direction au repos
+	float Retract;            // cm
+	float RaisedDeg;          // angle levé
+};
+
 struct FPFFxMachineDef
 {
 	const TCHAR* Name;      // <Nom> : classe Build_<Nom>_C
 	const FPFFxRotorDef* Rotors; int32 NumRotors;
 	const FPFFxEffectDef* Effects; int32 NumEffects;
 	const FPFFxPistonDef* Pistons; int32 NumPistons;
+	const FPFFxGyroDef* Gyros; int32 NumGyros;
+	const FPFFxArmDef* Arms; int32 NumArms;
 };
 
 /**
@@ -51,6 +82,9 @@ struct FPFFxMachineDef
  * Ajouté au BeginPlay de chaque machine de la table (hors serveur dédié) : crée les hélices (maillages à part,
  * importés dans le dossier mesh du bâtiment) et les effets du jeu, fait tourner les hélices selon le curseur
  * (0 à 250 %) et allume les effets tant que la machine produit. Visuel seulement, rien n'est sauvegardé.
+ * 2026-12-16 (accumulateur) : arcs « arc_alim » allumés dès que la machine est branchée et alimentée ; cardans dont la
+ * vitesse suit l'avancement du cycle (courbe de puissance de la machine, comme l'accélérateur de particules du jeu) et qui
+ * reviennent à leur position de repos à l'arrêt ; tiges qui se relèvent au démarrage et se reposent à l'arrêt.
  */
 UCLASS()
 class PROJETFUSION_API UPFMachineFxComponent : public UActorComponent
@@ -69,6 +103,11 @@ public:
 private:
 	void Build(AFGBuildableFactory* Machine, const FPFFxMachineDef& Def);
 	void SetEffectsActive(bool bActive);
+	void SetPoweredEffectsActive(bool bActive);
+	/** Avancement du cycle (0 à 1), estimé entre deux mises à jour (chez les autres joueurs, il n'est répliqué qu'avec l'interface ouverte). */
+	float UpdateProgress(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime);
+	void TickGyrosAndArms(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime);
+	void ApplyArms();
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Rotors;
@@ -80,8 +119,37 @@ private:
 	TArray<FPFFxPistonDef> PistonDefs;
 	float PumpPhase = 0.f;      // tours de pompe accumulés (pistons)
 
+	// Arcs allumés tant que la machine est branchée (pas forcément en marche).
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UFXSystemComponent>> PoweredEffects;
+	bool bPoweredOn = false;
+	float UnpoweredTime = 0.f;
+
+	// Cardans (même indice que la table ; nullptr si le maillage manque).
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Gyros;
+	TArray<FPFFxGyroDef> GyroDefs;
+	TArray<float> GyroAngle;    // degrés, 0 à 360
+	TArray<float> GyroSpeed;    // degrés/s
+	TArray<float> GyroRemain;   // freinage : degrés restants jusqu'au tour entier (< 0 : pas en freinage)
+	bool bGyrosAtRest = true;
+	UPROPERTY(Transient)
+	TObjectPtr<UCurveFloat> PowerCurve;
+	float CurveMin = 0.f, CurveMax = 1.f;
+	float LocalProgress = 0.f;
+	float LastRealProgress = -1.f;
+
+	// Tiges.
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> ArmSleeves;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> ArmSliders;
+	TArray<FPFFxArmDef> ArmDefs;
+	float ArmPos = 0.f;         // 0 : posées (modèle), 1 : levées
+	float AppliedArmPos = -1.f;
+
 	TWeakObjectPtr<AFGBuildableFactory> Owner;
 	float Spin = 0.f;           // 0 à 2,5 : part de la vitesse nominale des hélices
-	float IdleTime = 0.f;       // secondes sans production (les effets s'éteignent après 1 s)
+	float IdleTime = 10.f;      // secondes sans production (les effets s'éteignent après 1 s ; 10 : machine posée à l'arrêt)
 	bool bEffectsOn = false;
 };
