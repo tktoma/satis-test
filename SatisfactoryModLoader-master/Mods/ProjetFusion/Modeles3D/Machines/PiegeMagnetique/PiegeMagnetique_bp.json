@@ -43,5 +43,10 @@
    "yaw": -90
   }
  },
- "echelles": []
+ "echelles": [],
+ "animations": {
+  "helices": [],
+  "pistons": [],
+  "effets": []
+ }
 }

@@ -44,7 +44,7 @@ for yc in (-240, 240):
         for dy in (-130, 130):
             for z in (B + 60, B + 410):
                 cyl(16, 20, (x + (-10 if x < 0 else 10), yc + dy, z), "acier", 0, rot=(0, math.pi / 2, 0), verts=6)
-    tube((-140, yc, B + 470), (-140, yc, B + 600), 18, "gris")                # collecteur des gaz
+    tube((-140, yc, B + 395), (-140, yc, B + 600), 18, "gris")                # collecteur des gaz (part du haut des cellules)
     tube((-470, yc, B + 600), (430, yc, B + 600), 18, "gris")
 # barres de courant continu en hauteur (composite) depuis le redresseur
 for x in (-490, 210):
@@ -53,7 +53,10 @@ for x in (-490, 210):
     box((30, 520, 30), (x, -240 - 170 + 240, B + 690), "composite", 1)
 box((730, 30, 30), (-140, 430, B + 690), "composite", 1)
 for x in (-490, 210):
-    box((30, 230, 30), (x, 300, B + 690), "composite", 1)
+    box((30, 360, 30), (x, 262, B + 690), "composite", 1)                      # relie le cadre de bout en bout (avant : 95 cm de vide)
+box((30, 30, 430 - 15), (180, 430, B + 260 + (430 - 15) / 2), "composite", 1)   # descente vers le redresseur
+for z in (B + 420, B + 560):
+    isolateur((150, 430, z), 2, 14) if False else box((50, 50, 12), (180, 430, z), "caoutchouc", 1)
 # poste transformateur-redresseur (côté Blender +Y = côté prise)
 box((380, 160, 300), (-200, 430, B + 150), "secondaire", 5)
 for k in range(8):
@@ -76,11 +79,17 @@ cyl(110, 300, (-560, 0, B + 150), "secondaire", 3, rot=(math.pi / 2, 0, 0), vert
 for y in (-110, 110):
     box((240, 40, 60), (-560, y, B + 20), "acier", 1)
 # passerelle centrale entre les empilements
-passerelle(-480, -60, 220, 60, B + 260, "NS")
-for x in (-480, 220):
-    box((20, 20, 100), (x, 0, B + 210), "acier", 1)
-lumiere((DX + 2, 0, B + 140), 0)
-lumiere((-DX - 2, 300, B + 140), 180)
+# passerelle centrale : 1,56 m de large (passe entre les plaques d'extrémité des empilements), poteaux jusqu'au socle,
+# échelle d'accès au bout +X (16/12 : avant 1,20 m, inaccessible, poteaux qui pendaient)
+passerelle(-480, -78, 220, 78, B + 260, "NS")
+for x in (-480, -130, 220):
+    for y in (-60, 60):
+        box((16, 16, 260), (x, y, B + 130), "acier", 1)
+echelle(226, 0, B, B + 260, 0)
+# lampes sur le socle (avant : à 3 m sur une paroi qui ne monte qu'à 1,6 m)
+lumiere((DX + 2, 0, (Z0 + B) / 2 + 10), 0)
+lumiere((-DX - 2, 300, (Z0 + B) / 2 + 10), 180)
+box((130, 40, 130), (0, -530, B + 60), "secondaire", 2)                          # caisson du port thermique (la plaque reposait au-dessus du socle)
 embase_port(*PORT)
 
 CLEAR = [[-700, -600, 0], [700, 600, 960]]

@@ -59,16 +59,21 @@
  "echelles": [
   {
    "pos": [
-    -1110,
+    -1154,
     150,
-    558
+    458
    ],
    "yaw": 0,
    "extent": [
     40,
     40,
-    272
+    172
    ]
   }
- ]
+ ],
+ "animations": {
+  "helices": [],
+  "pistons": [],
+  "effets": []
+ }
 }

@@ -62,7 +62,8 @@ for y in (-120, 120):
 box((200, 300, 220), (-700, 0, B + 1300), "secondaire", 4)
 box((150, 6, 80), (-599, 0, B + 1340), "lumiere", 1)
 box((260, 360, 300), (-700, 0, B + 150), "primaire", 4)
-tuyauterie([(-600, 0, B + 2400), (-300, 0, B + 2400), (-240, 0, B + 2300)], 30, "gris")
+box((60, 300, 40), (-700, 0, B + 2400), "acier", 2)                              # traverse en haut des rails (le tuyau partait du vide)
+tuyauterie([(-672, 0, B + 2400), (-300, 0, B + 2400), (-240, 0, B + 2300)], 30, "gris")
 # bancs de condensateurs (2)
 for y in (-650, 650):
     box((900, 300, 300), (450, y, B + 150), "gris", 5)

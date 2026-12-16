@@ -35,22 +35,24 @@ for z in (Z0 + 15, HB - 15):
 for s in (-1, 1):                                                                # bandeaux « attention »
     decal((2 * D - 200, 40), (0, s * (D + 0.6), Z0 + 60), HAZARD, "+Y" if s > 0 else "-Y")
     decal((2 * D - 200, 40), (s * (D + 0.6), 0, Z0 + 60), HAZARD, "+X" if s > 0 else "-X")
-# sas des tapis : encadrement + rideaux (caoutchouc) au-dessus de chaque raccord de tapis
+# sas des tapis : rideaux (caoutchouc) sur la paroi, dans le dos du module de tapis (16/12 : le bloc plein du sas
+# remplissait l'intérieur du module et cachait les rideaux)
 for x, y in ((-D, 300), (-D, -300), (D, -300)):
     s = 1 if x > 0 else -1
-    box((60, 260, 240), (x + s * 10, y, Z0 + 170), "acier", 3)
     for k in range(6):
-        box((8, 36, 150), (x + s * 42, y - 100 + k * 40, Z0 + 140), "caoutchouc", 0.5)
-# hublot en verre au plomb + télémanipulateurs (face Blender +Y = côté prise)
-box((420, 50, 260), (0, D + 10, 380), "acier", 4)
-box((340, 8, 190), (0, D + 36, 390), "lumiere", 1)
-for x in (-130, 130):
-    tube((x, D - 40, 500), (x, D + 120, 500), 18, "chrome")
-    tube((x, D + 120, 500), (x, D + 170, 380), 14, "chrome")
-    sphere(26, (x, D + 120, 500), "gris")
-    box((40, 60, 30), (x, D + 180, 350), "primaire", 2)                        # poignée
-box((300, 140, 10), (0, D + 70, 180), "acier", 1)                               # pupitre
-box((300, 20, 110), (0, D + 130, 125), "primaire", 2)
+        box((6, 36, 150), (x + s * 3, y - 100 + k * 40, Z0 + 90), "caoutchouc", 0.5)
+# hublot en verre au plomb + télémanipulateurs + pupitre, à côté de la prise (16/12 : ils étaient sur le mât de la prise
+# et les bras sortaient de 1,3 m hors du gabarit) ; tout reste dans y ≤ D + 35
+XH = -330
+box((420, 50, 260), (XH, D + 10, 380), "acier", 4)
+box((340, 8, 190), (XH, D + 36, 390), "lumiere", 1)
+for x in (XH - 130, XH + 130):
+    tube((x, D - 40, 500), (x, D + 22, 500), 18, "chrome")                      # rotule dans le hublot
+    sphere(24, (x, D + 22, 500), "gris")
+    tube((x, D + 22, 500), (x, D + 26, 405), 14, "chrome")                      # bras qui descend devant la vitre
+    box((40, 26, 30), (x, D + 26, 392), "primaire", 2)                         # poignée au bout du bras
+box((300, 30, 110), (XH, D + 15, Z0 + 55), "primaire", 2)                       # pupitre contre la paroi
+box((300, 40, 10), (XH, D + 15, Z0 + 115), "acier", 1)
 # pont roulant sur rails (dessus) avec chariot et crochet
 for y in (-480, 480):
     box((1200, 40, 40), (0, y, HB + 80), "acier", 2)

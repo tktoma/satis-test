@@ -96,17 +96,18 @@ for z0, z1 in ((ZB - 200, HT - 70),):
         for x in (-28, 28):
             poutre((x, -492, z), (x, -math.sqrt(max(R(max(z, ZB + 1)) ** 2 - x * x, 1)) + 5, z), 8, "acier")
 # colonne montante d'eau chaude (depuis l'entrée -X) jusqu'à 6 m, puis dans la coque
-tuyauterie([(-450, 0, 175), (-470, 120, 175), (-470, 120, ZA), (-R(ZA) + 10, 120, ZA)], 40, "gris", coudes="cintre")   # coudes cintrés (plus de boules)
-tube((-R(ZA) + 10, 120, ZA), (-30, 10, ZA), 30, "gris")                         # jusqu'au moyeu des rampes
+YC = 150                                                                        # (16/12) y 120 → 150 : la colonne mordait de 20 cm dans le tambour du raccord d'entrée
+tuyauterie([(-450, 0, 175), (-470, YC, 175), (-470, YC, ZA), (-R(ZA) + 10, YC, ZA)], 40, "gris", coudes="cintre")   # coudes cintrés (plus de boules)
+tube((-R(ZA) + 10, YC, ZA), (-30, 10, ZA), 30, "gris")                         # jusqu'au moyeu des rampes
 for z in (450, 600):                                                             # colliers tenus à la coque
-    cyl(48, 14, (-470, 120, z), "chrome", 1, verts=20)
-    poutre((-424, 120, z), (-math.sqrt(R(z) ** 2 - 120 ** 2) + 6, 120, z), 10, "acier")
+    cyl(48, 14, (-470, YC, z), "chrome", 1, verts=20)
+    poutre((-424, YC, z), (-math.sqrt(R(z) ** 2 - YC ** 2) + 6, YC, z), 10, "acier")
 # station de pompage (+X) ; la prise (côté Blender +Y) est un poteau libre, sans plaque ni armoire (15/12 16:23)
 box((220, 280, 260), (370, 0, Z0 + 130), "primaire", 4)
 box((230, 290, 14), (370, 0, Z0 + 265), "acier", 2)
 cyl(50, 90, (370, 0, Z0 + 310), "gris", 2, verts=24)
 box((80, 60, 70), (370, 0, Z0 + 390), "primaire", 2)
-lumiere((481, 60, Z0 + 200), 0)
+lumiere((481, 60, Z0 + 248), 0)                                                 # au-dessus de l'anneau du raccord de sortie (haut à z 275)
 decal((220, 18), (475.6, 0, Z0 + 15), LOGO, "+X") if False else None
 decal_tri(50, (481.6, 0, Z0 + 200), "attention", "+X") if False else None
 

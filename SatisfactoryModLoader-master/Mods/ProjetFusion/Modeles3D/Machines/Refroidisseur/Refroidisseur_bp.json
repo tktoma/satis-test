@@ -116,6 +116,7 @@
     "vitesse": 2
    }
   ],
+  "pistons": [],
   "effets": [
    {
     "genre": "brume_froide",

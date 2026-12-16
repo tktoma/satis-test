@@ -42,14 +42,14 @@ grille((-DX - 1, 0, 190), 2 * DY - 140, 140, "-X")
 for i in range(MK):
     x = -DX + (i + 0.5) * 2 * DX / MK
     cyl(80, 40, (x, -60, H1 + 32), "acier", 2, verts=24)
-    box((140, 120, 110), (x, -60, H1 + 110), "secondaire", 4)
+    box((140, 120, 110), (x, -60, H1 + 106), "secondaire", 4)                   # posé sur le socle (avant : 3 cm de vide)
     cyl(40, 120, (x, -60 + 110, H1 + 110), "gris", 2, rot=(math.pi / 2, 0, 0), verts=20)   # canon vers -Y Unreal (+Y Blender)
     cyl(30, 10, (x, -60 + 172, H1 + 110), "lumiere", 1, rot=(math.pi / 2, 0, 0), verts=20)
     for k in range(5):
         box((150, 6, 60), (x, -60 - 70 - k * 14, H1 + 120), "chrome", 0.3)
     for dz in (-18, 18):                                                            # barres qui tiennent les ailettes au corps
         box((16, 76, 10), (x, -157, H1 + 120 + dz), "acier", 1)
-    tube((x, -60, H1 + 170), (x, -60, H1 + 230), 8, "chrome")
+    tube((x, -60, H1 + 158), (x, -60, H1 + 230), 8, "chrome")                   # antenne qui part du corps
     sphere(14, (x, -60, H1 + 236), "lumiere", segs=(12, 6))
 if SPEC["foreuse"]:
     # goulotte de tri vers les sorties de tapis + compresseur de gaz

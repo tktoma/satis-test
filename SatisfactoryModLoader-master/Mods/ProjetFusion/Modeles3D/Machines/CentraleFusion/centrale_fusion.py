@@ -55,13 +55,14 @@ cyl(50, 80, (0, 0, B + 1640), "lumiere", 1, verts=16)
 # trois injecteurs de neutres (boîtes radiales vers le tore) + sources d'ions
 for a in (math.radians(30), math.radians(150), math.radians(270)):
     c, s = math.cos(a), math.sin(a)
-    L = 600
+    L = 400                                                                  # (16/12) 600 → 400 : la source sortait du gabarit
     box((L, 260, 260), ((RT + rt + 60 + L / 2) * c, (RT + rt + 60 + L / 2) * s, ZT), "secondaire", 6, rot=(0, 0, a))
     box((180, 320, 320), ((RT + rt + 60 + L + 60) * c, (RT + rt + 60 + L + 60) * s, ZT), "primaire", 6, rot=(0, 0, a))
     box((40, 200, 20), ((RT + rt + 60 + L / 2) * c, (RT + rt + 60 + L / 2) * s, ZT + 140), "lumiere", 1, rot=(0, 0, a))
     for sgn in (-1, 1):
-        poutre(((RT + rt + 200) * c + sgn * 100 * -s, (RT + rt + 200) * s + sgn * 100 * c, B + 16),
-               ((RT + rt + 200) * c + sgn * 100 * -s, (RT + rt + 200) * s + sgn * 100 * c, ZT - 130), 40, "acier")
+        for rr in (RT + rt + 200, RT + rt + 60 + L + 60):                         # poteaux sous le conduit ET sous la source d'ions
+            poutre((rr * c + sgn * 100 * -s, rr * s + sgn * 100 * c, B + 16),
+                   (rr * c + sgn * 100 * -s, rr * s + sgn * 100 * c, ZT - (130 if rr < RT + rt + 300 else 160)), 40, "acier")
 # usine cryogénique d'hélium (coin +X,-Y Blender) : boîte froide + 3 réservoirs
 box((400, 300, 500), (1150, -1150, B + 250), "gris", 5)
 for k in range(3):
@@ -69,18 +70,22 @@ for k in range(3):
     cyl(110, 600, (x, y, B + 300), "secondaire", 3, verts=28)
     lathe([(B + 600, 110), (B + 660, 60), (B + 680, 0.1)], 28, "secondaire", axe="Z").location = (x, y, 0)
     cyl(114, 20, (x, y, B + 520), "primaire", 1, verts=28)
-tuyauterie([(1150, -1000, B + 450), (800, -700, B + 450), (600, -500, ZT - 200)], 22, "chrome")
+tuyauterie([(1150, -1000, B + 480), (1150, -1000, ZT - 60), (700, -560, ZT - 60)], 22, "chrome")   # passe au-dessus de la passerelle (3,4 m)
 # chargeur de pastilles (côté entrée -X) relié au tore
 box((500, 900, 400), (-1250, 300, B + 200), "primaire", 6)
 box((510, 910, 20), (-1250, 300, B + 405), "acier", 3)
-tuyauterie([(-1000, 300, B + 350), (-1000, 300, ZT - 60), (-RT - rt - 20, 300, ZT - 60)], 30, "gris")
+tuyauterie([(-1180, 300, B + 400), (-1180, 300, ZT - 60), (-RT - rt - 20, 300, ZT - 60)], 30, "gris")   # monte à l'extérieur de la passerelle
 # anneau de passerelle autour du tore
-anneau_z(0, 0, ZT - 200, 10, RT + rt + 20, RT + rt + 160, 56, "acier")
-rambarde([((RT + rt + 155) * math.cos(2 * math.pi * k / 32), (RT + rt + 155) * math.sin(2 * math.pi * k / 32), ZT - 195) for k in range(33)], pas=250)
-for k in range(6):
-    a = 2 * math.pi * k / 6 + 0.2
-    box((40, 40, ZT - 200 - B), ((RT + rt + 120) * math.cos(a), (RT + rt + 120) * math.sin(a), (ZT - 200 + B) / 2), "acier", 2)
-echelle(-RT - rt - 170, -150, B + 16, ZT - 200, 0)
+# (16/12) passerelle à 6 m : 1,50 m de large, hors des bobines, 2,6 m de passage sous les injecteurs
+# (avant : à 8 m, 1,40 m dont la moitié prise par les bobines, injecteurs à 60 cm du plancher)
+ZW, RW0, RW1 = ZT - 400, 1000.0, 1150.0
+anneau_z(0, 0, ZW, 10, RW0, RW1, 56, "acier")
+rambarde([((RW1 - 5) * math.cos(2 * math.pi * k / 32), (RW1 - 5) * math.sin(2 * math.pi * k / 32), ZW + 5) for k in range(33)], pas=250)
+rambarde([((RW0 + 5) * math.cos(2 * math.pi * k / 32), (RW0 + 5) * math.sin(2 * math.pi * k / 32), ZW + 5) for k in range(33)], pas=250)
+for k in range(8):
+    a = 2 * math.pi * k / 8 + 0.2
+    box((40, 40, ZW - B), ((RW0 + RW1) / 2 * math.cos(a), (RW0 + RW1) / 2 * math.sin(a), (ZW + B) / 2), "acier", 2)
+echelle(-RW1 - 4, -150, B + 16, ZW, 0)
 # bâtiment de commande (côté prise, Blender +Y)
 box((900, 400, 600), (500, 1250, B + 300), "primaire", 6)
 box((800, 8, 140), (500, 1049, B + 420), "lumiere", 1)

@@ -81,6 +81,7 @@
  ],
  "animations": {
   "helices": [],
+  "pistons": [],
   "effets": [
    {
     "genre": "fumee",

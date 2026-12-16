@@ -27,6 +27,9 @@ def normale_ue(yaw):
     return Vector((round(math.cos(a), 6), round(math.sin(a), 6), 0))
 
 
+RACCORD_KITS = []      # (objet du kit, type) : pour le contrôle DANS_RACCORD de finir
+
+
 def raccords(nom, corrections=None, group=None, prise="PowerConnector_Hazard"):
     """Pose les modules du kit sur les raccords du Blueprint. corrections = {nom du composant: dict(pos=[x,y,z], yaw=…)}
     (coordonnées Unreal). Renvoie la liste des raccords utilisés (après corrections)."""
@@ -47,6 +50,7 @@ def raccords(nom, corrections=None, group=None, prise="PowerConnector_Hazard"):
             nb = Vector((n.x, -n.y, 0))
             ang = math.degrees(math.atan2(nb.y, nb.x)) - 90
             o = kit(prise, loc, ang, group)
+        RACCORD_KITS.append((o, r["type"]))
         faits.append(r)
     return faits
 
@@ -157,6 +161,57 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
                 seule = False; break
         if seule:
             print("FLOTTANT", o.name, [round((mn[i] + mx[i]) / 2) for i in range(3)], [round(mx[i] - mn[i]) for i in range(3)])
+    # groupes de pièces qui se touchent entre eux mais pas la machine (16/12 : cadre de barres en l'air) :
+    # tout doit être relié au sol (dalle, pieds) par une chaîne de pièces en contact
+    n = len(boites_p)
+    voisins = [[] for _ in range(n)]
+    for a in range(n):
+        _, mna, mxa = boites_p[a]
+        for b in range(a + 1, n):
+            _, mnb, mxb = boites_p[b]
+            if all(mna[i] - 2 <= mxb[i] and mnb[i] - 2 <= mxa[i] for i in range(3)):
+                voisins[a].append(b); voisins[b].append(a)
+    relie = [boites_p[a][1][2] < 1 for a in range(n)]
+    pile = [a for a in range(n) if relie[a]]
+    while pile:
+        a = pile.pop()
+        for b in voisins[a]:
+            if not relie[b]:
+                relie[b] = True; pile.append(b)
+    vus = set()
+    for a in range(n):
+        if relie[a] or a in vus or not voisins[a]:
+            continue
+        groupe, pile = [], [a]; vus.add(a)
+        while pile:
+            c = pile.pop(); groupe.append(c)
+            for b in voisins[c]:
+                if b not in vus:
+                    vus.add(b); pile.append(b)
+        mn = [min(boites_p[c][1][i] for c in groupe) for i in range(3)]
+        mx = [max(boites_p[c][2][i] for c in groupe) for i in range(3)]
+        print("GROUPE FLOTTANT", len(groupe), "pièces", [round((mn[i] + mx[i]) / 2) for i in range(3)], [round(mx[i] - mn[i]) for i in range(3)],
+              [boites_p[c][0].name for c in groupe][:6])
+    # pièces dans l'AVANT d'un module de raccord ou d'une prise (2026-12-15 : ventilateur dans l'anneau, prise enfoncée
+    # dans un bloc). Contrôle dans le repère du module : sa plaque arrière peut s'appuyer sur la paroi, pas l'avant.
+    kits = {id(k): t for k, t in RACCORD_KITS}
+    for k, t in RACCORD_KITS:
+        inv = k.matrix_world.inverted()
+        lv = [v.co for v in k.data.vertices]
+        lmn = [min(p[i] for p in lv) + 6 for i in range(3)]; lmx = [max(p[i] for p in lv) - 6 for i in range(3)]
+        lmn[2] += 24                                    # le pied peut reposer sur la dalle
+        if t == "prise":
+            lmn[1] = -20.0                              # mât : dos vers -Y local
+        else:
+            lmn[0] = -15.0                              # tuyau / tapis : sortie vers +X local, 50 cm de module derrière
+        for o, mn, mx in boites_p:
+            if id(o) in kits or o.name.startswith(("Foot_", "Decal")):
+                continue
+            pts = [inv @ (o.matrix_world @ v.co) for v in o.data.vertices]
+            pmn = [min(p[i] for p in pts) for i in range(3)]; pmx = [max(p[i] for p in pts) for i in range(3)]
+            if all(pmn[i] < lmx[i] and lmn[i] < pmx[i] for i in range(3)):
+                print("DANS_RACCORD", k.name, "←", o.name, [round((mn[i] + mx[i]) / 2) for i in range(3)], [round(mx[i] - mn[i]) for i in range(3)])
+    RACCORD_KITS.clear()
     corps = join(parts, nom_sm)
     if HELICES or PISTONS:                          # pièces animées : un FBX chacune, origine = moyeu / pied de tige, axe Z local
         os.makedirs(os.path.join(out_dir, "anim"), exist_ok=True)
@@ -190,7 +245,7 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
                 if o.type != "MESH": bpy.data.objects.remove(o, do_unlink=True); continue
                 o.rotation_euler = (0, 0, math.radians(-port[1])); o.scale = (1, 1, 1); o.location = ue2b(port[0])
                 for i in range(len(o.data.materials)): o.data.materials[i] = C.MAT if i == 0 else C.DECAL
-    if vues:
+    if vues and not os.environ.get("PF_SANS_RENDU"):          # PF_SANS_RENDU=1 : contrôles seuls (rapide)
         C.rendus(out_dir, vues, target=cible)
     return corps
 
@@ -270,14 +325,26 @@ def coude(P, d1, d2, r, cell, rb=None, verts=16, pas=10, brides=True, group=None
     return t
 
 
-def tuyauterie(points, r, cell, coudes=True, verts=16, group=None, rb=None):
+def tuyauterie(points, r, cell, coudes="cintre", verts=16, group=None, rb=None):
     """Tuyau qui suit une polyligne (points Blender). coudes=True : sphère à chaque coude ;
     coudes="cintre" : vrais coudes cintrés avec brides (rayon rb, défaut 1,5 × r) ; False : rien."""
     if coudes == "cintre":
         pts = [Vector(p) for p in points]
         reculs = [0.0] * len(pts)
+        boules = []
         for i in range(1, len(pts) - 1):
-            reculs[i] = coude(pts[i], pts[i] - pts[i - 1], pts[i + 1] - pts[i], r, cell, rb=rb, verts=verts, group=group)
+            d1, d2 = pts[i] - pts[i - 1], pts[i + 1] - pts[i]
+            th = d1.angle(d2) if d1.length > 1e-3 and d2.length > 1e-3 else 0.0
+            if th < 1e-3:
+                continue
+            # recul possible : toute la longueur côté bout, la moitié côté autre coude
+            dispo = min(d1.length * (1.0 if i == 1 else 0.5), d2.length * (1.0 if i == len(pts) - 2 else 0.5))
+            r_c = min(rb or 1.5 * r, dispo / math.tan(th / 2))
+            if r_c < 0.6 * r:                                       # trop serré pour un coude : boule (comme avant)
+                boules.append(pts[i]); continue
+            reculs[i] = coude(pts[i], d1, d2, r, cell, rb=r_c, verts=verts, group=group)
+        for p in boules:
+            sphere(r * 1.05, tuple(p), cell, segs=(verts, max(6, verts // 2)), group=group)
         for i in range(len(pts) - 1):
             A, B = pts[i], pts[i + 1]; d = (B - A).normalized()
             A2, B2 = A + d * reculs[i], B - d * reculs[i + 1]

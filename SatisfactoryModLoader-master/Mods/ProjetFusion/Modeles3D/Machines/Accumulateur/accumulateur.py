@@ -41,6 +41,13 @@ for k in range(8):
 tore(RS + 90, 24, (0, 0, ZS), "primaire", rot=(math.pi / 2, 0, 0), segs=(56, 8))
 tore(RS + 140, 24, (0, 0, ZS), "primaire", rot=(0, math.pi / 2, math.pi / 4), segs=(56, 8))
 tore(RS + 190, 26, (0, 0, ZS), "primaire", segs=(56, 8))
+# pivots du cardan (16/12 : la sphère et les anneaux n'étaient reliés par rien)
+d2 = Vector((-math.sin(math.pi / 4), math.cos(math.pi / 4), 0))                    # axe horizontal de l'anneau 2
+for s_ in (-1, 1):
+    poutre((s_ * (RS - 10), 0, ZS), (s_ * (RS + 90), 0, ZS), 26, "chrome")          # sphère ↔ anneau 1 (axe X)
+    poutre((0, 0, ZS + s_ * (RS + 80)), (0, 0, ZS + s_ * (RS + 150)), 26, "chrome")  # anneau 1 ↔ anneau 2 (axe Z)
+    a_ = d2 * s_ * (RS + 130); b_ = d2 * s_ * (RS + 200)
+    poutre((a_.x, a_.y, ZS), (b_.x, b_.y, ZS), 26, "chrome")                        # anneau 2 ↔ anneau 3
 # quatre pylônes à isolateurs, bras vers l'anneau extérieur
 for sx in (-1, 1):
     for sy in (-1, 1):
@@ -63,12 +70,14 @@ for k in range(8):
     tube((x * 0.82, y * 0.82, B + 360), (x * 0.5, y * 0.5, B + 560), 6, "chrome")
     sphere(18, (x * 0.5, y * 0.5, B + 570), "lumiere", segs=(12, 6))
 # passerelle annulaire autour de la sphère
-anneau_z(0, 0, B + 400, 8, RS + 230, RS + 330, 48, "acier")
-rambarde([((RS + 325) * math.cos(2 * math.pi * k / 24), (RS + 325) * math.sin(2 * math.pi * k / 24), B + 404) for k in range(25)], pas=200)
-for k in range(4):
-    a = math.pi / 2 * k
-    box((30, 30, 400), ((RS + 280) * math.cos(a), (RS + 280) * math.sin(a), B + 200), "acier", 1)
-echelle(0, -RS - 340, B + 14, B + 400, 90)
+# (16/12) 1,50 m de large (avant 1,00 m) ; l'échelle arrive contre le bord extérieur (avant : elle traversait le plancher)
+R_IN, R_OUT = RS + 230, RS + 380
+anneau_z(0, 0, B + 400, 8, R_IN, R_OUT, 48, "acier")
+rambarde([((R_OUT - 5) * math.cos(2 * math.pi * k / 24), (R_OUT - 5) * math.sin(2 * math.pi * k / 24), B + 404) for k in range(25)], pas=200)
+for k in range(8):
+    a = math.pi / 4 * k + math.pi / 8
+    box((30, 30, 400), ((R_IN + R_OUT) / 2 * math.cos(a), (R_IN + R_OUT) / 2 * math.sin(a), B + 200), "acier", 1)
+echelle(0, -R_OUT - 4, B + 14, B + 400, 90)
 # batteries de refroidissement (côté prise, Blender +Y)
 box((500, 160, 260), (0, 620, B + 130), "secondaire", 4)
 for k in range(10):

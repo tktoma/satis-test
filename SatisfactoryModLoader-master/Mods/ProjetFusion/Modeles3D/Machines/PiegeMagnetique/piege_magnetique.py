@@ -45,7 +45,7 @@ for k in range(4):
 for x in (-150, 0, 150):
     cyl(36, 100, (x, 0, ZC + RC + 90), "gris", 2, verts=16)
     cyl(42, 20, (x, 0, ZC + RC + 150), "chrome", 1, verts=16)
-    tube((x, 0, ZC + RC + 165), (x, 0, ZC + RC + 230), 6, "chrome")
+    tube((x, 0, ZC + RC + 158), (x, 0, ZC + RC + 230), 6, "chrome")             # part du chapeau (avant : 25 cm de vide)
 tube((-150, 0, ZC + RC + 230), (150, 0, ZC + RC + 230), 8, "chrome")
 # pompes à vide (côté -Y Blender)
 for x in (-120, 120):
