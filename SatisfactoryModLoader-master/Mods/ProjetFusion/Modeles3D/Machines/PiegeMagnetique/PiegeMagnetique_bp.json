@@ -7,13 +7,13 @@
  ],
  "clearance": [
   [
-   -400,
-   -500,
+   -385,
+   -485,
    0
   ],
   [
    400,
-   500,
+   485,
    700
   ]
  ],
@@ -28,14 +28,7 @@
    ],
    "yaw": 0
   },
-  "FGPowerConnection": {
-   "pos": [
-    0,
-    -500,
-    300
-   ],
-   "yaw": -90
-  }
+  "FGPowerConnection": null
  },
  "echelles": [],
  "animations": {

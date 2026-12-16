@@ -7,6 +7,7 @@
 #include "FGRecipe.h"
 #include "FGBuildableSubsystem.h"
 #include "FGPowerInfoComponent.h"
+#include "FGPowerConnectionComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Net/UnrealNetwork.h"
@@ -60,6 +61,15 @@ void APFMagneticTrap::TryLinkAccumulator()
 			return;
 		}
 	}
+}
+
+void APFMagneticTrap::LinkPower(AFGBuildableManufacturer* Accumulator)
+{
+	UFGPowerConnectionComponent* Mine = FindComponentByClass<UFGPowerConnectionComponent>();
+	UFGPowerConnectionComponent* Theirs = Accumulator ? Accumulator->FindComponentByClass<UFGPowerConnectionComponent>() : nullptr;
+	if (!Mine || !Theirs || Mine->HasHiddenConnection(Theirs)) { return; }
+	Mine->AddHiddenConnection(Theirs);
+	UE_LOG(LogProjetFusion, Display, TEXT("[Antimatière] %s : prise reliée à celle de %s (500 MW par son câble)"), *GetName(), *Accumulator->GetName());
 }
 
 void APFMagneticTrap::UpdateLinkVisual()
@@ -126,6 +136,9 @@ void APFMagneticTrap::BeginPlay()
 		}
 	}
 	// Pas d'entrée tapis depuis le 16/12 : l'antimatière vient de l'accumulateur rattaché.
+	// Pas de poteau électrique non plus : la prise est cachée (on ne peut pas y brancher de câble), elle sera reliée à
+	// celle de l'accumulateur (LinkPower).
+	if (UFGPowerConnectionComponent* Plug = FindComponentByClass<UFGPowerConnectionComponent>()) { Plug->SetIsHidden(true); }
 }
 
 void APFMagneticTrap::Factory_Tick(float dt)
@@ -163,6 +176,8 @@ int32 APFMagneticTrap::GameThreadUpdate()
 		bLinked = bNowLinked;
 		UpdateLinkVisual();   // serveur (les clients passent par OnRep_Linked)
 	}
+
+	if (AFGBuildableManufacturer* Linked = LinkedAccumulator.Get()) { LinkPower(Linked); }
 
 	// L'antimatière de l'accumulateur entre dans le piège, seulement s'il est alimenté (sinon elle reste dans l'accumulateur).
 	AFGBuildableManufacturer* Accumulator = LinkedAccumulator.Get();

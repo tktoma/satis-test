@@ -15,8 +15,10 @@ P = C.body_parts
 DX, DY = 350, 450
 # 16/12 13:40 (tktoma) : module de l'accumulateur → plus d'entrée tapis (l'antimatière vient de l'accumulateur par la
 # liaison), une seule sortie. Le piège se pose nez (-X local) vers l'accumulateur : voir PFBalance::TrapAttachOffset.
+# 16/12 13:59 : collé à l'accumulateur, plus de poteau électrique (la prise reste dans le BP, cachée : le C++ la relie
+# à celle de l'accumulateur, les 500 MW passent par le câble de l'accumulateur).
 RAC = {"FGFactoryConnection": None, "FGFactoryConnection1": {"pos": [400, 0, 100], "yaw": 0},
-       "FGPowerConnection": {"pos": [0, -500, 300], "yaw": -90}}
+       "FGPowerConnection": None}
 
 pieds(DX + 25, DY + 25, pas=130)
 Z0 = dalle(DX + 35, DY + 35)
@@ -98,28 +100,26 @@ box((90, 6, 90), (0, -DY - 2, B - 90), "primaire", 1.5)
 decal_tri(70, (0, -DY - 5.5, B - 90), "attention", "-Y")
 lumiere((DX + 2, 300, B - 40), 0)
 
-# liaison avec l'accumulateur (maillage à part SM_PiegeMagnetique_Liaison, affiché par le C++ quand le piège est rattaché) :
-# bride sur le nez du cryostat -X, ligne de transfert magnétique (3 bobines, 2 anneaux lumineux), support au sol entre les
-# deux dalles, socle posé sur le pont de l'accumulateur (pont à z 374, bord à 565 cm devant le nez, voir PFBalance)
+# liaison avec l'accumulateur (maillage à part SM_PiegeMagnetique_Liaison, affiché par le C++ quand le piège est rattaché).
+# 16/12 13:59 : piège collé à l'accumulateur (PFBalance::TrapAttachOffset y -1186) → dans le repère du piège, la dalle de
+# l'accumulateur s'arrête à x -401, son socle à -436 (pont à z 374). Bride sur le nez, conduit court à 2 bobines, socle
+# posé sur le pont à la place du pylône (déplacé dans le modèle de l'accumulateur), joint entre les deux dalles.
 g = []
 cyl(46, 10, (-376, 0, ZC), "acier", 1, rot=(0, math.pi / 2, 0), verts=24, group=g)
-tube((-372, 0, ZC), (-628, 0, ZC), 30, "gris", verts=20, group=g)
-for x in (-440, -500, -560):
+tube((-372, 0, ZC), (-560, 0, ZC), 30, "gris", verts=20, group=g)
+for x in (-440, -500):
     tore(48, 10, (x, 0, ZC), "primaire", rot=(0, math.pi / 2, 0), segs=(28, 8), group=g)
-for x in (-470, -530):
-    tore(32, 2.5, (x, 0, ZC), "lumiere", rot=(0, math.pi / 2, 0), segs=(24, 6), group=g)
-box((80, 80, 8), (-470, 0, 4), "acier", 1, group=g)                                  # support au sol
-box((30, 30, 452), (-470, 0, 232), "acier", 1, group=g)
-box((36, 80, 14), (-470, 0, 463), "acier", 1, group=g)                                # berceau sous le conduit
-box((110, 130, 8), (-650, 0, 378), "acier", 1, group=g)                               # socle sur le pont de l'accumulateur
-box((70, 90, 186), (-650, 0, 467), "secondaire", 2, group=g)
-box((80, 100, 10), (-650, 0, 565), "acier", 1, group=g)
-cyl(40, 8, (-611, 0, ZC), "acier", 1, rot=(0, math.pi / 2, 0), verts=24, group=g)
-box((3, 50, 20), (-613.5, 0, 420), "lumiere", 0.5, group=g)
-piece_a_part("Liaison", g, [((260, 70, 70), (-500, 0, ZC)), ((40, 40, 470), (-470, 0, 235)), ((80, 100, 200), (-650, 0, 470))])
+tore(32, 2.5, (-470, 0, ZC), "lumiere", rot=(0, math.pi / 2, 0), segs=(24, 6), group=g)
+box((110, 130, 8), (-586, 0, 378), "acier", 1, group=g)                               # socle sur le pont de l'accumulateur
+box((70, 90, 186), (-586, 0, 467), "secondaire", 2, group=g)
+box((80, 100, 10), (-586, 0, 565), "acier", 1, group=g)
+cyl(40, 8, (-547, 0, ZC), "acier", 1, rot=(0, math.pi / 2, 0), verts=24, group=g)
+box((3, 50, 20), (-549.5, 0, 420), "lumiere", 0.5, group=g)
+box((30, 2 * DY + 70, 4), (-393, 0, Z0 + 2), "acier", 0.5, group=g)                  # joint entre les deux dalles
+piece_a_part("Liaison", g, [((190, 70, 70), (-466, 0, ZC)), ((80, 100, 200), (-586, 0, 470))])
 
-CLEAR = [[-400, -500, 0], [400, 500, 700]]
-fiche_bp(OUT, NOM, "Cube", ["Sphere", "FGFactoryConnection (entrée tapis)"], RAC, CLEAR)
+CLEAR = [[-385, -485, 0], [400, 485, 700]]           # 16/12 : -X à la dalle (collé à l'accumulateur), plus de prise à -500
+fiche_bp(OUT, NOM, "Cube", ["Sphere", "FGFactoryConnection (entrée tapis)"], RAC, CLEAR)   # FGPowerConnection : GARDÉE (cachée)
 finir("SM_" + NOM, P, [((2 * DX, 2 * DY, B - Z0 + 12), (0, 0, (B + Z0 + 12) / 2)), ((2 * DX + 60, 2 * DY + 60, Z0), (0, 0, Z0 / 2)),
                        ((760, 400, 400), (0, 0, ZC + 40))],
       OUT, [("vue_avant", (1400, -1300, 1100)), ("vue_arriere", (-1300, 1400, 1000))], cible=(0, 0, 400))

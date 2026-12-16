@@ -16,6 +16,9 @@ class AFGBuildableManufacturer;
  *    place PFBalance::TrapAttachOffset) et prend directement l'antimatière dans l'inventaire de sortie de l'accumulateur,
  *    seulement quand il est alimenté. Plus d'entrée tapis (une entrée laissée dans le Blueprint marche encore).
  *    Rattaché : la liaison (SM_PiegeMagnetique_Liaison) est affichée chez tous les joueurs.
+ *  - 2026-12-16 13:59 : plus de poteau électrique. La prise du Blueprint (FGPowerConnection) est gardée mais cachée ; une
+ *    fois rattaché, elle est reliée (connexion cachée du jeu, comme les quais de gare) à la prise de l'accumulateur :
+ *    les 500 MW du piège passent par le câble de l'accumulateur.
  *  - Sortie(s) tapis : l'antimatière stockée.
  *  - 500 MW en permanence. Coupure de courant avec de l'antimatière dedans = explosion (tous les joueurs meurent,
  *    l'antimatière disparaît, aucun bâtiment détruit).
@@ -77,6 +80,8 @@ protected:
 	/** Affiche ou cache la liaison avec l'accumulateur (maillage créé à la première liaison). */
 	void UpdateLinkVisual();
 	void TryLinkAccumulator();
+	/** Serveur : relie la prise cachée du piège à celle de l'accumulateur rattaché (une seule fois). */
+	void LinkPower(AFGBuildableManufacturer* Accumulator);
 
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> LinkMesh;
 	TWeakObjectPtr<AFGBuildableManufacturer> LinkedAccumulator;
