@@ -456,8 +456,9 @@ def rotor(parts, loc, axe="Z", vitesse=1.0, anime=True):
     bpy.context.view_layer.update()
     M = Matrix.Translation(loc) @ Euler(rot0).to_matrix().to_4x4()
     if anime:
-        o = join(parts, "Helice%d" % (len(HELICES) + 1))
-        o.matrix_world = Matrix.Identity(4)
+        # le maillage joint garde l'origine de la 1re pièce : on applique sa transformation (sinon toute la pièce est
+        # décalée de la position de la 1re pièce ; 16/12 : convoyeur de la chambre d'irradiation à 5,85 m de sa place)
+        o = _fige(join(parts, "Helice%d" % (len(HELICES) + 1)))
         bpy.context.view_layer.update()
         axe_b = Euler(rot0).to_matrix() @ Vector((0, 0, 1))
         HELICES.append(dict(obj=o, M=M, nom=o.name, pos=b2ue(loc), axe=[round(axe_b.x, 3), round(-axe_b.y, 3), round(axe_b.z, 3)],

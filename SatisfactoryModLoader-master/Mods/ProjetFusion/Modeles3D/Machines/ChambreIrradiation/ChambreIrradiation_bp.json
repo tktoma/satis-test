@@ -84,7 +84,7 @@
    {
     "mesh": "SM_ChambreIrradiation_Helice1",
     "pos": [
-     -505,
+     -507,
      -315,
      300
     ],
@@ -94,6 +94,62 @@
      1.0
     ],
     "vitesse": 0.25
+   },
+   {
+    "mesh": "SM_ChambreIrradiation_Helice2",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.02
+   },
+   {
+    "mesh": "SM_ChambreIrradiation_Helice3",
+    "pos": [
+     -343,
+     545,
+     340
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "vitesse": 2.0
+   },
+   {
+    "mesh": "SM_ChambreIrradiation_Helice4",
+    "pos": [
+     444,
+     -285,
+     515
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_ChambreIrradiation_Helice5",
+    "pos": [
+     -315,
+     -470,
+     391
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.15
    }
   ],
   "pistons": [
@@ -127,6 +183,38 @@
     ],
     "course": 28,
     "freq": 1.1,
+    "phase": 0.5
+   },
+   {
+    "mesh": "SM_ChambreIrradiation_Piston",
+    "pos": [
+     225,
+     -490,
+     330
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 40,
+    "freq": 0.35,
+    "phase": 0.0
+   },
+   {
+    "mesh": "SM_ChambreIrradiation_Piston",
+    "pos": [
+     305,
+     -490,
+     330
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 40,
+    "freq": 0.35,
     "phase": 0.5
    }
   ],

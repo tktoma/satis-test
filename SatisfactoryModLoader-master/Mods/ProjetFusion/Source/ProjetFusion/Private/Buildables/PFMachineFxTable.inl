@@ -42,7 +42,11 @@ static const FPFFxArmDef GPFArms_Accumulateur[] = {
 	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(485, 201, 720), FVector(-0.653, -0.271, 0.708), 93.0f, 84.0f },
 };
 static const FPFFxRotorDef GPFRotors_ChambreIrradiation[] = {
-	{ TEXT("SM_ChambreIrradiation_Helice1"), FVector(-505, -315, 300), FVector(0.000, 0.000, 1.000), 0.25f },
+	{ TEXT("SM_ChambreIrradiation_Helice1"), FVector(-507, -315, 300), FVector(0.000, 0.000, 1.000), 0.25f },
+	{ TEXT("SM_ChambreIrradiation_Helice2"), FVector(0, 0, 0), FVector(0.000, 0.000, 1.000), 0.02f },
+	{ TEXT("SM_ChambreIrradiation_Helice3"), FVector(-343, 545, 340), FVector(1.000, 0.000, 0.000), 2.00f },
+	{ TEXT("SM_ChambreIrradiation_Helice4"), FVector(444, -285, 515), FVector(1.000, 0.000, 0.000), 1.50f },
+	{ TEXT("SM_ChambreIrradiation_Helice5"), FVector(-315, -470, 391), FVector(0.000, 0.000, 1.000), 0.15f },
 };
 static const FPFFxEffectDef GPFEffects_ChambreIrradiation[] = {
 	{ TEXT("fumee"), FVector(-380, 320, 1420), FVector(0.000, 0.000, 1.000), 0.80f },
@@ -50,6 +54,8 @@ static const FPFFxEffectDef GPFEffects_ChambreIrradiation[] = {
 static const FPFFxPistonDef GPFPistons_ChambreIrradiation[] = {
 	{ TEXT("SM_ChambreIrradiation_Piston"), FVector(-560, 345, 362), FVector(0.000, 0.000, 1.000), 28.00f, 1.10f, 0.000f },
 	{ TEXT("SM_ChambreIrradiation_Piston"), FVector(-560, 285, 362), FVector(0.000, 0.000, 1.000), 28.00f, 1.10f, 0.500f },
+	{ TEXT("SM_ChambreIrradiation_Piston"), FVector(225, -490, 330), FVector(0.000, 0.000, 1.000), 40.00f, 0.35f, 0.000f },
+	{ TEXT("SM_ChambreIrradiation_Piston"), FVector(305, -490, 330), FVector(0.000, 0.000, 1.000), 40.00f, 0.35f, 0.500f },
 };
 static const FPFFxEffectDef GPFEffects_Cheminee[] = {
 	{ TEXT("flamme"), FVector(0, 0, 2400), FVector(0.000, 0.000, 1.000), 1.50f },
@@ -97,7 +103,7 @@ static const FPFFxEffectDef GPFEffects_TurbineVapeur[] = {
 
 static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, GPFEffects_Accumulateur, 16, nullptr, 0, GPFGyros_Accumulateur, 3, GPFArms_Accumulateur, 8 },
-	{ TEXT("ChambreIrradiation"), GPFRotors_ChambreIrradiation, 1, GPFEffects_ChambreIrradiation, 1, GPFPistons_ChambreIrradiation, 2, nullptr, 0, nullptr, 0 },
+	{ TEXT("ChambreIrradiation"), GPFRotors_ChambreIrradiation, 5, GPFEffects_ChambreIrradiation, 1, GPFPistons_ChambreIrradiation, 4, nullptr, 0, nullptr, 0 },
 	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0, nullptr, 0, nullptr, 0 },
 	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8, nullptr, 0, nullptr, 0 },
 	{ TEXT("Electrolyseur"), nullptr, 0, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0 },
