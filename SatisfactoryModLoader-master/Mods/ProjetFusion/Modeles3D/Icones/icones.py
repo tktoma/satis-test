@@ -45,6 +45,17 @@ for o in list(SCENE.objects):
 VRAIES = {}
 from mathutils import Matrix
 
+def verre():
+    """Vitres (emplacement « Verre », 16/12) : verre transparent pour les icônes (MI_GlassBuilding dans le jeu)."""
+    v = bpy.data.materials.get("VerreIcone")
+    if v is None:
+        v = bpy.data.materials.new("VerreIcone"); v.use_nodes = True
+        p = v.node_tree.nodes["Principled BSDF"]
+        p.inputs["Base Color"].default_value = (0.82, 0.9, 0.86, 1); p.inputs["Roughness"].default_value = 0.04
+        for n in ("Transmission Weight", "Transmission"):
+            if n in p.inputs: p.inputs[n].default_value = 1.0; break
+    return v
+
 def importe(chemin):
     """Importe un FBX du mod, rebranche les matériaux du kit, enlève les collisions. Renvoie l'objet maillage."""
     avant = set(bpy.data.objects)
@@ -56,7 +67,8 @@ def importe(chemin):
             bpy.data.objects.remove(o, do_unlink=True); continue
         for slot in o.material_slots:
             n = slot.material.name if slot.material else ""
-            slot.material = C.DECAL if n.startswith("DecalColor") else (C.DECAL_N if n.startswith("Decal_Normal") else C.MAT)
+            slot.material = C.DECAL if n.startswith("DecalColor") else (C.DECAL_N if n.startswith("Decal_Normal") else
+                            (verre() if n.startswith("Verre") else C.MAT))
         o.hide_render = True
         garde = o
     # les FBX sont écrits en cm avec FBX_SCALE_UNITS : on remet 1 unité Blender = 1 cm

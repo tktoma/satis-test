@@ -80,8 +80,56 @@
   }
  ],
  "animations": {
-  "helices": [],
-  "pistons": [],
+  "helices": [
+   {
+    "mesh": "SM_ChambreIrradiation_Helice1",
+    "pos": [
+     -505,
+     -315,
+     300
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.25
+   }
+  ],
+  "pistons": [
+   {
+    "mesh": "SM_ChambreIrradiation_Piston",
+    "pos": [
+     -560,
+     345,
+     362
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 28,
+    "freq": 1.1,
+    "phase": 0.0
+   },
+   {
+    "mesh": "SM_ChambreIrradiation_Piston",
+    "pos": [
+     -560,
+     285,
+     362
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 28,
+    "freq": 1.1,
+    "phase": 0.5
+   }
+  ],
   "effets": [
    {
     "genre": "fumee",
@@ -97,6 +145,8 @@
     ],
     "echelle": 0.8
    }
-  ]
+  ],
+  "gyros": [],
+  "bras": []
  }
 }

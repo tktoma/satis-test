@@ -529,6 +529,23 @@ def bras(base, bout, r_fourreau=7.0, l_fourreau=120.0, r_tige=5.0, debut_tige=10
     BRAS.append(dict(pos=b2ue(base), dir=[round(du.x, 4), round(-du.y, 4), round(du.z, 4)], retrait=retrait, haut=haut))
 
 
+def vitre(taille, centre, rot=(0, 0, 0), group=None):
+    """Vitre (2026-12-16, chambre d'irradiation) : plaque dans un emplacement de matériau à part nommé « Verre »
+    (dans Unreal : le verre des bâtiments du jeu, MI_GlassBuilding, comme l'encodeur quantique). Rien derrière n'est
+    accessible : la collision de la machine reste pleine."""
+    o = box(taille, centre, "gris", 0, rot=rot, group=group)
+    v = bpy.data.materials.get("Verre")
+    if v is None:
+        v = bpy.data.materials.new("Verre"); v.use_nodes = True
+        b = v.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (0.82, 0.9, 0.86, 1)
+        b.inputs["Roughness"].default_value = 0.04
+        for n in ("Transmission Weight", "Transmission"):
+            if n in b.inputs: b.inputs[n].default_value = 1.0; break
+    o.data.materials.clear(); o.data.materials.append(v)
+    return o
+
+
 PIECES = []       # maillages à part posés par le C++ (ex. liaison piège ↔ accumulateur) : SM_<Nom>_<nom>.fbx, repère de la machine
 
 
