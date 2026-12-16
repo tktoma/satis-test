@@ -297,6 +297,14 @@ namespace PFBalance
 	constexpr int32 MagneticTrapCapacity = 50;
 	/** Secondes sans courant tolérées avant l'explosion (évite un faux départ au chargement). */
 	constexpr float MagneticTrapGraceSeconds = 2.f;
+	/** Piège = module de l'accumulateur (2026-12-16, tktoma) : place du piège dans le repère de l'accumulateur (cm, yaw en degrés).
+	 *  Nez du piège (-X local) vers la face -Y de l'accumulateur, décalé de 5,45 m pour laisser libre la prise de l'accumulateur ;
+	 *  les clearances ne se touchent pas (accumulateur jusqu'à y -800, piège à partir de y -920). La liaison (maillage
+	 *  SM_PiegeMagnetique_Liaison) est dessinée pour cette place exacte. */
+	inline const FVector TrapAttachOffset(545.f, -1320.f, 0.f);
+	constexpr float TrapAttachYaw = -90.f;
+	/** Écart toléré entre le piège et sa place pour le rattacher à un accumulateur (cm). */
+	constexpr float TrapLinkTolerance = 50.f;
 	/** Contrôle de l'antimatière (conteneurs, répartiteurs, inventaires, tapis non magnétiques) toutes les N secondes. */
 	constexpr float AntimatterScanInterval = 2.f;
 	/** Après une explosion, pas d'autre explosion pendant N secondes (temps de réapparaître et de réparer). */

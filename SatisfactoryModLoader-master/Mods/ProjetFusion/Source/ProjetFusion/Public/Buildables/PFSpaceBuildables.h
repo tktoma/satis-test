@@ -8,14 +8,18 @@
 
 class UFGInventoryComponent;
 class UFGFactoryConnectionComponent;
+class AFGBuildableManufacturer;
 
 /**
  * Piège magnétique (palier 10, 2026-12-12) : stocke l'antimatière.
- *  - Entrée tapis : n'accepte que l'antimatière (convoyeur magnétique conseillé, voir APFSpaceSubsystem).
+ *  - 2026-12-16 (tktoma) : MODULE DE L'ACCUMULATEUR. Il se pose contre un accumulateur (hologramme APFMagneticTrapHologram,
+ *    place PFBalance::TrapAttachOffset) et prend directement l'antimatière dans l'inventaire de sortie de l'accumulateur,
+ *    seulement quand il est alimenté. Plus d'entrée tapis (une entrée laissée dans le Blueprint marche encore).
+ *    Rattaché : la liaison (SM_PiegeMagnetique_Liaison) est affichée chez tous les joueurs.
  *  - Sortie(s) tapis : l'antimatière stockée.
  *  - 500 MW en permanence. Coupure de courant avec de l'antimatière dedans = explosion (tous les joueurs meurent,
  *    l'antimatière disparaît, aucun bâtiment détruit).
- * Parent du Blueprint Build_PiegeMagnetique (1 entrée tapis, 1 sortie tapis, 1 prise électrique).
+ * Parent du Blueprint Build_PiegeMagnetique (1 sortie tapis, 1 prise électrique).
  */
 UCLASS()
 class PROJETFUSION_API APFMagneticTrap : public AFGBuildableFactory
@@ -37,7 +41,20 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Antimatière")
 	bool IsTrapPowered() const { return bTrapPowered; }
 
-	/** Thread de jeu, serveur : met à jour l'affichage, renvoie l'antimatière stockée. */
+	/** Accumulateur auquel le piège est rattaché (nul sinon). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Antimatière")
+	AFGBuildableManufacturer* GetLinkedAccumulator() const { return LinkedAccumulator.Get(); }
+	/** Vrai si le piège est rattaché à un accumulateur (répliqué). */
+	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Antimatière")
+	bool IsLinked() const { return bLinked; }
+
+	/** Accumulateur du mod (Blueprint Build_Accumulateur). */
+	static bool IsAccumulator(const AActor* Actor);
+	/** Place du piège rattaché à cet accumulateur. */
+	static FTransform GetAttachTransform(const AActor* Accumulator);
+
+	/** Thread de jeu, serveur : rattache le piège, prend l'antimatière de l'accumulateur, met à jour l'affichage,
+	 *  renvoie l'antimatière stockée. */
 	int32 GameThreadUpdate();
 	/** Serveur : l'antimatière stockée disparaît (explosion). */
 	void DestroyAntimatter();
@@ -52,6 +69,16 @@ protected:
 
 	UPROPERTY(Replicated) int32 StoredCount = 0;
 	UPROPERTY(Replicated) bool bTrapPowered = false;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Linked) bool bLinked = false;
+	UFUNCTION() void OnRep_Linked() { UpdateLinkVisual(); }
+	/** Affiche ou cache la liaison avec l'accumulateur (maillage créé à la première liaison). */
+	void UpdateLinkVisual();
+	void TryLinkAccumulator();
+
+	UPROPERTY() TObjectPtr<class UStaticMeshComponent> LinkMesh;
+	TWeakObjectPtr<AFGBuildableManufacturer> LinkedAccumulator;
+	double NextLinkTry = 0.0;
 };
 
 /**

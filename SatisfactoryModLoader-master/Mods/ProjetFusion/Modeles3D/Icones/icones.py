@@ -231,6 +231,7 @@ import glob
 for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))):
     nom = os.path.basename(os.path.dirname(chemin))
     if SEULS and nom not in SEULS: continue
+    if os.path.basename(chemin) != "SM_%s.fbx" % nom: continue      # pièces à part (ex. SM_PiegeMagnetique_Liaison)
     src = importe(os.path.relpath(chemin, MOD3D))
     objets = [copie(src)]
     # hélices animées (exportées à part dans anim/) : remises à leur place pour l'icône

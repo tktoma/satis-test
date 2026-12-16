@@ -5,6 +5,9 @@
 #include "FGInventoryComponent.h"
 #include "FGFactoryConnectionComponent.h"
 #include "FGRecipe.h"
+#include "FGBuildableSubsystem.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Net/UnrealNetwork.h"
 
 // ===================================================== Piège magnétique
@@ -18,6 +21,70 @@ void APFMagneticTrap::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(APFMagneticTrap, StoredCount);
 	DOREPLIFETIME(APFMagneticTrap, bTrapPowered);
+	DOREPLIFETIME(APFMagneticTrap, bLinked);
+}
+
+bool APFMagneticTrap::IsAccumulator(const AActor* Actor)
+{
+	return Actor && Actor->IsA<AFGBuildableManufacturer>() && Actor->GetClass()->GetName().Contains(TEXT("Accumulateur"));
+}
+
+FTransform APFMagneticTrap::GetAttachTransform(const AActor* Accumulator)
+{
+	const FTransform Local(FRotator(0.f, PFBalance::TrapAttachYaw, 0.f), PFBalance::TrapAttachOffset);
+	return Local * Accumulator->GetActorTransform();
+}
+
+void APFMagneticTrap::TryLinkAccumulator()
+{
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
+	if (!Buildables) { return; }
+	TArray<AFGBuildableManufacturer*> Machines;
+	Buildables->GetTypedBuildable<AFGBuildableManufacturer>(Machines);
+	for (AFGBuildableManufacturer* Machine : Machines)
+	{
+		if (!IsAccumulator(Machine)) { continue; }
+		if (FVector::DistSquared(GetAttachTransform(Machine).GetLocation(), GetActorLocation()) < FMath::Square(PFBalance::TrapLinkTolerance))
+		{
+			LinkedAccumulator = Machine;
+			UE_LOG(LogProjetFusion, Display, TEXT("[Antimatière] %s rattaché à %s"), *GetName(), *Machine->GetName());
+			return;
+		}
+	}
+}
+
+void APFMagneticTrap::UpdateLinkVisual()
+{
+	if (!bLinked)
+	{
+		if (LinkMesh)
+		{
+			LinkMesh->SetVisibility(false);
+			LinkMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		return;
+	}
+	if (!LinkMesh)
+	{
+		static const TCHAR* Path = TEXT("/ProjetFusion/Buildings/PiegeMagnetique/mesh/SM_PiegeMagnetique_Liaison.SM_PiegeMagnetique_Liaison");
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		USceneComponent* Root = GetRootComponent();
+		if (!Mesh || !Root)
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("[Antimatière] maillage absent : %s (à importer depuis Modeles3D/Machines/PiegeMagnetique/)"), Path);
+			return;
+		}
+		// Même repère que le maillage du piège (Location 0, Rotation 0 dans le Blueprint).
+		LinkMesh = NewObject<UStaticMeshComponent>(this, TEXT("LiaisonAccumulateur"));
+		LinkMesh->SetMobility(EComponentMobility::Movable);
+		LinkMesh->SetStaticMesh(Mesh);
+		LinkMesh->SetupAttachment(Root);
+		LinkMesh->SetRelativeTransform(FTransform::Identity);
+		LinkMesh->SetCollisionProfileName(TEXT("BlockAll"));
+		LinkMesh->RegisterComponent();
+	}
+	LinkMesh->SetVisibility(true);
+	LinkMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 }
 
 int32 APFMagneticTrap::GetTrapCapacity() const
@@ -49,7 +116,7 @@ void APFMagneticTrap::BeginPlay()
 			BeltInputs.Add(Belt);
 		}
 	}
-	if (BeltInputs.Num() == 0) { UE_LOG(LogProjetFusion, Warning, TEXT("%s : aucune entrée tapis dans le Blueprint"), *GetName()); }
+	// Pas d'entrée tapis depuis le 16/12 : l'antimatière vient de l'accumulateur rattaché.
 }
 
 void APFMagneticTrap::Factory_Tick(float dt)
@@ -74,6 +141,35 @@ void APFMagneticTrap::Factory_Tick(float dt)
 
 int32 APFMagneticTrap::GameThreadUpdate()
 {
+	// Rattachement à l'accumulateur (au chargement, à la construction, après le démontage de l'accumulateur).
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (!LinkedAccumulator.IsValid() && Now >= NextLinkTry)
+	{
+		NextLinkTry = Now + 5.0;
+		TryLinkAccumulator();
+	}
+	const bool bNowLinked = LinkedAccumulator.IsValid();
+	if (bNowLinked != bLinked)
+	{
+		bLinked = bNowLinked;
+		UpdateLinkVisual();   // serveur (les clients passent par OnRep_Linked)
+	}
+
+	// L'antimatière de l'accumulateur entre dans le piège, seulement s'il est alimenté (sinon elle reste dans l'accumulateur).
+	AFGBuildableManufacturer* Accumulator = LinkedAccumulator.Get();
+	UFGInventoryComponent* Source = Accumulator ? Accumulator->GetOutputInventory() : nullptr;
+	if (Source && Storage && HasPower())
+	{
+		const TSubclassOf<UFGItemDescriptor> Antimatter = UPFDesc_Antimatiere::StaticClass();
+		const int32 Room = PFBalance::MagneticTrapCapacity - Storage->GetNumItems(Antimatter);
+		const int32 Moved = FMath::Min(Room, Source->GetNumItems(Antimatter));
+		if (Moved > 0)
+		{
+			Storage->AddStack(FInventoryStack(Moved, Antimatter), true);
+			Source->Remove(Antimatter, Moved);
+		}
+	}
+
 	StoredCount = Storage ? Storage->GetNumItems(UPFDesc_Antimatiere::StaticClass()) : 0;
 	bTrapPowered = HasPower();
 	return StoredCount;

@@ -36,6 +36,8 @@ def raccords(nom, corrections=None, group=None, prise="PowerConnector_Hazard"):
     corrections = corrections or {}
     faits = []
     for r in RACCORDS[nom]["raccords"]:
+        if r["nom"] in corrections and corrections[r["nom"]] is None:
+            continue                                    # raccord supprimé du Blueprint (ex. entrée du piège, 16/12)
         r = dict(r); r.update(corrections.get(r["nom"], {}))
         if r["type"] == "thermique":
             continue
@@ -226,6 +228,16 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
             export([o], os.path.join(out_dir, "anim", o.name + ".fbx"))
             o.matrix_world = h["M"]
             print("HELICE", o.name, h["pos"], h["axe"])
+    for p in PIECES:
+        o = p["obj"]; o.name = o.data.name = "%s_%s" % (nom_sm, p["nom"])
+        pc = []
+        for i, (t, c) in enumerate(p["boites"]):
+            b = collision_boite(o.name, t, c); b.name = "UCX_%s_%02d" % (o.name, i); pc.append(b)
+        bilan(o)
+        export([o] + pc, os.path.join(out_dir, o.name + ".fbx"))
+        for b in pc: b.hide_render = True
+        print("PIECE", o.name, len(pc), "collision(s)")
+    PIECES.clear()
     cols = []
     for i, (t, c) in enumerate(boites):
         b = collision_boite(nom_sm, t, c); b.name = "UCX_%s_%02d" % (nom_sm, i); cols.append(b)
@@ -429,12 +441,18 @@ def helice(loc, r, pales=6, cell="gris", axe="Z", group=None, anime=True, vitess
     anime=True (défaut, 2026-12-15 « ventilateurs animés quand la machine marche ») : l'hélice n'est PAS fondue dans le corps,
     elle est exportée seule (origine = moyeu, axe = Z local) dans <sortie>/anim/SM_<Nom>_Helice<k>.fbx ; la fiche donne sa
     place et son axe (Unreal) au C++ (table PFMachineFxTable.inl). vitesse = tours par seconde à 100 %."""
-    rot0 = (0, 0, 0) if axe == "Z" else ((0, math.pi / 2, 0) if axe == "X" else (math.pi / 2, 0, 0))
     g = [] if anime else (C.body_parts if group is None else group)
     parts = [cyl(r * 0.18, r * 0.25, (0, 0, 0), "chrome", 1, verts=16, group=g)]
     for k in range(pales):
         a = 2 * math.pi * k / pales
         parts.append(box((r * 0.8, r * 0.28, 3), (r * 0.5 * math.cos(a), r * 0.5 * math.sin(a), 0), cell, 0.5, rot=(0.35, 0, a), group=g))
+    return rotor(parts, loc, axe, vitesse, anime)
+
+
+def rotor(parts, loc, axe="Z", vitesse=1.0, anime=True):
+    """Pièce tournante quelconque (2026-12-16, cylindre du piège magnétique) : parts construites autour de l'origine avec
+    group=[], axe de rotation = Z local ; posée en loc, axe Z/X/Y Blender. Exportée comme une hélice (anim/SM_<Nom>_Helice<k>)."""
+    rot0 = (0, 0, 0) if axe == "Z" else ((0, math.pi / 2, 0) if axe == "X" else (math.pi / 2, 0, 0))
     bpy.context.view_layer.update()
     M = Matrix.Translation(loc) @ Euler(rot0).to_matrix().to_4x4()
     if anime:
@@ -448,6 +466,18 @@ def helice(loc, r, pales=6, cell="gris", axe="Z", group=None, anime=True, vitess
         return o
     for o in parts:
         o.matrix_world = M @ o.matrix_world
+        if not any(o is q for q in C.body_parts):
+            C.body_parts.append(o)
+
+
+PIECES = []       # maillages à part posés par le C++ (ex. liaison piège ↔ accumulateur) : SM_<Nom>_<nom>.fbx, repère de la machine
+
+
+def piece_a_part(nom, parts, boites=()):
+    """parts construites avec group=[] dans le repère de la machine ; boites = [(taille, centre)] Blender → collisions UCX."""
+    o = join(parts, nom)
+    PIECES.append(dict(obj=o, nom=nom, boites=list(boites)))
+    return o
 
 
 PISTONS = []      # pistons animés : maillages à part (SM_<Nom>_Piston<k>), montent et descendent quand la machine produit

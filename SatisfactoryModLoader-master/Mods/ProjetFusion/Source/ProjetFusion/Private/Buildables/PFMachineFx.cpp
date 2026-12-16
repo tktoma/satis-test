@@ -2,6 +2,7 @@
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/PFBuildables.h"
+#include "Buildables/PFSpaceBuildables.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Kismet/GameplayStatics.h"
@@ -40,10 +41,12 @@ namespace
 	};
 
 	/** « En marche » pour les animations. Cheminée de dégazage : tant qu'elle relâche du gaz (débit moyen sur 2 s,
-	 *  répliqué : continu, sans à-coups, aussi chez les autres joueurs) ; elle n'a pas de recette. Autres : IsProducing. */
+	 *  répliqué : continu, sans à-coups, aussi chez les autres joueurs) ; elle n'a pas de recette. Piège : alimenté. Autres : IsProducing. */
 	bool IsMachineRunning(const AFGBuildableFactory* Machine)
 	{
 		if (const APFGasVent* Vent = Cast<APFGasVent>(Machine)) { return Vent->GetVentedPerMinute() > 0.01f; }
+		// Piège magnétique : le cylindre tourne dès qu'il est alimenté (2026-12-16, tktoma), même vide.
+		if (const APFMagneticTrap* Trap = Cast<APFMagneticTrap>(Machine)) { return Trap->IsTrapPowered(); }
 		return Machine->IsProducing();
 	}
 
