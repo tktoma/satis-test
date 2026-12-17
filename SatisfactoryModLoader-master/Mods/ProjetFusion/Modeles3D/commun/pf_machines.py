@@ -532,6 +532,8 @@ def bras(base, bout, r_fourreau=7.0, l_fourreau=120.0, r_tige=5.0, debut_tige=10
 
 LANCEUR = {}      # lanceur de la catapulte orbitale (17/12) : capsule, parachute, voyants, volets de l'iris (voir genere_fx)
 LANCEUR_MAILLAGES = []
+CHENILLARD = {}   # (17/12) vague de lumière qui fait le tour d'une machine quand elle produit : lumieres = [dict(mesh, pos, yaw,
+                  # angle, couleur, base)], vitesse (tours/s), queue (degrés) ; maillages faits avec maillage_anime
 
 
 def maillage_anime(nom, parts, copies=()):
@@ -673,7 +675,8 @@ def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None)
                                             vitesse=g["vitesse"]) for g in GYROS],
                                 bras=[dict(fourreau="SM_%s_TigeFourreau" % nom, coulisse="SM_%s_TigeCoulisse" % nom, pos=b["pos"],
                                            dir=b["dir"], retrait=b["retrait"], haut=b["haut"]) for b in BRAS],
-                                **(dict(lanceur=LANCEUR) if LANCEUR else {})))
+                                **(dict(lanceur=LANCEUR) if LANCEUR else {}),
+                                **(dict(chenillard=CHENILLARD) if CHENILLARD else {})))
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 

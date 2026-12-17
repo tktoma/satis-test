@@ -6,6 +6,7 @@
 // Tiges : fourreau, coulisse, charnière, direction au repos, retrait de la coulisse (cm), angle levé (degrés).
 // Lanceur : capsule, parachute, voyant, lame d'iris, repos de la capsule, haut du tube, hauteur de disparition,
 //   hauteur de retour sous parachute, voyants (position, lacet), voyants par anneau, lames (pivot, lacet fermée, lacet d'ouverture).
+// Chenillard : lumières (maillage, position, lacet, angle autour de la machine, couleur, lueur de fond), tours/s, queue (degrés).
 
 static const FPFFxRotorDef GPFRotors_Accumulateur[] = {
 	{ TEXT("SM_Accumulateur_Helice1"), FVector(0, -620, 630), FVector(0.000, 0.000, 1.000), 2.00f },
@@ -122,6 +123,31 @@ static const FPFFxBladeDef GPFBlades_CatapulteOrbitale[] = {
 	{ FVector(223.0, 1.0, 4415.0), -330.00f, -69.884f },
 };
 static const FPFFxLauncherDef GPFLauncher_CatapulteOrbitale = { TEXT("SM_CatapulteOrbitale_Capsule"), TEXT("SM_CatapulteOrbitale_Parachute"), TEXT("SM_CatapulteOrbitale_Voyant"), TEXT("SM_CatapulteOrbitale_Volet"), FVector(0, 0, 892), 4400.0f, 84400.0f, 34400.0f, GPFLights_CatapulteOrbitale, 52, 4, GPFBlades_CatapulteOrbitale, 12 };
+static const FPFFxChaseLightDef GPFChaseLights_CentraleFusion[] = {
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(1005.0, -200.0, 1000.0), -11.25f, -11.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(852.0, -569.0, 1000.0), -33.75f, -33.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(569.0, -852.0, 1000.0), -56.25f, -56.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(200.0, -1005.0, 1000.0), -78.75f, -78.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(-200.0, -1005.0, 1000.0), -101.25f, -101.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(-569.0, -852.0, 1000.0), -123.75f, -123.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(-852.0, -569.0, 1000.0), -146.25f, -146.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(-1005.0, -200.0, 1000.0), -168.75f, -168.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(-1005.0, 200.0, 1000.0), -191.25f, -191.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(-852.0, 569.0, 1000.0), -213.75f, -213.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(-569.0, 852.0, 1000.0), -236.25f, -236.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(-200.0, 1005.0, 1000.0), -258.75f, -258.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(200.0, 1005.0, 1000.0), -281.25f, -281.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(569.0, 852.0, 1000.0), -303.75f, -303.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(852.0, 569.0, 1000.0), -326.25f, -326.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Plaque"), FVector(1005.0, 200.0, 1000.0), -348.75f, -348.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
+	{ TEXT("SM_CentraleFusion_Hublot"), FVector(945.0, 0.0, 1040.0), 0.00f, 0.00f, FLinearColor(1.000f, 0.040f, 0.020f), 0.30f },
+	{ TEXT("SM_CentraleFusion_Hublot"), FVector(362.0, -873.0, 1040.0), -67.50f, -67.50f, FLinearColor(1.000f, 0.040f, 0.020f), 0.30f },
+	{ TEXT("SM_CentraleFusion_Hublot"), FVector(-362.0, -873.0, 1040.0), -112.50f, -112.50f, FLinearColor(1.000f, 0.040f, 0.020f), 0.30f },
+	{ TEXT("SM_CentraleFusion_Hublot"), FVector(-945.0, 0.0, 1040.0), -180.00f, -180.00f, FLinearColor(1.000f, 0.040f, 0.020f), 0.30f },
+	{ TEXT("SM_CentraleFusion_Hublot"), FVector(-668.0, 668.0, 1040.0), -225.00f, -225.00f, FLinearColor(1.000f, 0.040f, 0.020f), 0.30f },
+	{ TEXT("SM_CentraleFusion_Hublot"), FVector(362.0, 873.0, 1040.0), -292.50f, -292.50f, FLinearColor(1.000f, 0.040f, 0.020f), 0.30f },
+};
+static const FPFFxChaseDef GPFChase_CentraleFusion = { GPFChaseLights_CentraleFusion, 22, 0.350f, 140.0f };
 static const FPFFxRotorDef GPFRotors_ChambreIrradiation[] = {
 	{ TEXT("SM_ChambreIrradiation_Helice1"), FVector(-507, -315, 300), FVector(0.000, 0.000, 1.000), 0.25f },
 	{ TEXT("SM_ChambreIrradiation_Helice2"), FVector(0, 0, 0), FVector(0.000, 0.000, 1.000), 0.02f },
@@ -183,14 +209,15 @@ static const FPFFxEffectDef GPFEffects_TurbineVapeur[] = {
 };
 
 static const FPFFxMachineDef GPFMachineFx[] = {
-	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, GPFEffects_Accumulateur, 16, nullptr, 0, GPFGyros_Accumulateur, 3, GPFArms_Accumulateur, 8, nullptr },
-	{ TEXT("CatapulteOrbitale"), nullptr, 0, GPFEffects_CatapulteOrbitale, 8, nullptr, 0, nullptr, 0, nullptr, 0, &GPFLauncher_CatapulteOrbitale },
-	{ TEXT("ChambreIrradiation"), GPFRotors_ChambreIrradiation, 5, GPFEffects_ChambreIrradiation, 1, GPFPistons_ChambreIrradiation, 4, nullptr, 0, nullptr, 0, nullptr },
-	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr },
-	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8, nullptr, 0, nullptr, 0, nullptr },
-	{ TEXT("Electrolyseur"), nullptr, 0, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr },
-	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr },
-	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr },
-	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr },
-	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr },
+	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, GPFEffects_Accumulateur, 16, nullptr, 0, GPFGyros_Accumulateur, 3, GPFArms_Accumulateur, 8, nullptr, nullptr },
+	{ TEXT("CatapulteOrbitale"), nullptr, 0, GPFEffects_CatapulteOrbitale, 8, nullptr, 0, nullptr, 0, nullptr, 0, &GPFLauncher_CatapulteOrbitale, nullptr },
+	{ TEXT("CentraleFusion"), nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, &GPFChase_CentraleFusion },
+	{ TEXT("ChambreIrradiation"), GPFRotors_ChambreIrradiation, 5, GPFEffects_ChambreIrradiation, 1, GPFPistons_ChambreIrradiation, 4, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("Electrolyseur"), nullptr, 0, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 };

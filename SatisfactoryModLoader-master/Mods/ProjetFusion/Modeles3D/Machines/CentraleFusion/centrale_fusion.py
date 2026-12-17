@@ -167,7 +167,8 @@ for k in range(16):
     box((60, 60, 120), ((RT + rt + 55) * math.cos(a), (RT + rt + 55) * math.sin(a), ZT), "acier", 2, rot=(0, 0, a))
 for z, r in ((ZT + rt + 90, RT + 40), (ZT - rt - 90, RT + 40)):                              # anneaux poloïdaux
     tore(r, 34, (0, 0, z), "primaire", segs=(64, 8))
-for deg in (0, 67.5, 112.5, 180, 225, 292.5):                                               # hublots, entre les bobines
+HUBLOTS = (0, 67.5, 112.5, 180, 225, 292.5)
+for deg in HUBLOTS:                                                                          # hublots, entre les bobines
     a = math.radians(deg)
     cyl(50, 30, ((RT + rt - 10) * math.cos(a), (RT + rt - 10) * math.sin(a), ZT + 40), "lumiere", 1, rot=(0, math.pi / 2, a), verts=16)
 # solénoïde central (hauteurs d'origine)
@@ -227,6 +228,26 @@ for x in (1300, 1060, 820):
     col_tronc(x, -1430, F, 112, F + 680, 112, 12)
 for sx in (-1, 1):
     col_tronc(sx * 230, -1420, ZX, 72, ZX + 440, 72, 12)
+
+# ---- chenillard (17/12, tktoma : « animation qui fait le tour quand la machine produit de l'électricité ») : une vague de
+# lumière tourne autour du tore ; plaques blanches sur la face extérieure des 16 sabots de bobine, hublots rouges.
+g = []
+box((2, 44, 100), (1.2, 0, 0), "lumiere_vive", 0, group=g)                                   # plaque le long de +X
+maillage_anime("Plaque", g)
+g = []
+cyl(49, 1.5, (1.05, 0, 0), "lumiere", 0, rot=(0, math.pi / 2, 0), verts=24, group=g)         # disque le long de +X
+maillage_anime("Hublot", g)
+LUM = []
+for k in range(16):
+    deg = 22.5 * k + 11.25
+    a = math.radians(deg); r = RT + rt + 55 + 30                                             # face extérieure du sabot
+    LUM.append(dict(mesh="SM_%s_Plaque" % NOM, pos=b2ue((r * math.cos(a), r * math.sin(a), ZT)), yaw=round(-deg, 2),
+                    angle=round(-deg, 2), couleur=[1.0, 1.0, 1.0], base=0.1))
+for deg in HUBLOTS:
+    a = math.radians(deg); r = RT + rt - 10 + 15                                             # face extérieure du hublot
+    LUM.append(dict(mesh="SM_%s_Hublot" % NOM, pos=b2ue((r * math.cos(a), r * math.sin(a), ZT + 40)), yaw=round(-deg, 2),
+                    angle=round(-deg, 2), couleur=[1.0, 0.04, 0.02], base=0.3))
+CHENILLARD.update(lumieres=LUM, vitesse=0.35, queue=140.0)
 
 CLEAR = [[-1600, -1600, 0], [1600, 1600, 2000]]
 fiche_bp(OUT, NOM, "Cylinder", [], RAC, CLEAR, PORT)

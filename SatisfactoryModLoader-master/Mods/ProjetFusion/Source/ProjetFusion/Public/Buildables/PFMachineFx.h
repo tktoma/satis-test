@@ -8,6 +8,7 @@ class AFGBuildableFactory;
 class UStaticMeshComponent;
 class UFXSystemComponent;
 class UCurveFloat;
+class UMaterialInstanceDynamic;
 
 /** Hélice animée d'une machine (table générée PFMachineFxTable.inl). */
 struct FPFFxRotorDef
@@ -100,6 +101,28 @@ struct FPFFxLauncherDef
 	const FPFFxBladeDef* Blades; int32 NumBlades;
 };
 
+/**
+ * Lumière d'un chenillard (17/12, centrale à fusion) : maillage à part (glace le long de son X), position, lacet,
+ * angle autour de la machine (sens de la vague), couleur, lueur de fond tant que la machine produit (0 à 1).
+ */
+struct FPFFxChaseLightDef
+{
+	const TCHAR* Mesh;
+	FVector Location;
+	float Yaw;
+	float Angle;
+	FLinearColor Color;
+	float Base;
+};
+
+/** Chenillard : une vague de lumière fait le tour de la machine tant qu'elle produit (tours/s, longueur de la traîne en degrés). */
+struct FPFFxChaseDef
+{
+	const FPFFxChaseLightDef* Lights; int32 NumLights;
+	float TurnsPerSecond;
+	float TailDeg;
+};
+
 struct FPFFxMachineDef
 {
 	const TCHAR* Name;      // <Nom> : classe Build_<Nom>_C
@@ -109,6 +132,7 @@ struct FPFFxMachineDef
 	const FPFFxGyroDef* Gyros; int32 NumGyros;
 	const FPFFxArmDef* Arms; int32 NumArms;
 	const FPFFxLauncherDef* Launcher;
+	const FPFFxChaseDef* Chase;
 };
 
 /**
@@ -145,6 +169,7 @@ private:
 	void ApplyArms();
 	void TickLauncher(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime);
 	void SetChargeEffectsActive(bool bActive);
+	void TickChase(bool bRunning, float DeltaTime);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Rotors;
@@ -202,6 +227,16 @@ private:
 	float AppliedIris = -1.f;
 	float LauncherClock = 0.f;  // secondes (clignotements, balancement, rotation de la capsule)
 	float StoppedTime = 0.f;
+
+	// Chenillard (centrale à fusion).
+	const FPFFxChaseDef* ChaseDef = nullptr;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> ChaseLights;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> ChaseMaterials;   // nullptr : matériau du mod absent → allumé / éteint
+	TArray<float> ChaseLevel;   // intensité affichée (0 à 1)
+	float ChaseHead = 0.f;      // degrés, tête de la vague
+	float ChaseIdle = 10.f;
 
 	TWeakObjectPtr<AFGBuildableFactory> Owner;
 	float Spin = 0.f;           // 0 à 2,5 : part de la vitesse nominale des hélices

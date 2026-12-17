@@ -10,6 +10,7 @@
 #include "Buildables/PFSpaceBuildables.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystem.h"
 #include "Particles/ParticleSystemComponent.h"
@@ -77,6 +78,7 @@ namespace
 	constexpr float GyroBrakeTime = 2.5f;      // freinage : de la vitesse max à 0 en 2,5 s au plus fort
 	constexpr float ArmTransition = 3.f;       // secondes pour lever ou poser les tiges
 	constexpr float ArmIdleDelay = 1.f;        // pas de mouvement sur un raté de production d'une seconde
+	constexpr float ChaseGlowMax = 2.f;        // « Intensite » de M_PFEffetCable à la tête de la vague (câble surchargé : 0,7)
 
 	/** « En marche » pour les animations. Cheminée de dégazage : tant qu'elle relâche du gaz (débit moyen sur 2 s,
 	 *  répliqué : continu, sans à-coups, aussi chez les autres joueurs) ; elle n'a pas de recette. Piège : alimenté. Autres : IsProducing. */
@@ -376,9 +378,107 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 		AppliedIris = 0.f;
 	}
 
-	if (Rotors.IsEmpty() && Effects.IsEmpty() && Pistons.IsEmpty() && PoweredEffects.IsEmpty() && GyroDefs.IsEmpty() && ArmDefs.IsEmpty() && !LauncherDef)
+	// Chenillard (centrale à fusion, 17/12) : lumières à part, éteintes au départ. Le matériau lumineux du mod (M_PFEffetCable,
+	// additif : « Couleur », « Intensite ») donne la couleur et le fondu ; s'il manque, on allume / éteint le maillage tel quel.
+	if (Def.Chase)
+	{
+		ChaseDef = Def.Chase;
+		static UMaterialInterface* Glow = nullptr;
+		static bool bGlowTried = false;
+		if (!bGlowTried)
+		{
+			bGlowTried = true;
+			Glow = LoadObject<UMaterialInterface>(nullptr, PFBalance::CableEffectMaterialPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			if (Glow) { Glow->AddToRoot(); }
+			else { UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] M_PFEffetCable absent : chenillard sans couleur (allumé / éteint)")); }
+		}
+		TMap<FString, UStaticMesh*> ChaseMeshes;
+		for (int32 i = 0; i < Def.Chase->NumLights; ++i)
+		{
+			const FPFFxChaseLightDef& C = Def.Chase->Lights[i];
+			UStaticMesh* Mesh = nullptr;
+			if (UStaticMesh** Found = ChaseMeshes.Find(C.Mesh)) { Mesh = *Found; }
+			else
+			{
+				const FString Path = FString::Printf(TEXT("/ProjetFusion/Buildings/%s/mesh/%s.%s"), Def.Name, C.Mesh, C.Mesh);
+				Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+				if (!Mesh) { UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] maillage absent : %s (à importer depuis Modeles3D/Machines/%s/anim/)"), *Path, Def.Name); }
+				ChaseMeshes.Add(C.Mesh, Mesh);
+			}
+			UStaticMeshComponent* Comp = nullptr;
+			UMaterialInstanceDynamic* MID = nullptr;
+			if (Mesh)
+			{
+				Comp = NewObject<UStaticMeshComponent>(Machine, *FString::Printf(TEXT("PFChase_%d"), i));
+				Comp->SetMobility(EComponentMobility::Movable);
+				Comp->SetStaticMesh(Mesh);
+				Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Comp->SetCastShadow(false);
+				Comp->SetupAttachment(Root);
+				Comp->SetRelativeLocationAndRotation(C.Location, FRotator(0.f, C.Yaw, 0.f));
+				Comp->SetVisibility(false);
+				Comp->RegisterComponent();
+				if (Glow)
+				{
+					MID = UMaterialInstanceDynamic::Create(Glow, Comp);
+					MID->SetVectorParameterValue(TEXT("Couleur"), C.Color);
+					MID->SetScalarParameterValue(TEXT("Intensite"), 0.f);
+					for (int32 Slot = 0; Slot < Comp->GetNumMaterials(); ++Slot) { Comp->SetMaterial(Slot, MID); }
+				}
+			}
+			ChaseLights.Add(Comp);
+			ChaseMaterials.Add(MID);
+			ChaseLevel.Add(0.f);
+		}
+	}
+
+	if (Rotors.IsEmpty() && Effects.IsEmpty() && Pistons.IsEmpty() && PoweredEffects.IsEmpty() && GyroDefs.IsEmpty() && ArmDefs.IsEmpty() && !LauncherDef && !ChaseDef)
 	{
 		SetComponentTickEnabled(false);
+	}
+}
+
+void UPFMachineFxComponent::TickChase(bool bRunning, float DeltaTime)
+{
+	// La vague tourne tant que la machine produit ; chaque lumière s'allume au passage de la tête puis s'éteint le long de la
+	// traîne, au-dessus d'une lueur de fond. À l'arrêt tout s'éteint en fondu (1 s de délai : pas de clignotement sur un raté).
+	const FPFFxChaseDef& D = *ChaseDef;
+	ChaseIdle = bRunning ? 0.f : ChaseIdle + DeltaTime;
+	const bool bOn = ChaseIdle < 1.f;
+	if (!bOn && ChaseLevel.Num() > 0)
+	{
+		bool bAllOff = true;
+		for (float Level : ChaseLevel) { if (Level > 0.f) { bAllOff = false; break; } }
+		if (bAllOff) { return; }
+	}
+	ChaseHead = FMath::Fmod(ChaseHead + D.TurnsPerSecond * 360.f * DeltaTime, 360.f);
+	const float Tail = FMath::Max(D.TailDeg, 1.f);
+	for (int32 i = 0; i < ChaseLights.Num(); ++i)
+	{
+		const FPFFxChaseLightDef& C = D.Lights[i];
+		float Target = 0.f;
+		if (bOn)
+		{
+			float Behind = FMath::Fmod(ChaseHead - C.Angle, 360.f);
+			if (Behind < 0.f) { Behind += 360.f; }
+			const float Wave = Behind < Tail ? FMath::Pow(1.f - Behind / Tail, 1.6f) : 0.f;
+			Target = FMath::Max(C.Base, Wave);
+		}
+		float& Level = ChaseLevel[i];
+		const float Rate = Target > Level ? 12.f : 3.f;                    // s'allume vite, s'éteint doucement
+		Level += (Target - Level) * FMath::Min(1.f, Rate * DeltaTime);
+		if (!bOn && Level < 0.01f) { Level = 0.f; }
+		UStaticMeshComponent* Comp = ChaseLights[i];
+		if (!Comp) { continue; }
+		if (UMaterialInstanceDynamic* MID = ChaseMaterials[i])
+		{
+			Comp->SetVisibility(Level > 0.f);
+			MID->SetScalarParameterValue(TEXT("Intensite"), Level * ChaseGlowMax);
+		}
+		else
+		{
+			Comp->SetVisibility(Level > 0.5f);
+		}
 	}
 }
 
@@ -713,6 +813,7 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 
 	if (!GyroDefs.IsEmpty() || !ArmDefs.IsEmpty()) { TickGyrosAndArms(Machine, bRunning, DeltaTime); }
 	if (LauncherDef) { TickLauncher(Machine, bRunning, DeltaTime); }
+	if (ChaseDef) { TickChase(bRunning, DeltaTime); }
 
 	if (Rotors.IsEmpty() && Pistons.IsEmpty()) { return; }
 	// Comme le ventilateur du radiateur : vitesse selon le curseur (0 à 250 %), démarrage et arrêt progressifs.
