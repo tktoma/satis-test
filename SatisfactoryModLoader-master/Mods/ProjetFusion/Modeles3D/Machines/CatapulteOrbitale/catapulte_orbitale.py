@@ -96,8 +96,15 @@ for y in (-650, 650):
 box((500, 300, 400), (-650, 850, B + 200), "primaire", 5)
 box((420, 8, 100), (-650, 699, B + 280), "lumiere", 1)
 box((40, 40, 300), (-650, 900, B + 550), "acier", 2)
+# antenne parabolique (17/12 : elle n'avait qu'une face, vers le bas ; vue d'en haut il ne restait que le rebord)
 lathe([(0, 0.1), (40, 120), (70, 180), (75, 180)], 32, "gris", axe="Z", lisse=True).location = (-650, 900, B + 700)
-tube((-650, 900, B + 720), (-650, 900, B + 900), 6, "chrome")
+lathe([(75, 176), (44, 116), (5, 0.1)], 32, "gris", axe="Z", lisse=True, interieur=True).location = (-650, 900, B + 700)
+lathe([(75, 180), (75, 176)], 32, "acier", axe="Z", lisse=False).location = (-650, 900, B + 700)        # rebord
+tube((-650, 900, B + 700), (-650, 900, B + 900), 6, "chrome")
+cyl(16, 30, (-650, 900, B + 905), "acier", 1, verts=16)                                                  # tête de réception
+for k in range(3):                                                                                       # bras de la tête
+    a = 2 * math.pi * k / 3 + math.pi / 6
+    tube((-650 + 172 * math.cos(a), 900 + 172 * math.sin(a), B + 772), (-650 + 12 * math.cos(a), 900 + 12 * math.sin(a), B + 896), 3, "acier", verts=6)
 for sx in (-1, 1):
     lumiere((sx * (D + 2), 700, B - 60), 0 if sx > 0 else 180)
 embase_port(*PORT)
