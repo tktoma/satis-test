@@ -66,6 +66,40 @@ struct FPFFxArmDef
 	float RaisedDeg;          // angle levé
 };
 
+/** Voyant d'un anneau du tube de la catapulte (17/12) : maillage partagé allumé/éteint, disque le long de son X. */
+struct FPFFxLightDef
+{
+	FVector Location;
+	float Yaw;
+};
+
+/** Lame de l'iris de la bouche (17/12) : pivot, lacet fermée, lacet ajouté pour l'ouvrir. */
+struct FPFFxBladeDef
+{
+	FVector Location;
+	float Yaw;
+	float OpenYaw;
+};
+
+/**
+ * Lanceur de la catapulte orbitale (17/12, demande de tktoma) : la capsule monte dans le tube (les voyants s'allument à sa
+ * hauteur), l'iris de la bouche s'ouvre, elle est éjectée jusqu'à disparaître ; pour les missions (recette qui rend la sonde),
+ * elle revient sous parachute à la fin du cycle et redescend dans le tube. Tout se déduit de l'avancement du cycle.
+ */
+struct FPFFxLauncherDef
+{
+	const TCHAR* BallMesh;
+	const TCHAR* ChuteMesh;     // origine au centre de la capsule
+	const TCHAR* LightMesh;
+	const TCHAR* BladeMesh;
+	FVector Breech;             // capsule au repos au fond du tube
+	float MouthZ;               // haut du tube
+	float FlightZ;              // hauteur où elle disparaît
+	float ChuteZ;               // hauteur où on la revoit sous parachute
+	const FPFFxLightDef* Lights; int32 NumLights; int32 LightsPerLevel;
+	const FPFFxBladeDef* Blades; int32 NumBlades;
+};
+
 struct FPFFxMachineDef
 {
 	const TCHAR* Name;      // <Nom> : classe Build_<Nom>_C
@@ -74,6 +108,7 @@ struct FPFFxMachineDef
 	const FPFFxPistonDef* Pistons; int32 NumPistons;
 	const FPFFxGyroDef* Gyros; int32 NumGyros;
 	const FPFFxArmDef* Arms; int32 NumArms;
+	const FPFFxLauncherDef* Launcher;
 };
 
 /**
@@ -108,6 +143,8 @@ private:
 	float UpdateProgress(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime);
 	void TickGyrosAndArms(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime);
 	void ApplyArms();
+	void TickLauncher(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime);
+	void SetChargeEffectsActive(bool bActive);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Rotors;
@@ -147,6 +184,24 @@ private:
 	TArray<FPFFxArmDef> ArmDefs;
 	float ArmPos = 0.f;         // 0 : posées (modèle), 1 : levées
 	float AppliedArmPos = -1.f;
+
+	// Lanceur (catapulte).
+	const FPFFxLauncherDef* LauncherDef = nullptr;
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Ball;
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Chute;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> LaunchLights;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> IrisBlades;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UFXSystemComponent>> ChargeEffects;
+	TArray<bool> LightOn;
+	bool bChargeOn = false;
+	float AppliedIris = -1.f;
+	float LauncherClock = 0.f;  // secondes (clignotements, balancement, rotation de la capsule)
+	float StoppedTime = 0.f;
 
 	TWeakObjectPtr<AFGBuildableFactory> Owner;
 	float Spin = 0.f;           // 0 à 2,5 : part de la vitesse nominale des hélices

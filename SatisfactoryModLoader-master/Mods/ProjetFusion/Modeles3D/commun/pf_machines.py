@@ -215,10 +215,10 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
                 print("DANS_RACCORD", k.name, "←", o.name, [round((mn[i] + mx[i]) / 2) for i in range(3)], [round(mx[i] - mn[i]) for i in range(3)])
     RACCORD_KITS.clear()
     corps = join(parts, nom_sm)
-    if HELICES or PISTONS or GYROS or BRAS_MAILLAGES:   # pièces animées : un FBX chacune, origine = moyeu / pied de tige
+    if HELICES or PISTONS or GYROS or BRAS_MAILLAGES or LANCEUR_MAILLAGES:   # pièces animées : un FBX chacune, origine = moyeu / pied de tige
         os.makedirs(os.path.join(out_dir, "anim"), exist_ok=True)
         deja = set()
-        for h in HELICES + PISTONS + GYROS + BRAS_MAILLAGES:
+        for h in HELICES + PISTONS + GYROS + BRAS_MAILLAGES + LANCEUR_MAILLAGES:
             o = h["obj"]
             if h["nom"] in deja:                    # maillage partagé déjà exporté
                 continue
@@ -530,6 +530,39 @@ def bras(base, bout, r_fourreau=7.0, l_fourreau=120.0, r_tige=5.0, debut_tige=10
     BRAS.append(dict(pos=b2ue(base), dir=[round(du.x, 4), round(-du.y, 4), round(du.z, 4)], retrait=retrait, haut=haut))
 
 
+LANCEUR = {}      # lanceur de la catapulte orbitale (17/12) : capsule, parachute, voyants, volets de l'iris (voir genere_fx)
+LANCEUR_MAILLAGES = []
+
+
+def maillage_anime(nom, parts, copies=()):
+    """Maillage à part animé par le C++ (anim/SM_<Nom>_<nom>.fbx), parts construites avec group=[] autour de leur origine ;
+    copies = matrices Blender où en poser une copie visible pour les rendus (pas dans le corps)."""
+    o = _fige(join(parts, nom))
+    o.hide_render = True
+    LANCEUR_MAILLAGES.append(dict(obj=o, M=Matrix.Identity(4), nom=nom))
+    for M in copies:
+        c = o.copy(); bpy.context.scene.collection.objects.link(c)
+        c.hide_render = False; c.matrix_world = M
+    return o
+
+
+def plaque(points, z0, ep, cell, group=None):
+    """Plaque plane d'épaisseur ep (polygone convexe [(x, y)], sens trigonométrique), de z0 à z0 + ep."""
+    bm = bmesh.new()
+    bas = [bm.verts.new((x, y, z0)) for x, y in points]
+    haut = [bm.verts.new((x, y, z0 + ep)) for x, y in points]
+    bm.faces.new(list(reversed(bas))); bm.faces.new(haut)
+    n = len(points)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
+    bm.normal_update()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("Plaque"); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap")
+    o = bpy.data.objects.new("Plaque", me); bpy.context.scene.collection.objects.link(o)
+    return C.finish(o, cell, 0, C.body_parts if group is None else group)
+
+
 def vitre(taille, centre, rot=(0, 0, 0), group=None):
     """Vitre (2026-12-16, chambre d'irradiation) : plaque dans un emplacement de matériau à part nommé « Verre »
     (dans Unreal : le verre des bâtiments du jeu, MI_GlassBuilding, comme l'encodeur quantique). Rien derrière n'est
@@ -584,12 +617,13 @@ def effet(genre, loc, axe=(0, 0, 1), echelle=1.0):
     EFFETS.append(dict(genre=genre, pos=b2ue(loc), axe=[axe[0], -axe[1], axe[2]], echelle=echelle))
 
 
-def arc(a, b, echelle=1.0, alim=False):
+def arc(a, b, echelle=1.0, alim=False, genre=None):
     """Arc électrique du jeu (électricité de l'accélérateur de particules) entre deux points Blender, allumé par le C++
     quand la machine produit. Dans la fiche : genre 'arc', pos = départ, axe = vecteur départ → arrivée (Unreal, en cm)."""
     A, B = b2ue(a), b2ue(b)
     # alim=True (genre « arc_alim », 16/12) : allumé dès que la machine est branchée, même sans produire
-    EFFETS.append(dict(genre="arc_alim" if alim else "arc", pos=A, axe=[B[0] - A[0], B[1] - A[1], B[2] - A[2]], echelle=echelle))
+    # genre="arc_charge" (17/12, catapulte) : allumé par le lanceur pendant la charge
+    EFFETS.append(dict(genre=genre or ("arc_alim" if alim else "arc"), pos=A, axe=[B[0] - A[0], B[1] - A[1], B[2] - A[2]], echelle=echelle))
 
 
 def entonnoir(centre, profil, cotes, cell, cell_int="caoutchouc", ep=4.0, fond=True, group=None):
@@ -638,7 +672,8 @@ def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None)
                                 gyros=[dict(mesh="SM_%s_%s" % (nom, g["nom"]), parent=g["parent"], pos=g["pos"], axe=g["axe"],
                                             vitesse=g["vitesse"]) for g in GYROS],
                                 bras=[dict(fourreau="SM_%s_TigeFourreau" % nom, coulisse="SM_%s_TigeCoulisse" % nom, pos=b["pos"],
-                                           dir=b["dir"], retrait=b["retrait"], haut=b["haut"]) for b in BRAS]))
+                                           dir=b["dir"], retrait=b["retrait"], haut=b["haut"]) for b in BRAS],
+                                **(dict(lanceur=LANCEUR) if LANCEUR else {})))
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 

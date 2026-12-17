@@ -32,15 +32,34 @@ for x in (-700, 0, 700):
 box((2 * D + 10, 2 * D + 10, 16), (0, 0, B + 8), "acier", 4)
 # culasse et tube de lancement
 HT = 4400.0
+VOYANTS = []
 lathe([(B, 520), (B + 200, 420), (B + 300, 260)], 48, "gris", axe="Z", lisse=False)
-cyl(220, HT - B - 300, (0, 0, (HT + B + 300) / 2), "gris", 4, verts=40)
+# 17/12 (capture de tktoma : jour entre le haut de la culasse et le tube, on voyait dedans) : collerette qui ferme le haut
+# de la culasse. Le tube est creux (Ø intérieur 3,6 m) : la capsule y monte et sort par la bouche.
+anneau_z(0, 0, B + 300, 36, 210, 282, 48, "acier")
+for k in range(16):
+    a = 2 * math.pi * k / 16
+    cyl(6, 6, (276 * math.cos(a), 276 * math.sin(a), B + 321), "chrome", 0, verts=8)
+anneau_z(0, 0, (HT + B + 300) / 2, HT - B - 300, 180, 220, 40, "gris")
+cyl(181, 6, (0, 0, B + 303), "acier", 0, verts=40)                                 # fond du tube (culasse)
 for z in range(int(B + 500), int(HT - 150), 260):
     tore(250, 34, (0, 0, z), "primaire", segs=(40, 8))
     for k in range(4):
         a = math.pi / 2 * k + math.pi / 4
         box((80, 80, 120), (300 * math.cos(a), 300 * math.sin(a), z + 40), "secondaire", 3, rot=(0, 0, a))
+        # voyant (17/12) : verre éteint dans le modèle ; le C++ allume au même endroit SM_<Nom>_Voyant quand la capsule passe
+        cyl(17, 3, (341.5 * math.cos(a), 341.5 * math.sin(a), z + 40), "acier", 0, rot=(0, math.pi / 2, a), verts=16)
+        cyl(12, 2, (343.5 * math.cos(a), 343.5 * math.sin(a), z + 40), "caoutchouc", 0, rot=(0, math.pi / 2, a), verts=16)
+        VOYANTS.append(dict(pos=b2ue((343 * math.cos(a), 343 * math.sin(a), z + 40)), yaw=round(-math.degrees(a), 2)))
 anneau_z(0, 0, HT - 40, 100, 190, 300, 40, "chrome")
-tore(205, 14, (0, 0, HT + 12), "lumiere", segs=(40, 6))
+# bouche (17/12) : iris de 12 lames qui la ferme (dessin de tktoma) ; les lames tournent sur leur axe et rentrent dans le
+# boîtier (couronne + couvercle) pour laisser sortir la capsule. Anneau lumineux posé sur le couvercle.
+anneau_z(0, 0, HT + 5, 50, 296, 335, 48, "acier")                                  # boîtier de l'iris
+anneau_z(0, 0, HT + 35, 10, 196, 335, 48, "chrome")                                # couvercle
+tore(201, 6, (0, 0, HT + 46), "lumiere", segs=(48, 6))
+for k in range(24):
+    a = 2 * math.pi * (k + 0.5) / 24
+    cyl(5, 4, (318 * math.cos(a), 318 * math.sin(a), HT + 42), "acier", 0, verts=8)
 # tour en treillis : 4 montants + croisillons
 L4 = [(-480, -480), (480, -480), (480, 480), (-480, 480)]
 TOPT = HT - 300
@@ -69,6 +88,8 @@ for y in (-650, 650):
     box((900, 300, 300), (450, y, B + 150), "gris", 5)
     for k in range(5):
         isolateur((130 + k * 160, y, B + 300), 6, 26)
+    for k in range(4):                                                             # arcs pendant la charge (17/12)
+        arc((130 + k * 160 + 8, y, B + 404), (130 + (k + 1) * 160 - 8, y, B + 404), genre="arc_charge")
     for k in range(9):
         box((8, 306, 240), (50 + k * 100, y, B + 150), "acier", 0.5)
 # salle de contrôle + antenne parabolique (côté prise, Blender +Y)
@@ -80,6 +101,52 @@ tube((-650, 900, B + 720), (-650, 900, B + 900), 6, "chrome")
 for sx in (-1, 1):
     lumiere((sx * (D + 2), 700, B - 60), 0 if sx > 0 else 180)
 embase_port(*PORT)
+
+# ---- pièces animées du lancement (17/12) : capsule, parachute, voyant allumé, lame d'iris
+g = []                                                                           # capsule (origine au centre)
+sphere(100, (0, 0, 0), "gris", segs=(24, 12), group=g)
+tore(101, 6, (0, 0, 0), "primaire", segs=(32, 6), group=g)
+for k in range(6):
+    a = 2 * math.pi * k / 6
+    cyl(9, 6, (104 * math.cos(a), 104 * math.sin(a), 0), "lumiere", 0, rot=(0, math.pi / 2, a), verts=10, group=g)
+cyl(70, 14, (0, 0, -94), "acier", 0, verts=24, group=g)                            # bouclier thermique
+tore(14, 4, (0, 0, 106), "chrome", rot=(math.pi / 2, 0, 0), segs=(12, 4), group=g)  # anneau d'attache du parachute
+RB = 100.0
+ZCUL = B + 306 + 106                                                               # capsule au repos au fond du tube
+maillage_anime("Capsule", g, copies=[Matrix.Translation((0, 0, ZCUL))])
+g = []                                                                           # parachute (origine au centre de la capsule)
+prof = [(950, 0.1), (942, 150), (910, 280), (848, 380), (770, 425)]
+lathe(prof, 32, "primaire", axe="Z", lisse=True, group=g)
+lathe([(z - 6, r - 6) for z, r in prof], 32, "primaire", axe="Z", lisse=True, interieur=True, group=g)
+tore(424, 5, (0, 0, 767), "gris", segs=(32, 4), group=g)
+tore(40, 5, (0, 0, 944), "gris", segs=(16, 4), group=g)
+for k in range(16):
+    a = 2 * math.pi * k / 16
+    tube((418 * math.cos(a), 418 * math.sin(a), 764), (0, 0, 270), 1.5, "gris", verts=4, group=g)
+tube((0, 0, 270), (0, 0, 110), 3, "gris", verts=6, group=g)
+maillage_anime("Parachute", g)
+g = []                                                                           # voyant allumé (disque le long de +X)
+cyl(13, 4, (2, 0, 0), "lumiere", 0, rot=(0, math.pi / 2, 0), verts=16, group=g)
+maillage_anime("Voyant", g)
+# lame d'iris : 12 lames, pivot à r 223 ; fermées elles couvrent la bouche (Ø 3,9 m), ouvertes (+69,9°) elles sont toutes
+# entre r 205 et 319, dans le boîtier (calcul du 17/12 : marge 11 cm, pas de recouvrement entre lames de même niveau).
+PIV = (223.456 * math.cos(math.radians(29.760)), 223.456 * math.sin(math.radians(29.760)))
+LAME = [(0.0, 0.0), (205.8, -5.7), (205.1, 18.1), PIV, (175.4, 107.9)]
+OUVRE = 69.884
+g = []
+plaque([(x - PIV[0], y - PIV[1]) for x, y in LAME], 0, 1.5, "acier", group=g)
+cyl(9, 4, (0, 0, 0.75), "chrome", 0, verts=10, group=g)                             # axe de la lame
+copies, VOLETS = [], []
+for k in range(12):
+    th = 30.0 * k
+    c, s_ = math.cos(math.radians(th)), math.sin(math.radians(th))
+    p = (PIV[0] * c - PIV[1] * s_, PIV[0] * s_ + PIV[1] * c, HT + 12 + (3.0 if k % 2 else 0.0))
+    copies.append(Matrix.Translation(p) @ Matrix.Rotation(math.radians(th), 4, "Z"))
+    VOLETS.append(dict(pos=b2ue(p), yaw=round(-th, 2), ouvert=-OUVRE))
+maillage_anime("Volet", g, copies=copies)
+LANCEUR.update(capsule="SM_%s_Capsule" % NOM, parachute="SM_%s_Parachute" % NOM, voyant="SM_%s_Voyant" % NOM,
+               volet="SM_%s_Volet" % NOM, culasse=b2ue((0, 0, ZCUL)), bouche_z=HT, vol_z=HT + 80000, para_z=HT + 30000,
+               voyants=VOYANTS, par_niveau=4, volets=VOLETS)
 
 CLEAR = [[-1200, -1200, 0], [1200, 1200, 4450]]
 fiche_bp(OUT, NOM, "Cube", ["Cube1", "Sphere"], RAC, CLEAR, PORT)

@@ -21,14 +21,16 @@ lignes = ["// Généré par Modeles3D/Machines/genere_fx.py depuis les fiches <N
           "// Effets : genre (voir PFMachineFx.cpp), position, axe, échelle.",
           "// Pistons : maillage partagé, pied de tige, axe, course (cm), coups/s à 100 %, décalage (tours).",
           "// Cardans : maillage, indice du parent (-1 : bâtiment), centre, axe (repère du parent au repos = celui du bâtiment), tours/s max.",
-          "// Tiges : fourreau, coulisse, charnière, direction au repos, retrait de la coulisse (cm), angle levé (degrés).", ""]
+          "// Tiges : fourreau, coulisse, charnière, direction au repos, retrait de la coulisse (cm), angle levé (degrés).",
+          "// Lanceur : capsule, parachute, voyant, lame d'iris, repos de la capsule, haut du tube, hauteur de disparition,",
+          "//   hauteur de retour sous parachute, voyants (position, lacet), voyants par anneau, lames (pivot, lacet fermée, lacet d'ouverture).", ""]
 machines = []
 for fiche in sorted(glob.glob(os.path.join(ICI, "*", "*_bp.json"))):
     d = json.load(open(fiche, encoding="utf-8"))
     anim = d.get("animations") or {}
     helices, effets, pistons = anim.get("helices", []), anim.get("effets", []), anim.get("pistons", [])
-    gyros, bras = anim.get("gyros", []), anim.get("bras", [])
-    if not helices and not effets and not pistons and not gyros and not bras:
+    gyros, bras, lanceur = anim.get("gyros", []), anim.get("bras", []), anim.get("lanceur")
+    if not helices and not effets and not pistons and not gyros and not bras and not lanceur:
         continue
     nom = d["nom"]
     if helices:
@@ -61,12 +63,26 @@ for fiche in sorted(glob.glob(os.path.join(ICI, "*", "*_bp.json"))):
         for b in bras:
             lignes.append('\t{ TEXT("%s"), TEXT("%s"), %s, %s, %.1ff, %.1ff },' % (b["fourreau"], b["coulisse"], vec(b["pos"]), axe(b["dir"]), b["retrait"], b.get("haut", 90.0)))
         lignes.append("};")
-    machines.append('\t{ TEXT("%s"), %s, %d, %s, %d, %s, %d, %s, %d, %s, %d },' % (
+    if lanceur:
+        L = lanceur
+        lignes.append("static const FPFFxLightDef GPFLights_%s[] = {" % nom)
+        for v in L["voyants"]:
+            lignes.append("\t{ %s, %.2ff }," % (vec(v["pos"]), v["yaw"]))
+        lignes.append("};")
+        lignes.append("static const FPFFxBladeDef GPFBlades_%s[] = {" % nom)
+        for v in L["volets"]:
+            lignes.append("\t{ FVector(%.1f, %.1f, %.1f), %.2ff, %.3ff }," % (tuple(v["pos"]) + (v["yaw"], v["ouvert"])))
+        lignes.append("};")
+        lignes.append('static const FPFFxLauncherDef GPFLauncher_%s = { TEXT("%s"), TEXT("%s"), TEXT("%s"), TEXT("%s"), %s, %.1ff, %.1ff, %.1ff, GPFLights_%s, %d, %d, GPFBlades_%s, %d };' % (
+            nom, L["capsule"], L["parachute"], L["voyant"], L["volet"], vec(L["culasse"]), L["bouche_z"], L["vol_z"], L["para_z"],
+            nom, len(L["voyants"]), L["par_niveau"], nom, len(L["volets"])))
+    machines.append('\t{ TEXT("%s"), %s, %d, %s, %d, %s, %d, %s, %d, %s, %d, %s },' % (
         nom, ("GPFRotors_" + nom) if helices else "nullptr", len(helices),
         ("GPFEffects_" + nom) if effets else "nullptr", len(effets),
         ("GPFPistons_" + nom) if pistons else "nullptr", len(pistons),
         ("GPFGyros_" + nom) if gyros else "nullptr", len(gyros),
-        ("GPFArms_" + nom) if bras else "nullptr", len(bras)))
+        ("GPFArms_" + nom) if bras else "nullptr", len(bras),
+        ("&GPFLauncher_" + nom) if lanceur else "nullptr"))
 lignes += ["", "static const FPFFxMachineDef GPFMachineFx[] = {"] + machines + ["};", ""]
 open(SORTIE, "w", encoding="utf-8-sig", newline="\n").write("\n".join(lignes))
 print("ÉCRIT", os.path.normpath(SORTIE), len(machines), "machines")

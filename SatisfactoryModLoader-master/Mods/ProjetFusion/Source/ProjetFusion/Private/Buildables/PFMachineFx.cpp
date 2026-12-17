@@ -4,6 +4,7 @@
 #include "Buildables/FGBuildableManufacturerVariablePower.h"
 #include "FGPowerInfoComponent.h"
 #include "Curves/CurveFloat.h"
+#include "FGRecipe.h"
 #include "UObject/UnrealType.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFSpaceBuildables.h"
@@ -44,10 +45,13 @@ namespace
 		{ TEXT("arc"), TEXT("/Game/FactoryGame/VFX/Factory/HadronCollider/NS_Hadron_Electricity_01.NS_Hadron_Electricity_01") },
 		// même arc, mais allumé dès que la machine est branchée et alimentée, même à l'arrêt (isolateurs de l'accumulateur)
 		{ TEXT("arc_alim"), TEXT("/Game/FactoryGame/VFX/Factory/HadronCollider/NS_Hadron_Electricity_01.NS_Hadron_Electricity_01") },
+		// même arc, allumé par le lanceur pendant que la capsule monte dans le tube (isolateurs de la catapulte, 17/12)
+		{ TEXT("arc_charge"), TEXT("/Game/FactoryGame/VFX/Factory/HadronCollider/NS_Hadron_Electricity_01.NS_Hadron_Electricity_01") },
 	};
 
 	bool IsArcKind(const TCHAR* Kind) { return FCString::Strncmp(Kind, TEXT("arc"), 3) == 0; }
 	bool IsPoweredKind(const TCHAR* Kind) { return FCString::Strcmp(Kind, TEXT("arc_alim")) == 0; }
+	bool IsChargeKind(const TCHAR* Kind) { return FCString::Strcmp(Kind, TEXT("arc_charge")) == 0; }
 
 	/** « Branchée » : reliée à un réseau qui a du courant (fusible non sauté). HasPower() est répliqué ; chez le serveur on
 	 *  vérifie aussi la prise elle-même (leçon du piège magnétique : HasPower() seul ne suffit pas pour les machines du mod). */
@@ -236,6 +240,7 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 		}
 		Comp->Deactivate();
 		if (IsPoweredKind(E.Kind)) { PoweredEffects.Add(Comp); }
+		else if (IsChargeKind(E.Kind)) { ChargeEffects.Add(Comp); }
 		else { Effects.Add(Comp); }
 	}
 
@@ -325,7 +330,53 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 	}
 	AppliedArmPos = 0.f;
 
-	if (Rotors.IsEmpty() && Effects.IsEmpty() && Pistons.IsEmpty() && PoweredEffects.IsEmpty() && GyroDefs.IsEmpty() && ArmDefs.IsEmpty())
+	// Lanceur de la catapulte : capsule (et son parachute), voyants des anneaux, lames de l'iris de la bouche.
+	if (Def.Launcher)
+	{
+		LauncherDef = Def.Launcher;
+		const FPFFxLauncherDef& L = *Def.Launcher;
+		auto LoadMesh = [&](const TCHAR* Name) -> UStaticMesh*
+		{
+			const FString Path = FString::Printf(TEXT("/ProjetFusion/Buildings/%s/mesh/%s.%s"), Def.Name, Name, Name);
+			UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			if (!Mesh) { UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] maillage absent : %s (à importer depuis Modeles3D/Machines/%s/anim/)"), *Path, Def.Name); }
+			return Mesh;
+		};
+		auto MakeComp = [&](UStaticMesh* Mesh, const FString& CompName, USceneComponent* Parent, const FVector& Location, const FRotator& Rotation) -> UStaticMeshComponent*
+		{
+			if (!Mesh) { return nullptr; }
+			UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Machine, *CompName);
+			Comp->SetMobility(EComponentMobility::Movable);
+			Comp->SetStaticMesh(Mesh);
+			Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Comp->SetupAttachment(Parent);
+			Comp->SetRelativeLocationAndRotation(Location, Rotation);
+			Comp->RegisterComponent();
+			return Comp;
+		};
+		Ball = MakeComp(LoadMesh(L.BallMesh), TEXT("PFLaunchBall"), Root, L.Breech, FRotator::ZeroRotator);
+		if (Ball)
+		{
+			Chute = MakeComp(LoadMesh(L.ChuteMesh), TEXT("PFLaunchChute"), Ball, FVector::ZeroVector, FRotator::ZeroRotator);
+			if (Chute) { Chute->SetVisibility(false); }
+		}
+		UStaticMesh* LightMesh = LoadMesh(L.LightMesh);
+		for (int32 i = 0; i < L.NumLights; ++i)
+		{
+			UStaticMeshComponent* Comp = MakeComp(LightMesh, FString::Printf(TEXT("PFLaunchLight_%d"), i), Root, L.Lights[i].Location, FRotator(0.f, L.Lights[i].Yaw, 0.f));
+			if (Comp) { Comp->SetVisibility(false); Comp->SetCastShadow(false); }
+			LaunchLights.Add(Comp);
+			LightOn.Add(false);
+		}
+		UStaticMesh* BladeMesh = LoadMesh(L.BladeMesh);
+		for (int32 i = 0; i < L.NumBlades; ++i)
+		{
+			IrisBlades.Add(MakeComp(BladeMesh, FString::Printf(TEXT("PFLaunchBlade_%d"), i), Root, L.Blades[i].Location, FRotator(0.f, L.Blades[i].Yaw, 0.f)));
+		}
+		AppliedIris = 0.f;
+	}
+
+	if (Rotors.IsEmpty() && Effects.IsEmpty() && Pistons.IsEmpty() && PoweredEffects.IsEmpty() && GyroDefs.IsEmpty() && ArmDefs.IsEmpty() && !LauncherDef)
 	{
 		SetComponentTickEnabled(false);
 	}
@@ -464,6 +515,166 @@ void UPFMachineFxComponent::TickGyrosAndArms(const AFGBuildableFactory* Machine,
 	}
 }
 
+void UPFMachineFxComponent::SetChargeEffectsActive(bool bActive)
+{
+	if (bChargeOn == bActive) { return; }
+	bChargeOn = bActive;
+	for (UFXSystemComponent* Comp : ChargeEffects)
+	{
+		if (!Comp) { continue; }
+		if (bActive) { Comp->Activate(true); }
+		else { Comp->Deactivate(); }
+	}
+}
+
+void UPFMachineFxComponent::TickLauncher(const AFGBuildableFactory* Machine, bool bRunning, float DeltaTime)
+{
+	// Catapulte orbitale (17/12, demande de tktoma) : tout se déduit de la recette et de l'avancement du cycle, aussi chez
+	// les autres joueurs (avancement estimé entre deux mises à jour par UpdateProgress).
+	//  - montée : la capsule monte dans le tube en accélérant, les voyants des anneaux s'allument à sa hauteur et
+	//    s'éteignent derrière elle, arcs sur les isolateurs ; l'iris de la bouche s'ouvre juste avant la sortie ;
+	//  - éjection : elle file vers le ciel (800 m) et disparaît ; les voyants flashent ; l'iris se referme ;
+	//  - mission (la recette rend la sonde) : à la fin du cycle elle revient sous parachute (de 300 m), se pose dans la
+	//    bouche et redescend au fond du tube. Lancement simple de capsule : elle ne revient pas (elle tombe ailleurs).
+	const FPFFxLauncherDef& L = *LauncherDef;
+	LauncherClock += DeltaTime;
+	StoppedTime = bRunning ? 0.f : StoppedTime + DeltaTime;
+
+	const AFGBuildableManufacturer* Manufacturer = Cast<AFGBuildableManufacturer>(Machine);
+	TSubclassOf<UFGRecipe> Recipe;
+	if (Manufacturer) { Recipe = Manufacturer->GetCurrentRecipe(); }
+	const bool bHasRecipe = Recipe.Get() != nullptr;
+	const float Progress = UpdateProgress(Machine, bRunning, DeltaTime);
+	const float Cycle = FMath::Max(Machine->GetProductionCycleTime(), 1.f);
+	const bool bReturn = bHasRecipe && UFGRecipe::GetProducts(Recipe).Num() > 0;
+	const float T = Progress * Cycle;
+
+	float TLaunch, TDescent = 0.f, TSlide = 0.f, TReturn = Cycle;
+	if (bReturn)
+	{
+		TLaunch = FMath::Clamp(0.25f * Cycle, 6.f, 45.f);
+		TDescent = FMath::Clamp(0.3f * Cycle, 6.f, 40.f);
+		TSlide = FMath::Min(5.f, 0.05f * Cycle);
+		TReturn = Cycle - TSlide - TDescent;
+	}
+	else
+	{
+		TLaunch = FMath::Max(0.5f * Cycle, Cycle - 8.f);
+	}
+	const float TFlight = FMath::Clamp(TReturn - TLaunch, 0.5f, 4.f);
+	const float Land = L.MouthZ + 120.f;      // capsule juste au-dessus de la bouche quand le parachute retombe
+
+	FVector BallPos = L.Breech;
+	bool bBallVisible = bHasRecipe;
+	float Iris = 0.f, ChuteScale = 0.f;
+	int32 Mode = 0;                           // voyants : 0 éteints, 1 autour de la capsule, 2 flash, 3 balise en haut
+	bool bCharge = false;
+	if (!bHasRecipe)
+	{
+		// pas de recette : rien à lancer, capsule cachée
+	}
+	else if (T < TLaunch)
+	{
+		const float U = T / TLaunch;
+		BallPos.Z = L.Breech.Z + (L.MouthZ - L.Breech.Z) * U * U;
+		Mode = 1;
+		bCharge = true;
+		Iris = SmoothStep01((U - 0.86f) / 0.1f);
+	}
+	else if (T < TLaunch + TFlight)
+	{
+		const float V = (T - TLaunch) / TFlight;
+		BallPos.Z = L.MouthZ + (L.FlightZ - L.MouthZ) * FMath::Pow(V, 1.3f);
+		Iris = 1.f;
+		Mode = V < 0.35f ? 2 : 0;
+	}
+	else if (!bReturn || T < TReturn)
+	{
+		bBallVisible = false;
+		Iris = 1.f - SmoothStep01((T - TLaunch - TFlight) / 3.f);
+		if (bReturn)
+		{
+			Iris = FMath::Max(Iris, SmoothStep01((T - (TReturn - 4.f)) / 4.f));
+			Mode = 3;
+		}
+	}
+	else if (T < TReturn + TDescent)
+	{
+		const float W = (T - TReturn) / TDescent;
+		BallPos.Z = L.ChuteZ + (Land - L.ChuteZ) * (1.f - FMath::Square(1.f - W));
+		const float Sway = 180.f * (1.f - W);
+		BallPos.X += Sway * FMath::Sin(0.9f * LauncherClock);
+		BallPos.Y += 0.6f * Sway * FMath::Sin(1.3f * LauncherClock + 1.f);
+		ChuteScale = W < 0.85f ? 1.f : FMath::Lerp(1.f, 0.05f, (W - 0.85f) / 0.15f);
+		Iris = 1.f;
+		Mode = 3;
+	}
+	else
+	{
+		const float S = TSlide > 0.f ? FMath::Clamp((T - TReturn - TDescent) / TSlide, 0.f, 1.f) : 1.f;
+		BallPos.Z = Land + (L.Breech.Z - Land) * SmoothStep01(S);
+		Iris = 1.f - SmoothStep01((S - 0.1f) / 0.3f);
+		Mode = 1;
+	}
+	if (!bRunning && StoppedTime > 1.f)
+	{
+		// machine arrêtée (courant, entrées, pause) : rien ne reste suspendu en l'air
+		bCharge = false;
+		Mode = 0;
+		if (BallPos.Z > L.MouthZ + 150.f) { bBallVisible = false; Iris = 0.f; }
+	}
+
+	if (Ball)
+	{
+		Ball->SetVisibility(bBallVisible);
+		if (bBallVisible) { Ball->SetRelativeLocationAndRotation(BallPos, FRotator(0.f, FMath::Fmod(LauncherClock * 20.f, 360.f), 0.f)); }
+	}
+	if (Chute)
+	{
+		const bool bShow = bBallVisible && ChuteScale > 0.f;
+		Chute->SetVisibility(bShow);
+		if (bShow) { Chute->SetRelativeScale3D(FVector(ChuteScale)); }
+	}
+	if (!FMath::IsNearlyEqual(Iris, AppliedIris, 1.e-3f))
+	{
+		AppliedIris = Iris;
+		for (int32 i = 0; i < IrisBlades.Num(); ++i)
+		{
+			if (UStaticMeshComponent* Blade = IrisBlades[i])
+			{
+				Blade->SetRelativeRotation(FRotator(0.f, L.Blades[i].Yaw + L.Blades[i].OpenYaw * Iris, 0.f));
+			}
+		}
+	}
+	const int32 PerLevel = FMath::Max(1, L.LightsPerLevel);
+	const int32 TopLevel = L.NumLights / PerLevel - 1;
+	for (int32 i = 0; i < LaunchLights.Num(); ++i)
+	{
+		const float Z = L.Lights[i].Location.Z;
+		bool bOn = false;
+		switch (Mode)
+		{
+		case 1: bOn = Z <= BallPos.Z + 150.f && Z >= BallPos.Z - 420.f; break;
+		case 2: bOn = FMath::Fmod(LauncherClock, 0.3f) < 0.18f; break;
+		case 3: bOn = i / PerLevel == TopLevel && FMath::Fmod(LauncherClock, 1.2f) < 0.25f; break;
+		default: break;
+		}
+		if (bOn != LightOn[i])
+		{
+			LightOn[i] = bOn;
+			if (UStaticMeshComponent* Light = LaunchLights[i]) { Light->SetVisibility(bOn); }
+		}
+	}
+	SetChargeEffectsActive(bCharge && bRunning);
+	if (bChargeOn)
+	{
+		for (UFXSystemComponent* Comp : ChargeEffects)
+		{
+			if (Comp && !Comp->IsActive()) { Comp->Activate(true); }
+		}
+	}
+}
+
 void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
@@ -501,6 +712,7 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	}
 
 	if (!GyroDefs.IsEmpty() || !ArmDefs.IsEmpty()) { TickGyrosAndArms(Machine, bRunning, DeltaTime); }
+	if (LauncherDef) { TickLauncher(Machine, bRunning, DeltaTime); }
 
 	if (Rotors.IsEmpty() && Pistons.IsEmpty()) { return; }
 	// Comme le ventilateur du radiateur : vitesse selon le curseur (0 à 250 %), démarrage et arrêt progressifs.
@@ -533,5 +745,6 @@ void UPFMachineFxComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	SetEffectsActive(false);
 	SetPoweredEffectsActive(false);
+	SetChargeEffectsActive(false);
 	Super::EndPlay(EndPlayReason);
 }
