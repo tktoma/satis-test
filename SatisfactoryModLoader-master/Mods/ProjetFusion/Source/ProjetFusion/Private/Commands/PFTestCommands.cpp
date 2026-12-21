@@ -184,6 +184,7 @@ namespace
 			{ TEXT("/pf_tp [type] [n]"), TEXT("se téléporter vers un site (lithium, terres rares, hélium)") },
 			{ TEXT("/pf_zone"), TEXT("région de la carte et brouillard à ta position") },
 			{ TEXT("/pf_position, /pf_viser"), TEXT("coordonnées (sites, Blueprints)") },
+			{ TEXT("/pf_port [annuler]"), TEXT("port thermique de ce type de machine au point visé") },
 			{ TEXT("/pf_ajouter, /pf_retirer"), TEXT("poser ou retirer un site") },
 		};
 		return List;

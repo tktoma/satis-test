@@ -18,13 +18,18 @@ bool APFDrillModuleHologram::CanAttach(const AActor* Actor) const
 
 FTransform APFDrillModuleHologram::GetAttachTransform(const AFGBuildableResourceExtractor* Miner)
 {
-	// Boîte de la vraie foreuse, dans son propre repère (les meshes du projet de mod sont vides : on mesure en jeu).
-	const FBox Local = Miner->CalculateComponentsBoundingBoxInLocalSpace(false);
-	const float Y = PFBalance::DrillModuleAttachSide < 0.f
-		? Local.Min.Y - PFBalance::DrillModuleHalfSize
-		: Local.Max.Y + PFBalance::DrillModuleHalfSize;
+	// 17/12 : face du corps mesurée sur les maillages du jeu (la boîte des composants en jeu, plus large, laissait un jour
+	// d'un mètre entre le module et la foreuse). Foreuse : symétrique en X ; pompe (extracteur laser) : même chose.
+	bool bPump = false;
+	for (const UClass* Class = Miner->GetClass(); Class; Class = Class->GetSuperClass())
+	{
+		const FString Name = Class->GetName();
+		if (Name.Contains(TEXT("OilPump")) || Name.Contains(TEXT("ExtracteurLaser"))) { bPump = true; break; }
+	}
+	const float Face = bPump ? PFBalance::DrillModulePumpFaceY : PFBalance::DrillModuleMinerFaceY;
+	const float Y = PFBalance::DrillModuleAttachSide < 0.f ? Face - PFBalance::DrillModuleBackHalf : -Face + PFBalance::DrillModuleBackHalf;
 	// Z = 0 : même sol que la foreuse (pivot au sol). Même orientation que la foreuse.
-	const FVector LocalPosition(Local.GetCenter().X, Y, 0.f);
+	const FVector LocalPosition(0.f, Y, 0.f);
 	const FTransform Attach(FRotator::ZeroRotator, LocalPosition + PFBalance::DrillModuleAttachOffset);
 	return Attach * Miner->GetActorTransform();
 }

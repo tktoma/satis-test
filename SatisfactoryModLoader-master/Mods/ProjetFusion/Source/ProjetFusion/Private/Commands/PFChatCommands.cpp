@@ -365,6 +365,87 @@ EExecutionStatus APFCommand_Viser::ExecuteCommand_Implementation(UCommandSender*
 	return EExecutionStatus::COMPLETED;
 }
 
+// ---------------------------------------------------------------- /pf_port
+APFCommand_Port::APFCommand_Port()
+{
+	CommandName = TEXT("pf_port");
+	Usage = LOCTEXT("Usage_Port", "/pf_port [annuler] : met le port thermique de ce type de machine au point visé (ou revient à sa place d'origine)");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Port::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	AFGPlayerController* Controller = Sender ? Sender->GetPlayer() : nullptr;
+	APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+	if (!Controller || !Pawn) { return EExecutionStatus::UNCOMPLETED; }
+
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
+	FCollisionQueryParams Params(TEXT("PFPort"), true, Pawn);
+	FHitResult Hit;
+	if (!Pawn->GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, ViewLocation + ViewRotation.Vector() * 3000.f, ECC_Visibility, Params))
+	{
+		Sender->SendChatMessage(TEXT("Visez la paroi de la machine (à moins de 30 m)."), FLinearColor::Yellow);
+		return EExecutionStatus::UNCOMPLETED;
+	}
+
+	// Les bâtiments du jeu n'ont pas de collision à eux (instances du jeu) : on prend la machine qui chauffe la plus proche
+	// du point visé (pivot à moins de 25 m).
+	AFGBuildableFactory* Machine = Cast<AFGBuildableFactory>(Hit.GetActor());
+	if (!Machine || (!APFHeatSubsystem::IsThermalLoad(Machine) && !APFHeatSubsystem::IsCoolerDevice(Machine)))
+	{
+		Machine = nullptr;
+		float BestSq = FMath::Square(2500.f);
+		TArray<AFGBuildableFactory*> Factories;
+		if (AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(Pawn->GetWorld())) { Buildables->GetTypedBuildable<AFGBuildableFactory>(Factories); }
+		for (AFGBuildableFactory* Factory : Factories)
+		{
+			if (!IsValid(Factory) || (!APFHeatSubsystem::IsThermalLoad(Factory) && !APFHeatSubsystem::IsCoolerDevice(Factory))) { continue; }
+			const float DistSq = FVector::DistSquared(Factory->GetActorLocation(), Hit.ImpactPoint);
+			if (DistSq < BestSq) { BestSq = DistSq; Machine = Factory; }
+		}
+	}
+	if (!Machine)
+	{
+		Sender->SendChatMessage(TEXT("Aucune machine avec port thermique près du point visé."), FLinearColor::Yellow);
+		return EExecutionStatus::UNCOMPLETED;
+	}
+	const FString ClassName = Machine->GetClass()->GetName();
+
+	if (Arguments.Num() > 0 && Arguments[0].ToLower().StartsWith(TEXT("annul")))
+	{
+		const bool bRemoved = APFHeatSubsystem::ClearPortSpotOverride(ClassName);
+		Sender->SendChatMessage(bRemoved ? FString::Printf(TEXT("%s : le port revient à sa place d'origine (ports libres)."), *ClassName.LeftChop(2))
+			: FString::Printf(TEXT("%s : pas d'emplacement choisi à annuler."), *ClassName.LeftChop(2)));
+		return EExecutionStatus::COMPLETED;
+	}
+
+	// Repère de la machine. Sortie = normale de la face, à l'horizontale ; point de branchement 20 cm devant la paroi
+	// (le modèle du port tient dans les 24 cm derrière ce point, comme pour les emplacements calculés).
+	const FTransform& Frame = Machine->GetActorTransform();
+	FVector Normal = Frame.InverseTransformVectorNoScale(Hit.ImpactNormal);
+	Normal.Z = 0.f;
+	if (!Normal.Normalize())
+	{
+		Sender->SendChatMessage(TEXT("Visez une paroi verticale (pas le dessus ni le dessous)."), FLinearColor::Yellow);
+		return EExecutionStatus::UNCOMPLETED;
+	}
+	const float Yaw = FMath::RoundToFloat(FMath::RadiansToDegrees(FMath::Atan2(Normal.Y, Normal.X)) / 5.f) * 5.f;
+	const FVector Facing = FRotator(0.f, Yaw, 0.f).Vector();
+	const FVector Local = Frame.InverseTransformPosition(Hit.ImpactPoint) + Facing * 20.f;
+	const FVector Rounded(FMath::RoundToFloat(Local.X), FMath::RoundToFloat(Local.Y), FMath::RoundToFloat(Local.Z));
+	APFHeatSubsystem::SetPortSpotOverride(ClassName, Rounded, Yaw);
+
+	Sender->SendChatMessage(FString::Printf(TEXT("%s : port thermique en (%.0f, %.0f, %.0f), sortie %.0f°. Tous les ports libres de ce type y vont."),
+		*ClassName.LeftChop(2), Rounded.X, Rounded.Y, Rounded.Z, Yaw), FLinearColor::Green);
+	Sender->SendChatMessage(TEXT("Un port déjà relié garde sa place : démontez son câble et reposez-le."));
+	UE_LOG(LogProjetFusion, Display, TEXT("[pf_port] { TEXT(\"%s\"), FVector(%.0f.f, %.0f.f, %.0f.f), %.0f.f },  (machine %s)"),
+		*ClassName, Rounded.X, Rounded.Y, Rounded.Z, Yaw, *Machine->GetName());
+	return EExecutionStatus::COMPLETED;
+}
+
 // ---------------------------------------------------------------- /pf_retirer
 APFCommand_Retirer::APFCommand_Retirer()
 {

@@ -64,6 +64,19 @@ public:
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
 
+/**
+ * /pf_port [annuler] (17/12) : place le port thermique automatique de la machine visée (et de toutes celles du même type)
+ * au point visé, sortie selon la face ; mémorisé dans GameUserSettings.ini. « annuler » : revient à l'emplacement du mod.
+ */
+UCLASS()
+class PROJETFUSION_API APFCommand_Port : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Port();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
 /** /pf_retirer [tout] : retire le site ajouté avec /pf_ajouter le plus proche (30 m), ou tous. */
 UCLASS()
 class PROJETFUSION_API APFCommand_Retirer : public AChatCommandInstance

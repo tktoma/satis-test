@@ -8,6 +8,9 @@
 #include "UI/Message/FGAudioMessage.h"
 #include "UI/Message/FGMessageSender.h"
 #include "FGStorySubsystem.h"
+#include "Containers/Ticker.h"
+#include "UObject/UObjectIterator.h"
+#include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -79,9 +82,45 @@ namespace
 	}
 }
 
+namespace
+{
+	/**
+	 * Fenêtre d'ADA (17/12, tktoma : « le message s'affiche mais ne disparaît pas tout seul à la fin du défilement ») :
+	 * sans voix, la fenêtre du jeu attend la fin d'un son qui n'existe pas. On la ferme nous-mêmes (FinishPlayback du jeu,
+	 * comme à la fin d'un message parlé) quand son dernier sous-titre est passé, plus une marge. Temps du jeu : rien ne
+	 * se ferme pendant une pause.
+	 */
+	bool TickMessageWindows(float)
+	{
+		static TMap<TWeakObjectPtr<UFGAudioMessage>, double> Opened;
+		static TSet<TWeakObjectPtr<UFGAudioMessage>> Closed;
+		for (auto It = Opened.CreateIterator(); It; ++It) { if (!It->Key.IsValid()) { It.RemoveCurrent(); } }
+		for (auto It = Closed.CreateIterator(); It; ++It) { if (!It->IsValid()) { It.RemoveCurrent(); } }
+		for (TObjectIterator<UFGAudioMessage> It; It; ++It)
+		{
+			UFGAudioMessage* Window = *It;
+			if (!IsValid(Window) || Window->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) || Closed.Contains(Window)) { continue; }
+			UFGMessage* Message = Window->GetMessage();
+			const UWorld* World = Window->GetWorld();
+			if (!Message || !World || !World->IsGameWorld() || !Messages().Contains(Message) || Message->mSubtitles.IsEmpty()) { continue; }
+			const double Now = World->GetTimeSeconds();
+			const double* Start = Opened.Find(Window);
+			if (!Start) { Opened.Add(Window, Now); continue; }
+			if (Now - *Start < Message->mSubtitles.Last().TimeStamp + PFBalance::CodexCloseMargin) { continue; }
+			Closed.Add(Window);
+			Opened.Remove(Window);
+			UE_LOG(LogProjetFusion, Display, TEXT("Codex : fenêtre d'ADA « %s » fermée à la fin de ses sous-titres"), *Message->mTitle.ToString());
+			Window->FinishPlayback();
+		}
+		return true;
+	}
+}
+
 void PFCodex::CreateMessages()
 {
 	if (Messages().Num() > 0) { return; }
+	static FTSTicker::FDelegateHandle WindowTicker;
+	if (!WindowTicker.IsValid()) { WindowTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&TickMessageWindows), 0.5f); }
 
 	// Message de la chaleur : au premier jalon de refroidissement (palier 3 depuis le 2026-12-12). Même nom : déjà joué = pas rejoué.
 	AddMessage(TEXT("PFCodex_Chaleur"), UPFSchematic_Refroidissement::StaticClass(),

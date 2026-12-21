@@ -83,8 +83,13 @@ namespace PFBalance
 	constexpr float DrillModulePowerMW = 10.f;
 	/** Accroche du module sur la foreuse Mk3 : côté (-1 = gauche/-Y, +1 = droite/+Y), demi-largeur du module (cm), décalage (cm, repère de la foreuse). */
 	constexpr float DrillModuleAttachSide = -1.f;
-	constexpr float DrillModuleHalfSize = 200.f;
 	inline const FVector DrillModuleAttachOffset(0.f, 0.f, 0.f);
+	/** 17/12 (tktoma : jour entre le module et la foreuse) : face -Y du corps, mesurée sur les maillages du jeu sous 5,6 m
+	 *  (foreuses Mk1-Mk3 et foreuse laser : -481 ; pompe à pétrole et extracteur laser : -607), et demi-profondeur du module
+	 *  (son caisson fait ±250, sa dalle ±280 : la dalle passe 25 cm sous le bord de la foreuse, le caisson est à 5 cm). */
+	constexpr float DrillModuleMinerFaceY = -481.f;
+	constexpr float DrillModulePumpFaceY = -607.f;
+	constexpr float DrillModuleBackHalf = 255.f;
 	/** Au-delà de cette part du stock de la foreuse, le surplus part par le module. */
 	constexpr float DrillOverflowThreshold = 0.75f;
 
@@ -250,6 +255,8 @@ namespace PFBalance
 	/** Fenêtre d'ADA des messages du mod : durée d'affichage d'une ligne (s), selon sa longueur. */
 	constexpr float CodexMinLineSeconds = 4.f;
 	constexpr float CodexMaxLineSeconds = 12.f;
+	/** Fenêtre d'ADA (17/12, tktoma : elle restait affichée) : fermée par le mod quand le dernier sous-titre est passé, + cette marge (s). */
+	constexpr float CodexCloseMargin = 4.f;
 
 	constexpr float AccuChargeNeutronsMW = 2000.f;
 	constexpr float AccuTrouNoirMinMW = 5000.f;
@@ -259,6 +266,9 @@ namespace PFBalance
 	constexpr float ExotiquePlageMW = 1000.f;
 	/** Trou noir nu : un joueur à moins de BlackHoleRadius cm (ou qui en porte un) est aspiré et téléporté. */
 	constexpr float BlackHoleRadius = 500.f;
+	/** Bâtiments (conteneur, machine) : pris en compte si leur pivot est à moins de BlackHoleRadius + cette marge (demi-taille, cm).
+	 *  17/12 : les bâtiments du jeu n'ont pas de collision à eux (instances), le test de recouvrement ne les trouvait pas. */
+	constexpr float BlackHoleBuildingReach = 400.f;
 	constexpr float BlackHoleTickSeconds = 1.f;
 	/** Pas de nouvelle téléportation pendant N secondes après la précédente. */
 	constexpr float BlackHoleCooldown = 10.f;

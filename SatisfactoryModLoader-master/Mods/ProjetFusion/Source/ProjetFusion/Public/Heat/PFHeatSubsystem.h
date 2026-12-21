@@ -151,6 +151,11 @@ public:
 
 	/** Vrai pour un radiateur ou un refroidisseur à fluide. */
 	static bool IsCoolerDevice(const AFGBuildableFactory* Factory);
+	/** Port thermique automatique : emplacement choisi en jeu (/pf_port) pour une classe, mémorisé dans GameUserSettings.ini. */
+	static void SetPortSpotOverride(const FString& ClassName, const FVector& Location, float Yaw);
+	static bool ClearPortSpotOverride(const FString& ClassName);
+	/** Emplacement du port automatique d'une classe de machine (choisi en jeu, sinon table du mod). Faux si aucun. */
+	static bool FindPortSpot(const UClass* Class, FVector& OutLocation, FRotator& OutRotation);
 	/** Refroidissement fourni par un appareil (°C), 0 sinon. Calcul local (serveur). */
 	static float GetCoolerCapacity(const AFGBuildableFactory* Factory);
 	/** Refroidissement à afficher : calcul local sur le serveur, valeur envoyée par le serveur sur un client. */

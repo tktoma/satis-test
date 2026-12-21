@@ -28,6 +28,8 @@
 #include "FGInventoryComponent.h"
 #include "FGChatManager.h"
 #include "Engine/OverlapResult.h"
+#include "Buildables/FGBuildableFactory.h"
+#include "FGBuildableSubsystem.h"
 
 namespace
 {
@@ -237,6 +239,19 @@ void APFSitesSubsystem::ApplyBlackHoles()
 	if (!World) { return; }
 	const TSubclassOf<UFGItemDescriptor> Hole = UPFDesc_TrouNoir::StaticClass();
 	const double Now = World->GetTimeSeconds();
+	auto HasHole = [&Hole](const AActor* Actor)
+	{
+		TInlineComponentArray<UFGInventoryComponent*> Inventories(Actor);
+		for (const UFGInventoryComponent* Inventory : Inventories)
+		{
+			if (Inventory && Inventory->GetSizeLinear() > 0 && Inventory->HasItems(Hole, 1)) { return true; }
+		}
+		return false;
+	};
+	// Bâtiments (lus une fois par passage, seulement si besoin) : leur collision appartient au gestionnaire d'instances du
+	// jeu, pas au bâtiment, donc le test de recouvrement ne les trouve pas (17/12 : « sauf pour le joueur trop proche »).
+	TArray<AFGBuildableFactory*> Factories;
+	bool bFactoriesRead = false;
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APlayerController* Controller = It->Get();
@@ -266,12 +281,24 @@ void APFSitesSubsystem::ApplyBlackHoles()
 				const AActor* Actor = Overlap.GetActor();
 				if (!Actor || Seen.Contains(Actor)) { continue; }
 				Seen.Add(Actor);
-				TInlineComponentArray<UFGInventoryComponent*> Inventories(Actor);
-				for (const UFGInventoryComponent* Inventory : Inventories)
-				{
-					if (Inventory && Inventory->GetSizeLinear() > 0 && Inventory->HasItems(Hole, 1)) { bNear = true; break; }
-				}
-				if (bNear) { break; }
+				if (HasHole(Actor)) { bNear = true; break; }
+			}
+		}
+		if (!bCarried && !bNear)
+		{
+			if (!bFactoriesRead)
+			{
+				bFactoriesRead = true;
+				if (AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World)) { Buildables->GetTypedBuildable<AFGBuildableFactory>(Factories); }
+			}
+			const FVector Here = Player->GetActorLocation();
+			const float ReachSq = FMath::Square(PFBalance::BlackHoleRadius + PFBalance::BlackHoleBuildingReach);
+			for (const AFGBuildableFactory* Factory : Factories)
+			{
+				if (!IsValid(Factory)) { continue; }
+				const FVector Where = Factory->GetActorLocation();
+				if (FVector::DistSquared2D(Where, Here) > ReachSq || FMath::Abs(Where.Z - Here.Z) > 800.f) { continue; }
+				if (HasHole(Factory)) { bNear = true; break; }
 			}
 		}
 		if (!bCarried && !bNear) { continue; }

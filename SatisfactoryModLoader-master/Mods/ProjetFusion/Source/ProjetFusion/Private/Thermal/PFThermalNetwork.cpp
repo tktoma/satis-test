@@ -6,6 +6,7 @@
 #include "Buildables/FGBuildableFactory.h"
 #include "FGBuildableSubsystem.h"
 #include "PFBalance.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Content/PFContentBase.h"
@@ -183,27 +184,29 @@ namespace
 	 * Emplacement du port thermique automatique sur les machines du jeu (2026-12-14) : une face latérale (±X,
 	 * les tapis et tuyaux du jeu étant sur ±Y), plate sur toute la largeur du port, vers 1,5 m, loin des échelles,
 	 * prises, voyants et raccords, et sans obstacle devant sur 3 m. Trouvé par lancer de rayons sur les maillages
-	 * du jeu (Modeles3D/PortsJeu/cherche_ports.py). Position = point de branchement (le modèle du port tient
+	 * du jeu (Modeles3D/PortsJeu/cherche_ports_v2.py, 17/12 : avec le décalage / la rotation du maillage dans le Blueprint). Position = point de branchement (le modèle du port tient
 	 * dans les 24 cm derrière) ; lacet 0 = sortie vers +X, 180 = vers -X. Les classes filles (foreuse laser…)
 	 * prennent la position de leur parent.
 	 */
 	struct FPFPortSpot { const TCHAR* ClassName; FVector Location; float Yaw; };
 	const FPFPortSpot GamePortSpots[] = {
 		{ TEXT("Build_ConstructorMk1_C"), FVector(234.f, 153.f, 250.f), 0.f },
-		{ TEXT("Build_AssemblerMk1_C"), FVector(-356.f, 545.f, 190.f), 180.f },
+		// 17/12 : maillages placés avec le décalage / la rotation de leur composant dans le Blueprint du jeu (cherche_ports_v2.py) ;
+		// avant, assembleuse décalée de 50 cm (port dans le vide), raffinerie et conditionneur tournés de 180° (port dans le mur / à 1,9 m).
+		{ TEXT("Build_AssemblerMk1_C"), FVector(-356.f, 495.f, 170.f), 180.f },
 		{ TEXT("Build_ManufacturerMk1_C"), FVector(-790.f, 2.f, 150.f), 180.f },
-		{ TEXT("Build_SmelterMk1_C"), FVector(-199.f, 18.f, 250.f), 180.f },
-		{ TEXT("Build_FoundryMk1_C"), FVector(281.f, 107.f, 160.f), 0.f },
-		{ TEXT("Build_OilRefinery_C"), FVector(-379.f, 728.f, 150.f), 180.f },
+		{ TEXT("Build_SmelterMk1_C"), FVector(199.f, -51.f, 250.f), 0.f },
+		{ TEXT("Build_FoundryMk1_C"), FVector(281.f, -53.f, 170.f), 0.f },
+		{ TEXT("Build_OilRefinery_C"), FVector(379.f, 697.f, 150.f), 0.f },
 		{ TEXT("Build_Blender_C"), FVector(783.f, 3.f, 150.f), 0.f },
-		{ TEXT("Build_Packager_C"), FVector(344.f, 2.f, 150.f), 0.f },
-		{ TEXT("Build_HadronCollider_C"), FVector(2761.f, -812.f, 150.f), 0.f },
+		{ TEXT("Build_Packager_C"), FVector(-344.f, 46.f, 150.f), 180.f },
+		{ TEXT("Build_HadronCollider_C"), FVector(1796.f, 95.f, 150.f), 0.f },
 		{ TEXT("Build_Converter_C"), FVector(722.f, -38.f, 150.f), 0.f },
 		{ TEXT("Build_QuantumEncoder_C"), FVector(1020.f, -4.f, 150.f), 0.f },
 		{ TEXT("Build_MinerMk1_C"), FVector(-131.f, 369.f, 130.f), 180.f },
 		{ TEXT("Build_MinerMk2_C"), FVector(-131.f, 369.f, 130.f), 180.f },
 		{ TEXT("Build_MinerMk3_C"), FVector(-188.f, 599.f, 170.f), 180.f },
-		{ TEXT("Build_OilPump_C"), FVector(-231.f, -138.f, 150.f), 180.f },
+		{ TEXT("Build_OilPump_C"), FVector(-231.f, -28.f, 150.f), 180.f },
 		{ TEXT("Build_WaterPump_C"), FVector(818.f, -4.f, 110.f), 0.f },
 		{ TEXT("Build_FrackingExtractor_C"), FVector(161.f, 0.f, 200.f), 0.f },
 		// Machines du mod modélisées le 2026-12-15, v2 agrandie (claude/PLAN_MODELES.md) : embase sur la face +Y, point 24 cm devant.
@@ -217,9 +220,55 @@ namespace
 		{ TEXT("Build_CatapulteOrbitale_C"), FVector(0.f, 1174.f, 150.f), 90.f },
 	};
 
-	/** Emplacement prévu pour cette classe (ou une classe parente). Faux si aucun. */
+	/**
+	 * Emplacements choisis en jeu avec /pf_port (17/12) : « Classe;x;y;z;lacet » dans GameUserSettings.ini, section
+	 * [ProjetFusion.PortsThermiques]. Ils passent avant la table ; à recopier dans la table une fois bons.
+	 */
+	const TCHAR* PortSection = TEXT("ProjetFusion.PortsThermiques");
+	const TCHAR* PortKey = TEXT("Port");
+	struct FPFPortOverride { FVector Location; float Yaw; };
+	TMap<FString, FPFPortOverride>& PortOverrides()
+	{
+		static TMap<FString, FPFPortOverride> Map;
+		static bool bLoaded = false;
+		if (!bLoaded)
+		{
+			bLoaded = true;
+			TArray<FString> Lines;
+			GConfig->GetArray(PortSection, PortKey, Lines, GGameUserSettingsIni);
+			for (const FString& Line : Lines)
+			{
+				TArray<FString> Parts;
+				Line.ParseIntoArray(Parts, TEXT(";"));
+				if (Parts.Num() != 5) { continue; }
+				Map.Add(Parts[0], { FVector(FCString::Atof(*Parts[1]), FCString::Atof(*Parts[2]), FCString::Atof(*Parts[3])), FCString::Atof(*Parts[4]) });
+			}
+		}
+		return Map;
+	}
+	void SavePortOverrides()
+	{
+		TArray<FString> Lines;
+		for (const TPair<FString, FPFPortOverride>& Pair : PortOverrides())
+		{
+			Lines.Add(FString::Printf(TEXT("%s;%.0f;%.0f;%.0f;%.0f"), *Pair.Key, Pair.Value.Location.X, Pair.Value.Location.Y, Pair.Value.Location.Z, Pair.Value.Yaw));
+		}
+		GConfig->SetArray(PortSection, PortKey, Lines, GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
+	}
+
+	/** Emplacement prévu pour cette classe (ou une classe parente) : choisi en jeu, sinon la table. Faux si aucun. */
 	bool FindGamePortSpot(const UClass* Class, FVector& OutLocation, FRotator& OutRotation)
 	{
+		for (const UClass* Current = Class; Current; Current = Current->GetSuperClass())
+		{
+			if (const FPFPortOverride* Found = PortOverrides().Find(Current->GetName()))
+			{
+				OutLocation = Found->Location;
+				OutRotation = FRotator(0.f, Found->Yaw, 0.f);
+				return true;
+			}
+		}
 		for (const UClass* Current = Class; Current; Current = Current->GetSuperClass())
 		{
 			const FString Name = Current->GetName();
@@ -235,6 +284,24 @@ namespace
 		}
 		return false;
 	}
+}
+
+void APFHeatSubsystem::SetPortSpotOverride(const FString& ClassName, const FVector& Location, float Yaw)
+{
+	PortOverrides().Add(ClassName, { Location, Yaw });
+	SavePortOverrides();
+}
+
+bool APFHeatSubsystem::ClearPortSpotOverride(const FString& ClassName)
+{
+	const bool bRemoved = PortOverrides().Remove(ClassName) > 0;
+	if (bRemoved) { SavePortOverrides(); }
+	return bRemoved;
+}
+
+bool APFHeatSubsystem::FindPortSpot(const UClass* Class, FVector& OutLocation, FRotator& OutRotation)
+{
+	return FindGamePortSpot(Class, OutLocation, OutRotation);
 }
 
 void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& AllFactories)
@@ -303,7 +370,14 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 		}
 		else if (CheckedPorts.Contains(Port))
 		{
-			continue; // déjà vérifié depuis le chargement
+			// Déjà vérifié depuis le chargement. 17/12 : un port libre rejoint son emplacement (câble démonté, emplacement
+			// corrigé, ou choisi avec /pf_port) ; un port relié reste au bout de son câble.
+			if (bHasSpot && !Port->IsConnected()
+				&& (!Port->GetRelativeLocation().Equals(SpotPos, 1.f) || !Port->GetRelativeRotation().Equals(SpotRot, 1.f)))
+			{
+				Port->SetRelativeLocationAndRotation(SpotPos, SpotRot);
+			}
+			continue;
 		}
 		else
 		{
