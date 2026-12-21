@@ -231,9 +231,9 @@
     "normal_jeu": null,
     "refl_jeu": null,
     "couleur": [
-     99,
-     105,
-     132
+     120,
+     80,
+     110
     ],
     "metal": 0.5,
     "rugosite": 0.4,
@@ -265,9 +265,9 @@
     "normal_jeu": null,
     "refl_jeu": null,
     "couleur": [
-     250,
-     251,
-     253
+     142,
+     194,
+     210
     ],
     "metal": 0.5,
     "rugosite": 0.4,
@@ -473,12 +473,12 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/Texture/TX_IronPlate_N.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/Texture/TX_IronPlate_Relf.0",
     "couleur": [
-     38,
-     40,
-     44
+     18,
+     19,
+     22
     ],
     "metal": 0.2,
-    "rugosite": 0.55,
+    "rugosite": 0.6,
     "lumiere": 0.0
    }
   ],

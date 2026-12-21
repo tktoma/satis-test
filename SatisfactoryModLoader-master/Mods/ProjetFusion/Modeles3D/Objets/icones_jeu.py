@@ -182,8 +182,8 @@ ICONES = {
     "Glace": ("Crystal", [("grad", rampe((60, 110, 150), (170, 220, 245), (245, 252, 255)), TOUT)]),
     "GlaceCarbonique": ("AluminumIngot", [("grad", rampe((120, 130, 140), (225, 232, 238), (255, 255, 255)), TOUT)]),
     # ---------------- poudres (sacs, comme la silice du jeu)
-    "CarbonateLithium": ("Silica", [("ton", 0, 1.0, 1.0, TOUT)]),
-    "NitrureBore": ("Silica", [("grad", rampe((90, 100, 118), (220, 228, 240), (255, 255, 255)), {"s": (0, 0.3)})]),
+    "CarbonateLithium": ("Silica", [("grad", rampe((95, 55, 85), (236, 196, 224), (255, 242, 250)), {"s": (0, 0.3)})]),
+    "NitrureBore": ("Silica", [("grad", rampe((30, 70, 85), (160, 214, 230), (236, 252, 255)), {"s": (0, 0.3)})]),
     "OxydeTerresRares": ("CopperDust", [("grad", rampe((40, 18, 48), (150, 95, 170), (230, 200, 240)), TOUT)]),
     "PoussiereEtoile": ("CopperDust", [("grad", rampe((10, 12, 35), (45, 55, 120), (150, 170, 255)), TOUT),
                                         ("lueur", (200, 210, 255), 0.5, 2, {"v": (0.8, 1)})]),
@@ -192,7 +192,7 @@ ICONES = {
     "LingotNeodyme": ("IronIngot", [("grad", rampe((18, 20, 30), (82, 88, 112), (200, 210, 240)), TOUT)]),
     "AlliageIrNeutronium": ("FicsiteIngot", [("grad", rampe((20, 12, 36), (95, 70, 140), (215, 200, 255)), TOUT)]),
     "TigeCuivre": ("IronRod", [("grad", rampe((45, 18, 8), (190, 105, 60), (255, 210, 170)), TOUT)]),
-    "Graphite": ("IronPlate", [("grad", rampe((14, 14, 16), (60, 60, 66), (175, 178, 186)), TOUT)]),
+    "Graphite": ("IronPlate", [("grad", rampe((5, 5, 6), (28, 28, 32), (105, 107, 114)), TOUT)]),
     "PlaqueNeutronium": ("IronPlate", [("grad", rampe((6, 8, 18), (30, 36, 70), (120, 160, 255)), TOUT)]),
     "CarbureBore": ("SteelIngot", [("grad", rampe((8, 8, 10), (40, 40, 46), (140, 140, 150)), TOUT)]),
     "BlocCompresse": ("CompactedCoal", [("grad", rampe((30, 26, 22), (105, 96, 86), (200, 190, 175)), TOUT)]),
@@ -215,7 +215,7 @@ ICONES = {
     "StabilisateurPlasma": ("CoolingSystem", [("ton", 190, 1.0, 1.05, {"h": (10, 50), "s": (0.35, 1)})]),
     "Monopole": ("Ficsonium", [("grad", rampe((40, 4, 4), (220, 40, 30), (255, 190, 170)), {"h": (35, 80), "s": (0.4, 1)}),
                                ("lueur", (255, 60, 40), 0.35, 5, {"h": (35, 80), "s": (0.4, 1)})]),
-    "BobineMonopolaire": ("HighSpeedWire", [("grad", rampe((40, 10, 5), (200, 90, 45), (255, 205, 160)), TOUT)]),
+    "BobineMonopolaire": ("HighSpeedWire", [("grad", rampe((40, 10, 5), (200, 90, 45), (255, 205, 160)), {"h": (25, 80), "s": (0.2, 1)})]),   # flasques noirs gardés
     "StabilisateurChamp": ("QuantumOscillator", [("ton", 0, 1.0, 1.0, TOUT), ("lueur", (110, 170, 255), 0.35, 6, {"v": (0.85, 1), "s": (0, 0.3)})]),
     # ---------------- matières étranges et cristaux
     "Neutronium": ("ExoticMatter", [("grad", rampe((4, 6, 16), (24, 30, 64), (110, 150, 255)), TOUT)]),
