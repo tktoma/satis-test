@@ -1,6 +1,6 @@
 {
  "nom": "ExtracteurLaser",
- "garder": "(maillage du jeu)",
+ "garder": "FGColoredInstanceMeshProxy (Static Mesh = SM_ExtracteurLaser, Location (0, 110, 0) gardée)",
  "supprimer": [],
  "clearance": null,
  "port": null,
@@ -10,20 +10,6 @@
   "helices": [
    {
     "mesh": "SM_ExtracteurLaser_Helice1",
-    "pos": [
-     0,
-     0,
-     0
-    ],
-    "axe": [
-     0.0,
-     -0.0,
-     1.0
-    ],
-    "vitesse": 0.0
-   },
-   {
-    "mesh": "SM_ExtracteurLaser_Helice2",
     "pos": [
      -62,
      -307,
@@ -37,7 +23,7 @@
     "vitesse": 1.2
    },
    {
-    "mesh": "SM_ExtracteurLaser_Helice2",
+    "mesh": "SM_ExtracteurLaser_Helice1",
     "pos": [
      62,
      -307,
@@ -85,17 +71,9 @@
   "gyros": [],
   "bras": []
  },
- "jeu": {
-  "maillage": "OilPump_static",
-  "decalage": [
-   0,
-   110,
-   0
-  ],
-  "icone": [
-   -0.5,
-   1.0,
-   0.5
-  ]
- }
+ "proxy": [
+  0,
+  110,
+  0
+ ]
 }

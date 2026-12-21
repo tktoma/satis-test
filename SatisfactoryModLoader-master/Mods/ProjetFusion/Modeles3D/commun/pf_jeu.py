@@ -1,13 +1,13 @@
 """Maillages du jeu extraits (OBJ, cm, repère Unreal) chargés dans la scène du kit avec le matériau des machines du mod
 (2026-12-21) : sert à poser une pièce du mod sur une machine du jeu (tête laser) et à faire son icône.
 Les OBJ viennent de PFExtract : /home/claude/jeu/m2/<Maillage>/<Maillage>.obj."""
-import bpy, bmesh, os
+import bpy, bmesh, os, math
 import pf_commun as C
 
 DOSSIER = "/home/claude/jeu/m2"
 
 
-def maillage_jeu(nom, decalage_ue=(0, 0, 0), groupe=None):
+def maillage_jeu(nom, decalage_ue=(0, 0, 0), groupe=None, normales_decal=False):
     """Importe le maillage du jeu `nom`, Y inversé (Unreal → Blender), décalé de decalage_ue (cm, repère Unreal : le
     décalage de son composant dans le Blueprint du jeu). Emplacement Factory_Inst → MI_MyNewMachine, Decal_Color →
     décalque ; les autres (normales des décalques, LOD, imposteur) sont retirés. Renvoie l'objet."""
@@ -32,11 +32,15 @@ def maillage_jeu(nom, decalage_ue=(0, 0, 0), groupe=None):
         n = m.name.lower() if m else ""
         if "factory_inst" in n or "factory_base" in n: garder[i] = C.MAT
         elif "decal_color" in n: garder[i] = C.DECAL
+        elif normales_decal and "decal_normal" in n: garder[i] = C.DECAL_N
     bm = bmesh.new(); bm.from_mesh(o.data)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in garder], context="FACES")
     bm.to_mesh(o.data); bm.free()
     for i, m in garder.items():
         o.data.materials[i] = m
+    # emplacements vides retirés (normales des décalques, LOD, imposteur) : l'export n'en garde que 2 (ou 3)
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.material_slot_remove_unused()
     o.location = (decalage_ue[0], -decalage_ue[1], decalage_ue[2])
     o.name = "JEU_" + nom
     if groupe is not None: groupe.append(o)
@@ -95,3 +99,35 @@ def finir_ajout(nom, out_dir, jeu, decalage, vues, cible, icone=(1.0, -0.95, 0.6
     json.dump(d, open(chemin, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if vues and not os.environ.get("PF_SANS_RENDU"):
         C.rendus(out_dir, vues, target=cible)
+
+
+def echange_cases(o, paires):
+    """Repeint des parties d'un maillage du jeu en changeant de case de la planche : paires = [(case_a, case_b)] (noms de
+    pf_commun.CELL) ; les faces de a passent dans b et inversement (ex. primaire <-> secondaire). Emplacement 0 seulement."""
+    bm = bmesh.new(); bm.from_mesh(o.data); uv = bm.loops.layers.uv[0]
+    dec = {}
+    for a, b in paires:
+        (ca, ra), (cb, rb) = C.CELL[a], C.CELL[b]
+        dec[(ca, ra)] = ((cb - ca) / 3, -(rb - ra) / 3)
+        dec[(cb, rb)] = ((ca - cb) / 3, -(ra - rb) / 3)
+    n = 0
+    for f in bm.faces:
+        if f.material_index != 0: continue
+        cases = {(math.floor(l[uv].uv.x * 3 + 1e-4), math.floor((1 - l[uv].uv.y) * 3 + 1e-4)) for l in f.loops}
+        cases |= {(math.floor(l[uv].uv.x * 3 - 1e-4), math.floor((1 - l[uv].uv.y) * 3 - 1e-4)) for l in f.loops}
+        if len(cases) != 1: continue                       # face à cheval sur deux cases (ou qui se répète) : on n'y touche pas
+        k = cases.pop()
+        if k in dec:
+            du, dv = dec[k]
+            for l in f.loops: l[uv].uv = (l[uv].uv.x + du, l[uv].uv.y + dv)
+            n += 1
+    bm.to_mesh(o.data); bm.free()
+    return n
+
+
+def bandes(o, z0, z1, marge=0.0):
+    """Boîte englobante (Blender) des sommets de o entre z0 et z1 : (xmin, xmax, ymin, ymax)."""
+    bpy.context.view_layer.update()
+    P = [o.matrix_world @ v.co for v in o.data.vertices]
+    P = [p for p in P if z0 <= p.z <= z1]
+    return (min(p.x for p in P) - marge, max(p.x for p in P) + marge, min(p.y for p in P) - marge, max(p.y for p in P) + marge)

@@ -4,6 +4,7 @@ au centre, bobines orange tous les 50 cm, rebords). Le jeu déforme ce maillage 
 mMeshLength = 200 cm (valeur du tapis Mk1, héritée) : X de 0 à 200, coupé tous les 10 cm pour suivre les courbes.
 Les objets passent à la hauteur du tracé (z 0) : le lit s'arrête 10 cm dessous (z -10), rebords jusqu'à z +6.
 Dans Build_ConvoyeurMagnetique : Class Defaults > Conveyor Belt > Mesh = SM_ConvoyeurMagnetique (Mesh Length 200).
+Emplacements de matériau : 0 MI_Factory_Base_01, 1 « ChampMagnetique » = MI_ChampMagnetique (instance de M_PFEffetCable).
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -29,7 +30,35 @@ long(26, -10, -8, 0, "lumiere_vive", 0)                  # bande centrale
 for x in (25, 75, 125, 175):                             # bobines sous le lit
     box((14, 124, 22), (x, 0, -51), "acier", 1)
     box((16, 40, 26), (x, 0, -51), "primaire", 1)
-corps = C.join(P, "SM_ConvoyeurMagnetique")
+# champ magnétique (21/12, tktoma : « créer un champ magnétique d'électricité ») : 4 arches de lignes de champ d'un rail à
+# l'autre (au-dessus des objets, sommet à z 32) et une nappe au ras du lit, dans un emplacement de matériau à part
+# « ChampMagnetique » (dans Unreal : instance de M_PFEffetCable, additif, bleu). Les arcs électriques sont faits par le C++.
+champ_mat = bpy.data.materials.new("ChampMagnetique")
+def tube_courbe(points, r, cotes=6):
+    me = bpy.data.meshes.new("champ"); bm = bmesh.new()
+    anneaux = []
+    for i, p in enumerate(points):
+        t = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+        u = t.cross(Vector((1, 0, 0))).normalized(); w = t.cross(u)
+        anneaux.append([bm.verts.new(p + (u * math.cos(2 * math.pi * k / cotes) + w * math.sin(2 * math.pi * k / cotes)) * r) for k in range(cotes)])
+    for a_, b_ in zip(anneaux, anneaux[1:]):
+        for k in range(cotes):
+            bm.faces.new((a_[k], a_[(k + 1) % cotes], b_[(k + 1) % cotes], b_[k]))
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("Champ", me); bpy.context.scene.collection.objects.link(o)
+    return o
+champs = []
+for x in (12.5, 62.5, 112.5, 162.5):
+    pts = [Vector((x, 38 * math.cos(math.pi * k / 16), -8 + 40 * math.sin(math.pi * k / 16))) for k in range(17)]
+    champs.append(tube_courbe(pts, 1.2))
+me = bpy.data.meshes.new("nappe"); bm = bmesh.new()
+v = [bm.verts.new(c) for c in ((0, -31, -7), (L, -31, -7), (L, 31, -7), (0, 31, -7))]
+bm.faces.new(v); bm.normal_update(); bm.to_mesh(me); bm.free()
+nappe = bpy.data.objects.new("Nappe", me); bpy.context.scene.collection.objects.link(nappe); champs.append(nappe)
+for o in champs:
+    o.data.materials.append(champ_mat)
+    o.data.uv_layers.new(name="UVMap")
+corps = C.join(P + champs, "SM_ConvoyeurMagnetique")
 # coupes tous les 10 cm le long de X (sinon le maillage ne se plie pas dans les courbes)
 bm = bmesh.new(); bm.from_mesh(corps.data)
 for k in range(1, int(L // 10)):

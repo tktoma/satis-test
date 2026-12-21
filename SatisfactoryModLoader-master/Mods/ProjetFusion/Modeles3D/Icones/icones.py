@@ -56,6 +56,18 @@ def verre():
             if n in p.inputs: p.inputs[n].default_value = 1.0; break
     return v
 
+def champ():
+    """Champ magnétique du convoyeur (21/12) : bleu lumineux (M_PFEffetCable additif dans le jeu)."""
+    m = bpy.data.materials.get("ChampIcone")
+    if m is None:
+        m = bpy.data.materials.new("ChampIcone"); m.use_nodes = True
+        p = m.node_tree.nodes["Principled BSDF"]
+        p.inputs["Base Color"].default_value = (0.3, 0.65, 1.0, 1)
+        for n in ("Emission Color", "Emission"):
+            if n in p.inputs: p.inputs[n].default_value = (0.3, 0.65, 1.0, 1); break
+        if "Emission Strength" in p.inputs: p.inputs["Emission Strength"].default_value = 4.0
+    return m
+
 def importe(chemin):
     """Importe un FBX du mod, rebranche les matériaux du kit, enlève les collisions. Renvoie l'objet maillage."""
     avant = set(bpy.data.objects)
@@ -68,7 +80,7 @@ def importe(chemin):
         for slot in o.material_slots:
             n = slot.material.name if slot.material else ""
             slot.material = C.DECAL if n.startswith("DecalColor") else (C.DECAL_N if n.startswith("Decal_Normal") else
-                            (verre() if n.startswith("Verre") else C.MAT))
+                            (verre() if n.startswith("Verre") else (champ() if n.startswith("Champ") else C.MAT)))
         o.hide_render = True
         garde = o
     # les FBX sont écrits en cm avec FBX_SCALE_UNITS : on remet 1 unité Blender = 1 cm
@@ -261,6 +273,8 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
             # place vraie de l'hélice, ramenée dans le repère où l'icône pose le corps (importe remet sa rotation à 0)
             R = Matrix.Translation((h["pos"][0], -h["pos"][1], h["pos"][2])) @ \
                 Vector((0, 0, 1)).rotation_difference(Vector((h["axe"][0], -h["axe"][1], h["axe"][2]))).to_matrix().to_4x4()
+            px = json.load(open(fiche, encoding="utf-8")).get("proxy")      # corps décalé dans le Blueprint (extracteur laser)
+            if px: R = Matrix.Translation((-px[0], px[1], -px[2])) @ R
             bpy.context.view_layer.update()
             Mi = objets[0].matrix_world @ VRAIES[src.name].inverted() @ R
             o = copie(importe(os.path.relpath(fbx, MOD3D)))

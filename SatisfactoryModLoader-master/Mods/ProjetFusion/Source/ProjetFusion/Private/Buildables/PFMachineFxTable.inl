@@ -189,20 +189,18 @@ static const FPFFxEffectDef GPFEffects_Electrolyseur[] = {
 	{ TEXT("arc"), FVector(-200, -430, 562), FVector(80, 0, 0), 1.00f },
 };
 static const FPFFxRotorDef GPFRotors_ExtracteurLaser[] = {
-	{ TEXT("SM_ExtracteurLaser_Helice1"), FVector(0, 0, 0), FVector(0.000, 0.000, 1.000), 0.00f },
-	{ TEXT("SM_ExtracteurLaser_Helice2"), FVector(-62, -307, 341), FVector(0.558, 0.824, -0.096), 1.20f },
-	{ TEXT("SM_ExtracteurLaser_Helice2"), FVector(62, -307, 341), FVector(-0.558, 0.824, -0.096), 1.20f },
+	{ TEXT("SM_ExtracteurLaser_Helice1"), FVector(-62, -307, 341), FVector(0.558, 0.824, -0.096), 1.20f },
+	{ TEXT("SM_ExtracteurLaser_Helice1"), FVector(62, -307, 341), FVector(-0.558, 0.824, -0.096), 1.20f },
 };
 static const FPFFxEffectDef GPFEffects_ExtracteurLaser[] = {
 	{ TEXT("arc"), FVector(-58, -300, 340), FVector(58, 85, -10), 1.00f },
 	{ TEXT("arc"), FVector(58, -300, 340), FVector(-58, 85, -10), 1.00f },
 };
 static const FPFFxRotorDef GPFRotors_ForeuseLaser[] = {
-	{ TEXT("SM_ForeuseLaser_Helice1"), FVector(0, 0, 0), FVector(0.000, 0.000, 1.000), 0.00f },
-	{ TEXT("SM_ForeuseLaser_Helice2"), FVector(-104, 104, 349), FVector(0.304, -0.304, -0.903), 1.20f },
-	{ TEXT("SM_ForeuseLaser_Helice2"), FVector(-104, -104, 349), FVector(0.304, 0.304, -0.903), 1.20f },
-	{ TEXT("SM_ForeuseLaser_Helice2"), FVector(104, 104, 349), FVector(-0.304, -0.304, -0.903), 1.20f },
-	{ TEXT("SM_ForeuseLaser_Helice2"), FVector(104, -104, 349), FVector(-0.304, 0.304, -0.903), 1.20f },
+	{ TEXT("SM_ForeuseLaser_Helice1"), FVector(-104, 104, 349), FVector(0.304, -0.304, -0.903), 1.20f },
+	{ TEXT("SM_ForeuseLaser_Helice1"), FVector(-104, -104, 349), FVector(0.304, 0.304, -0.903), 1.20f },
+	{ TEXT("SM_ForeuseLaser_Helice1"), FVector(104, 104, 349), FVector(-0.304, -0.304, -0.903), 1.20f },
+	{ TEXT("SM_ForeuseLaser_Helice1"), FVector(104, -104, 349), FVector(-0.304, 0.304, -0.903), 1.20f },
 };
 static const FPFFxEffectDef GPFEffects_ForeuseLaser[] = {
 	{ TEXT("arc"), FVector(-101, 101, 340), FVector(101, -101, -300), 1.00f },
@@ -255,8 +253,8 @@ static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("Electrolyseur"), GPFRotors_Electrolyseur, 1, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
-	{ TEXT("ExtracteurLaser"), GPFRotors_ExtracteurLaser, 3, GPFEffects_ExtracteurLaser, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
-	{ TEXT("ForeuseLaser"), GPFRotors_ForeuseLaser, 5, GPFEffects_ForeuseLaser, 4, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("ExtracteurLaser"), GPFRotors_ExtracteurLaser, 2, GPFEffects_ExtracteurLaser, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("ForeuseLaser"), GPFRotors_ForeuseLaser, 4, GPFEffects_ForeuseLaser, 4, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("MachineTri"), GPFRotors_MachineTri, 12, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },

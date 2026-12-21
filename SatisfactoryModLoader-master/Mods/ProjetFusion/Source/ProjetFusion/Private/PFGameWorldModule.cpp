@@ -6,6 +6,7 @@
 #include "Heat/PFHeatSubsystem.h"
 #include "World/PFSitesSubsystem.h"
 #include "World/PFSpaceSubsystem.h"
+#include "World/PFMagneticBeltSubsystem.h"
 #include "Commands/PFChatCommands.h"
 #include "Commands/PFTestCommands.h"
 
@@ -59,6 +60,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	ModSubsystems.Add(APFHeatSubsystem::StaticClass());
 	ModSubsystems.Add(APFSitesSubsystem::StaticClass());
 	ModSubsystems.Add(APFSpaceSubsystem::StaticClass()); // lasers, antimatière, capsules (2026-12-12)
+	ModSubsystems.Add(APFMagneticBeltSubsystem::StaticClass()); // convoyeur magnétique : champ, dégâts, repousse (2026-12-21)
 
 	mChatCommands.Add(APFCommand_Position::StaticClass());
 	mChatCommands.Add(APFCommand_Ajouter::StaticClass());

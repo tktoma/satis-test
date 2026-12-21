@@ -159,6 +159,19 @@ namespace PFBalance
 	 */
 	constexpr float PipeMk3FlowPerMinute = 1200.f;
 
+	/** Convoyeur magnétique (2026-12-21) : un joueur qui monte dessus prend MagBeltDamage points de dégâts et est projeté
+	 *  sur le côté (MagBeltPushSide cm/s) et vers le haut (MagBeltPushUp cm/s), au plus une fois toutes les
+	 *  MagBeltHitInterval s. « Dessus » : à moins de MagBeltHalfWidth cm de l'axe du tapis. Arcs électriques visibles à
+	 *  moins de MagBeltArcRange cm (MagBeltArcs à la fois, déplacés toutes les MagBeltArcPeriod s). */
+	constexpr float MagBeltDamage = 20.f;
+	constexpr double MagBeltHitInterval = 0.8;
+	constexpr float MagBeltPushSide = 900.f;
+	constexpr float MagBeltPushUp = 550.f;
+	constexpr float MagBeltHalfWidth = 75.f;
+	constexpr float MagBeltArcRange = 2500.f;
+	constexpr int32 MagBeltArcs = 8;
+	constexpr float MagBeltArcPeriod = 0.15f;
+
 	/** Inertie de la charge des câbles (secondes), plus rapide quand l'écart est grand. */
 	constexpr float CableTimeConstant = 3.f;
 	constexpr float CableGapScale = 0.5f;

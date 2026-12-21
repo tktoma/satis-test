@@ -1,6 +1,6 @@
 {
  "nom": "ForeuseLaser",
- "garder": "(maillage du jeu)",
+ "garder": "FGColoredInstanceMeshProxy (Static Mesh = SM_ForeuseLaser)",
  "supprimer": [],
  "clearance": null,
  "port": null,
@@ -11,20 +11,6 @@
    {
     "mesh": "SM_ForeuseLaser_Helice1",
     "pos": [
-     0,
-     0,
-     0
-    ],
-    "axe": [
-     0.0,
-     -0.0,
-     1.0
-    ],
-    "vitesse": 0.0
-   },
-   {
-    "mesh": "SM_ForeuseLaser_Helice2",
-    "pos": [
      -104,
      104,
      349
@@ -37,7 +23,7 @@
     "vitesse": 1.2
    },
    {
-    "mesh": "SM_ForeuseLaser_Helice2",
+    "mesh": "SM_ForeuseLaser_Helice1",
     "pos": [
      -104,
      -104,
@@ -51,7 +37,7 @@
     "vitesse": 1.2
    },
    {
-    "mesh": "SM_ForeuseLaser_Helice2",
+    "mesh": "SM_ForeuseLaser_Helice1",
     "pos": [
      104,
      104,
@@ -65,7 +51,7 @@
     "vitesse": 1.2
    },
    {
-    "mesh": "SM_ForeuseLaser_Helice2",
+    "mesh": "SM_ForeuseLaser_Helice1",
     "pos": [
      104,
      -104,
@@ -140,18 +126,5 @@
   ],
   "gyros": [],
   "bras": []
- },
- "jeu": {
-  "maillage": "Miner_Mk3_Static",
-  "decalage": [
-   0,
-   0,
-   0
-  ],
-  "icone": [
-   0.55,
-   1.0,
-   0.42
-  ]
  }
 }
