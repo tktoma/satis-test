@@ -185,6 +185,7 @@ namespace
 			{ TEXT("/pf_zone"), TEXT("région de la carte et brouillard à ta position") },
 			{ TEXT("/pf_position, /pf_viser"), TEXT("coordonnées (sites, Blueprints)") },
 			{ TEXT("/pf_port [annuler]"), TEXT("port thermique de ce type de machine au point visé") },
+			{ TEXT("/pf_fluide [s|stop]"), TEXT("mesure le réseau de tuyaux visé (contenu, débordements, tuyaux Mk3)") },
 			{ TEXT("/pf_ajouter, /pf_retirer"), TEXT("poser ou retirer un site") },
 		};
 		return List;

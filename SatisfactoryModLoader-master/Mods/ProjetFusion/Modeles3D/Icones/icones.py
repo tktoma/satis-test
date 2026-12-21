@@ -280,4 +280,41 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
             o.matrix_world = Mi
             objets.append(o)
     rendu(nom, objets)
+# ------------------------------------------------------------ pièces du mod sur une machine du jeu (21/12 : foreuse laser,
+# extracteur laser) : fiche <Nom>_bp.json avec « jeu » (maillage du jeu + décalage), pièces dans anim/, faisceaux = arcs
+import json, glob as _glob
+from pf_jeu import maillage_jeu
+for fiche in sorted(_glob.glob(os.path.join(MOD3D, "Machines", "*", "*_bp.json"))):
+    d = json.load(open(fiche, encoding="utf-8"))
+    if "jeu" not in d: continue
+    nom = d["nom"]
+    if SEULS and nom not in SEULS: continue
+    dossier = os.path.dirname(fiche)
+    corps = maillage_jeu(d["jeu"]["maillage"], d["jeu"]["decalage"])
+    corps.hide_render = False
+    objets = [corps]
+    anim = d.get("animations", {})
+    for h in anim.get("helices", []):
+        fbx = os.path.join(dossier, "anim", h["mesh"] + ".fbx")
+        if not os.path.exists(fbx): continue
+        R = Matrix.Translation((h["pos"][0], -h["pos"][1], h["pos"][2])) @ \
+            Vector((0, 0, 1)).rotation_difference(Vector((h["axe"][0], -h["axe"][1], h["axe"][2]))).to_matrix().to_4x4()
+        o = copie(importe(os.path.relpath(fbx, MOD3D)))
+        o.matrix_world = R
+        objets.append(o)
+    for e in anim.get("effets", []):           # faisceaux laser : trait lumineux de l'émetteur au point visé
+        if not e["genre"].startswith("arc"): continue
+        A = Vector((e["pos"][0], -e["pos"][1], e["pos"][2])); V = Vector((e["axe"][0], -e["axe"][1], e["axe"][2]))
+        f = cyl(9, V.length, A + V / 2, "lumiere_vive", 0, rot=Vector((0, 0, 1)).rotation_difference(V).to_euler(), verts=12, group=[])
+        f.hide_render = False
+        objets.append(f)
+    rendu(nom, objets, direction=tuple(d["jeu"].get("icone", (1.0, -0.95, 0.6))))
+# ------------------------------------------------------------ convoyeur magnétique (tapis) : 2 tronçons et 2 objets qui lévitent
+if not SEULS or "ConvoyeurMagnetique" in SEULS:
+    src = importe("ConvoyeurMagnetique/SM_ConvoyeurMagnetique.fbx")
+    objets = [copie(src, (0, 0, 0)), copie(src, (200, 0, 0))]
+    for x in (110, 290):
+        b = box((46, 46, 36), (x, 0, 20), "gris", 3, group=[]); b.hide_render = False; objets.append(b)
+        b2 = box((48, 48, 4), (x, 0, 3), "lumiere_vive", 0.5, group=[]); b2.hide_render = False; objets.append(b2)
+    rendu("ConvoyeurMagnetique", objets, direction=(0.75, -1.0, 0.7))
 print("FINI")

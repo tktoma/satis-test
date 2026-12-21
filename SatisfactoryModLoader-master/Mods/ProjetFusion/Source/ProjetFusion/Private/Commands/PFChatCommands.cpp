@@ -25,6 +25,13 @@
 #include "FGMapArea.h"
 #include "FGGamePhaseManager.h"
 #include "Content/PFArche.h"
+#include "Buildables/FGBuildablePipeline.h"
+#include "FGPipeConnectionComponent.h"
+#include "FGPipeConnectionFactory.h"
+#include "FGFluidIntegrantInterface.h"
+#include "FGPipeSubsystem.h"
+#include "FGPipeNetwork.h"
+#include "Containers/Ticker.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -443,6 +450,342 @@ EExecutionStatus APFCommand_Port::ExecuteCommand_Implementation(UCommandSender* 
 	Sender->SendChatMessage(TEXT("Un port déjà relié garde sa place : démontez son câble et reposez-le."));
 	UE_LOG(LogProjetFusion, Display, TEXT("[pf_port] { TEXT(\"%s\"), FVector(%.0f.f, %.0f.f, %.0f.f), %.0f.f },  (machine %s)"),
 		*ClassName, Rounded.X, Rounded.Y, Rounded.Z, Yaw, *Machine->GetName());
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_fluide
+namespace PFFluidProbe
+{
+	enum class EKind : uint8 { PipeMk3, Pipe, PortIn, PortOut, Other };
+
+	struct FBoxRef
+	{
+		TWeakObjectPtr<UObject> Owner;                  // tuyau, pompe, réservoir… ou le port de la machine
+		IFGFluidIntegrantInterface* Integrant = nullptr;
+		TWeakObjectPtr<UFGPipeConnectionComponent> Link; // une connexion de l'élément : sert à voir si le réseau change
+		EKind Kind = EKind::Other;
+		FString Name;
+		FVector Where = FVector::ZeroVector;
+		float PipeFlowLimit = 0.f;                      // tuyaux : mFlowLimit du bâtiment (m³/s)
+	};
+
+	struct FState
+	{
+		TArray<FBoxRef> Boxes;
+		int32 NetworkID = INDEX_NONE;
+		TWeakObjectPtr<UCommandSender> Who;
+		FTSTicker::FDelegateHandle Ticker;
+		int32 Elapsed = 0;
+		int32 Duration = 30;
+		double StartTotal = 0.0;
+		double StartPorts = 0.0;
+		double LastTotal = 0.0;
+		int32 Anomalies = 0;
+		FString WorstAnomaly;
+		bool bClosed = false;
+	};
+	FState State;
+
+	const TCHAR* KindName(EKind Kind)
+	{
+		switch (Kind)
+		{
+		case EKind::PipeMk3: return TEXT("tuyau Mk3");
+		case EKind::Pipe: return TEXT("tuyau");
+		case EKind::PortIn: return TEXT("entrée de machine");
+		case EKind::PortOut: return TEXT("sortie de machine");
+		default: return TEXT("pompe/jonction/réservoir");
+		}
+	}
+
+	void Say(const FString& Text, const FLinearColor& Color = FLinearColor::White)
+	{
+		if (UCommandSender* Sender = State.Who.Get()) { Sender->SendChatMessage(Text, Color); }
+		UE_LOG(LogProjetFusion, Display, TEXT("[pf_fluide] %s"), *Text);
+	}
+
+	/** bFromTicker : appelé pendant la mesure, qui renvoie ensuite faux (le ticker se retire seul). */
+	void Stop(const FString& Why, bool bFromTicker = false)
+	{
+		if (!bFromTicker && State.Ticker.IsValid()) { FTSTicker::GetCoreTicker().RemoveTicker(State.Ticker); }
+		State.Ticker.Reset();
+		if (!Why.IsEmpty()) { Say(Why, FLinearColor::Yellow); }
+		State.Boxes.Reset();
+		State.NetworkID = INDEX_NONE;
+	}
+
+	/** Une mesure. Renvoie faux quand la mesure est finie (ou impossible). */
+	bool Sample(float)
+	{
+		double Total = 0.0, Max = 0.0, Ports = 0.0;
+		int32 Bad = 0;
+		FString Worst;
+		float WorstScore = 0.f;
+		for (const FBoxRef& Ref : State.Boxes)
+		{
+			if (!Ref.Owner.IsValid() || !Ref.Integrant)
+			{
+				Stop(TEXT("Mesure arrêtée : un élément du réseau a été démonté."), true);
+				return false;
+			}
+			if (const UFGPipeConnectionComponent* Link = Ref.Link.Get(); Link && Link->GetPipeNetworkID() != State.NetworkID)
+			{
+				Stop(TEXT("Mesure arrêtée : le réseau a changé (tuyau ajouté ou retiré). Relancez /pf_fluide."), true);
+				return false;
+			}
+			const FFluidBox* Box = Ref.Integrant->GetFluidBox();
+			if (!Box) { continue; }
+			Total += Box->Content;
+			Max += Box->MaxContent;
+			if (Ref.Kind == EKind::PortIn || Ref.Kind == EKind::PortOut) { Ports += Box->Content; }
+
+			// Anomalies : contenu non fini ou négatif, au-delà du trop-plein permis par le jeu, débit au-delà de la limite.
+			const float Allowed = Box->MaxContent * (1.f + Box->MaxOverfillPct);
+			float Score = 0.f;
+			FString What;
+			if (!FMath::IsFinite(Box->Content)) { Score = 1000.f; What = TEXT("contenu invalide (NaN)"); }
+			else if (Box->Content < -0.001f) { Score = -Box->Content; What = FString::Printf(TEXT("contenu négatif %.3f m³"), Box->Content); }
+			else if (Box->Content > Allowed + 0.01f)
+			{
+				Score = Box->Content - Allowed;
+				What = FString::Printf(TEXT("contenu %.2f m³ > %.2f permis (max %.2f + %.0f %%)"), Box->Content, Allowed, Box->MaxContent, Box->MaxOverfillPct * 100.f);
+			}
+			else if (Box->FlowLimit > 0.f && FMath::Abs(Box->FlowThrough) > Box->FlowLimit * 1.02f + 0.01f)
+			{
+				Score = FMath::Abs(Box->FlowThrough) - Box->FlowLimit;
+				What = FString::Printf(TEXT("débit %.0f m³/min > limite %.0f"), FMath::Abs(Box->FlowThrough) * 60.f, Box->FlowLimit * 60.f);
+			}
+			if (Score > 0.f)
+			{
+				++Bad;
+				if (Score > WorstScore)
+				{
+					WorstScore = Score;
+					Worst = FString::Printf(TEXT("%s %s en (%.0f, %.0f, %.0f) : %s"), KindName(Ref.Kind), *Ref.Name, Ref.Where.X, Ref.Where.Y, Ref.Where.Z, *What);
+				}
+			}
+		}
+
+		if (State.Elapsed == 0)
+		{
+			State.StartTotal = Total;
+			State.StartPorts = Ports;
+		}
+		const double Step = Total - State.LastTotal;
+		State.LastTotal = Total;
+		if (Bad > 0)
+		{
+			State.Anomalies += Bad;
+			if (!Worst.IsEmpty()) { State.WorstAnomaly = Worst; }
+			UE_LOG(LogProjetFusion, Warning, TEXT("[pf_fluide] t=%d s : %d anomalie(s), la pire : %s"), State.Elapsed, Bad, *Worst);
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("[pf_fluide] t=%d s : total %.3f m³ (max %.1f), ports des machines %.3f m³, variation %+.3f m³/s"),
+			State.Elapsed, Total, Max, Ports, State.Elapsed > 0 ? Step : 0.0);
+		if (State.Elapsed > 0 && State.Elapsed % 5 == 0 && State.Elapsed < State.Duration)
+		{
+			Say(FString::Printf(TEXT("t=%d s : total %.2f m³ (%+.2f depuis le début, soit %+.1f m³/min)%s"), State.Elapsed, Total, Total - State.StartTotal,
+				(Total - State.StartTotal) * 60.0 / State.Elapsed, Bad > 0 ? *FString::Printf(TEXT(", %d anomalie(s)"), Bad) : TEXT("")));
+		}
+
+		if (State.Elapsed >= State.Duration)
+		{
+			const double Delta = Total - State.StartTotal;
+			const double PerMinute = Delta * 60.0 / FMath::Max(1, State.Duration);
+			Say(FString::Printf(TEXT("Fin (%d s) : total %.2f → %.2f m³ (%+.2f, soit %+.1f m³/min) ; ports des machines %.2f → %.2f m³."),
+				State.Duration, State.StartTotal, Total, Delta, PerMinute, State.StartPorts, Ports), FLinearColor::Green);
+			if (State.bClosed)
+			{
+				const double Tolerance = FMath::Max(0.5, Max * 0.002);
+				if (FMath::Abs(Delta) > Tolerance)
+				{
+					Say(FString::Printf(TEXT("RÉSEAU FERMÉ : %+.2f m³ en %d s → du fluide est %s par la simulation."), Delta, State.Duration,
+						Delta > 0 ? TEXT("CRÉÉ") : TEXT("PERDU")), FLinearColor::Red);
+				}
+				else
+				{
+					Say(TEXT("Réseau fermé : contenu constant (pas de création ni de perte)."), FLinearColor::Green);
+				}
+			}
+			else
+			{
+				Say(TEXT("Réseau avec machines : comparez la variation avec (débit produit − débit consommé). Contenu qui monte sans arrêt alors que tout est consommé = création."));
+			}
+			if (State.Anomalies > 0)
+			{
+				Say(FString::Printf(TEXT("%d anomalie(s) relevée(s) ; la dernière pire : %s (détail par seconde dans le log)."), State.Anomalies, *State.WorstAnomaly), FLinearColor::Red);
+			}
+			else
+			{
+				Say(TEXT("Aucune anomalie (ni débordement, ni débit au-delà de la limite)."));
+			}
+			Stop(FString(), true);
+			return false;
+		}
+		++State.Elapsed;
+		return true;
+	}
+}
+
+APFCommand_Fluide::APFCommand_Fluide()
+{
+	CommandName = TEXT("pf_fluide");
+	Usage = LOCTEXT("Usage_Fluide", "/pf_fluide [secondes|stop] : mesure le réseau de tuyaux visé (contenu total, débordements, tuyaux Mk3)");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Fluide::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	using namespace PFFluidProbe;
+	AFGPlayerController* Controller = Sender ? Sender->GetPlayer() : nullptr;
+	APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+	UWorld* World = Pawn ? Pawn->GetWorld() : nullptr;
+	if (!World) { return EExecutionStatus::UNCOMPLETED; }
+
+	if (Arguments.Num() > 0 && Arguments[0].ToLower() == TEXT("stop"))
+	{
+		State.Who = Sender;
+		Stop(TEXT("Mesure arrêtée."));
+		return EExecutionStatus::COMPLETED;
+	}
+	if (State.Ticker.IsValid())
+	{
+		Sender->SendChatMessage(TEXT("Une mesure est déjà en cours (/pf_fluide stop pour l'arrêter)."), FLinearColor::Yellow);
+		return EExecutionStatus::UNCOMPLETED;
+	}
+	int32 Seconds = 30;
+	if (Arguments.Num() > 0 && Arguments[0].IsNumeric()) { Seconds = FMath::Clamp(FCString::Atoi(*Arguments[0]), 5, 600); }
+
+	// Élément visé : une connexion de tuyau sur l'acteur touché, sinon la connexion de tuyau la plus proche (5 m).
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
+	FCollisionQueryParams Params(TEXT("PFFluide"), true, Pawn);
+	FHitResult Hit;
+	if (!World->LineTraceSingleByChannel(Hit, ViewLocation, ViewLocation + ViewRotation.Vector() * 3000.f, ECC_Visibility, Params))
+	{
+		Sender->SendChatMessage(TEXT("Visez un tuyau (à moins de 30 m)."), FLinearColor::Yellow);
+		return EExecutionStatus::UNCOMPLETED;
+	}
+	TArray<AFGBuildable*> All;
+	if (AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World)) { Buildables->GetTypedBuildable<AFGBuildable>(All); }
+
+	int32 NetworkID = INDEX_NONE;
+	if (const AActor* Actor = Hit.GetActor())
+	{
+		TInlineComponentArray<UFGPipeConnectionComponent*> Links(Actor);
+		for (const UFGPipeConnectionComponent* Link : Links)
+		{
+			if (Link && Link->GetPipeNetworkID() != INDEX_NONE) { NetworkID = Link->GetPipeNetworkID(); break; }
+		}
+	}
+	if (NetworkID == INDEX_NONE)
+	{
+		float BestSq = FMath::Square(500.f);
+		for (const AFGBuildable* Buildable : All)
+		{
+			if (!IsValid(Buildable) || FVector::DistSquared(Buildable->GetActorLocation(), Hit.ImpactPoint) > FMath::Square(6000.f)) { continue; }
+			TInlineComponentArray<UFGPipeConnectionComponent*> Links(Buildable);
+			for (const UFGPipeConnectionComponent* Link : Links)
+			{
+				if (!Link || Link->GetPipeNetworkID() == INDEX_NONE) { continue; }
+				const float DistSq = FVector::DistSquared(Link->GetComponentLocation(), Hit.ImpactPoint);
+				if (DistSq < BestSq) { BestSq = DistSq; NetworkID = Link->GetPipeNetworkID(); }
+			}
+		}
+	}
+	if (NetworkID == INDEX_NONE)
+	{
+		Sender->SendChatMessage(TEXT("Pas de tuyau relié à un réseau près du point visé (visez le tuyau lui-même ou une de ses extrémités)."), FLinearColor::Yellow);
+		return EExecutionStatus::UNCOMPLETED;
+	}
+
+	// Tous les éléments du réseau (une boîte de fluide chacun ; un port de machine est sa propre boîte).
+	State = FState();
+	State.NetworkID = NetworkID;
+	State.Who = Sender;
+	State.Duration = Seconds;
+	TSet<IFGFluidIntegrantInterface*> Seen;
+	int32 Counts[5] = { 0, 0, 0, 0, 0 };
+	float Mk3PipeLimit = 0.f, Mk3BoxMin = TNumericLimits<float>::Max(), Mk3BoxMax = 0.f;
+	for (AFGBuildable* Buildable : All)
+	{
+		if (!IsValid(Buildable)) { continue; }
+		TInlineComponentArray<UFGPipeConnectionComponent*> Links(Buildable);
+		for (UFGPipeConnectionComponent* Link : Links)
+		{
+			if (!Link || Link->GetPipeNetworkID() != NetworkID) { continue; }
+			IFGFluidIntegrantInterface* Integrant = Link->GetFluidIntegrant();
+			if (!Integrant || Seen.Contains(Integrant)) { continue; }
+			Seen.Add(Integrant);
+			FBoxRef Ref;
+			Ref.Integrant = Integrant;
+			Ref.Link = Link;
+			Ref.Name = Buildable->GetName();
+			Ref.Where = Link->GetComponentLocation();
+			if (UFGPipeConnectionFactory* Port = Cast<UFGPipeConnectionFactory>(Link))
+			{
+				Ref.Owner = Port;
+				Ref.Kind = Port->GetPipeConnectionType() == EPipeConnectionType::PCT_PRODUCER ? EKind::PortOut : EKind::PortIn;
+				Ref.Name += TEXT(".") + Port->GetName();
+			}
+			else if (AFGBuildablePipeline* Pipe = Cast<AFGBuildablePipeline>(Buildable))
+			{
+				Ref.Owner = Pipe;
+				Ref.Kind = Pipe->GetClass()->GetName().StartsWith(TEXT("Build_TuyauMk3")) ? EKind::PipeMk3 : EKind::Pipe;
+				Ref.PipeFlowLimit = Pipe->GetFlowLimit();
+				if (Ref.Kind == EKind::PipeMk3)
+				{
+					Mk3PipeLimit = FMath::Max(Mk3PipeLimit, Ref.PipeFlowLimit);
+					if (const FFluidBox* Box = Integrant->GetFluidBox())
+					{
+						Mk3BoxMin = FMath::Min(Mk3BoxMin, Box->FlowLimit);
+						Mk3BoxMax = FMath::Max(Mk3BoxMax, Box->FlowLimit);
+					}
+				}
+			}
+			else
+			{
+				Ref.Owner = Buildable;
+				Ref.Kind = EKind::Other;
+			}
+			++Counts[static_cast<int32>(Ref.Kind)];
+			State.Boxes.Add(Ref);
+		}
+	}
+	State.bClosed = Counts[static_cast<int32>(EKind::PortIn)] + Counts[static_cast<int32>(EKind::PortOut)] == 0;
+
+	FString Fluid = TEXT("vide");
+	int32 GameCount = -1;
+	if (AFGPipeSubsystem* Pipes = AFGPipeSubsystem::Get(World))
+	{
+		if (AFGPipeNetwork* Network = Pipes->FindPipeNetwork(NetworkID))
+		{
+			GameCount = Network->NumFluidIntegrants();
+			if (const TSubclassOf<UFGItemDescriptor> Desc = Network->GetFluidDescriptor())
+			{
+				Fluid = UFGItemDescriptor::GetItemName(Desc).ToString()
+					+ (UFGItemDescriptor::GetForm(Desc) == EResourceForm::RF_GAS ? TEXT(", gaz") : TEXT(", liquide"));
+			}
+		}
+	}
+	Say(FString::Printf(TEXT("Réseau %d (%s) : %d tuyau(x) Mk3, %d autre(s) tuyau(x), %d sortie(s) et %d entrée(s) de machine, %d pompe(s)/jonction(s)/réservoir(s)%s. Mesure pendant %d s."),
+		NetworkID, *Fluid, Counts[0], Counts[1], Counts[3], Counts[2], Counts[4],
+		GameCount >= 0 && GameCount != State.Boxes.Num() ? *FString::Printf(TEXT(" (le jeu en compte %d)"), GameCount) : TEXT(""), Seconds), FLinearColor::Green);
+	if (Counts[0] > 0)
+	{
+		const bool bSame = FMath::IsNearlyEqual(Mk3BoxMin, Mk3PipeLimit, 0.01f) && FMath::IsNearlyEqual(Mk3BoxMax, Mk3PipeLimit, 0.01f);
+		Say(FString::Printf(TEXT("Tuyaux Mk3 : limite du bâtiment %.0f m³/min, limite dans la simulation %.0f à %.0f m³/min%s."),
+			Mk3PipeLimit * 60.f, Mk3BoxMin * 60.f, Mk3BoxMax * 60.f, bSame ? TEXT("") : TEXT(" ← DIFFÉRENTES")), bSame ? FLinearColor::White : FLinearColor::Red);
+	}
+	if (State.bClosed)
+	{
+		Say(TEXT("Réseau fermé (aucune machine) : le contenu total doit rester constant."));
+	}
+	if (PFFluidProbe::Sample(0.f))
+	{
+		State.Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&PFFluidProbe::Sample), 1.f);
+	}
 	return EExecutionStatus::COMPLETED;
 }
 

@@ -77,6 +77,21 @@ public:
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
 
+/**
+ * /pf_fluide [secondes|stop] (21/12 : « souci de création de liquide/gaz dans le tuyau Mk3 ») : mesure le réseau de tuyaux
+ * visé chaque seconde pendant N secondes (30 par défaut) — contenu total, part des ports de machines, débordements
+ * au-delà de ce que le jeu permet, débit au-delà de la limite, limite de débit réelle des tuyaux Mk3 (tuyau / simulation).
+ * Réseau fermé (aucune machine) : le contenu total doit rester constant, sinon du fluide est créé ou perdu.
+ */
+UCLASS()
+class PROJETFUSION_API APFCommand_Fluide : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Fluide();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
 /** /pf_retirer [tout] : retire le site ajouté avec /pf_ajouter le plus proche (30 m), ou tous. */
 UCLASS()
 class PROJETFUSION_API APFCommand_Retirer : public AChatCommandInstance

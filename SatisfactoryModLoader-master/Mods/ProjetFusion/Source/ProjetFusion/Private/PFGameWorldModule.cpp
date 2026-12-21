@@ -67,6 +67,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mChatCommands.Add(APFCommand_Donner::StaticClass());
 	mChatCommands.Add(APFCommand_Viser::StaticClass());
 	mChatCommands.Add(APFCommand_Port::StaticClass());
+	mChatCommands.Add(APFCommand_Fluide::StaticClass());
 	mChatCommands.Add(APFCommand_Retirer::StaticClass());
 	mChatCommands.Add(APFCommand_Tp::StaticClass());
 	mChatCommands.Add(APFCommand_Zone::StaticClass());

@@ -1,0 +1,157 @@
+{
+ "nom": "ForeuseLaser",
+ "garder": "(maillage du jeu)",
+ "supprimer": [],
+ "clearance": null,
+ "port": null,
+ "raccords": {},
+ "echelles": [],
+ "animations": {
+  "helices": [
+   {
+    "mesh": "SM_ForeuseLaser_Helice1",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.0
+   },
+   {
+    "mesh": "SM_ForeuseLaser_Helice2",
+    "pos": [
+     -104,
+     104,
+     349
+    ],
+    "axe": [
+     0.304,
+     -0.304,
+     -0.9029
+    ],
+    "vitesse": 1.2
+   },
+   {
+    "mesh": "SM_ForeuseLaser_Helice2",
+    "pos": [
+     -104,
+     -104,
+     349
+    ],
+    "axe": [
+     0.304,
+     0.304,
+     -0.9029
+    ],
+    "vitesse": 1.2
+   },
+   {
+    "mesh": "SM_ForeuseLaser_Helice2",
+    "pos": [
+     104,
+     104,
+     349
+    ],
+    "axe": [
+     -0.304,
+     -0.304,
+     -0.9029
+    ],
+    "vitesse": 1.2
+   },
+   {
+    "mesh": "SM_ForeuseLaser_Helice2",
+    "pos": [
+     104,
+     -104,
+     349
+    ],
+    "axe": [
+     -0.304,
+     0.304,
+     -0.9029
+    ],
+    "vitesse": 1.2
+   }
+  ],
+  "pistons": [],
+  "effets": [
+   {
+    "genre": "arc",
+    "pos": [
+     -101,
+     101,
+     340
+    ],
+    "axe": [
+     101,
+     -101,
+     -300
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     -101,
+     -101,
+     340
+    ],
+    "axe": [
+     101,
+     101,
+     -300
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     101,
+     101,
+     340
+    ],
+    "axe": [
+     -101,
+     -101,
+     -300
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     101,
+     -101,
+     340
+    ],
+    "axe": [
+     -101,
+     101,
+     -300
+    ],
+    "echelle": 1.0
+   }
+  ],
+  "gyros": [],
+  "bras": []
+ },
+ "jeu": {
+  "maillage": "Miner_Mk3_Static",
+  "decalage": [
+   0,
+   0,
+   0
+  ],
+  "icone": [
+   0.55,
+   1.0,
+   0.42
+  ]
+ }
+}

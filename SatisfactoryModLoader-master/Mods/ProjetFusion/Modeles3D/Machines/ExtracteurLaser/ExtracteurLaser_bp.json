@@ -1,0 +1,101 @@
+{
+ "nom": "ExtracteurLaser",
+ "garder": "(maillage du jeu)",
+ "supprimer": [],
+ "clearance": null,
+ "port": null,
+ "raccords": {},
+ "echelles": [],
+ "animations": {
+  "helices": [
+   {
+    "mesh": "SM_ExtracteurLaser_Helice1",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.0
+   },
+   {
+    "mesh": "SM_ExtracteurLaser_Helice2",
+    "pos": [
+     -62,
+     -307,
+     341
+    ],
+    "axe": [
+     0.5583,
+     0.8241,
+     -0.0957
+    ],
+    "vitesse": 1.2
+   },
+   {
+    "mesh": "SM_ExtracteurLaser_Helice2",
+    "pos": [
+     62,
+     -307,
+     341
+    ],
+    "axe": [
+     -0.5583,
+     0.8241,
+     -0.0957
+    ],
+    "vitesse": 1.2
+   }
+  ],
+  "pistons": [],
+  "effets": [
+   {
+    "genre": "arc",
+    "pos": [
+     -58,
+     -300,
+     340
+    ],
+    "axe": [
+     58,
+     85,
+     -10
+    ],
+    "echelle": 1.0
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     58,
+     -300,
+     340
+    ],
+    "axe": [
+     -58,
+     85,
+     -10
+    ],
+    "echelle": 1.0
+   }
+  ],
+  "gyros": [],
+  "bras": []
+ },
+ "jeu": {
+  "maillage": "OilPump_static",
+  "decalage": [
+   0,
+   110,
+   0
+  ],
+  "icone": [
+   -0.5,
+   1.0,
+   0.5
+  ]
+ }
+}
