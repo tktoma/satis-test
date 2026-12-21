@@ -734,24 +734,22 @@
   "triangles": 2354
  },
  "AimantPermanent": {
-  "base": "Rotor",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/Rotor/SM_Rotor_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "GeneralDetails:Paint",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Rotor/Material/MI_Rotor_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/Rotor/Texture/TX_Rotor_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/Rotor/Texture/TX_Rotor_Refl.0",
+    "nom": "PF_AimantPermanent_0",
     "texture": "T_AimantPermanent_BC",
-    "mode": "transfert"
+    "refl_mod": "T_AimantPermanent_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   72.4,
-   72.4,
-   82.7
+   62.0,
+   62.0,
+   42.7
   ],
-  "triangles": 1454
+  "triangles": 6648
  },
  "AimantSupra": {
   "base": "design",
@@ -1130,24 +1128,22 @@
   "triangles": 2808
  },
  "EmetteurLaser": {
-  "base": "CrystalOscillator",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/CrystalOscillator/SM_Crystal_Oscillator_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/CrystalOscillator/Material/MI_CrystalOscillator_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/CrystalOscillator/Textures/TX_CrystalOscillator_01_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/CrystalOscillator/Textures/TX_CrystalOscillator_01_Relf.0",
+    "nom": "PF_EmetteurLaser_0",
     "texture": "T_EmetteurLaser_BC",
-    "mode": "ops"
+    "refl_mod": "T_EmetteurLaser_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   101.6,
-   67.5,
-   114.8
+   74.4,
+   35.0,
+   40.7
   ],
-  "triangles": 1702
+  "triangles": 7396
  },
  "BatteriePhotonique": {
   "base": "design",

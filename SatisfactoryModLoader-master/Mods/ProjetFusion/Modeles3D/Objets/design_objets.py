@@ -255,25 +255,41 @@ def ailettes(n, dx, dy, dz, pas, loc, axe="x", mat=None):
 # ================================================================== page 7 : composants
 @design
 def AimantPermanent():
-    """Imagerie universelle de l'aimant : le fer à cheval rouge à pôles argentés. → gros aimant en U laqué rouge,
-    pôles nickelés marqués N (rouge) / S (bleu), barre de garde en acier tenue par un étrier orange, socle FICSIT."""
-    rouge = matiere("rouge_aimant", (200, 30, 28), met=0.3, rug=0.35, usure=0.5)
-    nickel = matiere("nickel", (210, 212, 214), met=1.0, rug=0.2, usure=0.1)
-    bleu = matiere("pole_s", (40, 80, 200), met=0.2, rug=0.4)
-    R, ep, larg = 18, 12, 18
-    g = []          # profil dans le plan XY (Y vers le haut), épaisseur selon Z, puis redressé
-    g.append(prisme(secteur(R, R + ep, math.pi, 2 * math.pi, 32), larg, mat=rouge, bevel=1.0, seg=2))
-    for s in (-1, 1):
-        x = s * (R + ep / 2)
-        g.append(boite(ep, 22, larg, loc=(x, 11, 0), mat=rouge, bevel=1.0))
-        g.append(boite(ep + 0.6, 9, larg + 0.6, loc=(x, 26.5, 0), mat=nickel, bevel=0.8))
-        for z in (-1, 1):
-            g.append(boite(6, 4, 0.8, loc=(x, 14, z * (larg / 2 + 0.3)), mat=rouge if s < 0 else bleu))
-    g.append(boite(2 * (R + ep) + 3, 4.5, larg - 4, loc=(0, 33.3, 0), mat=ACIER, bevel=0.8))
-    g.append(boite(9, 8, larg + 3, loc=(0, 33.3, 0), mat=ORANGE, bevel=1.0))
-    place(g, Matrix.Translation((0, 0, R + ep + 7)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
-    boite(74, 30, 6, loc=(0, 0, 3), mat=ORANGE, bevel=1.2)
-    boite(26, 22, 4, loc=(0, 0, 8), mat=SOMBRE, bevel=0.8)
+    """Aimant au néodyme (terres rares du mod), imagerie du ferrofluide : un aimant puissant hérisse le liquide
+    magnétique en pics. → pile de disques nickelés et cuivrés dans une cassette FICSIT orange, coupelle en
+    cuivre où le ferrofluide noir brillant se dresse en pics, repères N (rouge) / S (bleu), étiquette jaune."""
+    nickel = matiere("nickel", (214, 208, 196), met=1.0, rug=0.2, usure=0.15)
+    cuivre = matiere("cuivre_ap", (205, 120, 62), met=1.0, rug=0.28, usure=0.35)
+    ferro = matiere("ferrofluide", (12, 10, 10), met=0.6, rug=0.06, usure=0.0, salete=0.0)
+    rouge = matiere("pole_n", (215, 45, 35), met=0.2, rug=0.4)
+    bleu = matiere("pole_s", (45, 95, 215), met=0.2, rug=0.4)
+    # cassette orange : socle arrondi + 4 montants
+    cyl(30, 6, loc=(0, 0, 3), mat=ORANGE, n=48, bevel=1.2)
+    cyl(31, 1.6, loc=(0, 0, 0.8), mat=SOMBRE, n=48)
+    for k in range(4):
+        a_ = k * math.pi / 2 + math.pi / 4
+        boite(6, 6, 24, loc=(27 * math.cos(a_), 27 * math.sin(a_), 16), rot=(0, 0, a_), mat=ORANGE, bevel=1.0)
+        cyl(1.4, 1.2, loc=(29.5 * math.cos(a_), 29.5 * math.sin(a_), 22), rot=(math.pi / 2, 0, a_ + math.pi / 2), mat=ACIER, n=6)
+    # pile de disques : nickel / cuivre / nickel, avec repères de pôles
+    for z, h, m in ((9, 6, nickel), (13.6, 2.2, cuivre), (18.2, 6, nickel), (22.8, 2.2, cuivre)):
+        cyl(22, h, loc=(0, 0, z), mat=m, n=48, bevel=0.5)
+    boite(8, 1.0, 3.5, loc=(0, -22.1, 9), mat=bleu); boite(8, 1.0, 3.5, loc=(0, -22.1, 18.2), mat=rouge)
+    # coupelle de cuivre
+    cyl(24, 3, loc=(0, 0, 25.5), mat=cuivre, n=48, bevel=0.8)
+    tore(23.5, 1.4, loc=(0, 0, 27.2), mat=cuivre, n=48, m=10)
+    cyl(21.5, 1.2, loc=(0, 0, 27.4), mat=ferro, n=48)
+    # pics de ferrofluide (plus hauts au centre)
+    rnd = random.Random(4)
+    r_ = 3.2; h3 = r_ * math.sqrt(3)
+    for j in range(-6, 7):
+        for i in range(-6, 7):
+            x = i * h3 + (h3 / 2 if j % 2 else 0); y = j * r_ * 1.5
+            d = math.hypot(x, y)
+            if d > 19: continue
+            hpic = 3 + 11 * (1 - (d / 19) ** 1.6) + rnd.uniform(-0.6, 0.6)
+            cyl(r_ * 0.62, hpic, loc=(x, y, 28 + hpic / 2), mat=ferro, n=10, r2=0.15)
+    # étiquette jaune « champ magnétique »
+    boite(16, 0.8, 7, loc=(0, -30.4, 3.2), mat=JAUNE)
 
 def rouge_or_bleu(s, r, b): return r if s < 0 else b
 
@@ -358,23 +374,49 @@ def StabilisateurChamp():
     tore(12, 1.0, loc=(0, 0, 52), rot=(math.radians(20), 0, 0), mat=ACIER)
     tore(12, 1.0, loc=(0, 0, 52), rot=(math.radians(-20), math.radians(60), 0), mat=ACIER)
 
+def helice(R, pas, tours, r_tube, loc, mat, n=24):
+    """Tube en hélice autour de l'axe X (lampe flash du laser à rubis)."""
+    cu = bpy.data.curves.new("h", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r_tube; cu.bevel_resolution = 3
+    sp = cu.splines.new("POLY"); N = int(tours * n); sp.points.add(N)
+    for k in range(N + 1):
+        t = k / n * 2 * math.pi
+        sp.points[k].co = (loc[0] - tours * pas / 2 + pas * t / (2 * math.pi), loc[1] + R * math.cos(t), loc[2] + R * math.sin(t), 1)
+    o = bpy.data.objects.new("h", cu); SC.collection.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.convert(target="MESH")
+    return fin(bpy.context.object, mat)
+
 @design
 def EmetteurLaser():
-    """Module laser réel : cavité allongée, radiateur à ailettes, lentille de sortie, cristal pompé.
-    → boîtier gris à ailettes sur le dessus, tête avec lentille rouge lumineuse, rail de fixation orange,
-    étiquette de danger laser jaune, prise d'alimentation à l'arrière."""
-    rouge = matiere("faisceau", (255, 40, 30), lum=4.0, lum_rgb=(255, 50, 40))
-    verre = matiere("lentille", (60, 10, 10), met=0.0, rug=0.05)
-    boite(64, 22, 18, loc=(0, 0, 15), mat=GRIS, bevel=1.5)
-    ailettes(11, 2.2, 22, 8, 5, (-4, 0, 28), axe="x")
-    cyl(12, 12, loc=(37, 0, 15), rot=(0, math.pi / 2, 0), mat=SOMBRE, n=32, bevel=0.6)
-    cyl(9, 4, loc=(44, 0, 15), rot=(0, math.pi / 2, 0), mat=ORANGE, n=32)
-    cyl(6.5, 4.6, loc=(44.2, 0, 15), rot=(0, math.pi / 2, 0), mat=verre, n=32)
-    cyl(3.2, 5, loc=(44.6, 0, 15), rot=(0, math.pi / 2, 0), mat=rouge, n=24)
-    boite(76, 12, 4, loc=(2, 0, 4), mat=ORANGE, bevel=0.8)
-    for x in (-26, 26): boite(8, 26, 6, loc=(x, 0, 5), mat=SOMBRE, bevel=0.6)
-    prisme([(-5, -4), (5, -4), (0, 4.5)], 0.6, loc=(-12, -11.3, 15), rot=(math.pi / 2, 0, 0), mat=JAUNE)
-    cyl(3.5, 6, loc=(-34, 0, 15), rot=(0, math.pi / 2, 0), mat=NOIR, n=16)
+    """Le premier laser (Maiman, 1960) : un barreau de rubis entouré d'une lampe flash en hélice, dans un
+    réflecteur poli. → réflecteur ouvert en laiton, barreau de rubis rose-rouge lumineux, lampe flash en
+    hélice blanc chaud, miroirs aux deux bouts, sortie à lentille, condensateur jaune et noir, socle orange."""
+    laiton = matiere("laiton", (214, 168, 84), met=1.0, rug=0.25, usure=0.3)
+    rubis = matiere("rubis", (255, 50, 70), met=0.0, rug=0.1, lum=3.0, lum_rgb=(255, 60, 80))
+    flash = matiere("flash", (255, 228, 190), met=0.0, rug=0.2, lum=2.0, lum_rgb=(255, 220, 170))
+    z = 24
+    # socle et berceaux
+    boite(74, 30, 6, loc=(0, 0, 3), mat=ORANGE, bevel=1.2)
+    for x in (-26, 26):
+        boite(7, 22, 12, loc=(x, 0, 11), mat=SOMBRE, bevel=1.0)
+    # réflecteur : demi-cylindre en laiton (moitié basse + dos), ouvert vers la caméra
+    g = [prisme(secteur(13, 15, math.radians(285), math.radians(525), 28), 50, mat=laiton, bevel=0.5)]   # ouvert face à l'avant et au-dessus
+    place(g, Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    for x in (-25, 25): tore(14.5, 2.2, loc=(x, 0, z), rot=(0, math.pi / 2, 0), mat=laiton, n=40, m=12)
+    # barreau de rubis + lampe flash en hélice
+    cyl(3.2, 56, loc=(0, 0, z), rot=(0, math.pi / 2, 0), mat=rubis, n=24)
+    helice(7.5, 6.5, 6.5, 1.3, (0, 0, z), flash)
+    # miroirs et sortie
+    cyl(5, 2, loc=(-29, 0, z), rot=(0, math.pi / 2, 0), mat=ACIER, n=24)
+    cyl(7, 8, loc=(31, 0, z), rot=(0, math.pi / 2, 0), mat=SOMBRE, n=32, bevel=0.6)
+    cyl(5, 2, loc=(35.5, 0, z), rot=(0, math.pi / 2, 0), mat=laiton, n=32)
+    cyl(2.6, 2.4, loc=(36.2, 0, z), rot=(0, math.pi / 2, 0), mat=rubis, n=20)
+    # condensateur (jaune et noir) relié par deux câbles
+    cyl(7, 16, loc=(-22, 11, 14), mat=JAUNE, n=24, bevel=0.6)
+    cyl(7.3, 3, loc=(-22, 11, 9), mat=NOIR, n=24); cyl(7.3, 3, loc=(-22, 11, 19), mat=NOIR, n=24)
+    cyl(1.2, 14, loc=(-15, 8, 22), rot=(0, math.radians(70), math.radians(-20)), mat=NOIR, n=10)
+    # plaque de danger laser
+    prisme([(-4.5, -3.6), (4.5, -3.6), (0, 4.2)], 0.6, loc=(10, -15.3, 4.5), rot=(math.pi / 2, 0, 0), mat=JAUNE)
 
 @design
 def BatteriePhotonique():
