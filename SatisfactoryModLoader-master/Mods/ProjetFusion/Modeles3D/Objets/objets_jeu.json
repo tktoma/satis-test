@@ -788,30 +788,22 @@
   "triangles": 3440
  },
  "Monopole": {
-  "base": "Ficsonium",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/Ficsonium/Mesh/SM_FicsoniumCell_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "FicsoniumCell",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Ficsonium/Material/MM_FicsoniumCell_Inst.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     235,
-     130,
-     110
-    ],
-    "metal": 0.5,
-    "rugosite": 0.3,
-    "lumiere": 0.35
+    "nom": "PF_Monopole_0",
+    "texture": "T_Monopole_BC",
+    "refl_mod": "T_Monopole_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   89.0,
-   88.6,
-   103.9
+   45.2,
+   45.2,
+   53.1
   ],
-  "triangles": 2700
+  "triangles": 6360
  },
  "BobineMonopolaire": {
   "base": "HighSpeedWire",
@@ -852,112 +844,58 @@
   "triangles": 5064
  },
  "Neutronium": {
-  "base": "ExoticMatter",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/ExoticMatter/SM_ExoticMater_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "MI_ExoticMatter",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/ExoticMatter/Material/MI_ExoticMatter.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/ExoticMatter/Textures/TX_ExoticMatter_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/ExoticMatter/Textures/TX_ExoticMatter_REFL.0",
+    "nom": "PF_Neutronium_0",
     "texture": "T_Neutronium_BC",
-    "mode": "ops"
-   },
-   {
-    "nom": "Cube",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/ExoticMatter/Material/MM_ExoticMatter.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     60,
-     110,
-     255
-    ],
-    "metal": 0.6,
-    "rugosite": 0.25,
-    "lumiere": 0.6
-   },
-   {
-    "nom": "lod1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/ExoticMatter/Material/MI_ExoticMatter_LOD.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     60,
-     110,
-     255
-    ],
-    "metal": 0.6,
-    "rugosite": 0.25,
-    "lumiere": 0.6
+    "refl_mod": "T_Neutronium_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   61.5,
-   41.4,
-   41.6
+   56.0,
+   56.0,
+   52.5
   ],
-  "triangles": 1246
+  "triangles": 7104
  },
  "MatiereEtrange": {
-  "base": "SAM",
-  "maillage_jeu": "/Game/FactoryGame/Resource/RawResources/SAM/Mesh/SM_SAMOre_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "SAMOre",
-    "materiau_jeu": "/Game/FactoryGame/Resource/RawResources/SAM/Material/MI_SamOre_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     60,
-     170,
-     50
-    ],
-    "metal": 0.1,
-    "rugosite": 0.25,
-    "lumiere": 0.25
+    "nom": "PF_MatiereEtrange_0",
+    "texture": "T_MatiereEtrange_BC",
+    "refl_mod": "T_MatiereEtrange_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   168.9,
-   138.5,
-   44.7
+   45.0,
+   51.5,
+   38.3
   ],
-  "triangles": 858
+  "triangles": 648
  },
  "MatiereExotique": {
-  "base": "DarkMatter",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Mesh/TimeCrystal_low.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "TimeCrystal",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Material/MI_TimeCrystal.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Texture/TX_TimeCrystal_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Texture/TX_TimeCrystal_Refl.0",
+    "nom": "PF_MatiereExotique_0",
     "texture": "T_MatiereExotique_BC",
-    "mode": "transfert"
-   },
-   {
-    "nom": "Crystal",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/QuantumCrystal/Material/MM_QuantumCrystal_02_Inst.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     255,
-     70,
-     200
-    ],
-    "metal": 0.0,
-    "rugosite": 0.2,
-    "lumiere": 3.0
+    "refl_mod": "T_MatiereExotique_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   62.4,
-   62.0,
-   98.9
+   40.5,
+   46.0,
+   56.5
   ],
-  "triangles": 1632
+  "triangles": 8052
  },
  "CristalStellaire": {
   "base": "RawQuartz",
@@ -1016,98 +954,76 @@
   "triangles": 920
  },
  "TrouNoir": {
-  "base": "DarkMatter",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Mesh/TimeCrystal_low.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "TimeCrystal",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Material/MI_TimeCrystal.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Texture/TX_TimeCrystal_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Texture/TX_TimeCrystal_Refl.0",
+    "nom": "PF_TrouNoir_0",
     "texture": "T_TrouNoir_BC",
-    "mode": "transfert"
-   },
-   {
-    "nom": "Crystal",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/QuantumCrystal/Material/MM_QuantumCrystal_02_Inst.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     4,
-     2,
-     8
-    ],
-    "metal": 0.0,
-    "rugosite": 0.05,
-    "lumiere": 0.0
+    "refl_mod": "T_TrouNoir_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   62.4,
-   62.0,
-   98.9
+   66.3,
+   65.8,
+   24.0
   ],
-  "triangles": 1632
+  "triangles": 4400
  },
  "TrouNoirEncapsule": {
-  "base": "SingularityCell",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Mesh/SM_SingularityCell_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "SingularityCell",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Material/MI_SingularityCell.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Texture/TX_SingularityCell_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Texture/TX_SingularityCell_Refl.0",
+    "nom": "PF_TrouNoirEncapsule_0",
     "texture": "T_TrouNoirEncapsule_BC",
-    "mode": "ops"
+    "refl_mod": "T_TrouNoirEncapsule_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   84.3,
-   84.3,
-   90.2
+   40.0,
+   40.7,
+   71.5
   ],
-  "triangles": 2244
+  "triangles": 7316
  },
  "CapsuleTrouNoir": {
-  "base": "SingularityCell",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Mesh/SM_SingularityCell_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "SingularityCell",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Material/MI_SingularityCell.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Texture/TX_SingularityCell_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Texture/TX_SingularityCell_Refl.0",
+    "nom": "PF_CapsuleTrouNoir_0",
     "texture": "T_CapsuleTrouNoir_BC",
-    "mode": "ops"
+    "refl_mod": "T_CapsuleTrouNoir_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   84.3,
-   84.3,
-   90.2
+   40.0,
+   42.7,
+   89.5
   ],
-  "triangles": 2244
+  "triangles": 8112
  },
  "Antimatiere": {
-  "base": "SingularityCell",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Mesh/SM_SingularityCell_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "SingularityCell",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Material/MI_SingularityCell.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Texture/TX_SingularityCell_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/SingularityCell/Texture/TX_SingularityCell_Refl.0",
+    "nom": "PF_Antimatiere_0",
     "texture": "T_Antimatiere_BC",
-    "mode": "ops"
+    "refl_mod": "T_Antimatiere_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   84.3,
-   84.3,
-   90.2
+   59.0,
+   34.8,
+   48.5
   ],
-  "triangles": 2244
+  "triangles": 5156
  },
  "ChargeNeutrons": {
   "base": "design",

@@ -72,6 +72,32 @@ def matiere(nom, rgb, met=0.0, rug=0.5, lum=0.0, usure=0.35, salete=0.35, bruit=
 
 # ------------------------------------------------------------------ outils de forme
 OBJS = []
+VERRES = []        # vitres : seulement dans l'icône (le matériau du mod en jeu est opaque : en jeu, ouverture nue)
+CENTRES = []       # (entrée de nœud, point) : points du monde à décaler avec l'origine de l'objet
+def verre(o, teinte=(0.92, 0.96, 1.0), rug=0.02):
+    m = bpy.data.materials.new("verre"); m.use_nodes = True; p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*teinte, 1); p.inputs["Roughness"].default_value = rug
+    p.inputs["Transmission Weight"].default_value = 1.0; p.inputs["IOR"].default_value = 1.45
+    bpy.context.view_layer.update(); o.data.transform(o.matrix_basis); o.matrix_basis = Matrix.Identity(4)
+    o.data.materials.clear(); o.data.materials.append(m)
+    for pl in o.data.polygons: pl.use_smooth = True
+    VERRES.append(o); return o
+
+def creuse(o, outils):
+    """Booléen « différence » (exact) de o par chaque outil, outils supprimés."""
+    bpy.context.view_layer.objects.active = o
+    for t in outils:
+        m = o.modifiers.new("b", "BOOLEAN"); m.operation = "DIFFERENCE"; m.object = t; m.solver = "EXACT"
+        bpy.ops.object.modifier_apply(modifier="b")
+        bpy.data.objects.remove(t, do_unlink=True)
+    return o
+
+def brut_boite(dx, dy, dz, loc=(0, 0, 0), rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot); o = bpy.context.object; o.scale = (dx, dy, dz)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); return o
+
+def brut_cyl(r, h, loc=(0, 0, 0), rot=(0, 0, 0), n=32):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, vertices=n, location=loc, rotation=rot); return bpy.context.object
 def fin(o, mat, lisse=True, bevel=0.0, seg=2):
     if bevel > 0:
         b = o.modifiers.new("b", "BEVEL"); b.width = bevel; b.segments = seg; b.limit_method = "ANGLE"
@@ -476,6 +502,265 @@ def ChargeNeutrons():
     for x in (-9, 9): boite(3, 4, 10, loc=(x, 0, 53), mat=ORANGE, bevel=0.8)
     boite(22, 4, 3, loc=(0, 0, 58), mat=ORANGE, bevel=1.0)
 
+
+# ================================================================== page 8 : matière exotique
+def anneau_plat(r0, r1, h, loc, mat, n=64, rot=(0, 0, 0)):
+    o = prisme(secteur(r0, r1, 0, 2 * math.pi, n), h, mat=mat)
+    o.data.transform(Matrix.Translation(loc) @ Euler(rot).to_matrix().to_4x4())
+    return o
+
+@design
+def Monopole():
+    """Monopôle magnétique (particule hypothétique à un seul pôle) : imagerie du « hérisson », les lignes de
+    champ partent toutes du même point. → perle rouge-orange lumineuse au centre, épines de champ dorées
+    rayonnant dans toutes les directions, cage de 3 bobines de cuivre en cardan, socle orange."""
+    cuivre = matiere("cuivre_m", (205, 118, 60), met=1.0, rug=0.28, usure=0.35)
+    perle = matiere("monopole", (255, 110, 40), lum=3.0, lum_rgb=(255, 120, 50))
+    epine = matiere("lignes", (255, 190, 90), met=0.6, rug=0.3, lum=1.2, lum_rgb=(255, 170, 80))
+    z = 32
+    cyl(22, 5, loc=(0, 0, 2.5), mat=ORANGE, n=40, bevel=1.0)
+    cyl(5, 8, loc=(0, 0, 9), mat=SOMBRE, n=20)
+    sphere(5, loc=(0, 0, z), mat=perle)
+    rnd = random.Random(7)
+    N = 42
+    for k in range(N):           # épines sur une sphère de Fibonacci
+        yv = 1 - 2 * (k + 0.5) / N; rr = math.sqrt(1 - yv * yv); th = k * 2.39996
+        d = Vector((rr * math.cos(th), rr * math.sin(th), yv))
+        L = 9 + rnd.uniform(-1, 2)
+        o = cyl(0.9, L, mat=epine, n=8, r2=0.15)
+        o.data.transform(Matrix.Translation(Vector((0, 0, z)) + d * (5 + L / 2)) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4())
+    for k, rot in enumerate(((0, 0, 0), (math.pi / 2, 0, 0), (math.pi / 2, 0, math.pi / 2))):
+        tore(21 - k * 1.5, 1.6, loc=(0, 0, z), rot=rot, mat=cuivre, n=48, m=12)
+    for s_ in (-1, 1):
+        boite(3, 3, 22, loc=(s_ * 20, 0, 18), mat=ORANGE, bevel=0.6)
+
+@design
+def Neutronium():
+    """Matière d'étoile à neutrons : une cuillère pèse un milliard de tonnes. Représentation reprise : un trait
+    de lumière pris dans un bloc de glace. → caisson d'acier creux et massif, gros hublots transparents ;
+    dedans, un bloc de glace où brille un trait blanc-bleu de neutronium. En jeu (matériau opaque) les hublots
+    sont des ouvertures nues : on voit directement le trait."""
+    trait = matiere("neutronium", (210, 235, 255), lum=8.0, lum_rgb=(190, 225, 255))
+    interieur = matiere("interieur_n", (60, 90, 140), met=0.3, rug=0.5, lum=1.0, lum_rgb=(70, 120, 200), salete=0.6)
+    z = 27; c = 23
+    caisse = brut_boite(46, 46, 46, loc=(0, 0, z))
+    outils = [brut_boite(38, 38, 38, loc=(0, 0, z))]
+    faces = (((c, 0, z), (0, math.pi / 2, 0)), ((0, -c, z), (math.pi / 2, 0, 0)), ((0, 0, z + c), (0, 0, 0)),
+             ((-c, 0, z), (0, math.pi / 2, 0)), ((0, c, z), (math.pi / 2, 0, 0)))
+    for p, rot in faces: outils.append(brut_cyl(12, 12, loc=p, rot=rot, n=40))
+    fin(creuse(caisse, outils), SOMBRE, bevel=0.0)
+    boite(38.4, 38.4, 0.6, loc=(0, 0, z - 18.9), mat=interieur)      # fond intérieur éclairé
+    for p, rot in faces:
+        tore(12.6, 1.6, loc=p, rot=rot, mat=ACIER, n=40, m=10)
+        for k in range(8):
+            a_ = k * math.pi / 4
+            q = Euler(rot).to_matrix() @ Vector((14.5 * math.cos(a_), 14.5 * math.sin(a_), 0)) + Vector(p)
+            cyl(1.0, 1.4, loc=q, rot=rot, mat=ACIER, n=6)
+        verre(brut_cyl(12.2, 1.0, loc=p, rot=rot, n=40))
+    # bloc de glace (icône) et trait de neutronium
+    # le trait est en diagonale, bas dans la caisse : c'est là que regardent les hublots depuis la vue des icônes
+    zt = z - 9
+    verre(brut_boite(44, 12, 12, loc=(0, 0, zt), rot=(0, 0, math.pi / 4)), teinte=(0.85, 0.94, 1.0), rug=0.03)
+    o = cyl(1.2, 42, mat=trait, n=12)
+    o.data.transform(Matrix.Translation((0, 0, zt)) @ Matrix.Rotation(math.pi / 4, 4, "Z") @ Matrix.Rotation(math.radians(88), 4, "Y"))
+    for x in (-1, 1):            # arêtes renforcées orange
+        for y in (-1, 1):
+            boite(7, 7, 50, loc=(x * 22, y * 22, z), mat=ORANGE, bevel=1.0)
+    for zz in (z - 22, z + 22):
+        for k in range(4):
+            a_ = k * math.pi / 2
+            boite(50, 7, 7, loc=(22 * math.cos(a_ + math.pi / 2) if k % 2 else 0, 22 * math.sin(a_ + math.pi / 2) if k % 2 == 0 else 0, zz), rot=(0, 0, a_), mat=ORANGE, bevel=1.0)
+    boite(56, 56, 3, loc=(0, 0, 1.5), mat=GRIS, bevel=1.0)
+
+@design
+def MatiereEtrange():
+    """Matière étrange (strangelets) : hypothétique, elle convertirait la matière ordinaire qu'elle touche.
+    → amas de cristaux vert-cyan irisés en quarantaine dans une cage hexagonale ; le socle commence à être
+    « contaminé » : des cristaux verts poussent sur le métal."""
+    cristal = matiere("etrange_c", (60, 255, 170), met=0.3, rug=0.12, lum=1.6, lum_rgb=(60, 255, 190))
+    cristal2 = matiere("etrange_v", (140, 90, 255), met=0.3, rug=0.12, lum=1.2, lum_rgb=(150, 100, 255))
+    prisme(hexa(26), 5, loc=(0, 0, 2.5), mat=SOMBRE, bevel=1.0)
+    prisme(hexa(24), 2, loc=(0, 0, 6), mat=GRIS, bevel=0.6)
+    rnd = random.Random(3)
+    def cristal_(p, h, r, inc, m):
+        o = cyl(r, h, mat=m, n=6, r2=0.2)
+        d = Vector((math.sin(inc[0]) * math.cos(inc[1]), math.sin(inc[0]) * math.sin(inc[1]), math.cos(inc[0])))
+        o.data.transform(Matrix.Translation(Vector(p) + d * h / 2) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4())
+    for k in range(11):           # amas central en suspension
+        cristal_((0, 0, 14), rnd.uniform(14, 26), rnd.uniform(3.2, 4.8), (rnd.uniform(0, 1.2), rnd.uniform(0, 6.28)), cristal if k % 3 else cristal2)
+    for k in range(5):            # contamination du socle
+        a = rnd.uniform(0, 6.28); r = rnd.uniform(8, 18)
+        cristal_((r * math.cos(a), r * math.sin(a), 7), rnd.uniform(3, 6), rnd.uniform(1, 1.6), (rnd.uniform(0, 0.6), rnd.uniform(0, 6.28)), cristal)
+
+@design
+def MatiereExotique():
+    """Matière exotique : masse négative, elle « tombe » vers le haut. → cuve cylindrique creuse à grands hublots
+    transparents ; dedans, la matière violette lumineuse colle au plafond et des gouttes montent depuis le fond.
+    En jeu (matériau opaque) les hublots sont des ouvertures nues."""
+    violet = matiere("exotique", (190, 80, 255), met=0.1, rug=0.1, lum=2.5, lum_rgb=(190, 90, 255))
+    interieur = matiere("interieur_e", (40, 25, 60), met=0.3, rug=0.5, lum=0.5, lum_rgb=(120, 60, 200), salete=0.6)
+    z0, H, Rr = 6, 44, 19
+    cuve = brut_cyl(Rr, H, loc=(0, 0, z0 + H / 2), n=48)
+    outils = [brut_cyl(Rr - 3, H - 6, loc=(0, 0, z0 + H / 2), n=48)]
+    fen = []
+    for k in range(3):
+        a_ = -math.pi / 2 + (k - 1) * 2 * math.pi / 3 + math.pi / 6 * 0
+        a_ = -math.pi / 3 + k * 2 * math.pi / 3
+        p = (Rr * math.cos(a_), Rr * math.sin(a_), z0 + H / 2); rot = (math.pi / 2, 0, a_ + math.pi / 2)
+        outils.append(brut_cyl(10, 10, loc=p, rot=rot, n=40)); fen.append((p, rot))
+    fin(creuse(cuve, outils), GRIS)
+    cyl(Rr - 2.9, 0.6, loc=(0, 0, z0 + 3.4), mat=interieur, n=48)
+    for p, rot in fen:
+        tore(10.4, 1.4, loc=p, rot=rot, mat=ORANGE, n=40, m=10)
+        verre(brut_cyl(10.2, 1.0, loc=(p[0] * 0.95, p[1] * 0.95, p[2]), rot=rot, n=40), teinte=(0.95, 0.9, 1.0))
+    for zz in (z0 + 1.5, z0 + H - 1.5): cyl(Rr + 1.2, 3, loc=(0, 0, zz), mat=ORANGE, n=48, bevel=0.6)
+    cyl(Rr + 0.3, 1.6, loc=(0, 0, z0 + H + 0.2), mat=GRIS, n=48, bevel=0.4)
+    cyl(7, 4, loc=(0, 0, z0 + H + 2), mat=SOMBRE, n=24); cyl(3, 3, loc=(0, 0, z0 + H + 5), mat=ACIER, n=16)
+    # la matière colle au plafond (lentille aplatie) + gouttes qui montent
+    o = sphere(14, loc=(0, 0, 0), mat=violet, n=40)
+    o.data.transform(Matrix.Translation((0, 0, z0 + H - 5)) @ Matrix.Diagonal((1, 1, 0.28, 1)))
+    rnd = random.Random(11)
+    for k in range(6):
+        a_ = rnd.uniform(0, 6.28); r = rnd.uniform(2, 10); zz = z0 + 8 + k * 4.5
+        g = sphere(1.2 + k * 0.25, loc=(0, 0, 0), mat=violet, n=16)
+        g.data.transform(Matrix.Translation((r * math.cos(a_), r * math.sin(a_), zz)) @ Matrix.Diagonal((1, 1, 1.5, 1)))
+    boite(14, 0.6, 5, loc=(0, -Rr - 1.4, z0 + 6), mat=JAUNE)
+    for x in (-14, 14): boite(8, 34, 5, loc=(x, 0, 2.5), mat=SOMBRE, bevel=0.8)
+
+@design
+def Antimatiere():
+    """Antimatière réelle : conservée dans un piège de Penning (cuve à vide, électrodes en anneaux, aimant
+    supra) ; le CERN en a fait une version transportable. → cuve à vide horizontale blanche à anneaux
+    d'électrodes cuivrés, cryoréfrigérateur sur le dessus, hublot où brille un nuage rose-blanc, poignées orange."""
+    blanc = matiere("cuve_am", (225, 228, 232), met=0.3, rug=0.35, usure=0.25)
+    cuivre = matiere("cuivre_am", (205, 120, 62), met=1.0, rug=0.3)
+    nuage = matiere("antiproton", (255, 140, 210), lum=3.5, lum_rgb=(255, 150, 220))
+    vitre = matiere("vitre_am", (20, 25, 35), met=0.1, rug=0.05)
+    z = 20
+    g = [cyl(15, 56, mat=blanc, n=40, bevel=1.0)]
+    for x in (-18, -10, -2, 6, 14, 22):
+        g.append(cyl(16, 2.2, loc=(0, 0, x), mat=cuivre, n=40))
+    for s_ in (-1, 1): g.append(cyl(16.5, 3, loc=(0, 0, s_ * 28), mat=ORANGE, n=40, bevel=0.6))
+    place(g, Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    cyl(6, 5, loc=(2, -14.5, z), rot=(math.pi / 2, 0, 0), mat=ACIER, n=32, bevel=0.4)
+    cyl(4.4, 5.4, loc=(2, -14.6, z), rot=(math.pi / 2, 0, 0), mat=vitre, n=32)
+    for k in range(7):
+        sphere(0.9, loc=(2 + math.cos(k * 2.4) * 2, -17.4, z + math.sin(k * 2.4) * 2), mat=nuage, n=12)
+    cyl(5, 12, loc=(-8, 0, 40), mat=GRIS, n=24, bevel=0.6); cyl(6.5, 3, loc=(-8, 0, 47), mat=ACIER, n=24)
+    for x in (-20, 20):
+        boite(3, 3, 12, loc=(x, 0, 39), mat=ORANGE, bevel=0.6)
+    boite(43, 3, 3, loc=(0, 0, 45), mat=ORANGE, bevel=0.8)
+    for x in (-18, 18): boite(8, 26, 5, loc=(x, 0, 2.5), mat=SOMBRE, bevel=0.8)
+    trefle(3.5, 0.4, (16, -15.4, z + 4), (math.pi / 2, 0, 0))
+
+def disque_accretion(z, r_int, r_ext, n=6, inc=math.radians(12)):
+    cols = [(255, 250, 220), (255, 220, 140), (255, 170, 70), (250, 120, 40), (220, 80, 30), (160, 50, 30)]
+    for k in range(n):
+        r0 = r_int + (r_ext - r_int) * k / n; r1 = r_int + (r_ext - r_int) * (k + 1) / n
+        m = matiere("disque%d" % k, cols[k], lum=4.0 - k * 0.5, lum_rgb=cols[k])
+        anneau_plat(r0, r1 - 0.2, 0.5, (0, 0, z), m, rot=(inc, 0, 0))
+
+def mat_disque(nom, centre):
+    """Émission du disque : couleur selon la distance au centre (blanc → or → orange → brun), stries en
+    anneaux tordues par du bruit (bandes de gaz qui tournent)."""
+    m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links
+    p = N["Principled BSDF"]; p.inputs["Base Color"].default_value = (0, 0, 0, 1); p.inputs["Roughness"].default_value = 1
+    tc = N.new("ShaderNodeTexCoord")
+    sub = N.new("ShaderNodeVectorMath"); sub.operation = "SUBTRACT"; L.new(tc.outputs["Object"], sub.inputs[0])
+    sub.inputs[1].default_value = centre; CENTRES.append((sub.inputs[1], centre))
+    ln = N.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; L.new(sub.outputs[0], ln.inputs[0])
+    mr = N.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 9.0; mr.inputs["From Max"].default_value = 34
+    L.new(ln.outputs["Value"], mr.inputs["Value"])
+    ramp = N.new("ShaderNodeValToRGB"); L.new(mr.outputs["Result"], ramp.inputs["Fac"])
+    el = ramp.color_ramp.elements
+    el[0].position = 0.0; el[0].color = (1.0, 0.85, 0.55, 1); el[1].position = 1.0; el[1].color = (0.06, 0.015, 0.01, 1)
+    for pos, col in ((0.1, (1.0, 0.6, 0.2, 1)), (0.3, (0.85, 0.3, 0.06, 1)), (0.6, (0.35, 0.08, 0.03, 1))):
+        e = el.new(pos); e.color = col
+    wv = N.new("ShaderNodeTexWave"); wv.wave_type = "RINGS"; wv.inputs["Scale"].default_value = 0.35
+    wv.inputs["Distortion"].default_value = 6; wv.inputs["Detail"].default_value = 4
+    L.new(sub.outputs[0], wv.inputs["Vector"])
+    mw = N.new("ShaderNodeMapRange"); mw.inputs["To Min"].default_value = 0.45; L.new(wv.outputs["Fac"], mw.inputs["Value"])
+    mul = N.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = 1
+    L.new(ramp.outputs["Color"], mul.inputs["A"]); L.new(mw.outputs["Result"], mul.inputs["B"])
+    L.new(mul.outputs["Result"], p.inputs["Emission Color"]); p.inputs["Emission Strength"].default_value = 2.0
+    MATS[nom] = dict(met=0.0, rug=1.0, lum=4.0, couleur=mul.outputs["Result"], p=p)
+    return m
+
+@design
+def TrouNoir():
+    """Trou noir nu, vu comme dans « Interstellar » : horizon noir, disque d'accrétion strié blanc → orange,
+    et la partie arrière du disque, déviée par la gravité, qui passe en arc au-dessus (et un arc fin
+    dessous), anneau de photons. Pas de support : l'objet, c'est le trou noir."""
+    noir = matiere("horizon", (0, 0, 0), met=0.0, rug=1.0, usure=0.0, salete=0.0, bruit=0.0)
+    C = Vector((0, 0, 30))
+    md = mat_disque("disque", C)
+    sphere(8.5, loc=C, mat=noir, n=48)
+    # disque presque vu par la tranche depuis la caméra des icônes (incliné de 9° pour voir le dessus)
+    vue = Vector((1.0, -1.15, 0.85)).normalized()
+    haut_ecran = (Vector((0, 0, 1)) - vue * vue.z).normalized()
+    n = (haut_ecran * math.cos(math.radians(9)) + vue * math.sin(math.radians(9))).normalized()
+    disque = prisme(secteur(10.5, 34, 0, 2 * math.pi, 96), 0.6, mat=md)
+    disque.data.transform(Matrix.Translation(C) @ Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4())
+    # arcs lentillés (l'arrière du disque dévié par la gravité) : dans le plan face à la caméra
+    q = vue.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    haut = prisme(secteur(9.0, 13.5, math.radians(-4), math.radians(184), 64), 0.5, mat=md)
+    haut.data.transform(Matrix.Translation(C - vue * 2.0) @ q)
+    bas = prisme(secteur(8.9, 10.2, math.radians(194), math.radians(346), 48), 0.5, mat=md)
+    bas.data.transform(Matrix.Translation(C - vue * 2.0) @ q)
+    photon = matiere("photons_tn", (255, 235, 200), lum=6.0, lum_rgb=(255, 230, 190))
+    anneau = prisme(secteur(8.6, 9.1, 0, 2 * math.pi, 64), 0.4, mat=photon)
+    anneau.data.transform(Matrix.Translation(C - vue * 0.5) @ q)
+
+def capsule_tn(ouverte):
+    coque = matiere("coque_tn", (88, 92, 104), met=0.85, rug=0.35, usure=0.4)
+    lueur = matiere("lueur_tn", (255, 140, 50), lum=3.0, lum_rgb=(255, 130, 40))
+    eteint = matiere("eteint_tn", (60, 62, 70), met=0.5, rug=0.4)
+    vitre = matiere("vitre_tn", (25, 18, 14), met=0.1, rug=0.05)
+    # corps : cylindre « pincé » à la taille par la gravité (anneaux de plus en plus serrés vers le milieu)
+    for k in range(9):
+        zc = 8 + k * 5
+        pince = 1 - 0.16 * math.exp(-((zc - 28) / 8) ** 2)
+        cyl(18 * pince, 5.2, loc=(0, 0, zc), mat=coque if k % 2 else GRIS, n=40, bevel=0.4)
+    cyl(20, 4, loc=(0, 0, 4), mat=ORANGE, n=40, bevel=0.8)
+    cyl(20, 4, loc=(0, 0, 51), mat=ORANGE, n=40, bevel=0.8)
+    for k in range(6):            # hublots tout autour, à la taille
+        a = k * math.pi / 3 - math.pi / 2
+        r = 18 * 0.86
+        cyl(3.6, 3, loc=(r * math.cos(a), r * math.sin(a), 28), rot=(math.pi / 2, 0, a + math.pi / 2), mat=ACIER, n=20)
+        cyl(2.7, 3.4, loc=(r * math.cos(a), r * math.sin(a), 28), rot=(math.pi / 2, 0, a + math.pi / 2), mat=eteint if ouverte else lueur, n=20)
+    if ouverte:
+        # couvercle relevé sur charnière, intérieur vide visible
+        anneau_plat(13, 19, 1.2, (0, 0, 53.4), SOMBRE)
+        cyl(13, 1, loc=(0, 0, 36), mat=NOIR, n=40)        # fond, loin : l'intérieur paraît vide
+        cyl(13.2, 17, loc=(0, 0, 45), mat=NOIR, n=40)
+        c = cyl(19, 4, mat=ORANGE, n=40, bevel=0.8)
+        c.data.transform(Matrix.Translation((0, 19, 54)) @ Matrix.Rotation(math.radians(-75), 4, "X") @ Matrix.Translation((0, -19, 2)))
+        boite(8, 3, 4, loc=(0, 19.5, 53), mat=ACIER, bevel=0.5)
+        for k in range(3):
+            a = k * 2 * math.pi / 3
+            cyl(1.5, 6, loc=(9 * math.cos(a), 9 * math.sin(a), 51), mat=eteint, n=10)
+        boite(14, 0.6, 5, loc=(0, -19.6, 12), mat=BLANC)          # étiquette « VIDE »
+    else:
+        cyl(10, 8, loc=(0, 0, 57), mat=coque, n=32, r2=6, bevel=0.5)
+        cyl(1.2, 10, loc=(0, 0, 66), mat=ACIER, n=10)
+        sphere(2, loc=(0, 0, 71.5), mat=lueur, n=16)
+        bandes_danger(30, 3, 1.0, (0, -20.2, 12), (math.pi / 2, 0, 0), n=8)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        boite(4, 4, 48, loc=(19.5 * math.cos(a), 19.5 * math.sin(a), 27.5), rot=(0, 0, a), mat=ORANGE, bevel=0.6)
+
+@design
+def TrouNoirEncapsule():
+    """Trou noir encapsulé : sa gravité pince la coque à la taille ; hublots orange brûlants, antenne de champ,
+    bandes de danger. Même famille que la capsule vide."""
+    capsule_tn(False)
+
+@design
+def CapsuleTrouNoir():
+    """Capsule de trou noir, vide : même coque pincée, couvercle relevé, intérieur vide, hublots éteints,
+    émetteurs gris, étiquette blanche."""
+    capsule_tn(True)
+
 # ================================================================== cuisson, export, icône
 def joint_objets(nom):
     for o in bpy.context.view_layer.objects: o.select_set(False)
@@ -486,6 +771,8 @@ def joint_objets(nom):
     xs = [v.co for v in o.data.vertices]
     c = Vector(((min(v.x for v in xs) + max(v.x for v in xs)) / 2, (min(v.y for v in xs) + max(v.y for v in xs)) / 2, min(v.z for v in xs)))
     o.data.transform(Matrix.Translation(-c))
+    for v in VERRES: v.data.transform(Matrix.Translation(-c))
+    for entree, p in CENTRES: entree.default_value = Vector(p) - c
     return o
 
 def deplie(o):
@@ -550,12 +837,13 @@ def eclairage():
     SC.render.film_transparent = True; SC.view_settings.view_transform = "AgX"; SC.view_settings.look = "AgX - Medium High Contrast"
     return cam
 
+ZOOM = {"TrouNoir": 1.45}
 def icone(o, nom, cam, fichier, taille=512, echantillons=48):
     pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
     mn = Vector([min(p[i] for p in pts) for i in range(3)]); mx = Vector([max(p[i] for p in pts) for i in range(3)])
     ctr = (mn + mx) / 2; r = (mx - mn).length / 2
     d = Vector((1.0, -1.15, 0.85)).normalized()
-    cam.location = ctr + d * r * 4; cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler(); cam.data.ortho_scale = r * 1.95
+    cam.location = ctr + d * r * 4; cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler(); cam.data.ortho_scale = r * 1.95 / ZOOM.get(nom, 1.0)
     SC.cycles.samples = echantillons; SC.cycles.use_denoising = True
     SC.render.resolution_x = SC.render.resolution_y = taille
     SC.render.filepath = fichier; bpy.ops.render.render(write_still=True)
@@ -575,7 +863,7 @@ jpath = os.path.join(ICI, "objets_jeu.json")
 DONNEES = json.load(open(jpath, encoding="utf-8"))
 for nom, f in DESIGNS.items():
     if SEULS and nom not in SEULS: continue
-    SC = scene_vide(); MATS.clear(); OBJS.clear()
+    SC = scene_vide(); MATS.clear(); OBJS.clear(); VERRES.clear(); CENTRES.clear()
     ORANGE = matiere("orange", (250, 149, 73), met=0.2, rug=0.5, usure=0.45)
     GRIS = matiere("gris", (95, 102, 140), met=0.4, rug=0.5)
     ACIER = matiere("acier", (150, 154, 160), met=1.0, rug=0.38, salete=0.5)
@@ -589,6 +877,7 @@ for nom, f in DESIGNS.items():
     cam = eclairage()
     icone(o, nom, cam, os.path.join(TMP, "ico_%s.png" % nom))
     Image.open(os.path.join(TMP, "ico_%s.png" % nom)).resize((256, 256), Image.LANCZOS).save(os.path.join(OUT_ICO, "T_%s.png" % nom))
+    for v in VERRES: bpy.data.objects.remove(v, do_unlink=True)
     deplie(o); imgs = cuisson(o, nom)
     export(o, nom)
     # aperçu du modèle avec les textures cuites (ce qu'Unreal affichera)
