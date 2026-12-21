@@ -350,38 +350,22 @@
   "triangles": 1150
  },
  "LingotLithium": {
-  "base": "AluminumIngot",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Mesh/SM_AluminumIngot_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Material/MI_AluminumIngot_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Texture/TX_AluminiumIngot_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Texture/TX_AluminiumIngot_Relf.0",
+    "nom": "PF_LingotLithium_0",
     "texture": "T_LingotLithium_BC",
-    "mode": "ops"
-   },
-   {
-    "nom": "lambert2",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Material/MI_AluminiumIngot_SimpleLODMaterial_Inst.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     218,
-     215,
-     206
-    ],
-    "metal": 0.5,
-    "rugosite": 0.4,
-    "lumiere": 0.0
+    "refl_mod": "T_LingotLithium_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   81.9,
-   81.2,
-   40.5
+   78.0,
+   63.7,
+   33.8
   ],
-  "triangles": 620
+  "triangles": 3544
  },
  "LingotNeodyme": {
   "base": "IronIngot",
@@ -418,30 +402,22 @@
   "triangles": 526
  },
  "AlliageIrNeutronium": {
-  "base": "FicsiteIngot",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/FicsiteIngot/SM_FicsiteIngot.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "FicsiteIngot",
-    "materiau_jeu": "/Game/Developers/gabrielestigliano/FicsiteIngot/MI_Ficsonium_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     120,
-     80,
-     200
-    ],
-    "metal": 1.0,
-    "rugosite": 0.3,
-    "lumiere": 0.0
+    "nom": "PF_AlliageIrNeutronium_0",
+    "texture": "T_AlliageIrNeutronium_BC",
+    "refl_mod": "T_AlliageIrNeutronium_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   75.0,
-   75.0,
-   42.6
+   75.2,
+   57.0,
+   48.8
   ],
-  "triangles": 272
+  "triangles": 3732
  },
  "TigeCuivre": {
   "base": "IronRod",
@@ -1020,24 +996,22 @@
   "triangles": 1362
  },
  "BlindageEtrange": {
-  "base": "SteelPlateReinforced",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/EncasedIndustrialBeam/SM_EncasedIndustrialBeam_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "IndustrialBeam",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/EncasedIndustrialBeam/Material/MI_EncasedIndustrialBeam_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/EncasedIndustrialBeam/Texture/TX_IndustrialBeam_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/EncasedIndustrialBeam/Texture/TX_IndustrialBeam_Refl.0",
+    "nom": "PF_BlindageEtrange_0",
     "texture": "T_BlindageEtrange_BC",
-    "mode": "ops"
+    "refl_mod": "T_BlindageEtrange_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   74.5,
-   93.6,
-   51.4
+   88.6,
+   67.6,
+   27.0
   ],
-  "triangles": 910
+  "triangles": 10552
  },
  "ProcesseurQuarks": {
   "base": "TemporalProcessor",

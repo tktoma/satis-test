@@ -269,7 +269,11 @@ if __name__ == "__main__":
     SEULS = set(sys.argv[3:])
     os.makedirs(OUT, exist_ok=True)
     n = 0
+    import json
+    jp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "objets_jeu.json")
+    DESSINES = {k for k, v in json.load(open(jp, encoding="utf-8")).items() if v.get("base") == "design"} if os.path.exists(jp) else set()
     for nom, (base, ops) in ICONES.items():
         if SEULS and nom not in SEULS: continue
+        if nom in DESSINES: continue          # icône faite par design_objets.py
         applique(nom, base, ops); n += 1
     print("icônes :", n)

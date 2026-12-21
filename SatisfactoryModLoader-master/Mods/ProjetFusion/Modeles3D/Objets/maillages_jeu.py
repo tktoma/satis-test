@@ -224,8 +224,10 @@ def export_fbx(o, nom):
 # ------------------------------------------------------------------ objets
 RES = {}
 jpath = os.path.join(ICI, "objets_jeu.json")
-if SEULS and os.path.exists(jpath): RES = json.load(open(jpath))
-solides = [n for n in IJ.ICONES if n not in FLUIDES and (not SEULS or n in SEULS)]
+if os.path.exists(jpath): RES = json.load(open(jpath))
+_ex = json.load(open(jpath, encoding="utf-8")) if os.path.exists(jpath) else {}
+DESSINES = {k for k, v in _ex.items() if v.get("base") == "design"}       # faits par design_objets.py
+solides = [n for n in IJ.ICONES if n not in FLUIDES and n not in DESSINES and (not SEULS or n in SEULS)]
 for nom in solides:
     base_ico, ops = IJ.ICONES[nom]
     base = MAILLAGE.get(nom, base_ico)

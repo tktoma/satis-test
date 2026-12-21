@@ -11,7 +11,9 @@ sont les textures « bouche-trou » du projet de mod ; en jeu, les vraies).
 1. Crée (ou refait) le matériau parent /ProjetFusion/Items/M_PFObjetJeu :
      Base Color = Couleur × Teinte ; Normal = Relief ;
      Metallic / Roughness = Reflexion.R / .G si AvecReflexion = 1, sinon Metal / Rugosite ;
-     Emissive = Base Color × Lumiere.
+     Emissive = Base Color × Lumiere (× Reflexion.B si AvecReflexion = 1 : masque de lumière des objets dessinés).
+   Objets dessinés par Claude (design_objets.py) : couleur T_<Nom>_BC et carte T_<Nom>_MRE du mod (R métal,
+   G rugosité, B lumière), pas de texture du jeu.
 2. Importe chaque Modeles3D/Objets/T_<Nom>_BC*.png dans /ProjetFusion/Items/Textures.
 3. Lit Modeles3D/Objets/objets_jeu.json et crée une instance /ProjetFusion/Items/Materiaux/MI_<Nom>_<n> par
    emplacement de matériau (texture du mod ou couleur unie + cartes du jeu).
@@ -123,9 +125,17 @@ for canal, s, prop in (("R", metal, unreal.MaterialProperty.MP_METALLIC), ("G", 
     mel.connect_material_expressions(refl, canal, l, "B")
     mel.connect_material_expressions(avec, "", l, "Alpha")
     mel.connect_material_property(l, "", prop)
+# lumière : masquée par Reflexion.B quand la carte de réflexion est du mod (objets dessinés, B = lumière)
+masque = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -450, -50)
+masque.set_editor_property("const_a", 1.0)
+mel.connect_material_expressions(refl, "B", masque, "B")
+mel.connect_material_expressions(avec, "", masque, "Alpha")
+lm = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -380, -120)
+mel.connect_material_expressions(lum, "", lm, "A")
+mel.connect_material_expressions(masque, "", lm, "B")
 em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, -150)
 mel.connect_material_expressions(base, "", em, "A")
-mel.connect_material_expressions(lum, "", em, "B")
+mel.connect_material_expressions(lm, "", em, "B")
 mel.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 mel.recompile_material(mat)
 eal.save_loaded_asset(mat, False)
@@ -145,6 +155,19 @@ for chemin in sorted(glob.glob(os.path.join(source, "T_*_BC*.png"))):
     eal.save_loaded_asset(tex, False)
     textures[nom] = tex
 lignes.append("%d texture(s) de couleur importée(s) dans %s" % (len(textures), DEST_TEX))
+# cartes métal / rugosité / lumière des objets dessinés (T_<Nom>_MRE.png, linéaires)
+for chemin in sorted(glob.glob(os.path.join(source, "T_*_MRE.png"))):
+    nom = os.path.splitext(os.path.basename(chemin))[0]
+    tex = importe(chemin, DEST_TEX, nom)
+    if not isinstance(tex, unreal.Texture2D):
+        lignes.append("ÉCHEC  " + nom)
+        continue
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD)
+    eal.save_loaded_asset(tex, False)
+    textures[nom] = tex
+    lignes.append("OK     " + nom)
 
 # ---------------------------------------------------------------- 3. instances
 donnees = json.load(open(os.path.join(source, "objets_jeu.json"), encoding="utf-8"))
@@ -175,7 +198,11 @@ for nom, info in sorted(donnees.items()):
         elif e.get("normal_jeu"):
             manque_jeu.add(chemin_jeu(e["normal_jeu"]))
         r = texture_jeu(e.get("refl_jeu"))
-        if r and e.get("texture"):
+        if e.get("refl_mod") and textures.get(e["refl_mod"]):
+            mel.set_material_instance_texture_parameter_value(mi, "Reflexion", textures[e["refl_mod"]])
+            mel.set_material_instance_scalar_parameter_value(mi, "AvecReflexion", 1.0)
+            mel.set_material_instance_scalar_parameter_value(mi, "Lumiere", float(e.get("lumiere", 0.0)))
+        elif r and e.get("texture"):
             mel.set_material_instance_texture_parameter_value(mi, "Reflexion", r)
             mel.set_material_instance_scalar_parameter_value(mi, "AvecReflexion", 1.0)
         elif e.get("texture"):
