@@ -53,6 +53,15 @@ bool APFDrillModuleHologram::TrySnapToActor(const FHitResult& HitResult)
 	return Super::TrySnapToActor(HitResult);
 }
 
+void APFDrillModuleHologram::GetIgnoredClearanceActors(TSet<AActor*>& IgnoredActors) const
+{
+	Super::GetIgnoredClearanceActors(IgnoredActors);
+	if (AFGBuildableResourceExtractor* Miner = SnappedMiner.Get())
+	{
+		IgnoredActors.Add(Miner);
+	}
+}
+
 void APFDrillModuleHologram::CheckValidPlacement()
 {
 	Super::CheckValidPlacement();

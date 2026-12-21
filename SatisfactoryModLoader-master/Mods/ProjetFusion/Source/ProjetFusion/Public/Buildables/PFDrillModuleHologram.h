@@ -20,6 +20,9 @@ public:
 	virtual bool IsValidHitResult(const FHitResult& HitResult) const override;
 	virtual bool TrySnapToActor(const FHitResult& HitResult) override;
 	virtual void CheckValidPlacement() override;
+	/** La foreuse sur laquelle le module est collé est ignorée au test de clearance (21/12 : « Encroaching another object's
+	 *  clearance! » alors que le module est à la bonne place, contre le corps de la foreuse). Les autres bâtiments comptent. */
+	virtual void GetIgnoredClearanceActors(TSet<AActor*>& IgnoredActors) const override;
 
 	/** Vrai pour une foreuse Mk3 (la seule qui accepte le module Mk1, avec la foreuse laser). */
 	static bool IsMinerMk3(const AActor* Actor);
