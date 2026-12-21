@@ -172,15 +172,28 @@ namespace
 		if (Length <= 1.f) { return; }
 
 		const FName Profile = BaseCollision ? BaseCollision->GetCollisionProfileName() : FName(TEXT("BlockAll"));
-		if (BaseCollision)
-		{
-			BaseCollision->DestroyPhysics();
-			BaseCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		}
-
 		UFGSplineCollisionComponent* Collision = NewObject<UFGSplineCollisionComponent>(Cable, TEXT("PFCableCollision"));
 		Collision->SetupAttachment(Spline);
 		Collision->SetCollisionProfileName(Profile);
+		if (BaseCollision)
+		{
+			// 21/12 (tktoma : « je ne peux pas déconstruire les câbles thermiques ») : le nom du profil ne suffit pas, le tuyau
+			// du jeu règle ses réponses à la main (profil « Custom ») ; sans elles, le rayon du pistolet en mode démontage
+			// traversait le câble. On recopie tout AVANT de couper la collision d'origine.
+			Collision->SetCollisionObjectType(BaseCollision->GetCollisionObjectType());
+			Collision->SetCollisionResponseToChannels(BaseCollision->GetCollisionResponseToChannels());
+			const ECollisionEnabled::Type Enabled = BaseCollision->GetCollisionEnabled();
+			Collision->SetCollisionEnabled(Enabled == ECollisionEnabled::NoCollision ? ECollisionEnabled::QueryAndPhysics : Enabled);
+			static bool bLogged = false;
+			if (!bLogged)
+			{
+				bLogged = true;
+				UE_LOG(LogProjetFusion, Display, TEXT("[Câble] collision recopiée : profil %s, type %d, activée %d"),
+					*Profile.ToString(), (int32)BaseCollision->GetCollisionObjectType(), (int32)Enabled);
+			}
+			BaseCollision->DestroyPhysics();
+			BaseCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
 		Collision->RegisterComponent();
 
 		const float StepLength = 50.f;
