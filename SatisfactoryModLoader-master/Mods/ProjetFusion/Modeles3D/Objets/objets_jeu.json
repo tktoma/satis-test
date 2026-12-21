@@ -754,44 +754,40 @@
   "triangles": 1454
  },
  "AimantSupra": {
-  "base": "Stator",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/Stator/SM_Stator_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert3",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Stator/Material/MI_Stator_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/Stator/Texture/TX_Stator_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/Stator/Texture/TX_Stator_Refl.0",
+    "nom": "PF_AimantSupra_0",
     "texture": "T_AimantSupra_BC",
-    "mode": "transfert"
+    "refl_mod": "T_AimantSupra_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   97.2,
-   97.2,
-   59.2
+   61.2,
+   30.0,
+   73.1
   ],
-  "triangles": 1666
+  "triangles": 8244
  },
  "StabilisateurPlasma": {
-  "base": "CoolingSystem",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/CoolingSystem/Mesh/SM_CoolingSystem_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "CoolingSystem",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/CoolingSystem/Material/MI_CoolingSystem_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/CoolingSystem/Textures/TX_CoolingSystem_Normal.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/CoolingSystem/Textures/TX_CoolingSystem_Reflection.0",
+    "nom": "PF_StabilisateurPlasma_0",
     "texture": "T_StabilisateurPlasma_BC",
-    "mode": "ops"
+    "refl_mod": "T_StabilisateurPlasma_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   112.1,
-   84.7,
-   73.0
+   76.5,
+   37.0,
+   39.5
   ],
-  "triangles": 1166
+  "triangles": 3440
  },
  "Monopole": {
   "base": "Ficsonium",
@@ -840,32 +836,22 @@
   "triangles": 285
  },
  "StabilisateurChamp": {
-  "base": "QuantumOscillator",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/SuperpositionOscillator/SM_SuperpositionOscillator_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "Cube",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/SuperpositionOscillator/Material/MI_Oscillator_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/SuperpositionOscillator/Textures/TX_SuperpositionOscillator_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/SuperpositionOscillator/Textures/TX_SuperpositionOscillator_Refl.0",
+    "nom": "PF_StabilisateurChamp_0",
     "texture": "T_StabilisateurChamp_BC",
-    "mode": "ops"
-   },
-   {
-    "nom": "SuperpositionOscillator",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/SuperpositionOscillator/Material/MI_SuperpositionOscillator_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/SuperpositionOscillator/Textures/TX_SuperpositionOscillator_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/SuperpositionOscillator/Textures/TX_SuperpositionOscillator_Refl.0",
-    "texture": "T_StabilisateurChamp_BC2",
-    "mode": "ops"
+    "refl_mod": "T_StabilisateurChamp_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   84.1,
-   77.0,
-   110.0
+   50.4,
+   44.1,
+   63.6
   ],
-  "triangles": 1863
+  "triangles": 5064
  },
  "Neutronium": {
   "base": "ExoticMatter",
@@ -1014,30 +1000,22 @@
   "triangles": 10552
  },
  "ProcesseurQuarks": {
-  "base": "TemporalProcessor",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/TemporalProcessor/SM_temporalProcessor.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "TemporalProcessor",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/TemporalProcessor/Material/MI_TemporalProcessor1.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/TemporalProcessor/Textures/TX_TemporalProcessor_N.0",
-    "refl_jeu": null,
-    "couleur": [
-     60,
-     150,
-     60
-    ],
-    "metal": 0.6,
-    "rugosite": 0.4,
-    "lumiere": 0.3
+    "nom": "PF_ProcesseurQuarks_0",
+    "texture": "T_ProcesseurQuarks_BC",
+    "refl_mod": "T_ProcesseurQuarks_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   63.5,
-   63.5,
-   103.3
+   67.0,
+   67.0,
+   18.2
   ],
-  "triangles": 1940
+  "triangles": 920
  },
  "TrouNoir": {
   "base": "DarkMatter",
@@ -1134,38 +1112,22 @@
   "triangles": 2244
  },
  "ChargeNeutrons": {
-  "base": "ElectromagneticControlRod",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/ElectromagneticControlRod/SM_ElectromagneticControlRod_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "ElectromagneticControlRod",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/ElectromagneticControlRod/Material/MI_ElectromagneticControlRod_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/ElectromagneticControlRod/Texture/TX_ElectromagneticControlRod_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/ElectromagneticControlRod/Texture/TX_ElectromagneticControlRod_Relf.0",
+    "nom": "PF_ChargeNeutrons_0",
     "texture": "T_ChargeNeutrons_BC",
-    "mode": "ops"
-   },
-   {
-    "nom": "LastLOD",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/ElectromagneticControlRod/Material/MI_ElectromagneticControlRod_Imp_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     63,
-     105,
-     140
-    ],
-    "metal": 0.5,
-    "rugosite": 0.4,
-    "lumiere": 0.0
+    "refl_mod": "T_ChargeNeutrons_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   43.8,
-   105.4,
-   28.5
+   36.6,
+   36.6,
+   59.5
   ],
-  "triangles": 838
+  "triangles": 2808
  },
  "EmetteurLaser": {
   "base": "CrystalOscillator",
@@ -1188,24 +1150,22 @@
   "triangles": 1702
  },
  "BatteriePhotonique": {
-  "base": "Battery",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/Battery/Mesh/SM_Battery_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "GeneralDetails:Decals",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Battery/Material/MI_Batterry_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/Battery/Texture/TX_Battery_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/Battery/Texture/TX_Battery_Refl.0",
+    "nom": "PF_BatteriePhotonique_0",
     "texture": "T_BatteriePhotonique_BC",
-    "mode": "transfert"
+    "refl_mod": "T_BatteriePhotonique_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   42.3,
-   73.1,
-   55.3
+   44.8,
+   50.0,
+   52.5
   ],
-  "triangles": 268
+  "triangles": 1204
  },
  "ChargePropulsion": {
   "base": "PackagedIonizedFuel",

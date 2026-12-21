@@ -76,6 +76,8 @@ def fin(o, mat, lisse=True, bevel=0.0, seg=2):
     if bevel > 0:
         b = o.modifiers.new("b", "BEVEL"); b.width = bevel; b.segments = seg; b.limit_method = "ANGLE"
         bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="b")
+    bpy.context.view_layer.update()
+    o.data.transform(o.matrix_basis); o.matrix_basis = Matrix.Identity(4)   # tout en coordonnées du monde
     o.data.materials.clear(); o.data.materials.append(mat)
     for p in o.data.polygons: p.use_smooth = lisse
     OBJS.append(o); return o
@@ -212,6 +214,225 @@ def BlindageEtrange():
         if a:
             M = Matrix.Translation((dx, dy, z0)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((-dx, -dy, -z0))
             for o in g: o.data.transform(M)
+
+
+# ------------------------------------------------------------------ outils (suite)
+def tore(R, r, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, n=48, m=16):
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=n, minor_segments=m, location=loc, rotation=rot)
+    return fin(bpy.context.object, mat)
+
+def sphere(r, loc=(0, 0, 0), mat=None, n=32):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=n, ring_count=n // 2, location=loc)
+    return fin(bpy.context.object, mat)
+
+def secteur(r0, r1, a0, a1, n=12):
+    """Profil d'un secteur d'anneau (angles en radians)."""
+    ext = [(r1 * math.cos(a0 + (a1 - a0) * i / n), r1 * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    inn = [(r0 * math.cos(a1 - (a1 - a0) * i / n), r0 * math.sin(a1 - (a1 - a0) * i / n)) for i in range(n + 1)] if r0 > 0 else [(0, 0)]
+    return ext + inn
+
+def place(objs, M):
+    for o in objs: o.data.transform(M)
+
+def trefle(r, ep, loc, rot, mat_fond=None, mat_pales=None):
+    """Symbole de radioactivité (disque jaune, 3 pales et centre noirs) dans le plan XY local."""
+    g = [cyl(r, ep, mat=mat_fond or JAUNE, n=40)]
+    for k in range(3):
+        a = math.pi / 2 + k * 2 * math.pi / 3
+        g.append(prisme(secteur(r * 0.22, r * 0.85, a - math.pi / 6, a + math.pi / 6), ep * 1.2, loc=(0, 0, 0.1), mat=mat_pales or NOIR))
+    g.append(cyl(r * 0.15, ep * 1.3, loc=(0, 0, 0.12), mat=mat_pales or NOIR, n=20))
+    place(g, Matrix.Translation(loc) @ Euler(rot).to_matrix().to_4x4())
+    return g
+
+def ailettes(n, dx, dy, dz, pas, loc, axe="x", mat=None):
+    g = []
+    for i in range(n):
+        o = (i - (n - 1) / 2) * pas
+        p = Vector(loc) + (Vector((o, 0, 0)) if axe == "x" else Vector((0, o, 0)) if axe == "y" else Vector((0, 0, o)))
+        g.append(boite(dx, dy, dz, loc=p, mat=mat or ACIER, bevel=0.2))
+    return g
+
+# ================================================================== page 7 : composants
+@design
+def AimantPermanent():
+    """Imagerie universelle de l'aimant : le fer à cheval rouge à pôles argentés. → gros aimant en U laqué rouge,
+    pôles nickelés marqués N (rouge) / S (bleu), barre de garde en acier tenue par un étrier orange, socle FICSIT."""
+    rouge = matiere("rouge_aimant", (200, 30, 28), met=0.3, rug=0.35, usure=0.5)
+    nickel = matiere("nickel", (210, 212, 214), met=1.0, rug=0.2, usure=0.1)
+    bleu = matiere("pole_s", (40, 80, 200), met=0.2, rug=0.4)
+    R, ep, larg = 18, 12, 18
+    g = []          # profil dans le plan XY (Y vers le haut), épaisseur selon Z, puis redressé
+    g.append(prisme(secteur(R, R + ep, math.pi, 2 * math.pi, 32), larg, mat=rouge, bevel=1.0, seg=2))
+    for s in (-1, 1):
+        x = s * (R + ep / 2)
+        g.append(boite(ep, 22, larg, loc=(x, 11, 0), mat=rouge, bevel=1.0))
+        g.append(boite(ep + 0.6, 9, larg + 0.6, loc=(x, 26.5, 0), mat=nickel, bevel=0.8))
+        for z in (-1, 1):
+            g.append(boite(6, 4, 0.8, loc=(x, 14, z * (larg / 2 + 0.3)), mat=rouge if s < 0 else bleu))
+    g.append(boite(2 * (R + ep) + 3, 4.5, larg - 4, loc=(0, 33.3, 0), mat=ACIER, bevel=0.8))
+    g.append(boite(9, 8, larg + 3, loc=(0, 33.3, 0), mat=ORANGE, bevel=1.0))
+    place(g, Matrix.Translation((0, 0, R + ep + 7)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    boite(74, 30, 6, loc=(0, 0, 3), mat=ORANGE, bevel=1.2)
+    boite(26, 22, 4, loc=(0, 0, 8), mat=SOMBRE, bevel=0.8)
+
+def rouge_or_bleu(s, r, b): return r if s < 0 else b
+
+@design
+def AimantSupra():
+    """Aimant supraconducteur réel : bobine de niobium-titane dans un cryostat à hélium liquide (forme d'IRM),
+    givre sur l'enveloppe. → tore cryostat blanc givré, fenêtre bleue lumineuse sur la bobine, tuyaux et vanne
+    d'hélium, pieds orange."""
+    blanc = matiere("cryostat", (222, 228, 236), met=0.2, rug=0.4, usure=0.2)
+    givre = matiere("givre", (225, 240, 255), met=0.0, rug=0.9, bruit=0.2, salete=0.1)
+    lueur = matiere("bobine", (90, 190, 255), lum=3.0, lum_rgb=(90, 190, 255))
+    cuivre = matiere("cuivre", (190, 110, 60), met=1.0, rug=0.3)
+    z = 30
+    g = [tore(21, 9, mat=blanc), tore(21, 9.4, mat=givre, n=48, m=16)]
+    # le givre ne couvre que le bas : on coupe la moitié haute de la copie givrée
+    gv = g[1]; bm = bmesh.new(); bm.from_mesh(gv.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > -2 + 3 * math.sin(math.atan2(v.co.y, v.co.x) * 3)], context="VERTS")
+    bm.to_mesh(gv.data); bm.free()
+    g.append(tore(21, 9.6, mat=lueur, n=48, m=4))
+    lu = g[-1]; bm = bmesh.new(); bm.from_mesh(lu.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if abs(v.co.z) > 1.6], context="VERTS"); bm.to_mesh(lu.data); bm.free()
+    for k in range(8):        # colliers autour du tube du cryostat
+        a = k * math.pi / 4 + math.pi / 8
+        c = tore(10.2, 1.4, mat=ORANGE if k % 2 else GRIS, n=32, m=10)
+        c.data.transform(Matrix.Translation((21 * math.cos(a), 21 * math.sin(a), 0)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X"))
+        g.append(c)
+    g.append(cyl(11.5, 20, mat=SOMBRE, n=40))
+    g.append(cyl(9.5, 20.4, mat=cuivre, n=40))
+    place(g, Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    for s in (-1, 1):
+        boite(10, 30, 6, loc=(s * 18, 0, 3), mat=ORANGE, bevel=1.0)
+        boite(6, 8, 10, loc=(s * 18, 0, 9), mat=SOMBRE, bevel=0.6)
+    # tour d'hélium
+    cyl(4, 14, loc=(0, 0, 63), mat=ACIER); cyl(5, 3, loc=(0, 0, 71), mat=bleu_vanne())
+    cyl(1.2, 20, loc=(8, 0, 58), rot=(0, math.radians(30), 0), mat=ACIER, n=12)
+
+def bleu_vanne(): return bpy.data.materials["vanne"] if "vanne" in MATS else matiere("vanne", (40, 110, 210), met=0.3, rug=0.4)
+
+@design
+def StabilisateurPlasma():
+    """Imagerie du tokamak : enceinte torique cerclée de bobines de cuivre, plasma rose-violet vu par les hublots.
+    → cuve cylindrique couchée, 6 bobines cuivre, hublots où brille le plasma, flasques orange, connecteurs."""
+    cuivre = matiere("cuivre", (196, 108, 58), met=1.0, rug=0.3, usure=0.3)
+    plasma = matiere("plasma", (255, 90, 230), lum=4.0, lum_rgb=(255, 90, 230))
+    g = [cyl(15, 56, mat=GRIS, n=40, bevel=0.6)]
+    for k in range(6):
+        g.append(cyl(17.5, 4, loc=(0, 0, -20 + k * 8), mat=cuivre, n=40))
+    for s in (-1, 1):
+        g.append(cyl(18.5, 4, loc=(0, 0, s * 29), mat=ORANGE, n=40, bevel=0.8))
+        g.append(cyl(8, 3, loc=(0, 0, s * 32), mat=SOMBRE, n=24))
+        for k in range(4):
+            a = k * math.pi / 2 + math.pi / 4
+            g.append(cyl(1.5, 2, loc=(16 * math.cos(a), 16 * math.sin(a), s * 31.4), mat=ACIER, n=6))
+    for k in range(3):            # hublots
+        a = -math.pi / 2 + (k - 1) * 0.5
+        o = cyl(3.2, 4, loc=(15.5 * math.cos(a), 15.5 * math.sin(a), -16 + k * 16), rot=(math.pi / 2, 0, a + math.pi / 2), mat=SOMBRE, n=20)
+        g.append(o)
+        g.append(cyl(2.4, 4.6, loc=(16 * math.cos(a), 16 * math.sin(a), -16 + k * 16), rot=(math.pi / 2, 0, a + math.pi / 2), mat=plasma, n=20))
+    place(g, Matrix.Translation((0, 0, 21)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    for s in (-1, 1):
+        boite(8, 34, 6, loc=(s * 20, 0, 3), mat=SOMBRE, bevel=0.8)
+    cyl(2, 14, loc=(-36, 0, 21), rot=(0, math.pi / 2, 0), mat=NOIR, n=16)
+
+@design
+def StabilisateurChamp():
+    """Imagerie du générateur de champ de force : trois émetteurs qui tiennent une sphère d'énergie en lévitation.
+    → socle triangulaire, 3 bras coudés à pointes bleues, sphère cyan lumineuse suspendue au centre, anneau
+    de confinement orange."""
+    lueur = matiere("champ", (30, 170, 255), lum=1.2, lum_rgb=(30, 170, 255))
+    prisme([(30 * math.cos(a), 30 * math.sin(a)) for a in (math.pi / 2, math.pi / 2 + 2 * math.pi / 3, math.pi / 2 + 4 * math.pi / 3)], 7, loc=(0, 0, 3.5), mat=GRIS, bevel=2.0)
+    cyl(12, 4, loc=(0, 0, 9), mat=SOMBRE, n=32)
+    for k in range(3):
+        a = math.pi / 2 + k * 2 * math.pi / 3
+        x, y = 22 * math.cos(a), 22 * math.sin(a)
+        boite(6, 6, 34, loc=(x, y, 24), rot=(0, 0, a), mat=ORANGE, bevel=1.0)          # montant
+        bras = boite(5, 5, 16, mat=ORANGE, bevel=0.8)                                   # bras incliné vers le centre
+        bras.data.transform(Matrix.Translation((x, y, 41)) @ Matrix.Rotation(a + math.pi, 4, "Z") @ Matrix.Rotation(math.radians(50), 4, "Y") @ Matrix.Translation((0, 0, 8)))
+        tete = Vector((x, y, 41)) + Matrix.Rotation(a + math.pi, 3, "Z") @ (Matrix.Rotation(math.radians(50), 3, "Y") @ Vector((0, 0, 17.5)))
+        e = cyl(2.6, 5, mat=lueur, n=16)
+        e.data.transform(Matrix.Translation(tete) @ Matrix.Rotation(a + math.pi, 4, "Z") @ Matrix.Rotation(math.radians(50), 4, "Y"))
+    sphere(8, loc=(0, 0, 52), mat=lueur)
+    tore(12, 1.0, loc=(0, 0, 52), rot=(math.radians(20), 0, 0), mat=ACIER)
+    tore(12, 1.0, loc=(0, 0, 52), rot=(math.radians(-20), math.radians(60), 0), mat=ACIER)
+
+@design
+def EmetteurLaser():
+    """Module laser réel : cavité allongée, radiateur à ailettes, lentille de sortie, cristal pompé.
+    → boîtier gris à ailettes sur le dessus, tête avec lentille rouge lumineuse, rail de fixation orange,
+    étiquette de danger laser jaune, prise d'alimentation à l'arrière."""
+    rouge = matiere("faisceau", (255, 40, 30), lum=4.0, lum_rgb=(255, 50, 40))
+    verre = matiere("lentille", (60, 10, 10), met=0.0, rug=0.05)
+    boite(64, 22, 18, loc=(0, 0, 15), mat=GRIS, bevel=1.5)
+    ailettes(11, 2.2, 22, 8, 5, (-4, 0, 28), axe="x")
+    cyl(12, 12, loc=(37, 0, 15), rot=(0, math.pi / 2, 0), mat=SOMBRE, n=32, bevel=0.6)
+    cyl(9, 4, loc=(44, 0, 15), rot=(0, math.pi / 2, 0), mat=ORANGE, n=32)
+    cyl(6.5, 4.6, loc=(44.2, 0, 15), rot=(0, math.pi / 2, 0), mat=verre, n=32)
+    cyl(3.2, 5, loc=(44.6, 0, 15), rot=(0, math.pi / 2, 0), mat=rouge, n=24)
+    boite(76, 12, 4, loc=(2, 0, 4), mat=ORANGE, bevel=0.8)
+    for x in (-26, 26): boite(8, 26, 6, loc=(x, 0, 5), mat=SOMBRE, bevel=0.6)
+    prisme([(-5, -4), (5, -4), (0, 4.5)], 0.6, loc=(-12, -11.3, 15), rot=(math.pi / 2, 0, 0), mat=JAUNE)
+    cyl(3.5, 6, loc=(-34, 0, 15), rot=(0, math.pi / 2, 0), mat=NOIR, n=16)
+
+@design
+def BatteriePhotonique():
+    """Batterie photonique : de la lumière stockée. → cellule hexagonale trapue, fentes où brille une lumière
+    blanc-or, bornes + (rouge) et − (noire), cerclages orange, poignée de transport."""
+    lueur = matiere("photons", (255, 236, 170), lum=4.5, lum_rgb=(255, 230, 160))
+    prisme(hexa(24), 40, loc=(0, 0, 20), mat=GRIS, bevel=1.5)
+    for z in (6, 34): prisme(hexa(25.2), 5, loc=(0, 0, z), mat=ORANGE, bevel=0.8)
+    for k in range(6):
+        a = k * math.pi / 3
+        r = 20.9
+        boite(3, 10, 18, loc=(r * math.cos(a), r * math.sin(a), 20), rot=(0, 0, a), mat=lueur)
+    prisme(hexa(20), 3, loc=(0, 0, 41.5), mat=SOMBRE, bevel=0.6)
+    rouge = matiere("borne_plus", (210, 40, 30), met=0.3, rug=0.4)
+    cyl(3.5, 5, loc=(-9, 0, 44), mat=rouge, n=20); cyl(3.5, 5, loc=(9, 0, 44), mat=NOIR, n=20)
+    boite(26, 3, 3, loc=(0, 0, 51), mat=SOMBRE, bevel=0.8)
+    for x in (-12, 12): boite(3, 3, 9, loc=(x, 0, 47), mat=SOMBRE, bevel=0.6)
+
+@design
+def ProcesseurQuarks():
+    """Les quarks portent une « charge de couleur » rouge / verte / bleue. → gros processeur : capot doré,
+    trois triangles lumineux R / V / B autour d'un cœur blanc, cadre orange, ailettes, connecteurs dorés."""
+    dore = matiere("dore", (220, 170, 60), met=1.0, rug=0.25)
+    capot = matiere("capot", (60, 64, 72), met=0.8, rug=0.3)
+    boite(56, 56, 8, loc=(0, 0, 8), mat=GRIS, bevel=1.2)
+    boite(60, 60, 4, loc=(0, 0, 2), mat=ORANGE, bevel=1.0)
+    for s in (-1, 1):
+        for i in range(10):
+            boite(2.4, 4, 2, loc=(-22.5 + i * 5, s * 31.5, 2.2), mat=dore)
+            boite(4, 2.4, 2, loc=(s * 31.5, -22.5 + i * 5, 2.2), mat=dore)
+    boite(42, 42, 5, loc=(0, 0, 14.5), mat=capot, bevel=1.0)
+    for k, c in enumerate(((255, 60, 50), (60, 255, 90), (70, 120, 255))):
+        a = math.pi / 2 + k * 2 * math.pi / 3
+        m = matiere("quark%d" % k, c, lum=4.0, lum_rgb=c)
+        x, y = 9 * math.cos(a), 9 * math.sin(a)
+        prisme([(x + 6 * math.cos(a + t), y + 6 * math.sin(a + t)) for t in (0, 2 * math.pi / 3, 4 * math.pi / 3)], 1.2, loc=(0, 0, 17.4), mat=m)
+    blanc = matiere("coeur_q", (250, 250, 255), lum=3.0)
+    cyl(3, 1.4, loc=(0, 0, 17.5), mat=blanc, n=24)
+
+
+@design
+def ChargeNeutrons():
+    """Source de neutrons : conteneur blindé au plomb, symbole de radioactivité, lueur bleue type Tcherenkov.
+    → bidon cylindrique cerclé de plomb, fentes bleues lumineuses, trèfle jaune et noir, poignée orange,
+    couvercle verrouillé."""
+    plomb = matiere("plomb", (88, 92, 100), met=0.7, rug=0.55, usure=0.35)
+    bleu = matiere("tcherenkov", (60, 150, 255), lum=4.0, lum_rgb=(60, 150, 255))
+    cyl(17, 44, loc=(0, 0, 22), mat=plomb, n=40, bevel=0.8)
+    for z in (5, 17, 29, 41): cyl(18.3, 3, loc=(0, 0, z), mat=SOMBRE, n=40)
+    for k in range(6):
+        a = k * math.pi / 3 + math.pi / 6
+        boite(1.2, 3.4, 8, loc=(17.2 * math.cos(a), 17.2 * math.sin(a), 23), rot=(0, 0, a), mat=bleu)
+    cyl(14, 4, loc=(0, 0, 46), mat=JAUNE, n=40)
+    cyl(8, 3, loc=(0, 0, 49), mat=SOMBRE, n=24)
+    trefle(6.5, 0.6, (0, 0, 48.1), (0, 0, 0))
+    trefle(4.5, 0.5, (0, -17.5, 35), (math.pi / 2, 0, 0))
+    for x in (-9, 9): boite(3, 4, 10, loc=(x, 0, 53), mat=ORANGE, bevel=0.8)
+    boite(22, 4, 3, loc=(0, 0, 58), mat=ORANGE, bevel=1.0)
 
 # ================================================================== cuisson, export, icône
 def joint_objets(nom):
