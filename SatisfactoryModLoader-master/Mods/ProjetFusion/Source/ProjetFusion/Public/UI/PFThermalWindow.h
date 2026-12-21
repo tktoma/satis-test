@@ -46,7 +46,9 @@ struct FPFExchangeBar
  *   graphique des échanges depuis l'ouverture, résumé du réseau.
  * - Cheminée de dégazage : jauge du débit relâché, état, gaz relâchés, électricité, graphique du débit des
  *   2 dernières minutes, état de chaque port de tuyau (gaz, liquide refusé, rien de branché).
- * Dans le Blueprint du bâtiment : Interact Widget Class = PFThermalWindow.
+ * - Modules de foreuse et d'extracteur : réserve de sortie, état, foreuse rattachée, électricité ajoutée,
+ *   surplus et sous-produit, graphique du surplus des 2 dernières minutes, état de chaque sortie.
+ * Dans le Blueprint du bâtiment : Interact Widget Class = PFThermalWindow (les modules la prennent d'eux-mêmes).
  */
 UCLASS(Blueprintable)
 class PROJETFUSION_API UPFThermalWindow : public UFGInteractWidget
@@ -73,11 +75,14 @@ private:
 	UWidget* BuildCoolerBody();
 	UWidget* BuildReservoirBody();
 	UWidget* BuildVentBody();
+	UWidget* BuildModuleBody();
 	void RefreshCooler();
 	void RefreshReservoir();
 	void RefreshVent();
+	void RefreshModule();
 	bool IsReservoir() const;
 	bool IsVent() const;
+	bool IsModule() const;
 
 	// Petits outils de construction
 	UTextBlock* Text(const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color);
@@ -140,9 +145,33 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UImage>> PortDots;
 	UPROPERTY(Transient) TArray<TObjectPtr<UWidget>> PortCells;
 
+	// Modules de foreuse / d'extracteur
+	UPROPERTY(Transient) TObjectPtr<USizeBox> ModFill;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModFillPercent;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModFillValue;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModFillSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModStateText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModStateSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModMinerText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModMinerSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModPowerText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModPowerSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModSurplusLabel;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModSurplusValue;
+	UPROPERTY(Transient) TObjectPtr<USizeBox> ModSurplusBar;
+	UPROPERTY(Transient) TObjectPtr<UWidget> ModByproductRow;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModByproductLabel;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModByproductValue;
+	UPROPERTY(Transient) TObjectPtr<USizeBox> ModByproductBar;
+	UPROPERTY(Transient) TArray<TObjectPtr<USizeBox>> ModBars;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ModScaleText;
+	UPROPERTY(Transient) TArray<TObjectPtr<UTextBlock>> ModOutStates;
+	UPROPERTY(Transient) TArray<TObjectPtr<UImage>> ModOutDots;
+
 	UPROPERTY(Transient) TObjectPtr<UObject> GameFont;
 	bool bBuiltForReservoir = false;
 	bool bBuiltForVent = false;
+	bool bBuiltForModule = false;
 	float RefreshTimer = 0.f;
 	float SampleTimer = 0.f;
 	/** Échanges du réservoir relevés toutes les 5 s depuis l'ouverture (°C, + charge, - décharge). */

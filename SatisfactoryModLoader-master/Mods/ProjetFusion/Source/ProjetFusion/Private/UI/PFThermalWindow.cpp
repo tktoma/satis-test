@@ -24,6 +24,12 @@
 #include "Thermal/PFThermal.h"
 #include "FGPipeConnectionComponent.h"
 #include "Resources/FGItemDescriptor.h"
+#include "Resources/FGResourceDescriptor.h"
+#include "Resources/FGExtractableResourceInterface.h"
+#include "Buildables/PFDrillModule.h"
+#include "Buildables/FGBuildableResourceExtractor.h"
+#include "FGFactoryConnectionComponent.h"
+#include "World/PFSpaceSubsystem.h"
 
 namespace
 {
@@ -76,6 +82,22 @@ namespace
 	{
 		for (const float Step : { 60.f, 120.f, 300.f }) { if (Peak <= Step) { return Step; } }
 		return FMath::Max(PFBalance::GasVentFlowPerMinute, Peak);
+	}
+
+	/** Débit d'un module : objets/min, ou m³/min pour un fluide. */
+	FText PerMinute(float Value, bool bFluid)
+	{
+		if (bFluid) { return CubicPerMinute(Value); }
+		FNumberFormattingOptions Options;
+		Options.MaximumFractionalDigits = Value < 10.f ? 1 : 0;
+		return FText::Format(NSLOCTEXT("ProjetFusion", "PerMinFmt", "{0} /min"), FText::AsNumber(Value, &Options));
+	}
+
+	/** Échelle « ronde » d'un graphique : 10, 30, 60, 120, 300, 600, 1200… */
+	float RoundScale(float Peak)
+	{
+		for (const float Step : { 10.f, 30.f, 60.f, 120.f, 300.f, 600.f, 1200.f, 2400.f }) { if (Peak <= Step) { return Step; } }
+		return Peak;
 	}
 
 	FLinearColor HeatColor(float Alpha)
@@ -197,6 +219,11 @@ bool UPFThermalWindow::IsVent() const
 	return Cast<APFGasVent>(GetBuilding()) != nullptr;
 }
 
+bool UPFThermalWindow::IsModule() const
+{
+	return Cast<APFDrillModule>(GetBuilding()) != nullptr;
+}
+
 // ------------------------------------------------------------------ Outils de construction
 UTextBlock* UPFThermalWindow::Text(const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color)
 {
@@ -295,8 +322,10 @@ void UPFThermalWindow::BuildLayout()
 	GameFont = LoadObject<UObject>(nullptr, FontPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	bBuiltForReservoir = IsReservoir();
 	bBuiltForVent = IsVent();
+	bBuiltForModule = IsModule();
 
-	UWidget* Content = bBuiltForVent ? BuildVentBody() : (bBuiltForReservoir ? BuildReservoirBody() : BuildCoolerBody());
+	UWidget* Content = bBuiltForModule ? BuildModuleBody()
+		: (bBuiltForVent ? BuildVentBody() : (bBuiltForReservoir ? BuildReservoirBody() : BuildCoolerBody()));
 
 	// Fond sombre flouté du jeu derrière le contenu, avec une marge.
 	UOverlay* Body = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
@@ -658,7 +687,8 @@ void UPFThermalWindow::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	RefreshTimer -= InDeltaTime;
 	if (RefreshTimer > 0.f) { return; }
 	RefreshTimer = 0.25f;
-	if (bBuiltForVent) { RefreshVent(); }
+	if (bBuiltForModule) { RefreshModule(); }
+	else if (bBuiltForVent) { RefreshVent(); }
 	else if (bBuiltForReservoir) { RefreshReservoir(); }
 	else { RefreshCooler(); }
 }
@@ -1140,5 +1170,328 @@ void UPFThermalWindow::RefreshVent()
 		const float Value = History.IsValidIndex(Sample) ? History[Sample] : 0.f;
 		const float BarRatio = FMath::Clamp(Value / Scale, 0.f, 1.f);
 		FlowBars[Index]->SetHeightOverride(Value > 0.01f ? FMath::Max(2.f, FlowGraphHeight * BarRatio) : 0.01f);
+	}
+}
+
+// ------------------------------------------------------------------ Modules de foreuse / d'extracteur
+UWidget* UPFThermalWindow::BuildModuleBody()
+{
+	const APFDrillModule* Module = Cast<APFDrillModule>(GetBuilding());
+	const bool bFluid = Module && Module->IsFluidModule();
+	UHorizontalBox* Main = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Main->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
+	// --- Gauche : réserve de sortie du module (si elle est pleine, le surplus est perdu)
+	UBorder* Left = Panel(Dark, FMargin(16.f), 8.f);
+	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	LeftCol->AddChildToVerticalBox(Text(TEXT("RÉSERVE DE SORTIE"), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	{
+		UOverlay* Gauge = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+		UBorder* Shell = Panel(DarkTrack, FMargin(0.f), 12.f);
+		UOverlaySlot* ShellSlot = Gauge->AddChildToOverlay(Shell);
+		ShellSlot->SetHorizontalAlignment(HAlign_Fill); ShellSlot->SetVerticalAlignment(VAlign_Fill);
+		ModFill = Sized(Panel(bFluid ? LightBlue : Orange, FMargin(0.f), 10.f), 0.f, 1.f);
+		UOverlaySlot* FillSlot = Gauge->AddChildToOverlay(ModFill);
+		FillSlot->SetHorizontalAlignment(HAlign_Fill); FillSlot->SetVerticalAlignment(VAlign_Bottom);
+		FillSlot->SetPadding(FMargin(4.f));
+		for (int32 Mark = 1; Mark <= 3; ++Mark)   // repères à 25, 50, 75 %
+		{
+			UImage* Line = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+			Line->SetColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.18f));
+			UOverlaySlot* LineSlot = Gauge->AddChildToOverlay(Sized(Line, 0.f, 2.f));
+			LineSlot->SetHorizontalAlignment(HAlign_Fill); LineSlot->SetVerticalAlignment(VAlign_Top);
+			LineSlot->SetPadding(FMargin(8.f, TankHeight * (1.f - Mark * 0.25f), 8.f, 0.f));
+		}
+		UVerticalBoxSlot* GaugeSlot = LeftCol->AddChildToVerticalBox(Sized(Gauge, 100.f, TankHeight));
+		GaugeSlot->SetHorizontalAlignment(HAlign_Center);
+		GaugeSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	}
+	ModFillPercent = Text(TEXT("-"), 22.f, TEXT("SemiBold"), bFluid ? LightBlue : Orange);
+	LeftCol->AddChildToVerticalBox(ModFillPercent)->SetHorizontalAlignment(HAlign_Center);
+	ModFillValue = Text(TEXT(""), 9.f, TEXT("Regular"), TextDim);
+	LeftCol->AddChildToVerticalBox(ModFillValue)->SetHorizontalAlignment(HAlign_Center);
+	ModFillSub = Text(TEXT(""), 9.f, TEXT("Regular"), TextDim);
+	ModFillSub->SetAutoWrapText(true);
+	ModFillSub->SetJustification(ETextJustify::Center);
+	LeftCol->AddChildToVerticalBox(ModFillSub)->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+	Left->SetContent(LeftCol);
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Left, 190.f, 0.f)))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
+
+	// --- Droite
+	UVerticalBox* Right = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	{
+		UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		UTextBlock* Value = nullptr;
+		UTextBlock* Sub = nullptr;
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("État"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		ModStateText = Value; ModStateSub = Sub;
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(bFluid ? TEXT("Extracteur rattaché") : TEXT("Foreuse rattachée"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		ModMinerText = Value; ModMinerSub = Sub;
+		ModMinerText->SetAutoWrapText(true);
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("Électricité"), Value, &Sub, White)));
+		ModPowerText = Value; ModPowerSub = Sub;
+		ModPowerText->SetColorAndOpacity(FSlateColor(Orange));
+		Right->AddChildToVerticalBox(Cards)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+		// Production : surplus et sous-produit, barres à l'échelle de l'extraction de la foreuse.
+		UBorder* Prod = Panel(White, FMargin(14.f, 10.f));
+		UVerticalBox* ProdCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		ProdCol->AddChildToVerticalBox(Text(TEXT("PRODUCTION DU MODULE"), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		auto ProdRow = [&](TObjectPtr<UTextBlock>& OutLabel, TObjectPtr<UTextBlock>& OutValue, TObjectPtr<USizeBox>& OutBar, const FLinearColor& Color) -> UWidget*
+		{
+			UBorder* RowPanel = Panel(RowGrey, FMargin(8.f, 5.f), 5.f);
+			UVerticalBox* RowCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+			OutLabel = Text(TEXT("-"), 10.f, TEXT("SemiBold"), TextDark);
+			SetFill(Line->AddChildToHorizontalBox(OutLabel));
+			OutValue = Text(TEXT("-"), 10.f, TEXT("SemiBold"), Color);
+			SetAuto(Line->AddChildToHorizontalBox(OutValue));
+			RowCol->AddChildToVerticalBox(Line);
+			UOverlay* Track = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+			UBorder* TrackBg = Panel(TrackGrey, FMargin(0.f), 3.f);
+			UOverlaySlot* BgSlot = Track->AddChildToOverlay(TrackBg);
+			BgSlot->SetHorizontalAlignment(HAlign_Fill); BgSlot->SetVerticalAlignment(VAlign_Fill);
+			OutBar = Sized(Panel(Color, FMargin(0.f), 3.f), 1.f, 6.f);
+			UOverlaySlot* FillSlot = Track->AddChildToOverlay(OutBar);
+			FillSlot->SetHorizontalAlignment(HAlign_Left); FillSlot->SetVerticalAlignment(VAlign_Fill);
+			RowCol->AddChildToVerticalBox(Sized(Track, 0.f, 6.f))->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+			RowPanel->SetContent(RowCol);
+			return RowPanel;
+		};
+		ProdCol->AddChildToVerticalBox(ProdRow(ModSurplusLabel, ModSurplusValue, ModSurplusBar, bFluid ? Blue : Orange))->SetPadding(FMargin(0.f, 0.f, 0.f, 5.f));
+		ModByproductRow = ProdRow(ModByproductLabel, ModByproductValue, ModByproductBar, Blue);
+		ProdCol->AddChildToVerticalBox(ModByproductRow);
+		if (bFluid) { ModByproductRow->SetVisibility(ESlateVisibility::Collapsed); }
+		ProdCol->AddChildToVerticalBox(Text(TEXT("barres : part de l'extraction de la foreuse"), 9.f, TEXT("Regular"), TextGrey))->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+		Prod->SetContent(ProdCol);
+		Right->AddChildToVerticalBox(Prod)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+		// Graphique du surplus
+		UBorder* Graph = Panel(White, FMargin(14.f, 10.f));
+		UVerticalBox* GraphCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		UHorizontalBox* GraphHead = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		SetFill(GraphHead->AddChildToHorizontalBox(Text(TEXT("SURPLUS DES 2 DERNIÈRES MINUTES"), 11.f, TEXT("SemiBold"), TextGrey)));
+		ModScaleText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
+		SetAuto(GraphHead->AddChildToHorizontalBox(ModScaleText))->SetVerticalAlignment(VAlign_Center);
+		GraphCol->AddChildToVerticalBox(GraphHead)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		UHorizontalBox* Bars = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		ModBars.Reset();
+		for (int32 Index = 0; Index < APFDrillModule::HistoryLength; ++Index)
+		{
+			UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			SetFill(Column->AddChildToVerticalBox(WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass())));
+			USizeBox* Bar = Sized(Panel(bFluid ? Blue : Orange, FMargin(0.f), 2.f), 0.f, 0.01f);
+			SetAuto(Column->AddChildToVerticalBox(Bar));
+			SetFill(Bars->AddChildToHorizontalBox(Sized(Column, 0.f, 80.f)))->SetPadding(FMargin(1.5f, 0.f));
+			ModBars.Add(Bar);
+		}
+		GraphCol->AddChildToVerticalBox(Bars);
+		UImage* Base = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		Base->SetColorAndOpacity(AbbrGrey);
+		GraphCol->AddChildToVerticalBox(Sized(Base, 0.f, 1.f));
+		UHorizontalBox* Axis = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		SetFill(Axis->AddChildToHorizontalBox(Text(TEXT("−2 min"), 9.f, TEXT("Regular"), TextGrey)));
+		SetAuto(Axis->AddChildToHorizontalBox(Text(TEXT("maintenant"), 9.f, TEXT("Regular"), TextGrey)));
+		GraphCol->AddChildToVerticalBox(Axis)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+		Graph->SetContent(GraphCol);
+		Right->AddChildToVerticalBox(Graph)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+		// Sorties : tapis puis tuyaux du module.
+		UBorder* Outs = Panel(White, FMargin(14.f, 8.f));
+		UVerticalBox* OutsCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		OutsCol->AddChildToVerticalBox(Text(TEXT("SORTIES"), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		UHorizontalBox* OutRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		ModOutStates.Reset(); ModOutDots.Reset();
+		TArray<FString> Names;
+		if (Module)
+		{
+			for (int32 Index = 0; Index < Module->GetBeltOutputs().Num(); ++Index) { Names.Add(FString::Printf(TEXT("Tapis %d"), Index + 1)); }
+			for (int32 Index = 0; Index < Module->GetPipeOutputs().Num(); ++Index) { Names.Add(FString::Printf(TEXT("Tuyau %d"), Index + 1)); }
+		}
+		if (Names.Num() > MaxPortCells) { Names.SetNum(MaxPortCells); }
+		if (Names.Num() == 0) { OutsCol->AddChildToVerticalBox(Text(TEXT("Aucune sortie dans le Blueprint."), 10.f, TEXT("Regular"), BrightRed)); }
+		for (int32 Index = 0; Index < Names.Num(); ++Index)
+		{
+			UBorder* Cell = Panel(RowGrey, FMargin(8.f, 5.f), 5.f);
+			UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+			UImage* Dot = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+			Dot->SetColorAndOpacity(TrackGrey);
+			SetAuto(Line->AddChildToHorizontalBox(Sized(Dot, 10.f, 10.f)))->SetVerticalAlignment(VAlign_Center);
+			UVerticalBox* Words = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+			Words->AddChildToVerticalBox(Text(Names[Index], 10.f, TEXT("SemiBold"), TextDark));
+			UTextBlock* State = Text(TEXT("-"), 9.f, TEXT("Regular"), TextGrey);
+			State->SetAutoWrapText(true);
+			Words->AddChildToVerticalBox(State);
+			SetFill(Line->AddChildToHorizontalBox(Words))->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
+			Cell->SetContent(Line);
+			SetFill(OutRow->AddChildToHorizontalBox(Cell))->SetPadding(FMargin(0.f, 0.f, Index + 1 < Names.Num() ? 8.f : 0.f, 0.f));
+			ModOutStates.Add(State); ModOutDots.Add(Dot);
+		}
+		OutsCol->AddChildToVerticalBox(OutRow);
+		Outs->SetContent(OutsCol);
+		Right->AddChildToVerticalBox(Outs);
+	}
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Right, 560.f, 0.f)));
+	return Main;
+}
+
+void UPFThermalWindow::RefreshModule()
+{
+	APFDrillModule* Module = Cast<APFDrillModule>(GetBuilding());
+	if (!IsValid(Module)) { return; }
+	const bool bFluid = Module->IsFluidModule();
+	AFGBuildableResourceExtractor* Miner = Module->GetLinkedMiner();
+	const bool bLaser = Miner && (APFDrillModule::IsLaserDrill(Miner) || APFDrillModule::IsLaserPump(Miner));
+	const float MinerRate = Module->GetMinerPerMinute();
+	const float Overflow = Module->GetOverflowPerMinute();
+	const float Byproduct = Module->GetByproductPerMinute();
+	const TSubclassOf<UFGItemDescriptor> ByproductItem = Module->GetCurrentByproduct();
+	const bool bByproductGas = ByproductItem && UFGItemDescriptor::GetForm(ByproductItem) == EResourceForm::RF_GAS;
+
+	// Ressource extraite par la foreuse
+	TSubclassOf<UFGResourceDescriptor> Resource = nullptr;
+	if (Miner)
+	{
+		const TScriptInterface<IFGExtractableResourceInterface> Extractable = Miner->GetExtractableResource();
+		if (Extractable.GetInterface()) { Resource = Extractable->GetResourceClass(); }
+	}
+	const FText ResourceName = Resource ? UFGItemDescriptor::GetItemName(Resource) : NSLOCTEXT("ProjetFusion", "ModOre", "minerai");
+
+	// Réserve
+	const float Fill = FMath::Clamp(Module->GetBufferFill(), 0.f, 1.f);
+	ModFill->SetHeightOverride(FMath::Max(1.f, (TankHeight - 8.f) * Fill));
+	ModFillPercent->SetText(Percent(Fill));
+	FNumberFormattingOptions Options;
+	Options.MaximumFractionalDigits = 0;
+	ModFillValue->SetText(Module->GetBufferCapacity() > 0.f
+		? FText::Format(bFluid ? NSLOCTEXT("ProjetFusion", "ModBufM3", "{0} / {1} m³") : NSLOCTEXT("ProjetFusion", "ModBufItems", "{0} / {1} objets"),
+			FText::AsNumber(Module->GetBufferAmount(), &Options), FText::AsNumber(Module->GetBufferCapacity(), &Options))
+		: NSLOCTEXT("ProjetFusion", "ModBufEmpty", "vide"));
+	const bool bFull = Fill >= 0.95f;
+	ModFillSub->SetText(bFull ? NSLOCTEXT("ProjetFusion", "ModBufFull", "pleine : branchez ou videz les sorties, le surplus est perdu")
+		: NSLOCTEXT("ProjetFusion", "ModBufOk", "se vide par les sorties"));
+	ModFillSub->SetColorAndOpacity(FSlateColor(bFull ? BrightRed : TextDim));
+
+	// État
+	if (!Miner)
+	{
+		ModStateText->SetText(NSLOCTEXT("ProjetFusion", "ModNotLinked", "Pas rattaché"));
+		ModStateText->SetColorAndOpacity(FSlateColor(Red));
+		ModStateSub->SetText(Module->GetLinkHint());
+	}
+	else if (!Module->IsMinerProducing())
+	{
+		ModStateText->SetText(bFluid ? NSLOCTEXT("ProjetFusion", "ModPumpIdle", "Extracteur arrêté") : NSLOCTEXT("ProjetFusion", "ModMinerIdle", "Foreuse arrêtée"));
+		ModStateText->SetColorAndOpacity(FSlateColor(Orange));
+		ModStateSub->SetText(NSLOCTEXT("ProjetFusion", "ModIdleSub", "le module attend qu'elle produise"));
+	}
+	else
+	{
+		ModStateText->SetText(NSLOCTEXT("ProjetFusion", "ModRunning", "En marche"));
+		ModStateText->SetColorAndOpacity(FSlateColor(Green));
+		ModStateSub->SetText(Overflow > 0.01f ? NSLOCTEXT("ProjetFusion", "ModRunOverflow", "la foreuse sature : son surplus passe ici")
+			: (bLaser ? NSLOCTEXT("ProjetFusion", "ModRunLaser", "sorties en plus pour la foreuse laser") : NSLOCTEXT("ProjetFusion", "ModRunSub", "suit la foreuse")));
+	}
+	ModStateSub->SetColorAndOpacity(FSlateColor(TextGrey));
+
+	// Foreuse rattachée
+	if (Miner)
+	{
+		ModMinerText->SetText(UPFHeatLibrary::GetMachineDisplayName(Miner));
+		ModMinerText->SetColorAndOpacity(FSlateColor(TextDark));
+		FText Sub = FText::Format(NSLOCTEXT("ProjetFusion", "ModMinerSub", "{0} · {1}"), ResourceName, PerMinute(MinerRate, bFluid));
+		if (bLaser)
+		{
+			FPFLaserInfo Info;
+			if (APFSpaceSubsystem::GetLaserInfo(Miner, Info))
+			{
+				Sub = FText::Format(NSLOCTEXT("ProjetFusion", "ModMinerLaser", "{0}\n{1} sortie(s) dont {2} par ce module"), Sub, Info.Outputs, Module->GetExtraOutputs());
+			}
+			else
+			{
+				Sub = FText::Format(NSLOCTEXT("ProjetFusion", "ModMinerLaser2", "{0}\n+{1} sortie(s) par ce module"), Sub, Module->GetExtraOutputs());
+			}
+		}
+		ModMinerSub->SetText(Sub);
+	}
+	else
+	{
+		ModMinerText->SetText(NSLOCTEXT("ProjetFusion", "ModNoMiner", "aucune"));
+		ModMinerText->SetColorAndOpacity(FSlateColor(TextGrey));
+		ModMinerSub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ModRadius", "cherche à moins de {0} m"), FText::AsNumber(FMath::RoundToInt(PFBalance::DrillModuleLinkRadius / 100.f))));
+	}
+
+	// Électricité : le module n'a pas de prise, elle s'ajoute à la foreuse.
+	FNumberFormattingOptions PowerOptions;
+	PowerOptions.MaximumFractionalDigits = 0;
+	ModPowerText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ModPower", "+{0} MW"), FText::AsNumber(Module->GetModulePowerMW(), &PowerOptions)));
+	ModPowerText->SetColorAndOpacity(FSlateColor(Miner ? Orange : TextGrey));
+	ModPowerSub->SetText(Miner ? NSLOCTEXT("ProjetFusion", "ModPowerSub", "pris sur le câble de la foreuse (pas de prise)")
+		: NSLOCTEXT("ProjetFusion", "ModPowerNone", "rien tant qu'il n'est pas rattaché"));
+
+	// Production
+	ModSurplusLabel->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ModSurplus", "Surplus de {0}"), ResourceName));
+	ModSurplusValue->SetText(PerMinute(Overflow, bFluid));
+	ModSurplusBar->SetWidthOverride(FMath::Max(1.f, 520.f * FMath::Clamp(MinerRate > 0.01f ? Overflow / MinerRate : 0.f, 0.f, 1.f)));
+	if (!bFluid)
+	{
+		ModByproductLabel->SetText(ByproductItem ? FText::Format(NSLOCTEXT("ProjetFusion", "ModByp", "Sous-produit : {0} ({1})"), UFGItemDescriptor::GetItemName(ByproductItem),
+				bByproductGas ? NSLOCTEXT("ProjetFusion", "ModByPipe", "par le tuyau") : NSLOCTEXT("ProjetFusion", "ModByBelt", "par le tapis"))
+			: NSLOCTEXT("ProjetFusion", "ModNoByp", "Sous-produit : aucun pour cette ressource"));
+		ModByproductValue->SetText(ByproductItem ? PerMinute(Byproduct, bByproductGas) : FText::FromString(TEXT("-")));
+		ModByproductBar->SetWidthOverride(FMath::Max(1.f, 520.f * FMath::Clamp(MinerRate > 0.01f ? Byproduct / MinerRate : 0.f, 0.f, 1.f)));
+	}
+
+	// Graphique du surplus ; la dernière barre = débit actuel.
+	TArray<float> History = Module->GetOverflowHistory();
+	History.Add(Overflow);
+	if (History.Num() > ModBars.Num()) { History.RemoveAt(0, History.Num() - ModBars.Num()); }
+	float Peak = 0.f;
+	for (const float Sample : History) { Peak = FMath::Max(Peak, Sample); }
+	const float Scale = RoundScale(FMath::Max(Peak, 1.f));
+	ModScaleText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ModScale", "haut du graphique : {0}"), PerMinute(Scale, bFluid)));
+	const int32 Offset = ModBars.Num() - History.Num();
+	for (int32 Index = 0; Index < ModBars.Num(); ++Index)
+	{
+		const int32 Sample = Index - Offset;
+		const float Value = History.IsValidIndex(Sample) ? History[Sample] : 0.f;
+		ModBars[Index]->SetHeightOverride(Value > 0.01f ? FMath::Max(2.f, 80.f * FMath::Clamp(Value / Scale, 0.f, 1.f)) : 0.01f);
+	}
+
+	// Sorties (dans l'ordre de la construction : tapis puis tuyaux)
+	int32 Cell = 0;
+	for (const UFGFactoryConnectionComponent* Belt : Module->GetBeltOutputs())
+	{
+		if (!ModOutStates.IsValidIndex(Cell)) { break; }
+		const bool bConnected = Belt && Belt->IsConnected();
+		ModOutStates[Cell]->SetText(bConnected ? NSLOCTEXT("ProjetFusion", "OutBelt", "tapis branché") : NSLOCTEXT("ProjetFusion", "OutFree", "rien de branché"));
+		ModOutStates[Cell]->SetColorAndOpacity(FSlateColor(bConnected ? TextDark : (bFull ? BrightRed : TextGrey)));
+		ModOutDots[Cell]->SetColorAndOpacity(bConnected ? Green : (bFull ? BrightRed : TrackGrey));
+		++Cell;
+	}
+	for (const UFGPipeConnectionComponent* Pipe : Module->GetPipeOutputs())
+	{
+		if (!ModOutStates.IsValidIndex(Cell)) { break; }
+		FText State;
+		FLinearColor DotColor = TrackGrey, TextColor = TextGrey;
+		if (!Pipe || !Pipe->IsConnected())
+		{
+			State = NSLOCTEXT("ProjetFusion", "OutFree", "rien de branché");
+			if (bFull || (bByproductGas && Byproduct > 0.01f)) { DotColor = BrightRed; TextColor = BrightRed; }
+		}
+		else if (const TSubclassOf<UFGItemDescriptor> Fluid = Pipe->GetFluidDescriptor())
+		{
+			State = UFGItemDescriptor::GetItemName(Fluid);
+			DotColor = Green; TextColor = TextDark;
+		}
+		else
+		{
+			State = NSLOCTEXT("ProjetFusion", "OutPipeEmpty", "tuyau branché, vide");
+			DotColor = AbbrGrey;
+		}
+		ModOutStates[Cell]->SetText(State);
+		ModOutStates[Cell]->SetColorAndOpacity(FSlateColor(TextColor));
+		ModOutDots[Cell]->SetColorAndOpacity(DotColor);
+		++Cell;
 	}
 }

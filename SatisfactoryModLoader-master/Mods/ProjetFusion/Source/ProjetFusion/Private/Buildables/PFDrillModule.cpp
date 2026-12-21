@@ -11,6 +11,7 @@
 #include "FGFactoryConnectionComponent.h"
 #include "FGPipeConnectionComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "UI/PFThermalWindow.h"
 
 APFDrillModule::APFDrillModule()
 {
@@ -25,11 +26,27 @@ void APFDrillModule::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(APFDrillModule, CurrentByproduct);
 	DOREPLIFETIME(APFDrillModule, ByproductPerMinute);
+	DOREPLIFETIME(APFDrillModule, LinkedMiner);
+	DOREPLIFETIME(APFDrillModule, bMinerProducingRep);
+	DOREPLIFETIME(APFDrillModule, MinerPerMinute);
+	DOREPLIFETIME(APFDrillModule, OverflowPerMinute);
+	DOREPLIFETIME(APFDrillModule, BufferFill);
+	DOREPLIFETIME(APFDrillModule, BufferAmount);
+	DOREPLIFETIME(APFDrillModule, BufferCapacity);
+	DOREPLIFETIME(APFDrillModule, OverflowHistory);
 }
 
 void APFDrillModule::BeginPlay()
 {
 	Super::BeginPlay();
+
+	OverflowHistory.Init(0.f, HistoryLength);
+	// Fenêtre du module : celle du mod (UPFThermalWindow), quel que soit le widget réglé dans le Blueprint.
+	// mInteractWidgetSoftClass est privée dans AFGBuildable : passage par la réflexion.
+	if (FSoftClassProperty* WidgetProp = FindFProperty<FSoftClassProperty>(AFGBuildable::StaticClass(), TEXT("mInteractWidgetSoftClass")))
+	{
+		WidgetProp->SetPropertyValue_InContainer(this, FSoftObjectPtr(UPFThermalWindow::StaticClass()));
+	}
 
 	if (OutputInventory && OutputInventory->GetSizeLinear() < 4) { OutputInventory->Resize(4); }
 	if (GasInventory && GasInventory->GetSizeLinear() < 1) { GasInventory->Resize(1); }
@@ -79,6 +96,59 @@ float APFDrillModule::GetModulePowerMW() const
 	if (ModuleTier >= 3) { return PFBalance::DrillModuleMk3PowerMW; }
 	if (ModuleTier == 2) { return PFBalance::DrillModuleMk2PowerMW; }
 	return PFBalance::DrillModulePowerMW;
+}
+
+FText APFDrillModule::GetLinkHint() const
+{
+	if (bFluidModule) { return NSLOCTEXT("ProjetFusion", "ModHintPump", "Posez-le contre un extracteur de pétrole laser."); }
+	if (ModuleTier >= 2) { return FText::Format(NSLOCTEXT("ProjetFusion", "ModHintLaser", "Module Mk{0} : contre une foreuse laser seulement."), ModuleTier); }
+	return NSLOCTEXT("ProjetFusion", "ModHintMk3", "Posez-le contre une foreuse Mk3 ou une foreuse laser.");
+}
+
+void APFDrillModule::UpdateStats(float Dt, float Overflow)
+{
+	// Débit du surplus (moyenne sur 2 s) et historique (relevé toutes les 5 s).
+	OverflowSinceUpdate += Overflow;
+	OverflowSinceSample += Overflow;
+	StatsTimer += Dt;
+	SampleTimer += Dt;
+	if (StatsTimer >= 2.f)
+	{
+		OverflowPerMinute = OverflowSinceUpdate / StatsTimer * 60.f;
+		OverflowSinceUpdate = 0.f;
+		StatsTimer = 0.f;
+
+		// Réserve de sortie (tapis : surplus + sous-produit solide ; tuyau : gaz ou pétrole).
+		float Amount = 0.f, Capacity = 0.f, FillSum = 0.f;
+		int32 Slots = 0;
+		UFGInventoryComponent* Buffer = bFluidModule ? GasInventory.Get() : OutputInventory.Get();
+		const float Units = bFluidModule ? 1000.f : 1.f;
+		if (Buffer && Buffer->GetSizeLinear() > 0)
+		{
+			for (int32 Index = 0; Index < Buffer->GetSizeLinear(); ++Index)
+			{
+				FInventoryStack Stack;
+				++Slots;
+				if (!Buffer->GetStackFromIndex(Index, Stack) || !Stack.HasItems()) { continue; }
+				const float SlotSize = FMath::Max(1, Buffer->GetSlotSize(Index, Stack.Item.GetItemClass())) / Units;
+				const float Num = Stack.NumItems / Units;
+				Amount += Num;
+				Capacity = SlotSize;   // taille d'une case pour l'objet présent ; × nombre de cases plus bas
+				FillSum += FMath::Clamp(Num / SlotSize, 0.f, 1.f);
+			}
+		}
+		BufferAmount = Amount;
+		BufferCapacity = Capacity * Slots;
+		BufferFill = Slots > 0 ? FillSum / Slots : 0.f;
+	}
+	if (SampleTimer >= HistorySampleSeconds)
+	{
+		if (OverflowHistory.Num() != HistoryLength) { OverflowHistory.SetNumZeroed(HistoryLength); }
+		for (int32 Index = 0; Index + 1 < OverflowHistory.Num(); ++Index) { OverflowHistory[Index] = OverflowHistory[Index + 1]; }
+		OverflowHistory.Last() = OverflowSinceSample / SampleTimer * 60.f;
+		OverflowSinceSample = 0.f;
+		SampleTimer = 0.f;
+	}
 }
 
 bool APFDrillModule::IsLaserDrill(const AActor* Actor)
@@ -136,12 +206,25 @@ void APFDrillModule::GameThreadUpdate(float Dt)
 
 	AFGBuildableResourceExtractor* Miner = LinkedMiner.Get();
 	bMinerProducing = Miner && Miner->IsProducing();
+	bMinerProducingRep = bMinerProducing;
 	if (!Miner || !OutputInventory || !GasInventory)
 	{
 		ByproductPerMinute = 0.f;
 		CurrentByproduct = nullptr;
+		MinerPerMinute = 0.f;
+		UpdateStats(Dt, 0.f);
 		return;
 	}
+	if (bMinerProducing)
+	{
+		const float Cycle = FMath::Max(Miner->GetProductionCycleTime(), 0.01f);
+		MinerPerMinute = 60.f / Cycle * Miner->GetNumExtractedItemsPerCycle() * APFHeatSubsystem::GetSpeedMultiplier(Miner) / (bFluidModule ? 1000.f : 1.f);
+	}
+	else
+	{
+		MinerPerMinute = 0.f;
+	}
+	float OverflowMoved = 0.f;
 
 	// ---- Sous-produit de la ressource extraite
 	const TScriptInterface<IFGExtractableResourceInterface> Resource = Miner->GetExtractableResource();
@@ -192,11 +275,16 @@ void APFDrillModule::GameThreadUpdate(float Dt)
 				if (Excess > 0)
 				{
 					const int32 Moved = Target->AddStack(FInventoryStack(Excess, Stack.Item.GetItemClass()), true);
-					if (Moved > 0) { MinerInventory->RemoveFromIndex(0, Moved); }
+					if (Moved > 0)
+					{
+						MinerInventory->RemoveFromIndex(0, Moved);
+						OverflowMoved += bFluidModule ? Moved / 1000.f : static_cast<float>(Moved);
+					}
 				}
 			}
 		}
 	}
+	UpdateStats(Dt, OverflowMoved);
 }
 
 void APFDrillModule::Factory_Tick(float dt)

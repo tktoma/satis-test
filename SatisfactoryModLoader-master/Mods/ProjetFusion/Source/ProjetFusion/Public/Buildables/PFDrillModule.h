@@ -59,6 +59,26 @@ public:
 	/** Vrai si ce module peut se fixer sur cet extracteur (Mk3 ou laser selon le niveau). */
 	bool CanAttachTo(const AActor* Extractor) const;
 
+	// ---- Fenêtre du module (UPFThermalWindow) : valeurs calculées par le serveur et répliquées.
+	/** Extraction réelle de la foreuse rattachée (objets/min, m³/min pour un extracteur). */
+	float GetMinerPerMinute() const { return MinerPerMinute; }
+	/** Surplus de la foreuse passé par le module (objets/min ou m³/min, moyenne sur 2 s). */
+	float GetOverflowPerMinute() const { return OverflowPerMinute; }
+	/** Remplissage de la réserve de sortie du module (0-1). */
+	float GetBufferFill() const { return BufferFill; }
+	/** Contenu de la réserve : quantité et capacité (objets, ou m³). */
+	float GetBufferAmount() const { return BufferAmount; }
+	float GetBufferCapacity() const { return BufferCapacity; }
+	bool IsMinerProducing() const { return bMinerProducingRep; }
+	/** Surplus (par minute) des 2 dernières minutes, relevé toutes les HistorySampleSeconds, du plus ancien au plus récent. */
+	const TArray<float>& GetOverflowHistory() const { return OverflowHistory; }
+	static constexpr int32 HistoryLength = 24;
+	static constexpr float HistorySampleSeconds = 5.f;
+	const TArray<TObjectPtr<UFGFactoryConnectionComponent>>& GetBeltOutputs() const { return BeltOutputs; }
+	const TArray<TObjectPtr<UFGPipeConnectionComponent>>& GetPipeOutputs() const { return PipeOutputs; }
+	/** Où poser ce module (texte pour la fenêtre quand aucune foreuse n'est rattachée). */
+	FText GetLinkHint() const;
+
 	/** Foreuse laser ou extracteur de pétrole laser (Blueprints du mod enfants de Build_MinerMk3 / Build_OilPump). */
 	static bool IsLaserDrill(const AActor* Actor);
 	static bool IsLaserPump(const AActor* Actor);
@@ -84,9 +104,25 @@ protected:
 	UPROPERTY(Replicated) TSubclassOf<class UFGItemDescriptor> CurrentByproduct;
 	UPROPERTY(Replicated) float ByproductPerMinute = 0.f;
 
-	TWeakObjectPtr<AFGBuildableResourceExtractor> LinkedMiner;
+	/** Répliquée : les autres joueurs voient aussi la foreuse rattachée dans la fenêtre. */
+	UPROPERTY(Replicated) TWeakObjectPtr<AFGBuildableResourceExtractor> LinkedMiner;
 	/** Copie de l'état de la foreuse, lue depuis le thread de production. */
 	bool bMinerProducing = false;
+
+	UPROPERTY(Replicated) bool bMinerProducingRep = false;
+	UPROPERTY(Replicated) float MinerPerMinute = 0.f;
+	UPROPERTY(Replicated) float OverflowPerMinute = 0.f;
+	UPROPERTY(Replicated) float BufferFill = 0.f;
+	UPROPERTY(Replicated) float BufferAmount = 0.f;
+	UPROPERTY(Replicated) float BufferCapacity = 0.f;
+	/** Taille fixe (HistoryLength), décalée sur place. */
+	UPROPERTY(Replicated) TArray<float> OverflowHistory;
+	/** Statistiques de la fenêtre (thread de jeu, serveur). */
+	void UpdateStats(float Dt, float Overflow);
+	float OverflowSinceUpdate = 0.f;
+	float OverflowSinceSample = 0.f;
+	float StatsTimer = 0.f;
+	float SampleTimer = 0.f;
 	float LinkTimer = 0.f;
 	float Accumulated = 0.f;
 };
