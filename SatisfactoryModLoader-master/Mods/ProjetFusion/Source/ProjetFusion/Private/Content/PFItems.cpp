@@ -1,7 +1,12 @@
 ﻿#include "Content/PFItems.h"
 #include "PFBalance.h"
 
+#include "Engine/StaticMesh.h"
+
 #define LOCTEXT_NAMESPACE "ProjetFusion"
+
+void UPFItemBase::PFSetConveyorMesh(UStaticMesh* Mesh) { mConveyorMesh = Mesh; }
+void UPFResourceBase::PFSetConveyorMesh(UStaticMesh* Mesh) { mConveyorMesh = Mesh; }
 
 void UPFItemBase::PFSetup(const FText& Name, const FText& Desc, EResourceForm Form, EStackSize Stack, const FColor& Color)
 {

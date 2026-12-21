@@ -43,6 +43,8 @@ public:
 	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
 	/** Fixe la taille de pile en cache d'après mStackSize (le jeu la laissait à 0 / -1 pour nos objets C++). */
 	void PFResetStackSizeCache() { mCachedStackSize = PFStackSizeValue(mStackSize); }
+	/** Maillage de l'objet sur les tapis et au sol (/ProjetFusion/Items/SM_<IconName>). */
+	void PFSetConveyorMesh(class UStaticMesh* Mesh);
 };
 
 UCLASS(Abstract)
@@ -57,6 +59,7 @@ public:
 	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
 	/** Fixe la taille de pile en cache d'après mStackSize (le jeu la laissait à 0 / -1 pour nos objets C++). */
 	void PFResetStackSizeCache() { mCachedStackSize = PFStackSizeValue(mStackSize); }
+	void PFSetConveyorMesh(class UStaticMesh* Mesh);
 };
 
 // ------------------------------------------------------------------ Minerais

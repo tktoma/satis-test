@@ -14,6 +14,7 @@
 #include "Buildables/FGBuildablePipeline.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Engine/Texture2D.h"
+#include "Engine/StaticMesh.h"
 #include "UObject/UObjectHash.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
@@ -62,16 +63,41 @@ UDataTable* FPFContent::GetSinkPointsTable()
 	return Table;
 }
 
+/** Objets du mod qui ont leur propre maillage (/ProjetFusion/Items/SM_<IconName>), et ceux d'entre eux que le rendu
+ *  des tapis du jeu n'a pas pris (ils empruntent alors le numéro d'affichage d'un objet du jeu). */
+static TSet<UClass*> GPFOwnMeshItems;
+static TSet<UClass*> GPFOwnMeshBorrowed;
+
 void FPFContent::EnsureConveyorItemIndices()
 {
+	int32 OwnShown = 0, OwnBorrowed = 0;
 	for (const TPair<UClass*, UClass*>& Look : ConveyorLooks)
 	{
 		UFGItemDescriptor* Mine = Look.Key ? Look.Key->GetDefaultObject<UFGItemDescriptor>() : nullptr;
 		const UFGItemDescriptor* Ref = Look.Value ? Look.Value->GetDefaultObject<UFGItemDescriptor>() : nullptr;
-		if (Mine && Ref && Ref->mItemIndex != INDEX_NONE && Mine->mItemIndex != Ref->mItemIndex)
+		if (!Mine || !Ref || Ref->mItemIndex == INDEX_NONE) { continue; }   // rendu des tapis pas encore prêt
+		if (GPFOwnMeshItems.Contains(Look.Key))
+		{
+			// Notre maillage : si le jeu lui a donné un numéro d'affichage, on le garde ; sinon, apparence de l'objet du jeu.
+			if (Mine->mItemIndex == INDEX_NONE)
+			{
+				Mine->mItemIndex = Ref->mItemIndex;
+				GPFOwnMeshBorrowed.Add(Look.Key);
+			}
+			if (GPFOwnMeshBorrowed.Contains(Look.Key)) { ++OwnBorrowed; } else { ++OwnShown; }
+			continue;
+		}
+		if (Mine->mItemIndex != Ref->mItemIndex)
 		{
 			Mine->mItemIndex = Ref->mItemIndex;
 		}
+	}
+	static int32 LastShown = -1, LastBorrowed = -1;
+	if (GPFOwnMeshItems.Num() > 0 && (OwnShown != LastShown || OwnBorrowed != LastBorrowed))
+	{
+		LastShown = OwnShown; LastBorrowed = OwnBorrowed;
+		UE_LOG(LogProjetFusion, Display, TEXT("[Objets] Tapis : %d objet(s) du mod avec leur maillage, %d avec l'apparence d'un objet du jeu (le rendu des tapis ne les a pas pris)"),
+			OwnShown, OwnBorrowed);
 	}
 }
 
@@ -1383,6 +1409,35 @@ void FPFContent::Apply()
 				Recipe->PFSetMenuPriority(Recipe->CoolingCapacity); // du plus faible au plus fort
 			}
 		}
+	}
+
+	// ===================================================== Maillages des objets du mod (2026-12-21)
+	// Modeles3D/Objets/SM_<IconName>.fbx importés dans /ProjetFusion/Items par Outils/pf_objets.py : tapis et objets au sol.
+	{
+		int32 Found = 0;
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+		{
+			TArray<UClass*> Classes;
+			GetDerivedClasses(Base, Classes);
+			for (UClass* Class : Classes)
+			{
+				if (Class->HasAnyClassFlags(CLASS_Abstract)) { continue; }
+				UFGItemDescriptor* Cdo = Class->GetDefaultObject<UFGItemDescriptor>();
+				if (!Cdo || Cdo->Form() != EResourceForm::RF_SOLID) { continue; }
+				UPFItemBase* Item = Cast<UPFItemBase>(Cdo);
+				UPFResourceBase* Res = Cast<UPFResourceBase>(Cdo);
+				const FString Icon = Item ? Item->IconName : (Res ? Res->IconName : FString());
+				if (Icon.IsEmpty()) { continue; }
+				const FString Path = FString::Printf(TEXT("/ProjetFusion/Items/SM_%s.SM_%s"), *Icon, *Icon);
+				UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+				if (!Mesh) { continue; }
+				PFKeepAlive(Mesh);
+				if (Item) { Item->PFSetConveyorMesh(Mesh); } else { Res->PFSetConveyorMesh(Mesh); }
+				GPFOwnMeshItems.Add(Class);
+				++Found;
+			}
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("[Objets] %d objet(s) du mod avec leur propre maillage (/ProjetFusion/Items)"), Found);
 	}
 
 	// ===================================================== Apparence sur les tapis
