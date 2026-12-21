@@ -1,6 +1,10 @@
 """Machine de tri du Projet Fusion — v2 (2026-12-15), 16 × 16 m : cascade de 12 centrifugeuses sous un portique
 (enrichissement), trois colonnes de distillation à plateaux (une par sortie), rebouilleurs, condenseur, rack de tuyaux,
 salle de contrôle vitrée. Raccords déplacés ; port thermique face +Y Unreal.
+2026-12-21 : les 12 centrifugeuses tournent quand la machine produit (un seul maillage animé, SM_MachineTri_Helice1, posé
+12 fois) ; la zone vide entre la cascade et les colonnes est remplie par la suite logique du procédé : ballon tampon
+(reçoit les 3 collecteurs de la cascade) → 2 compresseurs sur châssis (moteur + corps) → échangeur de pré-refroidissement
+→ alimentation de la colonne du milieu, + console de graissage.
 """
 import sys, os, math
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -34,10 +38,26 @@ for x in (-450, 450):
 grille((-300, D + 1, 210), 300, 180, "+Y")
 box((2 * D + 10, 2 * D + 10, 14), (0, 0, H1 + 7), "acier", 3)
 # ---- cascade de centrifugeuses (moitié -X) sous portique
+# bol tournant (21/12 : « anim qui fait tourner les tubes ») : virole chrome + 2 bandes sombres verticales et une frette
+# orange pour qu'on voie la rotation ; socle et chapeau fixes. Un seul maillage, posé 12 fois (entrées de la fiche).
+g = []
+cyl(34, 382, (0, 0, 0), "chrome", 1.5, verts=20, group=g)
+for k in range(2):
+    a = math.pi * k
+    box((5, 10, 340), (34 * math.cos(a), 34 * math.sin(a), 0), "secondaire", 0.5, rot=(0, 0, a), group=g)
+cyl(36, 16, (0, 0, 60), "primaire", 1, verts=20, group=g)
+BOL = None
 for i in range(4):
     for j in range(3):
         x, y = -620 + i * 130, -260 + j * 260
-        cyl(34, 420, (x, y, H1 + 225), "chrome", 1.5, verts=20)
+        loc = (x, y, H1 + 46 + 191)                                                # entre le socle (H1+45) et le chapeau (H1+430)
+        if BOL is None:
+            BOL = rotor(g, loc, "Z", vitesse=1.5)
+        else:
+            c = BOL.copy(); bpy.context.scene.collection.objects.link(c)
+            M = Matrix.Translation(loc)
+            c.matrix_world = M
+            HELICES.append(dict(obj=c, M=M, nom=HELICES[0]["nom"], pos=b2ue(loc), axe=[0.0, 0.0, 1.0], vitesse=1.5))
         cyl(40, 30, (x, y, H1 + 30), "gris", 1, verts=20)
         cyl(38, 20, (x, y, H1 + 440), "primaire", 1, verts=20)
         tube((x, y, H1 + 446), (x, y, H1 + 520), 6, "gris")                       # du chapeau au collecteur
@@ -45,8 +65,10 @@ for y in (-420, 420):
     for x in (-700, -200):
         box((30, 30, 560), (x, y, H1 + 280), "acier", 2)
     box((540, 30, 30), (-450, y, H1 + 560), "acier", 2)
+# collecteurs de la cascade, prolongés jusqu'au ballon tampon (21/12)
+XB, ZB, RB, LB = -90.0, H1 + 120, 70.0, 600.0
 for y in (-260, 0, 260):
-    tube((-640, y, H1 + 520), (-215, y, H1 + 520), 10, "gris")                      # collecteur jusqu'à la dernière centrifugeuse
+    tuyauterie([(-640, y, H1 + 520), (XB, y, H1 + 520), (XB, y, ZB + RB - 2)], 10, "gris")
 box((40, 880, 40), (-450, 0, H1 + 580), "primaire", 2)
 box((120, 90, 60), (-450, 120, H1 + 540), "primaire", 2)            # palan
 # ---- trois colonnes de distillation (+X), une par sortie (Blender y 400, 0, -400)
@@ -89,6 +111,44 @@ for x in (-40, 220):
     for zt in (H1 + 276, H1 + 336):
         for y in (-400, 400):
             box((24, 60, 24), (x, y, zt), "acier", 1)                                   # traverses sous chaque tuyau
+# ---- zone entre la cascade et les colonnes (21/12 : « remplis la zone encadrée de manière logique »)
+# ballon tampon couché (axe Y) : reçoit les 3 collecteurs par le dessus
+cyl(RB, LB, (XB, 0, ZB), "gris", 3, rot=(math.pi / 2, 0, 0), verts=28)
+for y in (-LB / 2, LB / 2):
+    cyl(RB + 4, 14, (XB, y, ZB), "acier", 1, rot=(math.pi / 2, 0, 0), verts=28)                 # fonds
+for y in (-150, 150):
+    cyl(RB + 3, 18, (XB, y, ZB), "primaire", 1, rot=(math.pi / 2, 0, 0), verts=28)              # frettes
+for y in (-200, 200):
+    box((120, 40, ZB - RB + 16 - H1 - 14), (XB, y, (H1 + 14 + ZB - RB + 16) / 2), "acier", 1.5)   # berceaux
+box((8, 70, 70), (XB - RB - 2, 0, ZB), "lumiere", 0.5)                                       # niveau
+# deux compresseurs (Blender y ±160) : aspiration dans le ballon, corps (x 10..120), accouplement, moteur (x 130..260)
+ZC = H1 + 100
+for y in (-160, 160):
+    box((270, 140, 20), (135, y, H1 + 24), "acier", 2)                                          # châssis
+    tube((XB + RB - 6, y, ZC), (16, y, ZC), 16, "gris")                                          # aspiration
+    cyl(60, 110, (65, y, ZC), "gris", 3, rot=(0, math.pi / 2, 0), verts=24)                     # corps
+    cyl(66, 12, (65, y, ZC), "primaire", 1, rot=(0, math.pi / 2, 0), verts=24)
+    box((70, 90, ZC - 60 - H1 - 34 + 4), (65, y, (H1 + 34 + ZC - 60 + 4) / 2), "acier", 1)        # pied du corps
+    cyl(14, 14, (125, y, ZC), "chrome", 0.5, rot=(0, math.pi / 2, 0), verts=12)                 # accouplement
+    cyl(45, 130, (195, y, ZC), "secondaire", 2, rot=(0, math.pi / 2, 0), verts=24)              # moteur
+    for xa in (155, 180, 205, 230):
+        cyl(48, 5, (xa, y, ZC), "acier", 0.5, rot=(0, math.pi / 2, 0), verts=24)                 # ailettes
+    box((100, 70, ZC - 45 - H1 - 34 + 4), (195, y, (H1 + 34 + ZC - 45 + 4) / 2), "acier", 1)      # pied du moteur
+    box((40, 30, 30), (190, y, ZC + 58), "secondaire", 1)                                        # boîte à bornes
+    # refoulement : monte, passe au-dessus du moteur et redescend dans l'échangeur
+    tuyauterie([(65, y, ZC + 58), (65, y, H1 + 330), (372, y, H1 + 330), (372, y, H1 + 278)], 12, "gris")
+# échangeur de pré-refroidissement couché (axe Y), entre le condenseur et les colonnes, puis colonne du milieu
+XE, ZE, RE = 372.0, H1 + 240, 40.0
+cyl(RE, 560, (XE, 0, ZE), "secondaire", 2, rot=(math.pi / 2, 0, 0), verts=24)
+for y in (-280, 280):
+    cyl(RE + 4, 30, (XE, y, ZE), "primaire", 1, rot=(math.pi / 2, 0, 0), verts=24)                # boîtes de tête
+for y in (-200, 200):
+    box((24, 60, ZE - RE + 4 - H1 - 14), (XE, y, (H1 + 14 + ZE - RE + 4) / 2), "acier", 1)        # pieds
+tube((XE + RE - 4, 0, ZE), (441, 0, ZE), 12, "gris")                                              # vers la colonne du milieu
+cyl(20, 8, (437, 0, ZE), "acier", 0.5, rot=(0, math.pi / 2, 0), verts=16)                        # bride
+# console de graissage des compresseurs, entre les deux châssis
+box((120, 80, 120), (195, 0, H1 + 74), "secondaire", 2)
+box((6, 60, 40), (134, 0, H1 + 100), "lumiere", 0.5)
 # salle de contrôle vitrée (côté prise, Blender +Y, entre cascade et colonnes)
 box((360, 200, 260), (60, 600, H1 + 130), "primaire", 4)
 box((300, 6, 90), (60, 499, H1 + 170), "lumiere", 1)
@@ -102,6 +162,6 @@ decal_tri(60, (D + 0.6, 200, 250), "attention", "+X") if False else None
 CLEAR = [[-800, -800, 0], [800, 800, 1300]]
 fiche_bp(OUT, NOM, "Cube", [], RAC, CLEAR, PORT)
 finir("SM_" + NOM, P, [((2 * D, 2 * D, H1 - Z0 + 14), (0, 0, (H1 + Z0 + 14) / 2)), ((2 * D + 60, 2 * D + 60, Z0), (0, 0, Z0 / 2)),
-                       ((560, 900, 580), (-450, 0, H1 + 290)), ((220, 1000, HC - H1), (520, 0, (HC + H1) / 2))],
+                       ((560, 900, 580), (-450, 0, H1 + 290)), ((590, 660, 340), (125, 0, H1 + 184)), ((220, 1000, HC - H1), (520, 0, (HC + H1) / 2))],
       OUT, [("vue_avant", (2700, -2400, 2100)), ("vue_arriere", (-2500, 2600, 2000))], cible=(0, 0, 600), port=PORT)
 print("FINI")

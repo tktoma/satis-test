@@ -171,7 +171,9 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 			UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] maillage absent : %s (à importer depuis Modeles3D/Machines/%s/anim/)"), *Path, Def.Name);
 			continue;
 		}
-		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Machine, FName(R.Mesh));
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Machine,
+			// nom unique : un même maillage peut être posé plusieurs fois (21/12 : 12 centrifugeuses de la machine de tri)
+			*FString::Printf(TEXT("%s_%d"), R.Mesh, i));
 		Comp->SetMobility(EComponentMobility::Movable);
 		Comp->SetStaticMesh(Mesh);
 		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);

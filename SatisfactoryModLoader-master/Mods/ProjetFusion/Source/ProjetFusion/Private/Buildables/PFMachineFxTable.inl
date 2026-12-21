@@ -181,9 +181,26 @@ static const FPFFxPistonDef GPFPistons_CollecteurGaz[] = {
 	{ TEXT("SM_CollecteurGaz_Piston"), FVector(222, -230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.750f },
 	{ TEXT("SM_CollecteurGaz_Piston"), FVector(278, -230, 492), FVector(0.000, 0.000, 1.000), 22.00f, 1.50f, 0.250f },
 };
+static const FPFFxRotorDef GPFRotors_Electrolyseur[] = {
+	{ TEXT("SM_Electrolyseur_Helice1"), FVector(-582, 0, 335), FVector(0.000, 1.000, 0.000), 0.25f },
+};
 static const FPFFxEffectDef GPFEffects_Electrolyseur[] = {
 	{ TEXT("arc"), FVector(-280, -430, 562), FVector(80, 0, 0), 1.00f },
 	{ TEXT("arc"), FVector(-200, -430, 562), FVector(80, 0, 0), 1.00f },
+};
+static const FPFFxRotorDef GPFRotors_MachineTri[] = {
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-620, 260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-620, 0, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-620, -260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-490, 260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-490, 0, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-490, -260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-360, 260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-360, 0, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-360, -260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-230, 260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-230, 0, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice1"), FVector(-230, -260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
 };
 static const FPFFxRotorDef GPFRotors_PiegeMagnetique[] = {
 	{ TEXT("SM_PiegeMagnetique_Helice1"), FVector(0, 0, 500), FVector(1.000, 0.000, 0.000), 0.40f },
@@ -215,7 +232,8 @@ static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("ChambreIrradiation"), GPFRotors_ChambreIrradiation, 5, GPFEffects_ChambreIrradiation, 1, GPFPistons_ChambreIrradiation, 4, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8, nullptr, 0, nullptr, 0, nullptr, nullptr },
-	{ TEXT("Electrolyseur"), nullptr, 0, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("Electrolyseur"), GPFRotors_Electrolyseur, 1, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("MachineTri"), GPFRotors_MachineTri, 12, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },

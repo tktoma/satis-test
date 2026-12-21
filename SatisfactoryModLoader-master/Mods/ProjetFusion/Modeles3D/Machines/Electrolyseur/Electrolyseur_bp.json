@@ -59,7 +59,7 @@
  "echelles": [
   {
    "pos": [
-    226,
+    286,
     0,
     290
    ],
@@ -72,7 +72,22 @@
   }
  ],
  "animations": {
-  "helices": [],
+  "helices": [
+   {
+    "mesh": "SM_Electrolyseur_Helice1",
+    "pos": [
+     -582,
+     0,
+     335
+    ],
+    "axe": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "vitesse": 0.25
+   }
+  ],
   "pistons": [],
   "effets": [
    {
@@ -103,6 +118,8 @@
     ],
     "echelle": 1.0
    }
-  ]
+  ],
+  "gyros": [],
+  "bras": []
  }
 }

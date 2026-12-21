@@ -88,8 +88,179 @@
   }
  ],
  "animations": {
-  "helices": [],
+  "helices": [
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -620,
+     260,
+     597
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -620,
+     0,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -620,
+     -260,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -490,
+     260,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -490,
+     0,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -490,
+     -260,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -360,
+     260,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -360,
+     0,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -360,
+     -260,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -230,
+     260,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -230,
+     0,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice1",
+    "pos": [
+     -230,
+     -260,
+     597
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vitesse": 1.5
+   }
+  ],
   "pistons": [],
-  "effets": []
+  "effets": [],
+  "gyros": [],
+  "bras": []
  }
 }

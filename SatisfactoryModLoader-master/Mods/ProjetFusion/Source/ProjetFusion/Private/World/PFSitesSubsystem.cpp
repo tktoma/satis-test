@@ -30,6 +30,8 @@
 #include "Engine/OverlapResult.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "FGBuildableSubsystem.h"
+#include "Buildables/FGBuildableConveyorBase.h"
+#include "FGConveyorChainActor.h"
 
 namespace
 {
@@ -239,19 +241,42 @@ void APFSitesSubsystem::ApplyBlackHoles()
 	if (!World) { return; }
 	const TSubclassOf<UFGItemDescriptor> Hole = UPFDesc_TrouNoir::StaticClass();
 	const double Now = World->GetTimeSeconds();
-	auto HasHole = [&Hole](const AActor* Actor)
+	// Retire UN trou noir de l'inventaire de l'acteur (machine, conteneur, objet au sol) : il est « consommé » par la
+	// téléportation (21/12 : « la tp ne consomme pas le trou noir », le joueur était renvoyé toutes les 10 s).
+	auto TakeHole = [&Hole](AActor* Actor)
 	{
 		TInlineComponentArray<UFGInventoryComponent*> Inventories(Actor);
-		for (const UFGInventoryComponent* Inventory : Inventories)
+		for (UFGInventoryComponent* Inventory : Inventories)
 		{
-			if (Inventory && Inventory->GetSizeLinear() > 0 && Inventory->HasItems(Hole, 1)) { return true; }
+			if (Inventory && Inventory->GetSizeLinear() > 0 && Inventory->HasItems(Hole, 1))
+			{
+				Inventory->Remove(Hole, 1);
+				return true;
+			}
 		}
 		return false;
+	};
+	// Tapis et ascenseurs : les objets sont rangés dans la chaîne de convoyeurs (AFGConveyorChainActor), pas dans un
+	// inventaire (21/12 : « sur le convoyeur ça fait rien »). Le trou noir le plus proche du joueur sur la chaîne est
+	// retiré s'il est à moins de BlackHoleRadius.
+	auto TakeHoleFromBelt = [&Hole](AFGBuildableConveyorBase* Conveyor, const FVector& Here)
+	{
+		AFGConveyorChainActor* Chain = Conveyor ? Conveyor->GetConveyorChainActor() : nullptr;
+		if (!Chain || Chain->GetNumActualItems() <= 0) { return false; }
+		int32 Index = INDEX_NONE;
+		if (!Chain->FindItemClosestToLocation(Here, false, Index, Hole) || Index == INDEX_NONE) { return false; }
+		FVector Where;
+		FRotator Rotation;
+		Chain->GetLocationAndRotationOfItem(Index, Where, Rotation);
+		if (FVector::DistSquared(Where, Here) > FMath::Square(PFBalance::BlackHoleRadius)) { return false; }
+		Chain->Factory_RemoveItemAt(Index, Hole);
+		return true;
 	};
 	// Bâtiments (lus une fois par passage, seulement si besoin) : leur collision appartient au gestionnaire d'instances du
 	// jeu, pas au bâtiment, donc le test de recouvrement ne les trouve pas (17/12 : « sauf pour le joueur trop proche »).
 	TArray<AFGBuildableFactory*> Factories;
-	bool bFactoriesRead = false;
+	TArray<AFGBuildableConveyorBase*> Conveyors;
+	bool bBuildablesRead = false;
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APlayerController* Controller = It->Get();
@@ -259,9 +284,11 @@ void APFSitesSubsystem::ApplyBlackHoles()
 		if (!Player || !Player->IsAliveAndWell()) { continue; }
 		if (const double* Last = BlackHoleCooldowns.Find(Player); Last && Now - *Last < PFBalance::BlackHoleCooldown) { continue; }
 
-		// Porté : il s'évapore (sinon le joueur serait aspiré en boucle). À côté (5 m) : machine, conteneur, etc.
+		// Porté : il s'évapore (sinon le joueur serait aspiré en boucle). À côté (5 m) : machine, conteneur, tapis, objet au sol ;
+		// un seul trou noir est consommé par téléportation.
 		bool bCarried = false;
 		bool bNear = false;
+		FString Source;
 		// GetSizeLinear() > 0 : un inventaire pas encore créé par le jeu (machine qu'on vient de poser) fait planter
 		// HasItems (assertion « Inventory need to be initialized before use », crash du 2026-12-15 13:38).
 		if (UFGInventoryComponent* Inventory = Player->GetInventory(); Inventory && Inventory->GetSizeLinear() > 0 && Inventory->HasItems(Hole, 1))
@@ -269,40 +296,59 @@ void APFSitesSubsystem::ApplyBlackHoles()
 			Inventory->Remove(Hole, Inventory->GetNumItems(Hole));
 			bCarried = true;
 		}
+		const FVector Here = Player->GetActorLocation();
 		if (!bCarried)
 		{
 			TArray<FOverlapResult> Overlaps;
 			FCollisionQueryParams Params(TEXT("PFBlackHole"), false, Player);
-			World->OverlapMultiByObjectType(Overlaps, Player->GetActorLocation(), FQuat::Identity,
+			World->OverlapMultiByObjectType(Overlaps, Here, FQuat::Identity,
 				FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), FCollisionShape::MakeSphere(PFBalance::BlackHoleRadius), Params);
 			TSet<const AActor*> Seen;
 			for (const FOverlapResult& Overlap : Overlaps)
 			{
-				const AActor* Actor = Overlap.GetActor();
+				AActor* Actor = Overlap.GetActor();
 				if (!Actor || Seen.Contains(Actor)) { continue; }
 				Seen.Add(Actor);
-				if (HasHole(Actor)) { bNear = true; break; }
+				if (TakeHole(Actor)) { bNear = true; Source = Actor->GetName(); break; }
 			}
 		}
 		if (!bCarried && !bNear)
 		{
-			if (!bFactoriesRead)
+			if (!bBuildablesRead)
 			{
-				bFactoriesRead = true;
-				if (AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World)) { Buildables->GetTypedBuildable<AFGBuildableFactory>(Factories); }
+				bBuildablesRead = true;
+				if (AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World))
+				{
+					Buildables->GetTypedBuildable<AFGBuildableFactory>(Factories);
+					Buildables->GetTypedBuildable<AFGBuildableConveyorBase>(Conveyors);
+				}
 			}
-			const FVector Here = Player->GetActorLocation();
 			const float ReachSq = FMath::Square(PFBalance::BlackHoleRadius + PFBalance::BlackHoleBuildingReach);
-			for (const AFGBuildableFactory* Factory : Factories)
+			for (AFGBuildableFactory* Factory : Factories)
 			{
 				if (!IsValid(Factory)) { continue; }
 				const FVector Where = Factory->GetActorLocation();
 				if (FVector::DistSquared2D(Where, Here) > ReachSq || FMath::Abs(Where.Z - Here.Z) > 800.f) { continue; }
-				if (HasHole(Factory)) { bNear = true; break; }
+				if (TakeHole(Factory)) { bNear = true; Source = Factory->GetName(); break; }
+			}
+		}
+		if (!bCarried && !bNear)
+		{
+			for (AFGBuildableConveyorBase* Conveyor : Conveyors)
+			{
+				if (!IsValid(Conveyor)) { continue; }
+				// Tri rapide : le pivot est au début du tapis, le tapis fait au plus GetLength() de long.
+				const float Reach = PFBalance::BlackHoleRadius + Conveyor->GetLength();
+				if (FVector::DistSquared(Conveyor->GetActorLocation(), Here) > FMath::Square(Reach)) { continue; }
+				FVector OnBelt, Direction;
+				Conveyor->GetLocationAndDirectionAtOffset(Conveyor->FindOffsetClosestToLocation(Here), OnBelt, Direction);
+				if (FVector::DistSquared(OnBelt, Here) > FMath::Square(PFBalance::BlackHoleRadius)) { continue; }
+				if (TakeHoleFromBelt(Conveyor, Here)) { bNear = true; Source = Conveyor->GetName(); break; }
 			}
 		}
 		if (!bCarried && !bNear) { continue; }
 
+		if (bNear) { UE_LOG(LogProjetFusion, Display, TEXT("[Trou noir] 1 trou noir consommé dans %s"), *Source); }
 		BlackHoleCooldowns.Add(Player, Now);
 		BlackHoleTeleport(Player, bCarried);
 	}
