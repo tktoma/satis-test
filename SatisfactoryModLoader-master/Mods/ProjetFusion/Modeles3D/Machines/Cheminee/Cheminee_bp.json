@@ -88,6 +88,54 @@
     ],
     "echelle": 1.0
    }
-  ]
+  ],
+  "gyros": [],
+  "bras": [],
+  "voyant": {
+   "pos": [
+    350,
+    305,
+    236
+   ],
+   "yaw": 90
+  },
+  "chenillard": {
+   "lumieres": [
+    {
+     "mesh": "SM_Cheminee_Feu",
+     "pos": [
+      0,
+      114,
+      2422
+     ],
+     "yaw": 0,
+     "angle": 0.0,
+     "couleur": [
+      1.0,
+      0.03,
+      0.01
+     ],
+     "base": 0.05
+    },
+    {
+     "mesh": "SM_Cheminee_Feu",
+     "pos": [
+      0,
+      -114,
+      2422
+     ],
+     "yaw": 0,
+     "angle": 180.0,
+     "couleur": [
+      1.0,
+      0.03,
+      0.01
+     ],
+     "base": 0.05
+    }
+   ],
+   "vitesse": 0.6,
+   "queue": 150.0
+  }
  }
 }

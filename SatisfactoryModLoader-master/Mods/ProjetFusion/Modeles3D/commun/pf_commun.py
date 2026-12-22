@@ -10,6 +10,7 @@ from mathutils import Vector, Euler, Matrix
 
 body_parts, fan_parts = [], []
 MAT = DECAL = DECAL_N = sc = None
+CHANFREIN = 1      # segments des chanfreins (22/12 : 2 → 1, moitié moins de triangles, différence invisible en jeu)
 KIT_OBJS = set()
 
 def debut(out_dir):
@@ -69,7 +70,7 @@ def new_obj(name, group):
 
 def finish(o, cell, bevel, group):
     if bevel > 0:
-        m = o.modifiers.new("Bevel", "BEVEL"); m.width = bevel; m.segments = 2; m.limit_method = "ANGLE"
+        m = o.modifiers.new("Bevel", "BEVEL"); m.width = bevel; m.segments = CHANFREIN; m.limit_method = "ANGLE"
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.modifier_apply(modifier="Bevel")
     o.data.materials.clear(); o.data.materials.append(MAT)
@@ -204,6 +205,7 @@ def rendus(out_dir, vues, target=(0, 0, 180), res=(900, 700)):
     bpy.ops.object.light_add(type="SUN", rotation=(math.radians(50), math.radians(10), math.radians(35))); bpy.context.object.data.energy = 3.5
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 24; sc.cycles.use_denoising = True
     sc.render.resolution_x, sc.render.resolution_y = res
+    if os.environ.get("PF_APERCU"): sc.cycles.samples = 8; sc.render.resolution_percentage = 70; vues = vues[:int(os.environ["PF_APERCU"])]
     bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam; cam.data.lens = 35; cam.data.clip_end = 100000
     t = Vector(target)
     for name, pos in vues:

@@ -30,12 +30,9 @@ for o in gd + gf:
     P.append(o)
 raccords(NOM, RAC)
 B = 270.0
-box((2 * DX, 2 * DY, B - Z0), (0, 0, (B + Z0) / 2), "primaire", 4)
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        box((34, 34, B - Z0 + 8), (sx * (DX - 2), sy * (DY - 2), (B + Z0) / 2), "acier", 2)
+# 22/12 : étage technique ouvert à la place du bloc uni (la face -X est contre l'accumulateur : fermée)
+socle_ouvert(DX, DY, Z0, B, RAC, None, retrait=70, pas=230, graine=8, pleins=[("-X", 0, 2 * DY - 100)])
 box((2 * DX + 10, 2 * DY + 10, 12), (0, 0, B + 6), "acier", 3)
-grille((0, -DY - 1, 170), 300, 130, "-Y")
 # enceinte à vide (le long de X), bobines, cryostats
 ZC, RC = B + 230, 120.0
 for x in (-180, 0, 180, -290, 290):                                               # berceaux (± 290 : sous les cryostats)
@@ -58,6 +55,24 @@ for s in (-1, 1):
     cyl(RC + 50, 80, (s * 290, 0, ZC), "secondaire", 3, rot=(0, math.pi / 2, 0), verts=40)
     lathe([(0, RC + 50), (30, RC + 20), (45, 40), (48, 0.1)] if s > 0 else [(-48, 0.1), (-45, 40), (-30, RC + 20), (0, RC + 50)],
           40, "gris", axe="X").location = (s * 330, 0, ZC)
+# 22/12 (tktoma : « détail sur bout de cuve lisse ») : bride boulonnée, trappe de visite à volant, piquages cryogéniques,
+# nervures et plaque de danger sur le fond côté sortie ; côté accumulateur, seulement la bride (la liaison s'y raccorde)
+for s in (-1, 1):
+    cyl(RC + 56, 14, (s * 330, 0, ZC), "acier", 1.5, rot=(0, math.pi / 2, 0), verts=36)
+    for k in range(20): a = 2 * math.pi * k / 20; cyl(6, 26, (s * 331, (RC + 47) * math.cos(a), ZC + (RC + 47) * math.sin(a)), "chrome", 0, rot=(0, math.pi / 2, 0), verts=6)
+cyl(64, 20, (374, 0, ZC), "acier", 2, rot=(0, math.pi / 2, 0), verts=28); cyl(54, 26, (376, 0, ZC), "gris", 2, rot=(0, math.pi / 2, 0), verts=28)
+for k in range(10): a = 2 * math.pi * k / 10; cyl(5, 10, (387, 59 * math.cos(a), ZC + 59 * math.sin(a)), "chrome", 0, rot=(0, math.pi / 2, 0), verts=6)
+tore(27, 4, (398, 0, ZC), "primaire", rot=(0, math.pi / 2, 0), segs=(22, 6)); cyl(8, 26, (392, 0, ZC), "chrome", 0, rot=(0, math.pi / 2, 0), verts=8)
+for k in range(3): a = 2 * math.pi * k / 3 + .5; poutre((398, 0, ZC), (398, 26 * math.cos(a), ZC + 26 * math.sin(a)), 5, "primaire", 0)
+for k in range(8):
+    a = 2 * math.pi * k / 8 + math.pi / 8; poutre((377, 66 * math.cos(a), ZC + 66 * math.sin(a)), (352, 138 * math.cos(a), ZC + 138 * math.sin(a)), 10, "acier", 0)
+for y, z in ((-112, 48), (112, 48), (0, -122)):                                      # piquages : hélium entrée / sortie, vide
+    cyl(17, 34, (372, y, ZC + z), "chrome", 1, rot=(0, math.pi / 2, 0), verts=14); cyl(24, 7, (386, y, ZC + z), "acier", 0, rot=(0, math.pi / 2, 0), verts=14)
+for y in (-112, 112): cable([(388, y, ZC + 48), (404, y * 1.05, ZC + 60), (396, y * 1.25, ZC + 130), (330, y * 1.2, ZC + 178), (190, y * .55, ZC + RC + 95), (152, y * .3, ZC + RC + 110)], 7, "gris")
+cable([(388, 0, ZC - 122), (402, -20, ZC - 150), (380, -120, B + 40), (300, -240, B + 26), (170, -262, B + 40)], 8)
+# halos bleus entre les bobines (tktoma / revue : voir que le piège est alimenté) : pulsation douce, éteints dès que le courant tombe
+g = []; tore(RC + 13, 5, (0, 0, 0), "lumiere_vive", rot=(0, math.pi / 2, 0), segs=(40, 6), group=g); maillage_anime("Halo", g, copies=[Matrix.Translation((x, 0, ZC)) for x in (-160, -80, 0, 80, 160)])
+CHENILLARD.update(lumieres=[dict(mesh="SM_%s_Halo" % NOM, pos=b2ue((x, 0, ZC)), yaw=0, angle=72.0 * k, couleur=[0.08, 0.35, 1.0], base=0.45) for k, x in enumerate((-160, -80, 0, 80, 160))], vitesse=0.4, queue=200.0)
 # têtes de cryoréfrigérateurs (dessus) et lignes d'hélium
 for x in (-150, 0, 150):
     cyl(36, 100, (x, 0, ZC + RC + 90), "gris", 2, verts=16)
@@ -102,7 +117,8 @@ for x in (-120, 120):
 box((40, 40, 260), (300, -290, B + 130), "acier", 1)                                 # gyrophare
 cyl(26, 40, (300, -290, B + 280), "lumiere", 1, verts=16)
 box((90, 6, 90), (0, -DY - 2, B - 90), "primaire", 1.5)
-decal_tri(70, (0, -DY - 5.5, B - 90), "attention", "-Y")
+decal((150, 24), (DX + 0.8, -190, B - 17), LOGO, "+X")
+voyant("+X", -(DY - 45), B - 64, DX)
 lumiere((DX + 2, 200, B - 40), 0)
 
 # liaison avec l'accumulateur (maillage à part SM_PiegeMagnetique_Liaison, affiché par le C++ quand le piège est rattaché).

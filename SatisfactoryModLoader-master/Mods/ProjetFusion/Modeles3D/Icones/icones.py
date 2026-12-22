@@ -9,6 +9,7 @@ for d in ("..", os.path.join("..", "..")):
     sys.path.insert(0, os.path.join(ICI, d, "commun"))
 from pf_commun import *
 import pf_commun as C
+from pf_machines import _rot_ue
 
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/icones/out")
 # Noms après le dossier de sortie : ne refaire que ces icônes (ex. -- out Refroidisseur MachineTri)
@@ -65,7 +66,7 @@ def champ():
         p.inputs["Base Color"].default_value = (0.3, 0.65, 1.0, 1)
         for n in ("Emission Color", "Emission"):
             if n in p.inputs: p.inputs[n].default_value = (0.3, 0.65, 1.0, 1); break
-        if "Emission Strength" in p.inputs: p.inputs["Emission Strength"].default_value = 4.0
+        if "Emission Strength" in p.inputs: p.inputs["Emission Strength"].default_value = 1.4
     return m
 
 def importe(chemin):
@@ -88,8 +89,10 @@ def importe(chemin):
     # vraie place du maillage en cm, sans l'échelle d'import (0,01 ou 1 selon la scène) : pour y raccrocher les hélices
     mw = garde.matrix_world; ech = mw.to_scale().x or 1.0
     VRAIES[garde.name] = Matrix.Translation(mw.to_translation() / ech) @ mw.to_quaternion().to_matrix().to_4x4()
-    garde.rotation_euler = (0, 0, 0)
-    garde.scale = (1, 1, 1)
+    # 22/12 : la vraie place est appliquée au maillage. Avant, on remettait seulement la position à 0 : le corps du radiateur et du
+    # réservoir descendait de la hauteur de son origine, et l'hélice / la jauge se retrouvaient au mauvais endroit sur l'icône
+    garde.data.transform(VRAIES[garde.name]); VRAIES[garde.name] = Matrix.Identity(4)
+    garde.location = (0, 0, 0); garde.rotation_mode = "XYZ"; garde.rotation_euler = (0, 0, 0); garde.scale = (1, 1, 1)
     bpy.context.view_layer.update()
     return garde
 
@@ -251,7 +254,16 @@ def tuyau(R=75.0, L=330.0, cotes=40):
     for q in out: q.hide_render = False
     return out
 
-rendu("TuyauMk3", tuyau(), direction=(-1.0, -0.75, 0.45))
+def indicateur(x=165.0, R=75.0):
+    """Indicateur de débit du tuyau du jeu (22/12 : les deux icônes de tuyau Mk3 étaient identiques) : bague vitrée et anneaux lumineux."""
+    out = []; RXX = (0, math.pi / 2, 0)
+    for d, r_, l_, c_ in ((0, R + 4, 74, "caoutchouc"), (-40, R + 13, 14, "gris"), (40, R + 13, 14, "gris"), (-18, R + 7, 9, "lumiere_vive"), (0, R + 7, 9, "lumiere_vive"), (18, R + 7, 9, "lumiere_vive")):
+        out.append(cyl(r_, l_, (x + d, 0, 0), c_, 1.0, rot=RXX, verts=40, group=[]))
+    for k in range(4): a_ = math.pi / 2 * k + .4; out.append(box((86, 16, 9), (x, (R + 11) * math.cos(a_), (R + 11) * math.sin(a_)), "gris", 1, rot=(a_ + math.pi / 2, 0, 0), group=[]))
+    for q in out: q.hide_render = False
+    return out
+
+rendu("TuyauMk3", tuyau() + indicateur(), direction=(-1.0, -0.75, 0.45))
 rendu("TuyauMk3SansIndicateur", tuyau(), direction=(-1.0, -0.75, 0.45))
 # ------------------------------------------------------------ machines (Modeles3D/Machines/<Nom>/SM_<Nom>.fbx)
 import glob
@@ -272,7 +284,7 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
             if not os.path.exists(fbx): continue
             # place vraie de l'hélice, ramenée dans le repère où l'icône pose le corps (importe remet sa rotation à 0)
             R = Matrix.Translation((h["pos"][0], -h["pos"][1], h["pos"][2])) @ \
-                Vector((0, 0, 1)).rotation_difference(Vector((h["axe"][0], -h["axe"][1], h["axe"][2]))).to_matrix().to_4x4()
+                _rot_ue(Vector(h["axe"]))
             px = json.load(open(fiche, encoding="utf-8")).get("proxy")      # corps décalé dans le Blueprint (extracteur laser)
             if px: R = Matrix.Translation((-px[0], px[1], -px[2])) @ R
             bpy.context.view_layer.update()
@@ -293,6 +305,13 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
             o = copie(importe(os.path.relpath(fbx, MOD3D)))
             o.matrix_world = Mi
             objets.append(o)
+        # halos, feux (chenillard) : à leur place, allumés
+        for v in (anim.get("chenillard") or {}).get("lumieres", []):
+            fbx = os.path.join(os.path.dirname(chemin), "anim", v["mesh"] + ".fbx")
+            if not os.path.exists(fbx) or nom == "CentraleFusion": continue
+            o = copie(importe(os.path.relpath(fbx, MOD3D))); o.matrix_world = Matrix.Translation((v["pos"][0], -v["pos"][1], v["pos"][2])) @ Matrix.Rotation(math.radians(-v["yaw"]), 4, "Z")
+            m_ = bpy.data.materials.new("Chen"); m_.use_nodes = True; p_ = m_.node_tree.nodes["Principled BSDF"]; p_.inputs["Base Color"].default_value = (*v["couleur"], 1); p_.inputs["Emission Color"].default_value = (*v["couleur"], 1); p_.inputs["Emission Strength"].default_value = 3
+            o.data.materials.clear(); o.data.materials.append(m_); objets.append(o)
     rendu(nom, objets)
 # ------------------------------------------------------------ pièces du mod sur une machine du jeu (21/12 : foreuse laser,
 # extracteur laser) : fiche <Nom>_bp.json avec « jeu » (maillage du jeu + décalage), pièces dans anim/, faisceaux = arcs
@@ -329,6 +348,6 @@ if not SEULS or "ConvoyeurMagnetique" in SEULS:
     objets = [copie(src, (0, 0, 0)), copie(src, (200, 0, 0))]
     for x in (110, 290):
         b = box((46, 46, 36), (x, 0, 20), "gris", 3, group=[]); b.hide_render = False; objets.append(b)
-        b2 = box((48, 48, 4), (x, 0, 3), "lumiere_vive", 0.5, group=[]); b2.hide_render = False; objets.append(b2)
+        b2 = box((48, 48, 4), (x, 0, 3), "acier", 0.5, group=[]); b2.hide_render = False; objets.append(b2)
     rendu("ConvoyeurMagnetique", objets, direction=(0.75, -1.0, 0.7))
 print("FINI")

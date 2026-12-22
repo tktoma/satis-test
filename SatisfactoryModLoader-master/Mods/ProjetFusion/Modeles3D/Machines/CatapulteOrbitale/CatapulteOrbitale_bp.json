@@ -85,7 +85,22 @@
  },
  "echelles": [],
  "animations": {
-  "helices": [],
+  "helices": [
+   {
+    "mesh": "SM_CatapulteOrbitale_Helice1",
+    "pos": [
+     -650,
+     -900,
+     1180
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.03
+   }
+  ],
   "pistons": [],
   "effets": [
    {
@@ -199,10 +214,74 @@
      0
     ],
     "echelle": 1.0
+   },
+   {
+    "genre": "vapeur_tir",
+    "pos": [
+     408,
+     -408,
+     510
+    ],
+    "axe": [
+     0.3535533905932738,
+     -0.35355339059327373,
+     1
+    ],
+    "echelle": 2.6
+   },
+   {
+    "genre": "vapeur_tir",
+    "pos": [
+     -408,
+     -408,
+     510
+    ],
+    "axe": [
+     -0.35355339059327373,
+     -0.3535533905932738,
+     1
+    ],
+    "echelle": 2.6
+   },
+   {
+    "genre": "vapeur_tir",
+    "pos": [
+     -408,
+     408,
+     510
+    ],
+    "axe": [
+     -0.35355339059327384,
+     0.35355339059327373,
+     1
+    ],
+    "echelle": 2.6
+   },
+   {
+    "genre": "vapeur_tir",
+    "pos": [
+     408,
+     408,
+     510
+    ],
+    "axe": [
+     0.3535533905932737,
+     0.35355339059327384,
+     1
+    ],
+    "echelle": 2.6
    }
   ],
   "gyros": [],
   "bras": [],
+  "voyant": {
+   "pos": [
+    1150,
+    1090,
+    416
+   ],
+   "yaw": 90
+  },
   "lanceur": {
    "capsule": "SM_CatapulteOrbitale_Capsule",
    "parachute": "SM_CatapulteOrbitale_Parachute",

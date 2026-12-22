@@ -96,3 +96,46 @@ for fiche in sorted(glob.glob(os.path.join(ICI, "*", "*_bp.json"))):
 lignes += ["", "static const FPFFxMachineDef GPFMachineFx[] = {"] + machines + ["};", ""]
 open(SORTIE, "w", encoding="utf-8-sig", newline="\n").write("\n".join(lignes))
 print("ÉCRIT", os.path.normpath(SORTIE), len(machines), "machines")
+
+# ---------------------------------------------------------------- voyant d'état et sons (22/12) → PFMachineSignalsTable.inl
+# Sons continus du jeu (dossier /Game/WwiseAudio/Events/Buildable/Factory/), point d'émission (repère du bâtiment).
+SONS = {
+    "Accumulateur": (["HadronCollider/Play_HadronCollider_Ambience", "HadronCollider/Play_HadronCollider_Ring01"], (0, 0, 900)),
+    "CatapulteOrbitale": (["Portal/Play_F_Portal_IdleLoop"], (0, 0, 800)),
+    "CentraleFusion": (["HadronCollider/Play_HadronCollider_Chamber", "HadronCollider/Play_HadronCollider_Ambience"], (0, 0, 700)),
+    "MachineTri": (["Blender/Play_Blender_Ambience", "Blender/Play_Blender_Rattle"], (-300, 0, 500)),
+    "Refroidisseur": (["Smelter/_Shared/Play_Smelter_Shared_EngineLoop", "Packager/Play_Packager_Ambience"], (0, 0, 350)),
+    "CollecteurGaz": (["Smelter/_Shared/Play_Smelter_Shared_ExhaustLoop", "Pipeline/Play_PipelinePumpMk2_Engine"], (0, 0, 700)),
+    "Cheminee": (["Generator/Generator_Fuel/Play_F_Generator_Fuel_Exhaust"], (0, 0, 1500)),
+    "PiegeMagnetique": (["HadronCollider/Play_HadronCollider_Ring03"], (0, 0, 450)),
+    "Radiateur": (["Smelter/_Shared/Play_Smelter_Shared_ExhaustLoop"], (0, 0, 300)),
+    "ModuleForeuse": (["Blender/Play_Blender_Rattle"], (0, 0, 280)),
+    "ModuleForeuseMk2": (["Blender/Play_Blender_Rattle", "Converter/Play_Converter_Idle_Powered"], (0, 0, 280)),
+    "ModuleForeuseMk3": (["Blender/Play_Blender_Rattle", "HadronCollider/Play_HadronCollider_Ring02"], (0, 0, 300)),
+    "ModuleExtracteurMk1": (["Pipeline/Play_PipelinePumpMk2_Engine"], (0, 0, 200)),
+    "ModuleExtracteurMk2": (["Pipeline/Play_PipelinePumpMk2_Engine", "Pump/Pump_Oil/Play_F_Pump_Oil_Pump_Engine"], (0, 0, 200)),
+}
+# Machines gardées telles quelles par tktoma (revue du 22/12 : « Garder ») : places trouvées par cherche_voyant.py et sons choisis, pas
+# activés. Mettre True pour les ajouter.
+GARDEES = {
+    "ChambreIrradiation": (False, (675, -640, 190), 90, ["Converter/Play_Converter_Idle_Producing"], (0, 0, 400)),
+    "Electrolyseur": (False, (650, 520, 70), 90, ["Blender/Play_Blender_Residue", "Converter/Play_Converter_Idle_Powered"], (0, 0, 350)),
+    "TourRefroidissement": (False, (480, 120, 210), 90, ["Generator/Generator_GeoThermal/Play_GeoThermal_Producing"], (0, 0, 900)),
+    "TurbineVapeur": (False, (750, 320, 70), 90, ["Generator/Generator_Coal/MixDown/Play_B_Generator_Coal_MixDown_TurbineLoop"], (0, 0, 400)),
+}
+L = ["// Généré par Modeles3D/Machines/genere_fx.py (voyants des fiches <Nom>_bp.json, sons choisis dans ce script) : ne pas modifier à la main.",
+     "static const FPFMachineSignalsDef GPFMachineSignals[] = {"]
+VOY = {}
+for fiche in glob.glob(os.path.join(ICI, "*", "*_bp.json")):
+    d = json.load(open(fiche, encoding="utf-8")); v = (d.get("animations") or {}).get("voyant")
+    if v: VOY[d["nom"]] = (v["pos"], v["yaw"])
+SIG = {n: (VOY.get(n), s, p) for n, (s, p) in SONS.items()}
+SIG.update({n: ((pos, yaw), s, p) for n, (actif, pos, yaw, s, p) in GARDEES.items() if actif})
+for n in sorted(SIG):
+    v, s, p = SIG[n]; s = s + [None] * (2 - len(s))
+    L.append('\t{ TEXT("%s"), %s, %s, %.1ff, %s, { %s } },' % (n, "true" if v else "false", vec(v[0]) if v else "FVector::ZeroVector", v[1] if v else 0, vec(p),
+                                                              ", ".join('TEXT("%s")' % x if x else "nullptr" for x in s)))
+L.append("};")
+S2 = os.path.join(os.path.dirname(SORTIE), "PFMachineSignalsTable.inl")
+open(S2, "w", encoding="utf-8").write("\n".join(L) + "\n")
+print("signaux :", len(SIG), "machines,", sum(1 for v in SIG.values() if v[0]), "voyants")

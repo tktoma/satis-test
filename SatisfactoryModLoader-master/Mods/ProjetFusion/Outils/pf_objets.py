@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Projet Fusion — IMPORT des maillages des objets du mod, style du jeu (2026-12-21, 2e version).
+Projet Fusion — IMPORT des maillages des objets du mod, style du jeu (revu le 2026-12-22).
 
 Lancer dans l'éditeur : Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_objets.py
 Les maillages reprennent ceux des objets du jeu (Modeles3D/Objets/maillages_jeu.py) ; seule la couleur est
@@ -133,13 +133,177 @@ mel.connect_material_expressions(avec, "", masque, "Alpha")
 lm = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -380, -120)
 mel.connect_material_expressions(lum, "", lm, "A")
 mel.connect_material_expressions(masque, "", lm, "B")
-em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, -150)
-mel.connect_material_expressions(base, "", em, "A")
-mel.connect_material_expressions(lm, "", em, "B")
+em0 = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, -150)
+mel.connect_material_expressions(base, "", em0, "A")
+mel.connect_material_expressions(lm, "", em0, "B")
+# lumière qui bat (batteries, matières instables) : × (1 + Pulsation × sin(temps))
+puls = param_s("Pulsation", -700, -650, 0.0)
+temps = mel.create_material_expression(mat, unreal.MaterialExpressionTime, -900, -720)
+onde = mel.create_material_expression(mat, unreal.MaterialExpressionSine, -760, -720)
+onde.set_editor_property("period", 2.4)
+mel.connect_material_expressions(temps, "", onde, "")
+ondep = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -560, -700)
+mel.connect_material_expressions(onde, "", ondep, "A")
+mel.connect_material_expressions(puls, "", ondep, "B")
+unplus = mel.create_material_expression(mat, unreal.MaterialExpressionAdd, -420, -700)
+unplus.set_editor_property("const_b", 1.0)
+mel.connect_material_expressions(ondep, "", unplus, "A")
+em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -160, -200)
+mel.connect_material_expressions(em0, "", em, "A")
+mel.connect_material_expressions(unplus, "", em, "B")
 mel.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 mel.recompile_material(mat)
 eal.save_loaded_asset(mat, False)
 lignes.append("OK     M_PFObjetJeu")
+
+
+# ---------------------------------------------------------------- 1 bis. matériaux spéciaux
+def materiau_special(nom, melange, deux_faces):
+    chemin = DEST + "/" + nom
+    m = unreal.load_asset(chemin) if eal.does_asset_exist(chemin) else None
+    if m is None:
+        m = outils.create_asset(nom, DEST, unreal.Material, unreal.MaterialFactoryNew())
+    else:
+        mel.delete_all_material_expressions(m)
+    m.set_editor_property("blend_mode", melange)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", deux_faces)
+    for u in ("used_with_instanced_static_meshes", "used_with_nanite"):
+        try:
+            m.set_editor_property(u, True)
+        except Exception:
+            pass
+    return m
+
+
+def code_hlsl(m, texte, entrees):
+    """Nœud Custom float4 ; entrees = [(nom, expression)]. Renvoie (rgb, alpha)."""
+    n = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -600, 0)
+    n.set_editor_property("code", texte)
+    n.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    liste = []
+    for nom, _ in entrees:
+        c = unreal.CustomInput()
+        c.set_editor_property("input_name", nom)
+        liste.append(c)
+    n.set_editor_property("inputs", liste)
+    for nom, e in entrees:
+        mel.connect_material_expressions(e, "", n, nom)
+    sorties = []
+    for y, canaux in ((-50, (True, True, True, False)), (100, (False, False, False, True))):
+        k = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -300, y)
+        for c, v in zip("rgba", canaux):
+            k.set_editor_property(c, v)
+        mel.connect_material_expressions(n, "", k, "")
+        sorties.append(k)
+    return sorties
+
+
+def pose(m, classe, x, y):
+    return mel.create_material_expression(m, classe, x, y)
+
+
+# Trou noir : le maillage n'est qu'une sphère. Le rayon de la vue entre dans la sphère et avance pas à pas, dévié par la
+# gravité (géodésiques de Schwarzschild) ; il traverse le disque d'accrétion ou tombe dans l'horizon. Unités : rayon de la sphère = 1.
+# N = normale du maillage (= position sur la sphère), V = direction vers la caméra : aucun calcul de position du monde.
+tn = materiau_special("M_PFTrouNoir", unreal.BlendMode.BLEND_MASKED, False)
+try:
+    tn.set_editor_property("dither_opacity_mask", True)
+except Exception:
+    pass
+rgb, alpha = code_hlsl(tn, """
+float3 p = normalize(N);
+float3 d = -normalize(V);
+float3 ax = normalize(float3(0.17, 0.06, 1.0));
+float3 e1 = normalize(cross(ax, float3(0, 1, 0)));
+float3 e2 = cross(ax, e1);
+const float rs = 0.13;
+float3 h = cross(p, d);
+float h2 = dot(h, h);
+float3 col = float3(0, 0, 0);
+float al = 0;
+float s0 = dot(p, ax);
+for (int i = 0; i < 56; i++)
+{
+    float rr = length(p);
+    if (rr < rs * 1.05) { al = 1; break; }
+    if (rr > 1.02 && i > 3) break;
+    float dt = clamp(rr * 0.13, 0.013, 0.08);
+    d -= p * (1.5 * rs * h2 / pow(max(rr, 0.001), 5.0) * dt);
+    float3 q = p + d * dt;
+    float s1 = dot(q, ax);
+    if (s0 * s1 < 0)
+    {
+        float3 c = lerp(p, q, s0 / (s0 - s1));
+        float rc = length(c);
+        if (rc > 0.32 && rc < 0.93)
+        {
+            float k = saturate((rc - 0.32) / 0.61);
+            float an = atan2(dot(c, e2), dot(c, e1));
+            float w = an + T * 0.9 / pow(rc, 1.5);
+            float st = 0.62 + 0.38 * sin(rc * 70 + 2.2 * sin(w * 2) + 1.3 * sin(w * 5 + rc * 12)) * sin(rc * 31 + 1.7 * sin(w * 3 + 1));
+            float3 teinte = float3(1.0 - 0.1 * k, 0.86 * pow(1 - k, 1.25) + 0.07, 0.62 * pow(1 - k, 2.6) + 0.015);
+            float lum = (2.6 * pow(1 - k, 1.5) + 0.16) * st * (1 + 0.55 * sin(an));
+            float a = saturate((1 - k) * 5) * saturate(k * 14) * (0.55 + 0.45 * st) * 0.95;
+            col += (1 - al) * a * lum * teinte;
+            al += (1 - al) * a;
+        }
+    }
+    p = q;
+    s0 = s1;
+}
+return float4(col, al);
+""", [("N", pose(tn, unreal.MaterialExpressionVertexNormalWS, -900, -60)),
+      ("V", pose(tn, unreal.MaterialExpressionCameraVectorWS, -900, 40)),
+      ("T", pose(tn, unreal.MaterialExpressionTime, -900, 140))])
+force = pose(tn, unreal.MaterialExpressionScalarParameter, -300, -200)
+force.set_editor_property("parameter_name", "Lumiere")
+force.set_editor_property("default_value", 6.0)
+mul = pose(tn, unreal.MaterialExpressionMultiply, -120, -100)
+mel.connect_material_expressions(rgb, "", mul, "A")
+mel.connect_material_expressions(force, "", mul, "B")
+mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+mel.connect_material_property(alpha, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+mel.recompile_material(tn)
+eal.save_loaded_asset(tn, False)
+lignes.append("OK     M_PFTrouNoir")
+
+# Fumée froide (glace carbonique, azote liquide, aimant supra) : volutes qui montent et se dissipent sur des cartes croisées
+fu = materiau_special("M_PFFumee", unreal.BlendMode.BLEND_TRANSLUCENT, True)
+rgb, alpha = code_hlsl(fu, """
+float2 u = float2(UV.x * 2 - 1, 1 - UV.y);
+float n = 0;
+float amp = 0.5;
+float2 q = float2(u.x * 1.6, u.y * 2.1 - T * 0.16);
+for (int i = 0; i < 4; i++)
+{
+    float2 c = floor(q);
+    float2 f = frac(q);
+    f = f * f * (3 - 2 * f);
+    float a = frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453);
+    float b = frac(sin(dot(c + float2(1, 0), float2(12.9898, 78.233))) * 43758.5453);
+    float e = frac(sin(dot(c + float2(0, 1), float2(12.9898, 78.233))) * 43758.5453);
+    float g = frac(sin(dot(c + float2(1, 1), float2(12.9898, 78.233))) * 43758.5453);
+    n += amp * lerp(lerp(a, b, f.x), lerp(e, g, f.x), f.y);
+    amp *= 0.5;
+    q = q * 2.03 + float2(3.7, T * 0.05);
+}
+float forme = saturate(1 - u.x * u.x * (1 + u.y)) * saturate(u.y * 8) * pow(saturate(1 - u.y), 1.4);
+return float4(1, 1, 1, saturate((n - 0.36) * 2.4) * forme * 0.45);
+""", [("UV", pose(fu, unreal.MaterialExpressionTextureCoordinate, -900, 0)),
+      ("T", pose(fu, unreal.MaterialExpressionTime, -900, 120))])
+teintef = pose(fu, unreal.MaterialExpressionVectorParameter, -300, -200)
+teintef.set_editor_property("parameter_name", "Teinte")
+teintef.set_editor_property("default_value", unreal.LinearColor(0.55, 0.65, 0.75, 1))
+mul = pose(fu, unreal.MaterialExpressionMultiply, -120, -100)
+mel.connect_material_expressions(rgb, "", mul, "A")
+mel.connect_material_expressions(teintef, "", mul, "B")
+mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+mel.connect_material_property(alpha, "", unreal.MaterialProperty.MP_OPACITY)
+mel.recompile_material(fu)
+eal.save_loaded_asset(fu, False)
+lignes.append("OK     M_PFFumee")
+SPECIAUX = {"trou_noir": tn, "fumee": fu}
 
 # ---------------------------------------------------------------- 2. textures du mod
 textures = {}
@@ -188,6 +352,9 @@ manque_jeu = set()
 instances = {}
 for nom, info in sorted(donnees.items()):
     for i, e in enumerate(info["emplacements"]):
+        if e.get("mode") == "special":          # trou noir, fumée : matériau du mod posé tel quel
+            instances[(nom, i)] = SPECIAUX[e["materiau"]]
+            continue
         mi_nom = "MI_%s_%d" % (nom, i)
         chemin_mi = DEST_MI + "/" + mi_nom
         mi = unreal.load_asset(chemin_mi) if eal.does_asset_exist(chemin_mi) else None
@@ -215,6 +382,7 @@ for nom, info in sorted(donnees.items()):
             mel.set_material_instance_texture_parameter_value(mi, "Reflexion", textures[e["refl_mod"]])
             mel.set_material_instance_scalar_parameter_value(mi, "AvecReflexion", 1.0)
             mel.set_material_instance_scalar_parameter_value(mi, "Lumiere", float(e.get("lumiere", 0.0)))
+            mel.set_material_instance_scalar_parameter_value(mi, "Pulsation", float(e.get("pulsation", 0.0)))
         elif r and e.get("texture"):
             mel.set_material_instance_texture_parameter_value(mi, "Reflexion", r)
             mel.set_material_instance_scalar_parameter_value(mi, "AvecReflexion", 1.0)

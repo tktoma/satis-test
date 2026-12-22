@@ -23,12 +23,8 @@ pieds(D + 25, D + 25, pas=150)
 Z0 = dalle(D + 35, D + 35)
 raccords(NOM, RAC)
 B = 360.0
-box((2 * D, 2 * D, B - Z0), (0, 0, (B + Z0) / 2), "primaire", 5)
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        box((40, 40, B - Z0 + 8), (sx * (D - 2), sy * (D - 2), (B + Z0) / 2), "acier", 2)
-for x in (-400, 400):
-    grille((x, -D - 1, 210), 300, 180, "-Y")
+# 22/12 (tktoma : « essaye d'enlever le bloc uni ») : étage technique ouvert, même encombrement
+socle_ouvert(D, D, Z0, B, RAC, PORT, retrait=110, pas=280, graine=2)
 box((2 * D + 10, 2 * D + 10, 14), (0, 0, B + 7), "acier", 3)
 # sphère de confinement + cardan à trois anneaux
 ZS, RS = B + 620, 300.0
@@ -52,7 +48,18 @@ sphere(RS, (0, 0, ZS), "secondaire", segs=(48, 24), group=g)
 tore(RS + 8, 16, (0, 0, ZS), "chrome", segs=(56, 8), group=g)
 for k in range(8):
     a = 2 * math.pi * k / 8
-    cyl(46, 14, ((RS - 3) * math.cos(a), (RS - 3) * math.sin(a), ZS + 110), "lumiere", 1, rot=(0, math.radians(68), a), verts=16, group=g)
+    # 22/12 : capteurs de champ (bride boulonnée, verre sombre, petit voyant) à la place des hublots jaunes « jouet »
+    el = math.radians(22); d_ = Vector((math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el))); q_ = (0, math.radians(68), a); s_c = Vector((0, 0, ZS))
+    cyl(44, 16, tuple(s_c + d_ * (RS + 2)), "acier", 1.5, rot=q_, verts=18, group=g); cyl(30, 16, tuple(s_c + d_ * (RS + 8)), "chrome", 1, rot=q_, verts=18, group=g); cyl(22, 16, tuple(s_c + d_ * (RS + 10)), "caoutchouc", 0, rot=q_, verts=16, group=g)
+    t_ = Vector((-math.sin(a), math.cos(a), 0)); u_ = d_.cross(t_)
+    for j in range(6): b_ = math.pi / 3 * j; cyl(3.5, 5, tuple(s_c + d_ * (RS + 12) + (t_ * math.cos(b_) + u_ * math.sin(b_)) * 37), "chrome", 0, rot=q_, verts=6, group=g)
+    box((8, 8, 16), tuple(s_c + d_ * (RS + 13) + u_ * -30), "lumiere", 0, rot=q_, group=g)
+for k in range(12):                                                                # tôles rivetées : joints de la sphère
+    a = 2 * math.pi * k / 12 + .13
+    for z_ in (-1, 1):
+        for e0, e1 in ((16, 40), (40, 64)):
+            p0, p1 = [Vector((math.cos(a) * math.cos(math.radians(e)), math.sin(a) * math.cos(math.radians(e)), z_ * math.sin(math.radians(e)))) * (RS + 1) + Vector((0, 0, ZS)) for e in (e0, e1)]
+            poutre(p0, p1, 5, "acier", 0, group=g)
 gyro("Sphere", g, (0, 0, ZS), (1, 0, 0), 0.6, parent="Anneau1")
 # anneau 3 fixe, tenu par les bras des pylônes, et ses pivots vers l'anneau 2 (axe d2)
 tore(RS + 190, 26, (0, 0, ZS), "primaire", segs=(56, 8))
@@ -72,6 +79,19 @@ for sx in (-1, 1):
         a = math.atan2(y, x)
         poutre((x, y, ZS), ((RS + 200) * math.cos(a), (RS + 200) * math.sin(a), ZS), 50, "acier", 2)
         lumiere((x - sx * 48, y, B + 300), 0 if sx > 0 else 180)
+        # 22/12 : câbles haute tension (pylône → bras → socle), colliers, embase boulonnée
+        ux, uy = -math.cos(a), -math.sin(a)
+        for s_ in (-1, 1):
+            o_ = tg * s_ * 30
+            cable([(x + ux * 56 + o_.x, y + uy * 56 + o_.y, B + 14), (x + ux * 58 + o_.x, y + uy * 58 + o_.y, B + 260), (x + ux * 70 + o_.x * .8, y + uy * 70 + o_.y * .8, ZS - 60), (x + ux * 130 + o_.x * .6, y + uy * 130 + o_.y * .6, ZS - 34), ((RS + 215) * math.cos(a) + o_.x * .5, (RS + 215) * math.sin(a) + o_.y * .5, ZS - 18)], 9)
+        for z_ in (B + 120, B + 420): box((112, 112, 14), (x, y, z_), "primaire", 1.5)
+        box((150, 150, 18), (x, y, B + 22), "acier", 2)
+        for bx in (-58, 58):
+            for by in (-58, 58): cyl(8, 14, (x + bx, y + by, B + 36), "chrome", 0, verts=6)
+# chemins de câbles et marquage au sol du pont
+for s_ in (-1, 1):
+    box((24, 900, 12), (s_ * 690, 0, B + 20), "gris", 1); [tube((s_ * (684 + 5 * j), -450, B + 29), (s_ * (684 + 5 * j), 450, B + 29), 3.4, "caoutchouc", 6, 0) for j in (0, 1, 2)]
+habille_boite((190, 120, 230), (610, -400, B + 129), "+X", graine=3); habille_boite((190, 120, 230), (-610, 400, B + 129), "-X", graine=4)
 # couronne de condensateurs (8 tours à ailettes) et tiges de décharge
 for k in range(8):
     a = 2 * math.pi * k / 8 + math.pi / 8
@@ -102,6 +122,8 @@ for k in range(10):
     box((6, 166, 220), (-225 + k * 50, 620, B + 130), "chrome", 0.3)
 helice((0, 620, B + 270), 70, 7, "gris", vitesse=2)
 embase_port(*PORT)
+decal((190, 28), (D + 0.8, 150, B - 17), LOGO, "+X")
+voyant("+X", -(D - 50), B - 64, D)
 
 CLEAR = [[-800, -800, 0], [800, 800, 1500]]
 fiche_bp(OUT, NOM, "Cube", ["Sphere"], RAC, CLEAR, PORT)

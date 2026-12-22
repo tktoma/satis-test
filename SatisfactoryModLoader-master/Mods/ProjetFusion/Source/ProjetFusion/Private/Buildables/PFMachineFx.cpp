@@ -1,4 +1,5 @@
 ﻿#include "Buildables/PFMachineFx.h"
+#include "Buildables/PFMachineSignals.h"
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturerVariablePower.h"
@@ -8,6 +9,8 @@
 #include "UObject/UnrealType.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFSpaceBuildables.h"
+#include "Buildables/PFFusionReactor.h"
+#include "Buildables/PFDrillModule.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -32,6 +35,8 @@ namespace
 		{ TEXT("vapeur_geo"), TEXT("/Game/FactoryGame/Buildable/Factory/GeneratorGeoThermal/Particle/NiagaraSystem/NS_GeoThermalSteam.NS_GeoThermalSteam") },
 		// jet de vapeur (stockage d'énergie du jeu)
 		{ TEXT("vapeur"), TEXT("/Game/FactoryGame/VFX/Factory/PowerStorage/NiagaraSystem/NS_PowerStorage_SteamExhaust.NS_PowerStorage_SteamExhaust") },
+		// même jet, allumé par le lanceur de la catapulte (22/12 : vapeur au pied de la tour pendant la montée de la capsule)
+		{ TEXT("vapeur_tir"), TEXT("/Game/FactoryGame/VFX/Factory/PowerStorage/NiagaraSystem/NS_PowerStorage_SteamExhaust.NS_PowerStorage_SteamExhaust") },
 		// fumée de cheminée (fabricant du jeu)
 		{ TEXT("fumee"), TEXT("/Game/FactoryGame/VFX/Factory/Manufacturer/P_Manufacturer_Chimney_01.P_Manufacturer_Chimney_01") },
 		// flamme (feu de l'épave de capsule du jeu)
@@ -52,7 +57,7 @@ namespace
 
 	bool IsArcKind(const TCHAR* Kind) { return FCString::Strncmp(Kind, TEXT("arc"), 3) == 0; }
 	bool IsPoweredKind(const TCHAR* Kind) { return FCString::Strcmp(Kind, TEXT("arc_alim")) == 0; }
-	bool IsChargeKind(const TCHAR* Kind) { return FCString::Strcmp(Kind, TEXT("arc_charge")) == 0; }
+	bool IsChargeKind(const TCHAR* Kind) { return FCString::Strcmp(Kind, TEXT("arc_charge")) == 0 || FCString::Strcmp(Kind, TEXT("vapeur_tir")) == 0; }
 
 	/** « Branchée » : reliée à un réseau qui a du courant (fusible non sauté). HasPower() est répliqué ; chez le serveur on
 	 *  vérifie aussi la prise elle-même (leçon du piège magnétique : HasPower() seul ne suffit pas pour les machines du mod). */
@@ -87,6 +92,8 @@ namespace
 		if (const APFGasVent* Vent = Cast<APFGasVent>(Machine)) { return Vent->GetVentedPerMinute() > 0.01f; }
 		// Piège magnétique : le cylindre tourne dès qu'il est alimenté (2026-12-16, tktoma), même vide.
 		if (const APFMagneticTrap* Trap = Cast<APFMagneticTrap>(Machine)) { return Trap->IsTrapPowered(); }
+		// Modules de foreuse et d'extracteur (22/12) : tamis, laser et pompes bougent quand la machine à laquelle ils sont fixés tourne.
+		if (const APFDrillModule* Module = Cast<APFDrillModule>(Machine)) { return Module->GetLinkedMiner() && Module->IsMinerProducing(); }
 		return Machine->IsProducing();
 	}
 
@@ -127,6 +134,7 @@ struct FPFFxFactoryHook : public AFGBuildableFactory
 			[](AFGBuildableFactory* Self)
 			{
 				UPFMachineFxComponent::AttachTo(Self);
+				UPFMachineSignalsComponent::AttachTo(Self);   // voyant d'état et sons (22/12)
 			});
 	}
 };
@@ -446,7 +454,17 @@ void UPFMachineFxComponent::TickChase(bool bRunning, float DeltaTime)
 	// traîne, au-dessus d'une lueur de fond. À l'arrêt tout s'éteint en fondu (1 s de délai : pas de clignotement sur un raté).
 	const FPFFxChaseDef& D = *ChaseDef;
 	ChaseIdle = bRunning ? 0.f : ChaseIdle + DeltaTime;
-	const bool bOn = ChaseIdle < 1.f;
+	// Centrale à fusion (22/12) : pendant l'allumage du plasma, les lumières s'allument une par une avec la progression (60 s).
+	float Ignition = -1.f;
+	if (!bRunning)
+	{
+		if (const APFFusionReactor* Reactor = Cast<APFFusionReactor>(Owner.Get()))
+		{
+			const float Progress = Reactor->GetIgnitionProgress();
+			if (Reactor->AreMagnetsEnergized() && Progress > 0.f && Progress < 1.f) { Ignition = Progress; }
+		}
+	}
+	const bool bOn = ChaseIdle < 1.f || Ignition >= 0.f;
 	if (!bOn && ChaseLevel.Num() > 0)
 	{
 		bool bAllOff = true;
@@ -465,6 +483,7 @@ void UPFMachineFxComponent::TickChase(bool bRunning, float DeltaTime)
 			if (Behind < 0.f) { Behind += 360.f; }
 			const float Wave = Behind < Tail ? FMath::Pow(1.f - Behind / Tail, 1.6f) : 0.f;
 			Target = FMath::Max(C.Base, Wave);
+			if (Ignition >= 0.f) { Target = static_cast<float>(i + 1) <= Ignition * D.NumLights ? 0.55f : 0.f; }
 		}
 		float& Level = ChaseLevel[i];
 		const float Rate = Target > Level ? 12.f : 3.f;                    // s'allume vite, s'éteint doucement

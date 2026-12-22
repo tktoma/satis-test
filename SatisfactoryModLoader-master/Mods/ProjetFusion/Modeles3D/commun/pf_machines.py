@@ -661,6 +661,182 @@ def grille(centre, larg, haut, normal, n=8, cell="gris", group=None):
             box((larg, 5, haut / n * 0.45), (x, y + s * 1, z - haut / 2 + (i + 0.5) * haut / n), cell, 0.3, rot=(-s * 0.5, 0, 0), group=group)
 
 
+# ---------------------------------------------------------------------------- socle technique ouvert (2026-12-22, revue)
+def _repere_face(face, dx, dy):
+    """Face « +X », « -X », « +Y », « -Y » (Blender) → (u le long de la face, n vers l'extérieur, demi-longueur, distance du centre)."""
+    s = 1 if face[0] == "+" else -1
+    return (Vector((0, 1, 0)), Vector((s, 0, 0)), dy, dx) if face[1] == "X" else (Vector((1, 0, 0)), Vector((0, s, 0)), dx, dy)
+
+
+def socle_ouvert(dx, dy, z0, z1, rac=None, port=None, retrait=80.0, pas=260.0, graine=1, libres=(), pleins=(), group=None, themes=None):
+    """Remplace le « bloc orange uni » : même encombrement (donc mêmes collisions, raccords, échelles et toit), mais un étage
+    technique ouvert. Châssis d'acier (poteaux, longerons, liseré orange), noyau en retrait, et dans chaque travée quelque chose
+    à voir : tuyaux à brides et vannes, armoires électriques à voyants, réservoirs, faisceaux de câbles, grilles, contreventements,
+    trappes orange. Chaque raccord et le port thermique gardent un panneau plein à la paroi.
+    rac / port : comme dans le script de la machine (Unreal). libres = [(face, u0, u1)] : travées laissées vides ;
+    pleins = [(face, u, largeur)] : panneaux pleins en plus (échelles, prises)."""
+    import random
+    rnd = random.Random(graine); H = z1 - z0; zc = (z0 + z1) / 2; k = lambda *a, **q: box(*a, group=group, **q)
+    k((2 * (dx - retrait), 2 * (dy - retrait), H), (0, 0, zc), "acier", 0)
+    # longerons bas et haut, liseré orange, poteaux d'angle
+    for s in (-1, 1):
+        for z, h, c, ep in ((z0 + 11, 22, "acier", 34), (z1 - 17, 34, "primaire", 30), (z1 - 40, 10, "acier", 38)):
+            k((2 * dx - 60, ep, h), (0, s * (dy - ep / 2), z), c, 1.5); k((ep, 2 * dy - 60, h), (s * (dx - ep / 2), 0, z), c, 1.5)
+        for t in (-1, 1):
+            k((44, 44, H + 4), (s * (dx - 20), t * (dy - 20), zc), "acier", 3)
+            k((50, 50, 26), (s * (dx - 20), t * (dy - 20), z0 + H * 0.5), "primaire", 2)
+    # panneaux pleins derrière les raccords, par face : [(u, demi-largeur, hauteur)]
+    pan = {f: [] for f in ("+X", "-X", "+Y", "-Y")}
+    def face_de(yaw):
+        n = normale_ue(yaw); nb = (n.x, -n.y)
+        return "+X" if nb[0] > .5 else "-X" if nb[0] < -.5 else "+Y" if nb[1] > .5 else "-Y"
+    for nom, r in (rac or {}).items():
+        if not r: continue
+        f = face_de(r["yaw"]); u, n, demi, dist = _repere_face(f, dx, dy); b = Vector(ue2b(r["pos"]))
+        pan[f].append((b.dot(u), 105.0 if "Factory" in nom and "Pipe" not in nom else 95.0 if "Pipe" in nom else 60.0))
+    if port:
+        f = face_de(port[1]); u, n, demi, dist = _repere_face(f, dx, dy); pan[f].append((Vector(ue2b(port[0])).dot(u), 75.0))
+    for f, uu, l in pleins: pan[f].append((uu, l / 2))
+    themes = themes or ["tuyaux", "armoire", "grille", "cuves", "cables", "trappe", "croix"]; it = 0
+    for f in ("+X", "-X", "+Y", "-Y"):
+        u, n, demi, dist = _repere_face(f, dx, dy); rz = math.atan2(u.y, u.x)
+        def P3(uu, recul, z): return tuple(u * uu + n * (dist - recul) + Vector((0, 0, z)))
+        def B3(l, ep, h, uu, recul, z, cell, bev=1.0): return k((l, ep, h), P3(uu, recul, z), cell, bev, rot=(0, 0, rz))
+        for uu, l in pan[f]:                       # panneau plein + cadre
+            B3(2 * l, retrait, H - 56, uu, retrait / 2, zc - 11, "gris", 2)
+            for s in (-1, 1): B3(12, retrait + 4, H - 50, uu + s * l, retrait / 2 - 1, zc - 10, "primaire", 1)
+        # travées restantes
+        occ = sorted([(uu - l - 8, uu + l + 8) for uu, l in pan[f]] + [(a, b) for g_, a, b in libres if g_ == f]); t = -demi + 44; travees = []
+        for a, b in occ + [(demi - 44, demi)]:
+            if a - t > 50: travees.append((t, a))
+            t = max(t, b)
+        for a, b in travees:
+            nb = max(1, round((b - a) / pas)); L = (b - a) / nb
+            for i in range(nb):
+                c0 = a + (i + .5) * L; w = L - 22; zb, zh = z0 + 24, z1 - 46; h = zh - zb; zm = (zb + zh) / 2
+                if i: B3(20, 26, h + 6, a + i * L, 15, zm, "acier", 1)
+                th = themes[it % len(themes)]; it += 1
+                if w < 90: th = "grille" if th in ("cuves", "croix") else th
+                if th == "tuyaux":
+                    B3(w, 6, h, c0, retrait - 3, zm, "secondaire", 0)
+                    for j, (r, cell) in enumerate(((15, "gris"), (10, "primaire"), (12, "secondaire"))):
+                        z = zb + h * (.2 + .3 * j); tube(P3(c0 - L / 2, 38, z), P3(c0 + L / 2, 38, z), r, cell, 12, 0, group=group)
+                        for q in (-.3, .3): tube(P3(c0 + q * w - 4, 38, z), P3(c0 + q * w + 4, 38, z), r * 1.35, "acier", 12, 0, group=group)
+                    z = zb + h * .5; tube(P3(c0, 38, z), P3(c0, 12, z), 4, "chrome", 8, 0, group=group); a_ = P3(c0, 12, z)
+                    tore(17, 3, a_, "primaire", rot=(math.pi / 2, 0, rz), segs=(16, 5), group=group); B3(32, 3, 4, c0, 12, z, "primaire", 0)
+                elif th == "armoire":
+                    m = max(1, int(w // 95)); lw = w / m
+                    for j in range(m):
+                        cu = c0 - w / 2 + (j + .5) * lw; B3(lw - 8, retrait - 22, h - 6, cu, retrait / 2 + 10, zm, "secondaire" if (j + it) % 3 else "gris", 2)
+                        B3(lw - 24, 3, h - 26, cu, 20, zm, "gris" if (j + it) % 3 else "secondaire", .5); B3(4, 5, 26, cu + lw / 2 - 22, 17, zm, "chrome", 0)
+                        for q in range(3): B3(9, 3, 6, cu - lw / 2 + 26 + q * 15, 18, zh - 26, "lumiere", 0)
+                        for q in range(4): B3(lw - 44, 3, 4, cu, 18, zb + 22 + q * 9, "caoutchouc", 0)
+                elif th == "grille":
+                    ce = P3(c0, retrait - 12, zm); grille(ce, w - 8, h - 8, f, n=max(5, int(h // 26)), cell="acier", group=group)
+                    for s in (-1, 1): B3(6, retrait - 14, h, c0 + s * w / 2, retrait / 2 + 6, zm, "gris", 0)
+                elif th == "cuves":
+                    m = max(1, int(w // 78)); lw = w / m
+                    for j in range(m):
+                        x_, y_, _ = P3(c0 - w / 2 + (j + .5) * lw, 42, 0); r = min(31, lw / 2 - 5)
+                        cyl(r, h - 26, (x_, y_, zm), "secondaire" if j % 2 else "gris", 3, verts=18, group=group); cyl(r * .45, h - 4, (x_, y_, zm), "chrome", 0, verts=10, group=group)
+                        for z in (zb + h * .25, zb + h * .75): cyl(r + 2, 7, (x_, y_, z), "primaire", 0, verts=18, group=group)
+                    B3(w, 8, 12, c0, 14, zb + h * .25, "acier", .5)
+                elif th == "cables":
+                    B3(w, 6, h, c0, retrait - 3, zm, "gris", 0)
+                    for z in (zb + h * .3, zb + h * .68):
+                        B3(w, 34, 4, c0, retrait - 22, z, "acier", 0)
+                        for j in range(4): tube(P3(c0 - L / 2, retrait - 12 - j * 8, z + 6), P3(c0 + L / 2, retrait - 12 - j * 8, z + 6), 3.6, "caoutchouc" if j != 1 else "primaire", 6, 0, group=group)
+                    B3(44, 26, 52, c0, retrait - 18, zb + h * .5, "secondaire", 1.5); B3(12, 3, 8, c0, retrait - 33, zb + h * .5 + 12, "lumiere", 0)
+                elif th == "trappe":
+                    B3(w - 6, 8, h - 4, c0, 22, zm, "primaire", 2); [B3(8, retrait - 18, h - 12, c0 + s * (w / 2 - 12), retrait / 2 + 10, zm, "acier", 0) for s in (-1, 1)]; B3(w - 40, 4, h - 38, c0, 17, zm, "primaire", 1.5)
+                    for s in (-1, 1):
+                        for t_ in (-1, 1): p_ = P3(c0 + s * (w / 2 - 12), 17, zm + t_ * (h / 2 - 11)); cyl(3.4, 4, p_, "chrome", 0, rot=(math.pi / 2, 0, rz), verts=6, group=group)
+                        B3(5, 9, 30, c0 + s * 20, 12, zm, "acier", 1)
+                    tri = min(w - 60, 44); decal_tri(tri, P3(c0, 14.6, zm + h * .25), "attention", f, group) if w > 110 and h > 130 else None
+                else:                              # croix de contreventement, noyau garni derrière
+                    B3(w, 8, h * .5, c0, retrait - 4, zm, "secondaire", 1)
+                    for q in range(max(2, int(w // 46))): B3(8, 14, h * .5, c0 - w / 2 + 20 + q * 46, retrait - 10, zm, "gris", 0)
+                    for s in (-1, 1): poutre(P3(c0 - s * w / 2, 22 + s * 3, zb), P3(c0 + s * w / 2, 22 + s * 3, zh), 11, "acier", 0, group=group)
+                    p_ = P3(c0, 22, zm); cyl(15, 20, p_, "acier", 1, rot=(math.pi / 2, 0, rz), verts=12, group=group)
+
+
+def habille_boite(taille, centre, porte="+X", cell="secondaire", clim=True, graine=1, group=None):
+    """Local technique à la place d'une boîte lisse (22/12) : soubassement, montants, nervures, corniche, porte à hublot, grilles,
+    climatiseur et gaine sur le toit, plaque de danger. Même encombrement que la boîte (centre et taille Blender)."""
+    import random
+    rnd = random.Random(graine); L, W, H = taille; cx, cy, cz = centre; z0, z1 = cz - H / 2, cz + H / 2; k = lambda *a, **q: box(*a, group=group, **q)
+    k((L - 14, W - 14, H - 10), (cx, cy, cz), cell, 2); k((L, W, 34), (cx, cy, z0 + 17), "acier", 2); k((L + 6, W + 6, 14), (cx, cy, z1 - 7), "acier", 2); k((L - 2, W - 2, 12), (cx, cy, z1 - 24), "primaire", 1)
+    for sx in (-1, 1):
+        for sy in (-1, 1): k((20, 20, H - 20), (cx + sx * (L / 2 - 9), cy + sy * (W / 2 - 9), cz), "gris", 2)
+    for f in ("+X", "-X", "+Y", "-Y"):
+        u, n, demi, dist = _repere_face(f, L / 2, W / 2); rz = math.atan2(u.y, u.x)
+        def P3(a, b, z): v = Vector((cx, cy, 0)) + u * a + n * (dist + b); return (v.x, v.y, z)
+        if f == porte:
+            k((92, 8, 206), P3(-demi + 80, -4, z0 + 137), "gris", 1.5, rot=(0, 0, rz)); k((78, 5, 192), P3(-demi + 80, 0, z0 + 134), "primaire", 1.5, rot=(0, 0, rz)); k((34, 4, 44), P3(-demi + 80, 3, z0 + 186), "lumiere", .5, rot=(0, 0, rz))
+            k((5, 8, 26), P3(-demi + 48, 5, z0 + 128), "chrome", 0, rot=(0, 0, rz)); (k((104, 30, 7), P3(-demi + 80, 6, z0 + 246), "acier", 1, rot=(0, 0, rz)) if H > 268 else None); a0 = -demi + 140
+        else: a0 = -demi + 24
+        a = a0
+        while a + 60 < demi - 20:
+            w = min(rnd.choice((80, 110, 140)), demi - 20 - a); c = a + w / 2; q = rnd.choice(("grille", "panneau", "panneau", "nervures"))
+            if q == "grille" and w > 60: grille(P3(c, -5, cz + H * .1), w - 16, min(110, H * .4), f, n=6, cell="acier", group=group)
+            elif q == "panneau": k((w - 12, 4, H - 84), P3(c, -5, cz - 2), rnd.choice(("gris", cell)), 1.5, rot=(0, 0, rz)); [k((5, 4, 5), P3(c + s * (w / 2 - 13), -2, cz + t * (H / 2 - 52)), "chrome", 0) for s in (-1, 1) for t in (-1, 1)]
+            else: [k((7, 6, H - 84), P3(c - w / 2 + 14 + j * 19, -5, cz - 2), "acier", 0, rot=(0, 0, rz)) for j in range(int((w - 14) // 19))]
+            a += w
+    if clim:
+        x, y = cx + L * .18, cy - W * .08; k((min(110, L * .4), min(84, W * .5), 52), (x, y, z1 + 26), "gris", 2); cyl(min(30, W * .16), 6, (x, y, z1 + 54), "acier", 0, verts=18, group=group)
+        for j in range(3): k((min(56, W * .3), 4, 3), (x, y, z1 + 58), "acier", 0, rot=(0, 0, j * math.pi / 3))
+        tuyauterie([(cx - L * .3, y, z1), (cx - L * .3, y, z1 + 30), (x - 50, y, z1 + 30)], 9, "gris", verts=10, group=group)
+
+
+def cable(points, r=6.0, cell="caoutchouc", group=None, verts=8, pas=10):
+    """Câble souple : courbe lissée (Catmull-Rom) qui passe par les points Blender."""
+    p = [Vector(q) for q in points]; p = [2 * p[0] - p[1]] + p + [2 * p[-1] - p[-2]]; pts = []
+    for i in range(1, len(p) - 2):
+        for t in [j / pas for j in range(pas)]:
+            a, b, c, d = p[i - 1], p[i], p[i + 1], p[i + 2]
+            pts.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    pts.append(p[-2]); bm = bmesh.new(); an = []; ref = Vector((0, 0, 1))
+    for i, q in enumerate(pts):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); x = d.cross(ref)
+        if x.length < .1: x = d.cross(Vector((1, 0, 0)))
+        x.normalize(); y = x.cross(d).normalized(); ref = y
+        an.append([bm.verts.new(q + r * (math.cos(2 * math.pi * k / verts) * x + math.sin(2 * math.pi * k / verts) * y)) for k in range(verts)])
+    for a, b in zip(an, an[1:]):
+        for k in range(verts): bm.faces.new((a[k], a[(k + 1) % verts], b[(k + 1) % verts], b[k]))
+    bm.faces.new(an[0]); bm.faces.new(an[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("Cable"); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap")
+    o = bpy.data.objects.new("Cable", me); C.sc.collection.objects.link(o)
+    for q in me.polygons: q.use_smooth = True
+    return C.finish(o, cell, 0, C.body_parts if group is None else group)
+
+
+VOYANT = {}       # voyant d'état du jeu (22/12) : plaque contre une paroi, posé par le C++ (PFMachineSignals)
+def voyant(face, u, z, dist):
+    """Voyant du jeu (mât de 3,3 m) contre la face Blender « +X »… à la distance dist du centre, à la position u le long de la face,
+    bas de la plaque à z. Écrit dans la fiche ; rien n'est ajouté au modèle."""
+    v, n, _, _ = _repere_face(face, dist, dist); p = v * u + n * dist + Vector((0, 0, z)); nu = (n.x, -n.y)
+    VOYANT.update(pos=b2ue(p), yaw=round(math.degrees(math.atan2(nu[0], -nu[1]))))
+
+
+def va_et_vient(nom, parts, loc, axe, course, freq, phase=0.0):
+    """Pièce quelconque qui va et vient (22/12 : pont roulant, tamis, balancier de pompe) : parts construites autour de l'origine
+    (group=[]), course le long de axe (Blender). Passe par la table des pistons du C++."""
+    o = _fige(join(parts, nom)); a = Vector(axe).normalized()
+    # le C++ oriente le Z local du maillage le long de l'axe : on tourne le maillage à l'envers pour qu'il reste comme dessiné
+    au = Vector((a.x, -a.y, a.z)); o.data.transform(_rot_ue(au).inverted()); M = Matrix.Translation(loc) @ _rot_ue(au); o.matrix_world = M
+    PISTONS.append(dict(obj=o, M=M, nom=nom, pos=b2ue(loc), axe=[round(au.x, 3), round(au.y, 3), round(au.z, 3)], course=course, freq=freq, phase=phase))
+    return o
+
+
+def _rot_ue(au):
+    """Rotation Blender équivalente à FRotationMatrix::MakeFromZ(au) d'Unreal (axe au en repère Unreal)."""
+    z = au.normalized(); up = Vector((0, 0, 1)) if abs(z.z) < 1 - 1e-4 else Vector((1, 0, 0))
+    # MakeFromZ : XAxis = Up ^ Z (normalisé), YAxis = Z ^ X, avec Up = (0,0,1) ou (1,0,0)
+    x = up.cross(z).normalized(); y = z.cross(x); S = Matrix.Diagonal((1, -1, 1))
+    R = Matrix((x, y, z)).transposed()
+    return (S @ R @ S).to_4x4()
+
+
 def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None):
     """Écrit Machines/<Nom>/<Nom>_bp.json : ce que tktoma règle dans le Blueprint (positions Unreal)."""
     data = dict(nom=nom, garder=garder, supprimer=supprimer, clearance=clearance, port=port,
@@ -675,6 +851,7 @@ def fiche_bp(out_dir, nom, garder, supprimer, corrections, clearance, port=None)
                                             vitesse=g["vitesse"]) for g in GYROS],
                                 bras=[dict(fourreau="SM_%s_TigeFourreau" % nom, coulisse="SM_%s_TigeCoulisse" % nom, pos=b["pos"],
                                            dir=b["dir"], retrait=b["retrait"], haut=b["haut"]) for b in BRAS],
+                                **(dict(voyant=VOYANT) if VOYANT else {}),
                                 **(dict(lanceur=LANCEUR) if LANCEUR else {}),
                                 **(dict(chenillard=CHENILLARD) if CHENILLARD else {})))
     json.dump(data, open(os.path.join(out_dir, nom + "_bp.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -715,7 +892,7 @@ def _dans(p, trappes, marge=0.0):
     return any(x0 - marge <= p[0] <= x1 + marge and y0 - marge <= p[1] <= y1 + marge for (x0, x1), (y0, y1) in trappes)
 
 
-def plateforme_ronde(cx, cy, z, r_in, r_out, ep, cell, trappes=(), cotes=48, group=None):
+def plateforme_ronde(cx, cy, z, r_in, r_out, ep, cell, trappes=(), cotes=48, group=None, secteurs=32):
     """Plancher circulaire (couronne) dont le DESSUS est à z, percé de trappes rectangulaires (2026-12-15 : l'échelle
     de la cheminée était bloquée par les plateformes). trappes = [((x0, x1), (y0, y1))] en Blender."""
     g = C.body_parts if group is None else group
@@ -732,7 +909,7 @@ def plateforme_ronde(cx, cy, z, r_in, r_out, ep, cell, trappes=(), cotes=48, gro
     C.uv_into_cell(sol, cell)
     g.append(sol)
     # collision praticable : secteurs convexes, sauf ceux qui touchent une trappe
-    n = 32
+    n = secteurs
     for k in range(n):
         a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
         coins = [(cx + r * math.cos(a), cy + r * math.sin(a)) for r in (r_in, r_out) for a in (a0, a1)]

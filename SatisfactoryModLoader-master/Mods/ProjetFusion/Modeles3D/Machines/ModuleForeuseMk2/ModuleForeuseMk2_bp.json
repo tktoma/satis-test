@@ -44,7 +44,66 @@
  "echelles": [],
  "animations": {
   "helices": [],
-  "pistons": [],
-  "effets": []
+  "pistons": [
+   {
+    "mesh": "SM_ModuleForeuseMk2_Tamis",
+    "pos": [
+     0,
+     45,
+     320
+    ],
+    "axe": [
+     0.0,
+     -0.568,
+     0.823
+    ],
+    "course": 5.0,
+    "freq": 4.0,
+    "phase": 0.0
+   },
+   {
+    "mesh": "SM_ModuleForeuseMk2_TamisBas",
+    "pos": [
+     0,
+     37,
+     216
+    ],
+    "axe": [
+     0.0,
+     -0.597,
+     0.802
+    ],
+    "course": 5.0,
+    "freq": 4.0,
+    "phase": 0.5
+   },
+   {
+    "mesh": "SM_ModuleForeuseMk2_TeteLaser",
+    "pos": [
+     -130,
+     40,
+     498
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "course": 260.0,
+    "freq": 0.22,
+    "phase": 0.0
+   }
+  ],
+  "effets": [],
+  "gyros": [],
+  "bras": [],
+  "voyant": {
+   "pos": [
+    -250,
+    -190,
+    170
+   ],
+   "yaw": -90
+  }
  }
 }

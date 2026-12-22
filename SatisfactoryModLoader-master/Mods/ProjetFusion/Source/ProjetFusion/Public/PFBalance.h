@@ -59,6 +59,7 @@ namespace PFBalance
 	constexpr float Cooling_Ice = 70.f;
 	constexpr float Cooling_DryIce = 90.f;
 	constexpr float Cooling_HeavyWater = 110.f;
+	constexpr float Cooling_Ammonia = 140.f;        // 2026-12-22 : boucle presque fermée (2 % de perte), moins froide que l'azote liquide
 	constexpr float Cooling_LiquidNitrogen = 160.f;
 	/** Matière photonique excitée du convertisseur (palier « Hautes énergies », 2026-12-11). */
 	constexpr float Cooling_Photonique = 250.f;

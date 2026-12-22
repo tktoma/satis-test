@@ -123,6 +123,38 @@ def op_trounoir(img, cx, cy, r):
     pose(calque(lambda d: disque(d, "avant"), 0.6))
     pose(calque(lambda d: d.ellipse((X - R * 3.2, Y - R * 0.5, X + R * 3.2, Y + R * 0.5), fill=(255, 170, 110, 90)), 4), True)
 
+def _bruit(graine, n, etire=1.0):
+    r = np.random.RandomState(graine).rand(n, max(2, int(n * etire)))
+    return np.asarray(Image.fromarray((r * 255).astype(np.uint8)).resize((256, 256), Image.BICUBIC)).astype(float) / 255.0
+
+def op_filets(img, rgb, m, force=0.6, graine=1):
+    """Filets nuageux le long du tube (gaz), 22/12."""
+    yy, xx = np.mgrid[0:256, 0:256] / 256.0; u = xx * 0.86 + yy * 0.5; v = yy * 0.86 - xx * 0.5      # u : en travers, v : le long
+    n = _bruit(graine, 7) * 0.6 + _bruit(graine + 1, 17) * 0.4
+    f = np.clip(1 - np.abs(np.sin(u * 26 + 5 * n + 2.2 * np.sin(v * 7 + graine))) * 1.7, 0, 1) * np.clip(n * 1.6, 0, 1) * m * force
+    img[..., :3] = img[..., :3] * (1 - f[..., None]) + c(rgb) * f[..., None]
+
+def op_bulles(img, rgb, m, nombre=16, graine=3):
+    """Bulles rondes dans le liquide : contour clair, reflet, 22/12."""
+    from PIL import ImageDraw
+    K = 4; l = Image.new("L", (256 * K, 256 * K), 0); d = ImageDraw.Draw(l); r_ = np.random.RandomState(graine); ys, xs = np.nonzero(m > 0.6)
+    for _ in range(nombre):
+        k = r_.randint(len(xs)); r = r_.uniform(2.2, 6.5) * K; x, y = xs[k] * K, ys[k] * K
+        d.ellipse((x - r, y - r, x + r, y + r), fill=60, outline=235, width=K); d.ellipse((x - r * .55, y - r * .6, x - r * .1, y - r * .15), fill=255)
+    a = np.asarray(l.resize((256, 256), Image.LANCZOS)).astype(float) / 255.0 * m
+    img[..., :3] = img[..., :3] * (1 - a[..., None]) + c(rgb) * a[..., None]
+
+def op_givre(img, rgb, m, force=0.9, graine=5):
+    """Givre : plaques blanches découpées qui partent des bords du tube, 22/12."""
+    plein = Image.fromarray(((img[..., 3] > 0.5) * 255).astype(np.uint8)); bord = 1 - np.asarray(plein.filter(ImageFilter.GaussianBlur(11))).astype(float) / 255.0
+    n = _bruit(graine, 24) * 0.55 + _bruit(graine + 1, 70) * 0.45; f = np.clip((bord * 2.1 + n * 0.75 - 0.95) * 7, 0, 1) * (img[..., 3] > 0.5) * force
+    img[..., :3] = img[..., :3] * (1 - f[..., None]) + (c(rgb) * (0.80 + 0.28 * _bruit(graine + 2, 60)[..., None])).clip(0, 1) * f[..., None]
+
+def op_coeur(img, rgb, m, force=0.9):
+    """Cœur lumineux au milieu du tube, 22/12."""
+    d = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(16))).astype(float) / 255.0
+    f = np.clip((d - 0.62) * 3.4, 0, 1) * m * force; img[..., :3] = img[..., :3] * (1 - f[..., None]) + c(rgb) * f[..., None]
+
 def applique(nom, base, ops):
     im = Image.open(os.path.join(SRC, base + ".png")).convert("RGBA").resize((256, 256), Image.LANCZOS)
     a = np.asarray(im).astype(float) / 255.0
@@ -134,6 +166,7 @@ def applique(nom, base, ops):
         elif kind == "teinte": op_teinte(a, o[1], m, val=o[2] if len(o) > 3 and not isinstance(o[2], dict) else 1.0)
         elif kind == "ton": op_ton(a, o[1], m, o[2], o[3])
         elif kind == "lueur": op_lueur(a, o[1], m, o[2], o[3])
+        elif kind in ("filets", "bulles", "givre", "coeur"): {"filets": op_filets, "bulles": op_bulles, "givre": op_givre, "coeur": op_coeur}[kind](a, o[1], m, *o[2:-1])
         elif kind == "trounoir": op_trounoir(a, *o[1:4])
     out = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA")
     out.save(os.path.join(OUT, "T_%s.png" % nom))
@@ -146,20 +179,20 @@ def rampe(sombre, moyen, clair, blanc=None):
 
 TOUT = None
 FLUIDE = {"h": (70, 175), "s": (0.18, 1)}          # le liquide vert du tube de biocarburant
-def tube(rgb, lum=False):
+def tube(rgb, lum=False, plus=()):
     r, g, b = rgb
     sombre = tuple(int(x * 0.25) for x in rgb); clair = tuple(min(255, int(x * 0.6 + 255 * 0.4)) for x in rgb)
     ops = [("grad", rampe(sombre, rgb, clair, (255, 255, 255)), FLUIDE)]
     if lum: ops.append(("lueur", rgb, 0.7, 7, {"h": (70, 175), "s": (0.3, 1)}))
-    return ("LiquidBiofuel", ops)
+    return ("LiquidBiofuel", ops + list(plus))
 
 # gaz : tube de l'azote du jeu (remplissage nuageux), corps du tube sans les bagues
 GAZ = {"poly": ((0.230, 0.309), (0.557, 0.176), (0.820, 0.703), (0.459, 0.840)), "sans_orange": 9}
-def gaz(rgb, lum=False):
+def gaz(rgb, lum=False, plus=()):
     sombre = tuple(int(x * 0.3) for x in rgb); clair = tuple(min(255, int(x * 0.55 + 255 * 0.45)) for x in rgb)
     ops = [("grad", rampe(sombre, rgb, clair, (255, 255, 255)), GAZ)]
     if lum: ops.append(("lueur", rgb, 0.6, 7, GAZ))
-    return ("NitrogenGas", ops)
+    return ("NitrogenGas", ops + list(plus))
 
 CORPS_BOUTEILLE = {"rect": (0.3, 0.3, 0.7, 0.98), "s": (0, 0.25), "v": (0.45, 1)}
 def bouteille(rgb, bande=None):
@@ -254,14 +287,14 @@ ICONES = {
     "BidonAzoteLiquide": ("PackagedWater", [("grad", rampe((60, 90, 110), (190, 225, 245), (250, 255, 255)), {"h": (180, 240), "s": (0.2, 1)})]),
     "BidonEauLourde": ("PackagedWater", [("grad", rampe((8, 16, 50), (40, 70, 170), (150, 180, 255)), {"h": (180, 240), "s": (0.2, 1)})]),
     # ---------------- fluides : le tube du jeu, rempli de la couleur du fluide
-    "EauLourde": tube((60, 100, 200)), "AzoteLiquide": tube((190, 225, 255)), "EauChaude": tube((235, 110, 50)),
-    "SaumureLithium": tube((205, 220, 235)), "SolutionTerresRares": tube((170, 105, 195)), "AcideBorique": tube((225, 232, 200)),
-    "CarburantOxygene": tube((245, 165, 70)), "AirAmbiant": gaz((215, 228, 240)), "Oxygene": gaz((110, 180, 255)),
-    "Plasma": gaz((255, 80, 220), True), "Hydrogene": gaz((235, 240, 255)), "Ammoniac": gaz((165, 220, 195)),
+    "EauLourde": tube((60, 100, 200)), "AzoteLiquide": tube((120, 205, 250), plus=[("givre", (240, 250, 255), 0.95, None)]), "EauChaude": tube((222, 96, 74), plus=[("bulles", (255, 226, 214), 22, FLUIDE)]),
+    "SaumureLithium": tube((244, 196, 214)), "SolutionTerresRares": tube((170, 105, 195)), "AcideBorique": tube((206, 226, 70)),
+    "CarburantOxygene": tube((226, 62, 34)), "AirAmbiant": gaz((206, 212, 218), plus=[("filets", (255, 255, 255), 0.85, 2, GAZ)]), "Oxygene": gaz((110, 180, 255)),
+    "Plasma": gaz((255, 80, 220), True), "Hydrogene": gaz((255, 226, 232)), "Ammoniac": gaz((165, 220, 195)),
     "Argon": gaz((185, 110, 255)), "GazToxique": gaz((150, 205, 55)), "Deuterium": gaz((255, 140, 195)),
-    "Tritium": gaz((110, 255, 145), True), "Helium": gaz((255, 235, 140)), "GazHelium": gaz((235, 215, 160)),
-    "CO2": gaz((165, 168, 172)), "Methane": gaz((130, 195, 230)), "UF6": gaz((195, 255, 110), True),
-    "MethaneBrut": gaz((105, 135, 115)), "PlasmaQG": gaz((255, 185, 60), True), "Helium3": gaz((190, 255, 225), True),
+    "Tritium": gaz((110, 255, 145), True), "Helium": gaz((255, 222, 40)), "GazHelium": gaz((158, 122, 62), plus=[("filets", (96, 74, 40), 0.7, 6, GAZ)]),
+    "CO2": gaz((104, 108, 114)), "Methane": gaz((22, 128, 126)), "UF6": gaz((138, 158, 82)),
+    "MethaneBrut": gaz((96, 104, 50), plus=[("filets", (52, 54, 26), 0.7, 9, GAZ)]), "PlasmaQG": gaz((255, 128, 22), True, plus=[("coeur", (255, 246, 214), 0.95, GAZ)]), "Helium3": gaz((190, 255, 225), True),
 }
 
 if __name__ == "__main__":
@@ -271,9 +304,9 @@ if __name__ == "__main__":
     n = 0
     import json
     jp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "objets_jeu.json")
-    DESSINES = {k for k, v in json.load(open(jp, encoding="utf-8")).items() if v.get("base") == "design"} if os.path.exists(jp) else set()
+    DESSINES = {k for k, v in json.load(open(jp, encoding="utf-8")).items() if v.get("base") == "design" or v.get("retouche")} if os.path.exists(jp) else set()
     for nom, (base, ops) in ICONES.items():
         if SEULS and nom not in SEULS: continue
-        if nom in DESSINES: continue          # icône faite par design_objets.py
+        if nom in DESSINES: continue          # icône faite par design_objets.py ou retouches_jeu.py
         applique(nom, base, ops); n += 1
     print("icônes :", n)

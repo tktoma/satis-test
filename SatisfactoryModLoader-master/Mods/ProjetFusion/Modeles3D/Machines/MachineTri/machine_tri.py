@@ -29,13 +29,8 @@ pieds(D + 25, D + 25, pas=150)
 Z0 = dalle(D + 35, D + 35)
 raccords(NOM, RAC)
 H1 = 360.0
-box((2 * D, 2 * D, H1 - Z0), (0, 0, (H1 + Z0) / 2), "primaire", 5)
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        box((40, 40, H1 - Z0 + 8), (sx * (D - 2), sy * (D - 2), (H1 + Z0) / 2), "acier", 2)
-for x in (-450, 450):
-    grille((x, -D - 1, 210), 300, 180, "-Y")
-grille((-300, D + 1, 210), 300, 180, "+Y")
+# 22/12 : étage technique ouvert à la place du bloc uni
+socle_ouvert(D, D, Z0, H1, RAC, PORT, retrait=110, pas=280, graine=7)
 box((2 * D + 10, 2 * D + 10, 14), (0, 0, H1 + 7), "acier", 3)
 # ---- cascade de centrifugeuses (moitié -X) sous portique
 # bol tournant (21/12 : « anim qui fait tourner les tubes ») : virole chrome + 2 bandes sombres verticales et une frette
@@ -69,8 +64,13 @@ for y in (-420, 420):
 XB, ZB, RB, LB = -90.0, H1 + 120, 70.0, 600.0
 for y in (-260, 0, 260):
     tuyauterie([(-640, y, H1 + 520), (XB, y, H1 + 520), (XB, y, ZB + RB - 2)], 10, "gris")
-box((40, 880, 40), (-450, 0, H1 + 580), "primaire", 2)
-box((120, 90, 60), (-450, 120, H1 + 540), "primaire", 2)            # palan
+# 22/12 : pont roulant qui se déplace au-dessus des centrifugeuses quand la machine tourne (33 s aller-retour)
+for y in (-420, 420): box((560, 12, 12), (-450, y, H1 + 581), "chrome", 0.5)                      # rails
+g = []
+box((36, 830, 44), (0, 0, 0), "primaire", 2, group=g)
+for y in (-420, 420): box((120, 46, 34), (0, y, 7), "acier", 2, group=g); [cyl(13, 14, (x_, y, -8), "chrome", 0, rot=(math.pi / 2, 0, 0), verts=12, group=g) for x_ in (-42, 42)]
+box((92, 84, 56), (0, 128, -26), "secondaire", 3, group=g); cyl(24, 60, (0, 128, -20), "gris", 1, rot=(0, math.pi / 2, 0), verts=14, group=g); tube((0, 128, -50), (0, 128, -96), 3, "chrome", 6, group=g); cyl(11, 22, (0, 128, -104), "primaire", 1, verts=10, group=g)
+va_et_vient("Pont", g, (-640, 0, H1 + 608), (1, 0, 0), 380.0, 0.03)
 # ---- trois colonnes de distillation (+X), une par sortie (Blender y 400, 0, -400)
 HC = 1260.0
 for y in (400, 0, -400):
@@ -150,14 +150,29 @@ cyl(20, 8, (437, 0, ZE), "acier", 0.5, rot=(0, math.pi / 2, 0), verts=16)       
 box((120, 80, 120), (195, 0, H1 + 74), "secondaire", 2)
 box((6, 60, 40), (134, 0, H1 + 100), "lumiere", 0.5)
 # salle de contrôle vitrée (côté prise, Blender +Y, entre cascade et colonnes)
-box((360, 200, 260), (60, 600, H1 + 130), "primaire", 4)
+habille_boite((360, 200, 260), (60, 600, H1 + 130), "-Y", graine=12, clim=False)
 box((300, 6, 90), (60, 499, H1 + 170), "lumiere", 1)
 box((370, 210, 16), (60, 600, H1 + 268), "acier", 2)
+# 22/12 : avant du pont (vide) : bac de produits lourds couché, armoires, fûts sur palette, chemin de câbles, garde-corps
+cyl(62, 420, (150, -620, H1 + 92), "secondaire", 2, rot=(0, math.pi / 2, 0), verts=24)
+for s_ in (-1, 1): lathe([(0, 62), (26, 44), (36, .1)] if s_ > 0 else [(-36, .1), (-26, 44), (0, 62)], 24, "gris", axe="X").location = (150 + s_ * 210, -620, H1 + 92)
+for x in (20, 280): box((40, 110, 50), (x, -620, H1 + 36), "acier", 2); cyl(66, 12, (x, -620, H1 + 92), "primaire", 0, rot=(0, math.pi / 2, 0), verts=24)
+tuyauterie([(150, -620, H1 + 150), (150, -620, H1 + 200), (150, -470, H1 + 200), (150, -400, H1 + 200)], 12, "chrome"); cyl(18, 8, (150, -620, H1 + 156), "acier", 0, verts=14)
+habille_boite((170, 110, 200), (-180, -640, H1 + 114), "-Y", graine=21, clim=False)
+box((150, 130, 12), (-560, -620, H1 + 22), "acier", 1)
+for k, (x, y) in enumerate(((-595, -652), (-528, -652), (-595, -588), (-528, -588))): cyl(29, 86, (x, y, H1 + 71), "gris" if k % 3 else "secondaire", 1.5, verts=16); [cyl(30.5, 5, (x, y, H1 + 71 + q), "acier", 0, verts=16) for q in (-20, 20)]
+box((600, 26, 10), (-330, -500, H1 + 20), "gris", 1); [tube((-625, -507 + 7 * j, H1 + 28), (-35, -507 + 7 * j, H1 + 28), 3, "caoutchouc", 6, 0) for j in range(3)]
+rambarde([(-D + 8, -480, H1 + 14), (-D + 8, -D + 8, H1 + 14), (420, -D + 8, H1 + 14)], pas=190)
+# 22/12 : volants de vanne qui tournent au pied des colonnes, câbles vers les compresseurs, coffrets
+for y in (400, 0, -400):
+    g = []; tore(26, 4, (0, 0, 0), "primaire", segs=(20, 6), group=g); [poutre((0, 0, 0), (25 * math.cos(a), 25 * math.sin(a), 0), 5, "primaire", 0, group=g) for a in (0, 2.09, 4.19)]; cyl(6, 14, (0, 0, 0), "chrome", 0, verts=8, group=g)
+    cyl(8, 40, (690, y + 90, H1 + 34), "chrome", 0, verts=8); cyl(22, 26, (690, y + 90, H1 + 26), "gris", 1, verts=14); rotor(g, (690, y + 90, H1 + 60), "Z", vitesse=0.25)
+for y in (-160, 160): cable([(190, y, ZC + 74), (190, y * .7, ZC + 60), (195, y * .4, H1 + 150), (195, y * .22, H1 + 128)], 5)
 for x in (-D - 2, D + 2):
     lumiere((x, 0, H1 - 40), 0 if x > 0 else 180)
 embase_port(*PORT)
-decal((300, 22), (D + 0.6, -200, Z0 + 50), LOGO, "+X") if False else None
-decal_tri(60, (D + 0.6, 200, 250), "attention", "+X") if False else None
+decal((190, 28), (D + 0.8, -200, H1 - 17), LOGO, "+X")
+voyant("+X", -(D - 50), H1 - 64, D)
 
 CLEAR = [[-800, -800, 0], [800, 800, 1300]]
 fiche_bp(OUT, NOM, "Cube", [], RAC, CLEAR, PORT)

@@ -49,6 +49,102 @@
    }
   ],
   "pistons": [],
-  "effets": []
+  "effets": [],
+  "gyros": [],
+  "bras": [],
+  "voyant": {
+   "pos": [
+    350,
+    280,
+    206
+   ],
+   "yaw": 90
+  },
+  "chenillard": {
+   "lumieres": [
+    {
+     "mesh": "SM_PiegeMagnetique_Halo",
+     "pos": [
+      -160,
+      0,
+      500
+     ],
+     "yaw": 0,
+     "angle": 0.0,
+     "couleur": [
+      0.08,
+      0.35,
+      1.0
+     ],
+     "base": 0.45
+    },
+    {
+     "mesh": "SM_PiegeMagnetique_Halo",
+     "pos": [
+      -80,
+      0,
+      500
+     ],
+     "yaw": 0,
+     "angle": 72.0,
+     "couleur": [
+      0.08,
+      0.35,
+      1.0
+     ],
+     "base": 0.45
+    },
+    {
+     "mesh": "SM_PiegeMagnetique_Halo",
+     "pos": [
+      0,
+      0,
+      500
+     ],
+     "yaw": 0,
+     "angle": 144.0,
+     "couleur": [
+      0.08,
+      0.35,
+      1.0
+     ],
+     "base": 0.45
+    },
+    {
+     "mesh": "SM_PiegeMagnetique_Halo",
+     "pos": [
+      80,
+      0,
+      500
+     ],
+     "yaw": 0,
+     "angle": 216.0,
+     "couleur": [
+      0.08,
+      0.35,
+      1.0
+     ],
+     "base": 0.45
+    },
+    {
+     "mesh": "SM_PiegeMagnetique_Halo",
+     "pos": [
+      160,
+      0,
+      500
+     ],
+     "yaw": 0,
+     "angle": 288.0,
+     "couleur": [
+      0.08,
+      0.35,
+      1.0
+     ],
+     "base": 0.45
+    }
+   ],
+   "vitesse": 0.4,
+   "queue": 200.0
+  }
  }
 }

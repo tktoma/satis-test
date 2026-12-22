@@ -256,11 +256,78 @@
      1.0
     ],
     "vitesse": 1.5
+   },
+   {
+    "mesh": "SM_MachineTri_Helice13",
+    "pos": [
+     690,
+     -490,
+     420
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.25
+   },
+   {
+    "mesh": "SM_MachineTri_Helice14",
+    "pos": [
+     690,
+     -90,
+     420
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.25
+   },
+   {
+    "mesh": "SM_MachineTri_Helice15",
+    "pos": [
+     690,
+     310,
+     420
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.25
    }
   ],
-  "pistons": [],
+  "pistons": [
+   {
+    "mesh": "SM_MachineTri_Pont",
+    "pos": [
+     -640,
+     0,
+     968
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "course": 380.0,
+    "freq": 0.03,
+    "phase": 0.0
+   }
+  ],
   "effets": [],
   "gyros": [],
-  "bras": []
+  "bras": [],
+  "voyant": {
+   "pos": [
+    750,
+    700,
+    296
+   ],
+   "yaw": 90
+  }
  }
 }

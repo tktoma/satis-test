@@ -27,8 +27,66 @@
  },
  "echelles": [],
  "animations": {
-  "helices": [],
-  "pistons": [],
-  "effets": []
+  "helices": [
+   {
+    "mesh": "SM_ModuleExtracteurMk1_Helice1",
+    "pos": [
+     62,
+     100,
+     157
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "vitesse": 0.8
+   }
+  ],
+  "pistons": [
+   {
+    "mesh": "SM_ModuleExtracteurMk1_Piston",
+    "pos": [
+     -80,
+     155,
+     307
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 46,
+    "freq": 0.8,
+    "phase": 0.0
+   },
+   {
+    "mesh": "SM_ModuleExtracteurMk1_Piston",
+    "pos": [
+     -80,
+     45,
+     307
+    ],
+    "axe": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "course": 46,
+    "freq": 0.8,
+    "phase": 0.5
+   }
+  ],
+  "effets": [],
+  "gyros": [],
+  "bras": [],
+  "voyant": {
+   "pos": [
+    -250,
+    -190,
+    170
+   ],
+   "yaw": -90
+  }
  }
 }

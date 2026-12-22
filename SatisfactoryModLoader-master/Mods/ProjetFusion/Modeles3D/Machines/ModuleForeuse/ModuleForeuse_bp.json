@@ -36,7 +36,34 @@
  "echelles": [],
  "animations": {
   "helices": [],
-  "pistons": [],
-  "effets": []
+  "pistons": [
+   {
+    "mesh": "SM_ModuleForeuse_Tamis",
+    "pos": [
+     -75,
+     40,
+     272
+    ],
+    "axe": [
+     0.0,
+     -0.614,
+     0.789
+    ],
+    "course": 5.0,
+    "freq": 3.2,
+    "phase": 0.0
+   }
+  ],
+  "effets": [],
+  "gyros": [],
+  "bras": [],
+  "voyant": {
+   "pos": [
+    -250,
+    -190,
+    170
+   ],
+   "yaw": -90
+  }
  }
 }

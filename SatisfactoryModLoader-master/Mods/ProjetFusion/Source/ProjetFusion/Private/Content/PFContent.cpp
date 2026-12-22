@@ -609,6 +609,9 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_Refroid_EauLourde>()->CoolingCapacity = PFBalance::Cooling_HeavyWater;
 	CDO<UPFRecipe_Refroid_Azote>()->PFSet(LOCTEXT("R_RfN", "Refroidissement à l'azote liquide"), { Amt(AzoteLiquide, 2) }, { Amt(Nitrogen, 3.6f) }, 6.f, M_Refroid); // perte de 10 % (2026-12-10)
 	CDO<UPFRecipe_Refroid_Azote>()->CoolingCapacity = PFBalance::Cooling_LiquidNitrogen;
+	// 2026-12-22 (revue des modèles, choix de tktoma) : 2e usage de l'ammoniac, son vrai rôle de réfrigérant.
+	CDO<UPFRecipe_Refroid_Ammoniac>()->PFSet(LOCTEXT("R_RfNH3", "Refroidissement à l'ammoniac"), { Amt(Ammoniac, 2) }, { Amt(Ammoniac, 1.96f) }, 6.f, M_Refroid);
+	CDO<UPFRecipe_Refroid_Ammoniac>()->CoolingCapacity = PFBalance::Cooling_Ammonia;
 
 	// Fusion
 	// Les déchets nucléaires servent de source de neutrons (idée de tktoma, 2026-12-09) ; depuis le 2026-12-11 ils ressortent
@@ -1172,7 +1175,7 @@ void FPFContent::Apply()
 		  UPFRecipe_CelluleThorium::StaticClass(), UPFRecipe_AcideBorique::StaticClass(), UPFRecipe_CarbureBore::StaticClass(),
 		  UPFRecipe_AltBarreControleBore::StaticClass(), UPFRecipe_AltBarreUranium::StaticClass(), UPFRecipe_AltBarreThorium::StaticClass(),
 		  UPFRecipe_AltCelluleBoree::StaticClass(), UPFRecipe_AltCadreHelium::StaticClass(),
-		  UPFRecipe_SyntheseAmmoniac::StaticClass(), UPFRecipe_AltAcideOstwald::StaticClass(),
+		  UPFRecipe_SyntheseAmmoniac::StaticClass(), UPFRecipe_AltAcideOstwald::StaticClass(), UPFRecipe_Refroid_Ammoniac::StaticClass(),
 		  UPFBuild_ModuleForeuse::StaticClass() }, // 2026-12-12 : venu de Gaz (il se pose sur une foreuse Mk3, 8-4)
 		600.f);
 	CDO<UPFSchematic_NucleaireAvance>()->PFSetDependencies({ UPFSchematic_Gaz::StaticClass() });

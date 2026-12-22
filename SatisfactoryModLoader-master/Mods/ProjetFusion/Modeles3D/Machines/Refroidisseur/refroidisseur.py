@@ -20,21 +20,15 @@ RAC = {"FGFactoryConnection": {"pos": [-400, -200, 100], "yaw": 180},
        "FGPowerConnection": {"pos": [0, -400, 300], "yaw": -90}}
 PORT = ((0, D + 24, 150), 90)
 
+PLEINS = [("+X", 250, 110), ("-X", 0, 90)]          # échelle, plaque « attention »
+
 pieds(D + 25, D + 25, pas=130)
 Z0 = dalle(D + 35, D + 35)
 raccords(NOM, RAC)
 # ---- caisson bas (machinerie), montants, grilles
 H1 = 270.0
-box((2 * D, 2 * D, H1 - Z0), (0, 0, (H1 + Z0) / 2), "primaire", 4)
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        box((34, 34, H1 - Z0 + 8), (sx * (D - 2), sy * (D - 2), (H1 + Z0) / 2), "acier", 2)
-for s in (-1, 1):
-    box((2 * D + 10, 20, 18), (0, s * D, H1 - 8), "acier", 2)
-    box((20, 2 * D + 10, 18), (s * D, 0, H1 - 8), "acier", 2)
-for x in (-220, 220):
-    grille((x, -D - 1, 165), 170, 140, "-Y")
-grille((-120, D + 1, 165), 170, 140, "+Y")
+# 22/12 : étage technique ouvert à la place du bloc uni
+socle_ouvert(D, D, Z0, H1, RAC, PORT, retrait=70, pas=230, graine=3, pleins=PLEINS)
 box((2 * D + 10, 2 * D + 10, 12), (0, 0, H1 + 6), "acier", 3)
 # ---- échangeur à faisceau tubulaire (le long de X)
 ZE, RE = H1 + 180, 145.0
@@ -63,6 +57,14 @@ for k in range(14):
     box((random.uniform(22, 34),) * 3, (-250 + d * math.cos(a), 250 + d * math.sin(a), z), "chrome", 2,
         rot=(random.uniform(0, 1), random.uniform(0, 1), random.uniform(0, 3)))
 effet("brume_froide", (-250, 250, H1 + 290), echelle=0.6)
+effet("brume_froide", (150, -RE + 10, H1 + 30), echelle=0.7)          # 22/12 : côté froid de l'échangeur
+# 22/12 : givre sur le fond froid (plaques claires en relief) et stalactites sous la cuve
+for k in range(46):
+    a = random.uniform(0, 2 * math.pi); x = 262 - random.uniform(0, 1) ** 2 * 120; t = random.uniform(12, 30)
+    box((t * 1.3, t, 5), (x, (RE + 1.5) * math.cos(a), ZE + (RE + 1.5) * math.sin(a)), "composite", 1, rot=(a - math.pi / 2, 0, 0))
+for k in range(16):
+    x = random.uniform(120, 250); h = random.uniform(12, 34)
+    cyl(random.uniform(3, 5), h, (x, random.uniform(-30, 30), ZE - RE - h / 2 + 5), "chrome", 0, verts=6)
 box((50, 70, 90), (-135, 250, H1 + 120), "primaire", 2)                           # moteur du concasseur
 cyl(26, 40, (-100, 250, H1 + 120), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)
 # ---- pompe de circulation (+X) et tuyauterie vers la sortie
@@ -89,8 +91,8 @@ echelle(D + 14, 250, Z0, H1 + 12, 0)
 lumiere((D + 2, -250, H1 - 40), 0)
 lumiere((-D - 2, 0, H1 - 25), 180)
 embase_port(*PORT)
-decal((240, 20), (0, -D - 0.6, Z0 + 40), LOGO, "-Y") if False else None
-decal((200, 18), (D + 0.6, -120, Z0 + 40), LOGO, "+X")
+decal((150, 24), (D + 0.8, -120, H1 - 17), LOGO, "+X")
+voyant("+X", -(D - 45), H1 - 64, D)
 box((6, 64, 58), (-D - 3, 0, 200), "primaire", 1.5)                          # plaque « attention »
 decal_tri(46, (-D - 6.6, 0, 200), "attention", "-X")
 

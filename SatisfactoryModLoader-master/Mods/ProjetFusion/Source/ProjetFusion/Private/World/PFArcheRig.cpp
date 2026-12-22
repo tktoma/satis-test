@@ -1,9 +1,15 @@
 ﻿#include "World/PFArcheRig.h"
 #include "PFBalance.h"
+#include "AkAudioEvent.h"
+#include "AkGameplayStatics.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include <initializer_list>
@@ -15,6 +21,10 @@ namespace
 	constexpr float PFK = 1.f / 0.6f;
 	constexpr int32 NbSegments = 24;            // par anneau
 	constexpr int32 NbBras = 6;
+	constexpr int32 NbVariantes = 3;            // modèles de segment par anneau (A technique, B hublots, C antennes)
+	constexpr int32 NbCapsules = 5;
+	constexpr int32 NbCailloux = 48;
+	constexpr float HauteurTour = 355.f;
 	const FVector CentreArche(0.0, 0.0, 125.0);
 	const FVector PointFaille(-367.0, 1664.0, 828.0);          // EffectWormhole06 pendant Sequence_PA_Launch
 	const FVector AxeDepart = FVector(-1120.0, 3430.0, 1997.0).GetSafeNormal(); // trajet final du vaisseau
@@ -91,7 +101,7 @@ UStaticMesh* APFArcheRig::Maillage(const TCHAR* Nom)
 
 void APFArcheRig::BrancheLumieres(UStaticMeshComponent* Comp)
 {
-	static const FName Noms[] = { FName(TEXT("MI_PFArche_bandeau")), FName(TEXT("MI_PFArche_antenne")), FName(TEXT("MI_PFArche_tuyere")),
+	static const FName Noms[] = { FName(TEXT("MI_PFArche_balise")), FName(TEXT("MI_PFArche_bandeau")), FName(TEXT("MI_PFArche_antenne")), FName(TEXT("MI_PFArche_tuyere")),
 		FName(TEXT("MI_PFArche_feu")), FName(TEXT("MI_PFArche_faille")) };
 	for (int32 Index = 0; Index < Comp->GetNumMaterials(); ++Index)
 	{
@@ -119,20 +129,21 @@ UStaticMeshComponent* APFArcheRig::Ajoute(const TCHAR* Nom, USceneComponent* Par
 	return Comp;
 }
 
-UMaterialInstanceDynamic* APFArcheRig::Effet(const FLinearColor& Couleur, float BordDoux)
+UMaterialInstanceDynamic* APFArcheRig::Effet(const TCHAR* Emplacement, const FLinearColor& Couleur, float BordDoux)
 {
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/ProjetFusion/Arche/Materiaux/MI_PFArche_rayon.MI_PFArche_rayon"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	const FString Chemin = FString::Printf(TEXT("/ProjetFusion/Arche/Materiaux/MI_PFArche_%s.MI_PFArche_%s"), Emplacement, Emplacement);
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, *Chemin, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!Base) { return nullptr; }
 	UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(Base, this);
 	Mat->SetVectorParameterValue(TEXT("Couleur"), Couleur);
-	Mat->SetScalarParameterValue(TEXT("Doux"), BordDoux);
+	if (BordDoux >= 0.f) { Mat->SetScalarParameterValue(TEXT("Doux"), BordDoux); }
 	Mat->SetScalarParameterValue(TEXT("Intensite"), 0.f);
 	return Mat;
 }
 
 bool APFArcheRig::Construire()
 {
-	if (!Maillage(TEXT("Seg0")) || !Maillage(TEXT("Propulseur")) || !Maillage(TEXT("Faille"))) { return false; }
+	if (!Maillage(TEXT("Seg0A")) || !Maillage(TEXT("Propulseur")) || !Maillage(TEXT("Faille"))) { return false; }
 
 	auto Vide = [this](USceneComponent* Parent) -> USceneComponent*
 	{
@@ -142,42 +153,38 @@ bool APFArcheRig::Construire()
 		Comp->RegisterComponent();
 		return Comp;
 	};
-	MatCoeur = Effet(FLinearColor(0.75f, 0.92f, 1.f), 0.6f);
-	MatHalo = Effet(FLinearColor(0.12f, 0.45f, 1.f), 2.f);
-	MatPanache = Effet(FLinearColor(0.45f, 0.08f, 1.f), 2.f);
-	MatBord = Effet(FLinearColor(0.6f, 0.88f, 1.f), 0.6f);
-	MatBoule = Effet(FLinearColor(0.35f, 0.7f, 1.f), 2.5f);
-	MatOnde = Effet(FLinearColor(0.35f, 0.7f, 1.f), 1.5f);
+	MatCoeur = Effet(TEXT("rayon"), FLinearColor(0.75f, 0.92f, 1.f), 0.6f);
+	MatHalo = Effet(TEXT("rayon"), FLinearColor(0.12f, 0.45f, 1.f), 2.f);
+	MatPanache = Effet(TEXT("panache"), FLinearColor(0.10f, 1.f, 0.28f));       // vert : l'annihilation du propulseur à antimatière
+	MatBord = Effet(TEXT("rayon"), FLinearColor(0.35f, 0.62f, 1.f), 1.2f);
+	MatBoule = Effet(TEXT("etoile"), FLinearColor(0.35f, 0.7f, 1.f));
+	MatOnde = Effet(TEXT("rayon"), FLinearColor(0.35f, 0.7f, 1.f), 1.5f);
+	MatLueur = Effet(TEXT("halo"), FLinearColor(0.25f, 0.5f, 1.f));
+	MatImpulsion = Effet(TEXT("rayon"), FLinearColor(0.8f, 0.95f, 1.f), 1.6f);
+	MatSoudure = Effet(TEXT("etoile"), FLinearColor(0.7f, 0.85f, 1.f));
+	MatVapeur = Effet(TEXT("rayon"), FLinearColor(0.75f, 0.85f, 1.f), 3.f);
+	MatEclair = Effet(TEXT("etoile"), FLinearColor(0.6f, 0.82f, 1.f));
 
 	Centre = Vide(Racine);
 	Centre->SetRelativeLocation(CentreArche);
 	// Colonne : du dessous de Project Assembly jusqu'à environ 1 km au-dessus de l'ascenseur (pas de tour dans la base).
 	Tour = Ajoute(TEXT("Colonne"), Racine);
-	Tour->SetRelativeLocation(FVector(0.0, 0.0, -355.0));
+	Tour->SetRelativeLocation(FVector(0.0, 0.0, -HauteurTour));
+	for (int32 Index = 0; Index < NbCapsules; ++Index) { CapsulesTour.Add(Ajoute(TEXT("Capsule"), Racine)); }
 
-	UMaterialInterface* Gris = LoadObject<UMaterialInterface>(nullptr, TEXT("/ProjetFusion/Arche/Materiaux/MI_PFArche_gris.MI_PFArche_gris"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	for (int32 Anneau = 0; Anneau < 3; ++Anneau)
 	{
 		USceneComponent* Pivot = Vide(Centre);
 		Pivots.Add(Pivot);
-		UStaticMesh* Mesh = Maillage(*FString::Printf(TEXT("Seg%d"), Anneau));
-		for (int32 Teinte = 0; Teinte < 2; ++Teinte)
+		for (int32 Variante = 0; Variante < NbVariantes; ++Variante)
 		{
 			UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(this);
 			RegleMaillage(Comp);
 			Comp->SetupAttachment(Pivot);
-			Comp->SetStaticMesh(Mesh);
-			if (Teinte == 1 && Gris)
-			{
-				for (int32 Index = 0; Index < Comp->GetNumMaterials(); ++Index)
-				{
-					const UMaterialInterface* Materiau = Comp->GetMaterial(Index);
-					if (Materiau && Materiau->GetFName() == FName(TEXT("MI_PFArche_orange"))) { Comp->SetMaterial(Index, Gris); }
-				}
-			}
+			Comp->SetStaticMesh(Maillage(*FString::Printf(TEXT("Seg%d%c"), Anneau, static_cast<TCHAR>(TEXT('A') + Variante))));
 			BrancheLumieres(Comp);
 			Comp->RegisterComponent();
-			for (int32 Index = 0; Index < NbSegments / 2; ++Index)
+			for (int32 Index = 0; Index < NbSegments / NbVariantes; ++Index)
 			{
 				Comp->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.001)));
 			}
@@ -200,16 +207,46 @@ bool APFArcheRig::Construire()
 		Tetes.Add(Ajoute(TEXT("Tete"), Centre));
 		RayonsCoeur.Add(AjouteEffet(TEXT("Rayon"), Centre, MatCoeur));
 		RayonsHalo.Add(AjouteEffet(TEXT("Rayon"), Centre, MatHalo));
-		Etincelles.Add(AjouteEffet(TEXT("Eclat"), Centre, MatBoule));
+		Etincelles.Add(AjouteEffet(TEXT("Etoile"), Centre, MatBoule));
+		for (int32 Numero = 0; Numero < 2; ++Numero)
+		{
+			Impulsions.Add(AjouteEffet(TEXT("Eclat"), Centre, MatImpulsion));
+			Vapeurs.Add(AjouteEffet(TEXT("Eclat"), Centre, MatVapeur));
+		}
 	}
+	for (int32 Index = 0; Index < 3; ++Index) { Soudures.Add(AjouteEffet(TEXT("Etoile"), Centre, MatSoudure)); }
 
 	FailleRacine = Vide(Racine);
 	FailleRacine->SetRelativeLocationAndRotation(PointFaille, FQuat::FindBetweenNormals(FVector::UpVector, AxeDepart));
 	Ajoute(TEXT("Faille"), FailleRacine);
+	AjouteEffet(TEXT("FailleHalo"), FailleRacine, MatLueur);
 	AjouteEffet(TEXT("FailleBord"), FailleRacine, MatBord);
 	for (int32 Index = 0; Index < 4; ++Index) { FailleEclairs.Add(AjouteEffet(*FString::Printf(TEXT("FailleEclair%d"), Index), FailleRacine, MatBord)); }
 	Boule = AjouteEffet(TEXT("Eclat"), Racine, MatCoeur);
-	BouleHalo = AjouteEffet(TEXT("Eclat"), Racine, MatBoule);
+	BouleHalo = AjouteEffet(TEXT("Etoile"), Racine, MatBoule);
+	Eclair = AjouteEffet(TEXT("Etoile"), Racine, MatEclair);
+	// Débris aspirés par la faille, et sa lumière sur l'Arche et le vaisseau.
+	Cailloux = NewObject<UInstancedStaticMeshComponent>(this);
+	RegleMaillage(Cailloux);
+	Cailloux->SetupAttachment(Racine);
+	Cailloux->SetStaticMesh(Maillage(TEXT("Debris")));
+	Cailloux->RegisterComponent();
+	for (int32 Index = 0; Index < NbCailloux; ++Index) { Cailloux->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.001))); }
+	Cailloux->SetVisibility(false);
+	LumiereFaille = NewObject<UPointLightComponent>(this);
+	Regle(LumiereFaille);
+	LumiereFaille->SetupAttachment(Racine);
+	LumiereFaille->SetRelativeLocation(PointFaille - AxeDepart * 150.0);
+	LumiereFaille->bUseInverseSquaredFalloff = false;
+	LumiereFaille->LightFalloffExponent = 2.f;
+	LumiereFaille->IntensityUnits = ELightUnits::Unitless;
+	LumiereFaille->Intensity = 0.f;
+	LumiereFaille->LightColor = FColor(110, 160, 255);
+	LumiereFaille->CastShadows = false;
+	LumiereFaille->bAffectTranslucentLighting = false;
+	LumiereFaille->VolumetricScatteringIntensity = 0.f;
+	LumiereFaille->RegisterComponent();
+	LumiereFaille->SetVisibility(false);
 	Onde = AjouteEffet(TEXT("Onde"), Racine, MatOnde);
 	Boule->SetRelativeLocation(PointFaille);
 	BouleHalo->SetRelativeLocation(PointFaille);
@@ -226,7 +263,38 @@ void APFArcheRig::Colonne(const FPFArcheEtat& E)
 {
 	const float Pousse = Doux(E.Montage[0] / 0.15f);
 	Montre(Tour, Pousse > 0.001f);
-	Tour->SetRelativeScale3D(FVector(1.0, 1.0, FMath::Max(0.001f, Pousse * 355.f / 400.f)));
+	Tour->SetRelativeScale3D(FVector(1.0, 1.0, FMath::Max(0.001f, Pousse * HauteurTour / 400.f)));
+}
+
+void APFArcheRig::Capsules(const FPFArcheEtat& E)
+{
+	// Cabines qui montent sans arrêt le long de la colonne, chacune sur sa face ; plus nombreuses quand le cœur est livré.
+	const bool bTour = E.Montage[0] > 0.16f;
+	const int32 Nombre = E.Montage[3] > 0.f ? NbCapsules : 3;
+	for (int32 Index = 0; Index < CapsulesTour.Num(); ++Index)
+	{
+		const float Course = Temps / 95.f + static_cast<float>(Index) / Nombre;
+		const float U = FMath::Frac(Course);
+		const bool bVisible = bTour && Index < Nombre;
+		Montre(CapsulesTour[Index], bVisible);
+		if (!bVisible) { continue; }
+		const float Demi = 0.2f + 7.7f * FMath::Pow(U, 1.7f);             // demi-largeur de la colonne à cette hauteur (arche_jeu.py)
+		const float Taille = 0.32f + 0.42f * Demi;
+		const float Fondu = FMath::Clamp(FMath::Min(U, 1.f - U) * 30.f, 0.001f, 1.f);
+		const FQuat Face(FVector::ZAxisVector, FMath::DegreesToRadians(90.f * ((FMath::FloorToInt(Course) + Index) % 4)));
+		CapsulesTour[Index]->SetRelativeTransform(FTransform(Face, Face.GetAxisX() * (Demi + 0.62f * Taille) + FVector(0.0, 0.0, HauteurTour * (U - 1.f)), FVector(Taille * Fondu)));
+	}
+}
+
+void APFArcheRig::PoseEtoile(UStaticMeshComponent* Comp, const FVector& Place, float Rayon, float Tourne)
+{
+	const APlayerController* Joueur = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const USceneComponent* Parent = Comp->GetAttachParent();
+	if (!Joueur || !Joueur->PlayerCameraManager || !Parent) { return; }
+	const FVector Oeil = Parent->GetComponentTransform().InverseTransformPosition(Joueur->PlayerCameraManager->GetCameraLocation());
+	const FVector Vers = (Oeil - Place).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	const FQuat Face = FRotationMatrix::MakeFromZX(Vers, FVector::UpVector).ToQuat();
+	Comp->SetRelativeTransform(FTransform(Face * FQuat(FVector::ZAxisVector, Tourne), Place, FVector(Rayon)));
 }
 
 void APFArcheRig::Anneaux(float Dt, const FPFArcheEtat& E)
@@ -250,18 +318,36 @@ void APFArcheRig::Anneaux(float Dt, const FPFArcheEtat& E)
 			Pivot = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(Normale, Cible), Aligne) * Pivot;
 			Rotation[Anneau] = FMath::Fmod(Rotation[Anneau] + (Anneau == 1 ? -1.f : 1.3f) * Vitesse * Dt, 360.f);
 		}
+		// L'onde de choc secoue les anneaux : elle arrive 1,5 s après la fermeture, puis le tremblement s'éteint.
+		const float Secousse = T >= 233.2f && T < 241.f ? FMath::Square(1.f - Rampe(T, 233.2f, 241.f)) : 0.f;
+		if (Secousse > 0.f)
+		{
+			const FVector Axe = FVector(FMath::Sin(Temps * 1.3f + Anneau), FMath::Cos(Temps * 1.7f), 0.0).GetSafeNormal();
+			Pivot = FQuat(Axe, FMath::DegreesToRadians(1.6f * Secousse * FMath::Sin(Temps * (19.f + 3.f * Anneau)))) * Pivot;
+		}
+		Pivots[Anneau]->SetRelativeLocation(AxeDepart * (-6.0 * Secousse * FMath::Sin(Temps * 15.f + Anneau)));
 		Pivots[Anneau]->SetRelativeRotation(Pivot * FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(Rotation[Anneau])));
 	}
 
 	// 2. Segments : recalculés seulement pendant le montage ou quand la porte bouge.
+	// Soudures : étincelles là où un segment vient de toucher l'anneau.
+	const bool bMontage = E.Montage[0] > 0.12f && E.Montage[0] < 1.f;
+	for (int32 Index = 0; Index < Soudures.Num(); ++Index)
+	{
+		const bool bBrille = bMontage && Index < NbSoudures && FMath::Sin(Temps * 1.7f + Index * 2.f) > -0.3f && FMath::FRand() < 0.65f;
+		Montre(Soudures[Index], bBrille);
+		if (bBrille) { PoseEtoile(Soudures[Index], PointSoudure[Index], FMath::FRandRange(14.f, 34.f), FMath::FRandRange(0.f, 1.5f)); }
+	}
+
 	const float Porte = E.bParti ? 1.f : T >= 0.f ? Doux(Rampe(T, 117.f, 126.f)) : 0.f;
 	if (FMath::IsNearlyEqual(E.Montage[0], DernierMontage, 1.e-5f) && FMath::IsNearlyEqual(Porte, DernierePorte, 1.e-5f)) { return; }
 	DernierMontage = E.Montage[0];
 	DernierePorte = Porte;
 	const float Pose = FMath::Clamp((E.Montage[0] - 0.12f) / 0.88f, 0.f, 1.f);
+	NbSoudures = 0;
 	for (int32 Anneau = 0; Anneau < 3; ++Anneau)
 	{
-		TArray<FTransform> Poses[2];
+		TArray<FTransform> Poses[NbVariantes];
 		for (int32 Index = 0; Index < NbSegments; ++Index)
 		{
 			const float S = Piece(Pose, Anneau * NbSegments + Index, 3 * NbSegments, 5.f);
@@ -281,13 +367,18 @@ void APFArcheRig::Anneaux(float Dt, const FPFArcheEtat& E)
 				}
 			}
 			const FQuat Tourne(FVector::ZAxisVector, FMath::DegreesToRadians(Azimut + 25.f * Loin));
-			Poses[Index % 2].Add(FTransform(Tourne, Radial * (40.0 * Loin) + FVector(0.0, 0.0, -40.0 * Loin), Taille));
+			Poses[Index % NbVariantes].Add(FTransform(Tourne, Radial * (40.0 * Loin) + FVector(0.0, 0.0, -40.0 * Loin), Taille));
+			if (S > 0.62f && S < 1.f && NbSoudures < 3)
+			{
+				const FQuat Joint(FVector::ZAxisVector, FMath::DegreesToRadians(Azimut - 180.f / NbSegments));
+				PointSoudure[NbSoudures++] = Pivots[Anneau]->GetRelativeTransform().TransformPosition(Joint.GetAxisX() * ((RayonAnneau[Anneau] + 16.f) * PFK));
+			}
 		}
-		for (int32 Teinte = 0; Teinte < 2; ++Teinte)
+		for (int32 Variante = 0; Variante < NbVariantes; ++Variante)
 		{
-			UInstancedStaticMeshComponent* Comp = Segments[Anneau * 2 + Teinte];
+			UInstancedStaticMeshComponent* Comp = Segments[Anneau * NbVariantes + Variante];
 			Montre(Comp, Pose > 0.f);
-			Comp->BatchUpdateInstancesTransforms(0, Poses[Teinte], false, true, true);
+			Comp->BatchUpdateInstancesTransforms(0, Poses[Variante], false, true, true);
 		}
 	}
 }
@@ -312,12 +403,15 @@ void APFArcheRig::Bras(const FPFArcheEtat& E)
 		Propulseurs[Index]->SetRelativeTransform(FTransform(Azimut, Place + (Radial * 180.0 + FVector(0.0, 0.0, -220.0)) * FMath::Square(1.f - Prop), FVector(FMath::Clamp(Prop * 4.f, 0.001f, 1.f))));
 
 		const float Tremble = 1.f + 0.05f * FMath::Sin(Temps * 23.f + Index * 1.7f) + 0.04f * FMath::Sin(Temps * 41.f + Index);
-		const bool bSouffle = Prop > 0.99f && Souffle > 0.01f;
+		// Après le passage du vaisseau, les propulseurs s'éteignent un par un, puis se rallument en veille.
+		const float Eteint = T >= 0.f ? Doux(Rampe(T, 227.f + 0.9f * Index, 227.8f + 0.9f * Index)) * (1.f - Doux(Rampe(T, 244.f + 0.6f * Index, 246.f + 0.6f * Index))) : 0.f;
+		const float Jet = Souffle * (1.f - Eteint);
+		const bool bSouffle = Prop > 0.99f && Jet > 0.01f;
 		Montre(Panaches[Index], bSouffle);
 		if (bSouffle)
 		{
-			const float Large = 20.f * PFK * (0.8f + 0.3f * Souffle);
-			Panaches[Index]->SetRelativeTransform(FTransform(Azimut, Place + FVector(0.0, 0.0, -44.f * PFK), FVector(Large, Large, 160.f * PFK * Souffle * Tremble)));
+			const float Large = 19.f * PFK * (0.75f + 0.3f * Jet);
+			Panaches[Index]->SetRelativeTransform(FTransform(Azimut, Place + FVector(0.0, 0.0, -40.f * PFK), FVector(Large, Large, 210.f * PFK * Jet * Tremble)));
 		}
 
 		// Antenne laser : fourche (cap) et tête (inclinaison). Au repos elle balaie lentement le ciel.
@@ -334,13 +428,14 @@ void APFArcheRig::Bras(const FPFArcheEtat& E)
 		Montre(Fourches[Index], Ant > 0.001f);
 		Fourches[Index]->SetRelativeTransform(FTransform(TourneCap, Pied, FVector(1.0, 1.0, FMath::Max(0.001f, Ant))));
 		Montre(Tetes[Index], Ant > 0.001f);
-		Tetes[Index]->SetRelativeTransform(FTransform(TourneTete, Axe, FVector(FMath::Max(0.001f, Ant))));
 
-		// Rayon : de la pointe à la faille, un propulseur après l'autre.
+		// Rayon : de la pointe à la faille, un propulseur après l'autre. Recul sec au départ du tir, puis retour lent.
 		const float Debut = 178.f + 0.35f * Index;
+		const float Recul = T >= Debut && T < 221.f ? 11.f * Rampe(T, Debut, Debut + 0.08f) * (1.f - 0.75f * Doux(Rampe(T, Debut + 0.1f, Debut + 1.6f))) + 0.5f * FMath::Sin(Temps * 47.f + Index) : 0.f;
+		Tetes[Index]->SetRelativeTransform(FTransform(TourneTete, Axe - TourneTete.GetAxisZ() * (Recul * PFK), FVector(FMath::Max(0.001f, Ant))));
 		const float Allume = T >= Debut && T < 221.f && Ant > 0.99f ? Doux(Rampe(T, Debut, Debut + 1.2f)) : 0.f;
 		const float Coupe = 1.f - Doux(Rampe(T, 219.6f, 221.f));
-		const FVector Pointe = Axe + TourneTete.GetAxisZ() * (86.f * PFK);
+		const FVector Pointe = Axe + TourneTete.GetAxisZ() * ((86.f - Recul) * PFK);
 		const FVector Vers = Cible - Pointe;
 		const FQuat Oriente = FQuat::FindBetweenNormals(FVector::UpVector, Vers.GetSafeNormal());
 		const bool bRayon = Allume > 0.f && Coupe > 0.01f;
@@ -352,10 +447,29 @@ void APFArcheRig::Bras(const FPFArcheEtat& E)
 			RayonsCoeur[Index]->SetRelativeTransform(FTransform(Oriente, Pointe, FVector(0.9f * PFK * Bat, 0.9f * PFK * Bat, Vers.Size() * Allume)));
 			RayonsHalo[Index]->SetRelativeTransform(FTransform(Oriente, Pointe, FVector(4.f * PFK * Bat, 4.f * PFK * Bat, Vers.Size() * Allume)));
 		}
+		// Impulsions qui courent de la pointe vers la faille.
+		for (int32 Numero = 0; Numero < 2; ++Numero)
+		{
+			UStaticMeshComponent* Impulsion = Impulsions[Index * 2 + Numero];
+			const float Course = FMath::Frac(Temps * 0.85f + 0.5f * Numero + 0.17f * Index);
+			const bool bCourt = bRayon && Course < Allume;
+			Montre(Impulsion, bCourt);
+			if (bCourt) { Impulsion->SetRelativeTransform(FTransform(Oriente, Pointe + Vers * Course, FVector(5.5f * PFK * Coupe, 5.5f * PFK * Coupe, 48.f * PFK))); }
+			// Vapeur : deux bouffées sortent de la culasse et montent pendant le refroidissement.
+			UStaticMeshComponent* Vapeur = Vapeurs[Index * 2 + Numero];
+			const float Age = FMath::Frac((T - 221.f) / 3.2f + 0.5f * Numero);
+			const float Force = T >= 221.f && T < 236.f && Ant > 0.99f ? (1.f - Rampe(T, 228.f, 236.f)) * FMath::Sin(Age * UE_PI) : 0.f;
+			Montre(Vapeur, Force > 0.03f);
+			if (Force > 0.03f)
+			{
+				const float Gros = (6.f + 20.f * Age) * PFK * FMath::Sqrt(Force);
+				Vapeur->SetRelativeTransform(FTransform(FQuat::Identity, Axe - TourneTete.GetAxisZ() * (12.f * PFK) + FVector(4.f * FMath::Sin(Index * 2.f + Numero), 4.f * FMath::Cos(Index * 3.f), 46.f * Age) * PFK, FVector(Gros, Gros, Gros * 1.3f)));
+			}
+		}
 		// Charge à la pointe, avant et pendant le tir.
 		const float Charge = T >= 0.f && Ant > 0.99f ? Cles(T, { {165.f, 0.f}, {177.f, 5.f}, {178.5f, 12.f}, {181.f, 7.f}, {219.f, 9.f}, {221.f, 0.f} }) : 0.f;
 		Montre(Etincelles[Index], Charge > 0.05f);
-		if (Charge > 0.05f) { Etincelles[Index]->SetRelativeTransform(FTransform(FQuat::Identity, Pointe, FVector(Charge * PFK * Tremble))); }
+		if (Charge > 0.05f) { PoseEtoile(Etincelles[Index], Pointe, 5.f * Charge * PFK * Tremble, 0.4f * Index + 0.2f * FMath::Sin(Temps * 9.f)); }
 	}
 }
 
@@ -376,22 +490,94 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 		if (MinuterieEclairs <= 0.f)
 		{
 			MinuterieEclairs = FMath::FRandRange(0.05f, 0.14f);
-			for (UStaticMeshComponent* Eclair : FailleEclairs) { Eclair->SetVisibility(FMath::FRand() < 0.4f); }
+			for (UStaticMeshComponent* Arc : FailleEclairs) { Arc->SetVisibility(FMath::FRand() < 0.4f); }
 		}
 	}
 	// Boule d'énergie au point de convergence, puis éclair du passage du vaisseau.
-	const float RayonBoule = T >= 0.f ? Cles(T, { {179.f, 0.f}, {183.f, 18.f}, {189.f, 34.f}, {191.f, 60.f}, {193.5f, 0.f}, {225.6f, 0.f}, {226.6f, 26.f}, {227.4f, 58.f}, {229.5f, 0.f} }) * PFK : 0.f;
+	const float RayonBoule = T >= 0.f ? Cles(T, { {179.f, 0.f}, {183.f, 18.f}, {189.f, 34.f}, {191.f, 60.f}, {193.5f, 0.f} }) * PFK : 0.f;
 	Montre(Boule, RayonBoule > 0.2f);
 	Montre(BouleHalo, RayonBoule > 0.2f);
 	if (RayonBoule > 0.2f)
 	{
 		const float Bat = 1.f + 0.06f * FMath::Sin(Temps * 29.f);
 		Boule->SetRelativeScale3D(FVector(RayonBoule * 0.35f * Bat));
-		BouleHalo->SetRelativeScale3D(FVector(RayonBoule * Bat));
+		PoseEtoile(BouleHalo, PointFaille, 5.f * RayonBoule * Bat, 0.1f * Temps);
+	}
+	// Passage du vaisseau et fermeture : éclair en étoile avec halo.
+	const float RayonEclair = T >= 0.f ? Cles(T, { {225.8f, 0.f}, {226.7f, 260.f}, {227.2f, 620.f}, {229.8f, 60.f}, {231.4f, 90.f}, {231.8f, 760.f}, {234.f, 0.f} }) * PFK : 0.f;
+	Montre(Eclair, RayonEclair > 2.f);
+	if (RayonEclair > 2.f) { PoseEtoile(Eclair, PointFaille, RayonEclair, 0.f); }
+	// Lumière de la faille : elle suit son ouverture, tremble avec les éclairs et claque au passage du vaisseau.
+	const float Eclaire = T >= 0.f ? Cles(T, { {179.f, 0.f}, {189.f, 0.4f}, {191.5f, 1.4f}, {198.f, 1.f}, {225.5f, 1.f}, {227.f, 3.f}, {230.f, 0.7f}, {231.8f, 3.5f}, {234.f, 0.f} }) : 0.f;
+	Montre(LumiereFaille, Eclaire > 0.01f);
+	if (Eclaire > 0.01f)
+	{
+		LumiereFaille->SetAttenuationRadius(static_cast<float>(2600.0 * GetActorScale3D().X));
+		LumiereFaille->SetIntensity(9.f * Eclaire * E.Lumiere * (0.9f + 0.1f * FMath::Sin(Temps * 23.f) + 0.08f * FMath::Sin(Temps * 57.f)));
 	}
 	const bool bOnde = T >= 231.7f && T < 237.5f;
 	Montre(Onde, bOnde);
-	if (bOnde) { Onde->SetRelativeScale3D(FVector(FMath::Lerp(5.f, 900.f, Rampe(T, 231.7f, 237.5f)) * PFK)); }
+	if (bOnde)
+	{
+		// Épaisse au départ, de plus en plus fine en s'éloignant.
+		const float Part = Rampe(T, 231.7f, 237.5f);
+		const float Rayon = FMath::Lerp(5.f, 1100.f, 1.f - FMath::Square(1.f - Part)) * PFK;
+		Onde->SetRelativeScale3D(FVector(Rayon, Rayon, Rayon * FMath::Lerp(2.2f, 0.8f, Part)));
+	}
+}
+
+void APFArcheRig::Debris(const FPFArcheEtat& E)
+{
+	// Débris en spirale, aspirés vers le centre de la faille (repère de Racine).
+	const float T = E.Lancement;
+	const bool bActif = T >= 193.f && T < 232.f;
+	Montre(Cailloux, bActif);
+	if (!bActif) { return; }
+	const FQuat Plan = FQuat::FindBetweenNormals(FVector::UpVector, AxeDepart);
+	const float Force = Rampe(T, 193.f, 199.f);
+	TArray<FTransform> Poses;
+	Poses.Reserve(NbCailloux);
+	for (int32 Index = 0; Index < NbCailloux; ++Index)
+	{
+		const float Graine = FMath::Frac(FMath::Sin(Index * 12.9898f) * 43758.547f), Graine2 = FMath::Frac(FMath::Sin(Index * 78.233f) * 12543.123f);
+		const float Vie = FMath::Frac(Temps * (0.05f + 0.05f * Graine) + Graine2);         // 0 = au loin, 1 = avalé
+		const float Rayon = 560.f * FMath::Pow(1.f - Vie, 0.6f) * (0.6f + 0.5f * Graine2) + 6.f;
+		const float Angle = UE_TWO_PI * Graine + 5.f * Vie * Vie + 0.4f * Vie;
+		const FVector Local(Rayon * FMath::Cos(Angle), Rayon * FMath::Sin(Angle), -(1.f - Vie) * (60.f + 260.f * Graine));
+		const float Taille = (2.f + 5.f * Graine * Graine2 + 1.5f * Graine) * FMath::Clamp(Vie * 6.f, 0.f, 1.f) * FMath::Clamp((1.f - Vie) * 8.f, 0.f, 1.f) * Force;
+		const FQuat Roule(FVector(Graine, Graine2, 0.5).GetSafeNormal(), Temps * (0.6f + 2.f * Graine));
+		Poses.Add(FTransform(Roule, PointFaille + Plan.RotateVector(Local), FVector(FMath::Max(0.001f, Taille))));
+	}
+	Cailloux->BatchUpdateInstancesTransforms(0, Poses, false, true, true);
+}
+
+void APFArcheRig::Sons(const FPFArcheEtat& E)
+{
+	// La séquence du jeu a déjà ses sons (vaisseau, missiles, faille) : ici seulement ceux de l'Arche, joués à la caméra (l'Arche est à 100 km).
+	struct FSon { float Quand; const TCHAR* Nom; };
+	static const FSon Liste[] = {
+		{ 117.f, TEXT("Play_F_PA_Sequence_4_PropulsionCage_Retract") },                    // la porte du quai s'ouvre
+		{ 172.f, TEXT("Play_F_PA_Sequence_Ship_StartMoving_ChargeAndIgnition") },          // charge puis tir des antennes
+		{ 231.7f, TEXT("Play_F_ProjectAssembly_Launch_ShockWave") } };                     // onde de choc
+	const float T = E.Lancement, Avant = LancementAvant;
+	LancementAvant = T;
+	if (T < 0.f || Avant < 0.f || T - Avant > 1.f || T <= Avant) { return; }
+	const APlayerController* Joueur = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	USceneComponent* Camera = Joueur && Joueur->PlayerCameraManager ? Joueur->PlayerCameraManager->GetRootComponent() : nullptr;
+	if (!Camera) { return; }
+	for (const FSon& Son : Liste)
+	{
+		if (Avant >= Son.Quand || T < Son.Quand) { continue; }
+		TObjectPtr<UAkAudioEvent>& Evenement = SonsCharges.FindOrAdd(FName(Son.Nom));
+		if (!Evenement)
+		{
+			const FString Chemin = FString::Printf(TEXT("/Game/WwiseAudio/Events/Buildable/Factory/ProjectAssembly/%s.%s"), Son.Nom, Son.Nom);
+			Evenement = LoadObject<UAkAudioEvent>(nullptr, *Chemin, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		if (!Evenement) { UE_LOG(LogProjetFusion, Warning, TEXT("[Arche] son du jeu introuvable : %s"), Son.Nom); continue; }
+		int32 Lecture = 0;
+		UAkGameplayStatics::PostAkEventAttached(Evenement, Camera, NAME_None, 0, FOnAkPostEventCallback(), TArray<FAkExternalSourceInfo>(), Lecture, true);
+	}
 }
 
 void APFArcheRig::Lumieres(const FPFArcheEtat& E)
@@ -411,12 +597,24 @@ void APFArcheRig::Lumieres(const FPFArcheEtat& E)
 	Lampe(TEXT("MI_PFArche_feu"), 0.4f + Coeur * 4.f * Regime);
 	Lampe(TEXT("MI_PFArche_tuyere"), 0.2f + Coeur * 4.f * Regime);
 	Lampe(TEXT("MI_PFArche_antenne"), 0.3f + Coeur * (T >= 0.f ? Cles(T, { {100.f, 2.f}, {124.f, 6.f}, {165.f, 8.f}, {178.f, 25.f}, {219.f, 30.f}, {223.f, 2.f} }) : 2.f));
-	Fx(MatPanache, 2.f * Regime);
+	// Feux d'obstacle rouges : un éclat toutes les 2 s.
+	const float Phase = FMath::Frac(Temps * 0.5f);
+	Lampe(TEXT("MI_PFArche_balise"), Phase < 0.16f ? 30.f : 0.6f);
+	if (const TObjectPtr<UMaterialInstanceDynamic>* Mat = Lampes.Find(FName(TEXT("MI_PFArche_antenne"))))
+	{
+		(*Mat)->SetScalarParameterValue(TEXT("Vague"), T >= 163.f && T < 221.f ? 1.f : 0.6f);     // la lumière court de la base vers la pointe
+	}
+	Fx(MatPanache, 2.2f * Regime);
+	Fx(MatLueur, 5.f + 0.8f * FMath::Sin(Temps * 2.3f));
+	Fx(MatImpulsion, 12.f);
+	Fx(MatSoudure, 10.f);
+	Fx(MatVapeur, 0.35f);
+	Fx(MatEclair, 9.f);
 	Fx(MatCoeur, 14.f);
 	Fx(MatHalo, 3.f + 1.4f * FMath::Sin(Temps * 31.f));
-	Fx(MatBord, 9.f);
+	Fx(MatBord, 2.2f);
 	Fx(MatBoule, 6.f);
-	Fx(MatOnde, 4.f * FMath::Square(1.f - Rampe(T, 231.7f, 237.5f)));
+	Fx(MatOnde, 9.f * FMath::Square(1.f - Rampe(T, 231.7f, 237.5f)));
 	if (const TObjectPtr<UMaterialInstanceDynamic>* Mat = Lampes.Find(FName(TEXT("MI_PFArche_faille")))) { (*Mat)->SetScalarParameterValue(TEXT("Intensite"), 3.f * L); }
 }
 
@@ -425,8 +623,11 @@ void APFArcheRig::Avance(float DeltaSeconds, const FPFArcheEtat& Etat)
 	if (!Tour) { return; }
 	Temps += DeltaSeconds;
 	Colonne(Etat);
+	Capsules(Etat);
 	Anneaux(DeltaSeconds, Etat);
 	Bras(Etat);
 	Faille(Etat);
+	Debris(Etat);
 	Lumieres(Etat);
+	Sons(Etat);
 }

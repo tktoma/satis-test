@@ -12,11 +12,11 @@
    }
   ],
   "taille_cm": [
-   51.3,
-   50.1,
-   25.5
+   160.2,
+   148.7,
+   99.8
   ],
-  "triangles": 9820
+  "triangles": 2121
  },
  "TerresRares": {
   "base": "design",
@@ -31,11 +31,11 @@
    }
   ],
   "taille_cm": [
-   58.3,
-   54.2,
-   30.2
+   146.1,
+   162.4,
+   87.8
   ],
-  "triangles": 5120
+  "triangles": 2469
  },
  "Bore": {
   "base": "design",
@@ -45,15 +45,16 @@
     "texture": "T_Bore_BC",
     "refl_mod": "T_Bore_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_Bore_N"
    }
   ],
   "taille_cm": [
-   53.2,
-   62.6,
-   29.6
+   158.1,
+   149.7,
+   87.6
   ],
-  "triangles": 3000
+  "triangles": 1597
  },
  "Thorium": {
   "base": "design",
@@ -68,11 +69,11 @@
    }
   ],
   "taille_cm": [
-   58.3,
-   56.0,
-   26.1
+   146.7,
+   154.6,
+   79.1
   ],
-  "triangles": 8440
+  "triangles": 1786
  },
  "Iridium": {
   "base": "design",
@@ -82,15 +83,16 @@
     "texture": "T_Iridium_BC",
     "refl_mod": "T_Iridium_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_Iridium_N"
    }
   ],
   "taille_cm": [
-   44.4,
-   59.9,
-   23.5
+   172.4,
+   127.7,
+   98.6
   ],
-  "triangles": 3930
+  "triangles": 315
  },
  "Laitier": {
   "base": "design",
@@ -105,11 +107,11 @@
    }
   ],
   "taille_cm": [
-   56.5,
-   52.8,
-   22.8
+   140.5,
+   149.7,
+   70.3
   ],
-  "triangles": 10000
+  "triangles": 891
  },
  "BoueRouge": {
   "base": "design",
@@ -119,15 +121,16 @@
     "texture": "T_BoueRouge_BC",
     "refl_mod": "T_BoueRouge_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_BoueRouge_N"
    }
   ],
   "taille_cm": [
-   46.3,
-   46.3,
-   22.3
+   148.8,
+   109.0,
+   82.4
   ],
-  "triangles": 2292
+  "triangles": 800
  },
  "Gypse": {
   "base": "design",
@@ -137,15 +140,16 @@
     "texture": "T_Gypse_BC",
     "refl_mod": "T_Gypse_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_Gypse_N"
    }
   ],
   "taille_cm": [
-   48.5,
-   26.4,
-   19.1
+   150.7,
+   132.2,
+   58.3
   ],
-  "triangles": 13056
+  "triangles": 1418
  },
  "Glace": {
   "base": "design",
@@ -160,9 +164,9 @@
    }
   ],
   "taille_cm": [
-   52.5,
-   43.9,
-   31.3
+   131.2,
+   109.7,
+   78.2
   ],
   "triangles": 1696
  },
@@ -176,14 +180,30 @@
     "lumiere": 4.0,
     "mode": "design",
     "normal_mod": "T_GlaceCarbonique_N"
+   },
+   {
+    "nom": "PF_GlaceCarbonique_1",
+    "mode": "special",
+    "materiau": "fumee",
+    "couleur": [
+     225,
+     238,
+     255
+    ],
+    "centre": [
+     -0.8,
+     6.3,
+     37.5
+    ],
+    "rayon": 79.8
    }
   ],
   "taille_cm": [
-   52.7,
-   44.9,
-   31.3
+   159.7,
+   167.4,
+   78.3
   ],
-  "triangles": 1742
+  "triangles": 1748
  },
  "CarbonateLithium": {
   "base": "Silica",
@@ -195,7 +215,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/Silica/Textures/TX_Silica_N.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/Silica/Textures/TX_Silica_Refl.0",
     "texture": "T_CarbonateLithium_BC",
-    "mode": "ops"
+    "mode": "retouche",
+    "refl_mod": "T_CarbonateLithium_MRE",
+    "lumiere": 4.0
    },
    {
     "nom": "LastLOD",
@@ -217,41 +239,26 @@
    132.8,
    98.9
   ],
-  "triangles": 1150
+  "triangles": 1150,
+  "retouche": true
  },
  "NitrureBore": {
-  "base": "Silica",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/Silica/SM_Silica_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert2",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Silica/Material/MI_Silica_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/Silica/Textures/TX_Silica_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/Silica/Textures/TX_Silica_Refl.0",
+    "nom": "PF_NitrureBore_0",
     "texture": "T_NitrureBore_BC",
-    "mode": "ops"
-   },
-   {
-    "nom": "LastLOD",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Silica/Material/MI_Silica_Imp_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     142,
-     194,
-     210
-    ],
-    "metal": 0.5,
-    "rugosite": 0.4,
-    "lumiere": 0.0
+    "refl_mod": "T_NitrureBore_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   97.0,
-   132.8,
-   98.9
+   96.0,
+   89.9,
+   84.1
   ],
-  "triangles": 1150
+  "triangles": 1648
  },
  "OxydeTerresRares": {
   "base": "CopperDust",
@@ -263,7 +270,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/CopperDust/Textures/TX_CopperDust_Normal.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/CopperDust/Textures/TX_CopperDust_Reflection.0",
     "texture": "T_OxydeTerresRares_BC",
-    "mode": "ops"
+    "mode": "retouche",
+    "refl_mod": "T_OxydeTerresRares_MRE",
+    "lumiere": 4.0
    },
    {
     "nom": "LastLOD",
@@ -285,41 +294,26 @@
    132.8,
    98.9
   ],
-  "triangles": 1150
+  "triangles": 1150,
+  "retouche": true
  },
  "PoussiereEtoile": {
-  "base": "CopperDust",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/CopperDust/Mesh/SM_CopperDust.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert2",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/CopperDust/Material/MI_CopperDust.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/CopperDust/Textures/TX_CopperDust_Normal.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/CopperDust/Textures/TX_CopperDust_Reflection.0",
+    "nom": "PF_PoussiereEtoile_0",
     "texture": "T_PoussiereEtoile_BC",
-    "mode": "ops"
-   },
-   {
-    "nom": "LastLOD",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Cement/Material/MI_Concrete_Imp_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     32,
-     39,
-     89
-    ],
-    "metal": 0.5,
-    "rugosite": 0.4,
-    "lumiere": 0.0
+    "refl_mod": "T_PoussiereEtoile_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   97.0,
-   132.8,
-   98.9
+   70.9,
+   71.5,
+   109.6
   ],
-  "triangles": 1150
+  "triangles": 736
  },
  "LingotLithium": {
   "base": "design",
@@ -329,49 +323,35 @@
     "texture": "T_LingotLithium_BC",
     "refl_mod": "T_LingotLithium_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_LingotLithium_N"
    }
   ],
   "taille_cm": [
-   78.0,
-   63.7,
-   33.8
+   105.4,
+   86.9,
+   38.3
   ],
-  "triangles": 3544
+  "triangles": 582
  },
  "LingotNeodyme": {
-  "base": "IronIngot",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/IronIngot/SM_IronIngot_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "Iron",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/IronIngot/Material/MI_IronIngot_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/IronIngot/Texture/TX_Iron_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/IronIngot/Texture/TX_Iron_Refl.0",
+    "nom": "PF_LingotNeodyme_0",
     "texture": "T_LingotNeodyme_BC",
-    "mode": "transfert"
-   },
-   {
-    "nom": "LastLOD",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/IronIngot/Material/MI_IronIngot_Imp_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     63,
-     68,
-     88
-    ],
-    "metal": 0.5,
-    "rugosite": 0.4,
-    "lumiere": 0.0
+    "refl_mod": "T_LingotNeodyme_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_LingotNeodyme_N"
    }
   ],
   "taille_cm": [
-   81.2,
-   81.2,
-   39.8
+   75.4,
+   80.9,
+   44.7
   ],
-  "triangles": 526
+  "triangles": 498
  },
  "AlliageIrNeutronium": {
   "base": "design",
@@ -385,11 +365,11 @@
    }
   ],
   "taille_cm": [
-   75.2,
-   57.0,
-   48.8
+   102.6,
+   80.1,
+   68.4
   ],
-  "triangles": 3732
+  "triangles": 1066
  },
  "TigeCuivre": {
   "base": "IronRod",
@@ -401,7 +381,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/IronRod/Texture/TX_IronRod_N.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/IronRod/Texture/Tx_IronRod_REFL.0",
     "texture": "T_TigeCuivre_BC",
-    "mode": "rampe"
+    "mode": "retouche",
+    "refl_mod": "T_TigeCuivre_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -409,153 +391,101 @@
    108.2,
    24.2
   ],
-  "triangles": 494
+  "triangles": 494,
+  "retouche": true
  },
  "Graphite": {
-  "base": "IronPlate",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/SM_IronPlate_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "Iron",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/Material/MI_IronPlate_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/Texture/TX_IronPlate_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/Texture/TX_IronPlate_Relf.0",
-    "couleur": [
-     18,
-     19,
-     22
-    ],
-    "metal": 0.2,
-    "rugosite": 0.6,
-    "lumiere": 0.0
+    "nom": "PF_Graphite_0",
+    "texture": "T_Graphite_BC",
+    "refl_mod": "T_Graphite_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_Graphite_N"
    }
   ],
   "taille_cm": [
-   116.0,
-   115.8,
-   7.7
+   130.4,
+   93.0,
+   79.5
   ],
-  "triangles": 256
+  "triangles": 1622
  },
  "PlaqueNeutronium": {
-  "base": "IronPlate",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/SM_IronPlate_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "Iron",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/Material/MI_IronPlate_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/Texture/TX_IronPlate_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/IronPlate/Texture/TX_IronPlate_Relf.0",
-    "couleur": [
-     40,
-     60,
-     140
-    ],
-    "metal": 1.0,
-    "rugosite": 0.25,
-    "lumiere": 0.0
+    "nom": "PF_PlaqueNeutronium_0",
+    "texture": "T_PlaqueNeutronium_BC",
+    "refl_mod": "T_PlaqueNeutronium_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   116.0,
-   115.8,
-   7.7
+   109.2,
+   84.0,
+   47.3
   ],
-  "triangles": 256
+  "triangles": 1252
  },
  "CarbureBore": {
-  "base": "SteelIngot",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/SteelIngot/SteelIngot.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "SteelIngot",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/SteelIngot/Material/MI_Steelngot_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     40,
-     42,
-     48
-    ],
-    "metal": 0.9,
-    "rugosite": 0.35,
-    "lumiere": 0.0
-   },
-   {
-    "nom": "LastLOD",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/SteelIngot/Material/MI_SteelIngot_Imp_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     40,
-     42,
-     48
-    ],
-    "metal": 0.9,
-    "rugosite": 0.35,
-    "lumiere": 0.0
+    "nom": "PF_CarbureBore_0",
+    "texture": "T_CarbureBore_BC",
+    "refl_mod": "T_CarbureBore_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_CarbureBore_N"
    }
   ],
   "taille_cm": [
-   81.2,
-   81.2,
-   39.8
+   93.0,
+   75.8,
+   62.7
   ],
-  "triangles": 526
+  "triangles": 1756
  },
  "BlocCompresse": {
-  "base": "CompactedCoal",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/CompactedCoal/SM_CompactedCoal_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/CompactedCoal/MI/MI_CompactedCoal_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/CompactedCoal/Textures/TX_CompactedCoal_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/CompactedCoal/Textures/TX_CompactedCoal_MREO.0",
+    "nom": "PF_BlocCompresse_0",
     "texture": "T_BlocCompresse_BC",
-    "mode": "transfert"
+    "refl_mod": "T_BlocCompresse_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_BlocCompresse_N"
    }
   ],
   "taille_cm": [
-   150.2,
-   144.3,
-   56.2
+   95.5,
+   98.6,
+   93.5
   ],
-  "triangles": 1305
+  "triangles": 972
  },
  "VerreNucleaire": {
-  "base": "Plastic",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/Plastic/SM_Plastic_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "Plastic",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Plastic/Material/MI_Plastic_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/Plastic/Texture/TX_Plastic_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/Plastic/Texture/TX_Plastic_Refl.0",
+    "nom": "PF_VerreNucleaire_0",
     "texture": "T_VerreNucleaire_BC",
-    "mode": "ops"
-   },
-   {
-    "nom": "LastLOD",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/Plastic/Material/MI_Plastic_Imp_01.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     71,
-     167,
-     114
-    ],
-    "metal": 0.5,
-    "rugosite": 0.4,
-    "lumiere": 0.0
+    "refl_mod": "T_VerreNucleaire_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   83.1,
-   105.9,
-   42.0
+   62.0,
+   63.0,
+   106.5
   ],
-  "triangles": 1631
+  "triangles": 1576
  },
  "LaineRoche": {
   "base": "Fabric",
@@ -601,7 +531,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/UraniumPellet/Textures/TX_UraniumPellets_N.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/UraniumPellet/Textures/TX_UraniumPellets_Relf.0",
     "texture": "T_UraniumEnrichi_BC",
-    "mode": "ops"
+    "mode": "retouche",
+    "refl_mod": "T_UraniumEnrichi_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -609,7 +541,8 @@
    69.4,
    51.0
   ],
-  "triangles": 2354
+  "triangles": 2354,
+  "retouche": true
  },
  "CelluleThorium": {
   "base": "UraniumCell",
@@ -621,7 +554,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/UraniumCell/Textures/TX_UraniumCell_N.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/UraniumCell/Textures/TX_UraniumCell_Relf.0",
     "texture": "T_CelluleThorium_BC",
-    "mode": "ops"
+    "mode": "retouche",
+    "refl_mod": "T_CelluleThorium_MRE",
+    "lumiere": 4.0
    },
    {
     "nom": "LastLOD",
@@ -643,7 +578,8 @@
    71.5,
    56.0
   ],
-  "triangles": 997
+  "triangles": 997,
+  "retouche": true
  },
  "DechetsIrradies": {
   "base": "PlutoniumWaste",
@@ -666,44 +602,42 @@
   "triangles": 393
  },
  "PastilleFusion": {
-  "base": "PlutoniumPellet",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/SM_PlutoniumPellets_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert4",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/Material/MI_PlutoniumPellet_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/Textures/TX_PlutoniumPellet_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/Textures/TX_PlutoniumPellet_Refl.0",
+    "nom": "PF_PastilleFusion_0",
     "texture": "T_PastilleFusion_BC",
-    "mode": "ops"
+    "refl_mod": "T_PastilleFusion_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "pulsation": 0.3
    }
   ],
   "taille_cm": [
-   74.9,
-   69.4,
-   51.0
+   94.4,
+   53.2,
+   64.6
   ],
-  "triangles": 2354
+  "triangles": 1526
  },
  "PastilleDHe3": {
-  "base": "PlutoniumPellet",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/SM_PlutoniumPellets_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert4",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/Material/MI_PlutoniumPellet_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/Textures/TX_PlutoniumPellet_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/Textures/TX_PlutoniumPellet_Refl.0",
+    "nom": "PF_PastilleDHe3_0",
     "texture": "T_PastilleDHe3_BC",
-    "mode": "ops"
+    "refl_mod": "T_PastilleDHe3_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "pulsation": 0.3
    }
   ],
   "taille_cm": [
-   74.9,
-   69.4,
-   51.0
+   94.4,
+   54.4,
+   62.4
   ],
-  "triangles": 2354
+  "triangles": 1366
  },
  "AimantPermanent": {
   "base": "design",
@@ -717,11 +651,11 @@
    }
   ],
   "taille_cm": [
-   62.0,
-   62.0,
-   42.7
+   119.8,
+   68.4,
+   53.4
   ],
-  "triangles": 6648
+  "triangles": 1442
  },
  "AimantSupra": {
   "base": "design",
@@ -731,15 +665,32 @@
     "texture": "T_AimantSupra_BC",
     "refl_mod": "T_AimantSupra_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_AimantSupra_N"
+   },
+   {
+    "nom": "PF_AimantSupra_1",
+    "mode": "special",
+    "materiau": "fumee",
+    "couleur": [
+     225,
+     238,
+     255
+    ],
+    "centre": [
+     -0.3,
+     0.1,
+     18.9
+    ],
+    "rayon": 47.9
    }
   ],
   "taille_cm": [
-   61.2,
-   30.0,
-   73.1
+   95.8,
+   100.5,
+   109.6
   ],
-  "triangles": 8244
+  "triangles": 2338
  },
  "StabilisateurPlasma": {
   "base": "design",
@@ -753,11 +704,11 @@
    }
   ],
   "taille_cm": [
-   76.5,
-   37.0,
-   39.5
+   104.8,
+   54.7,
+   57.0
   ],
-  "triangles": 3440
+  "triangles": 2044
  },
  "Monopole": {
   "base": "design",
@@ -767,15 +718,16 @@
     "texture": "T_Monopole_BC",
     "refl_mod": "T_Monopole_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "pulsation": 0.3
    }
   ],
   "taille_cm": [
-   45.2,
-   45.2,
-   53.1
+   86.8,
+   86.8,
+   102.5
   ],
-  "triangles": 6360
+  "triangles": 2056
  },
  "BobineMonopolaire": {
   "base": "HighSpeedWire",
@@ -787,7 +739,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/QuickWire/Textures/TX_QuickWire_N.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/QuickWire/Textures/TX_QuickWire_Refl.0",
     "texture": "T_BobineMonopolaire_BC",
-    "mode": "ops"
+    "mode": "retouche",
+    "refl_mod": "T_BobineMonopolaire_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -795,7 +749,8 @@
    105.3,
    93.0
   ],
-  "triangles": 285
+  "triangles": 285,
+  "retouche": true
  },
  "StabilisateurChamp": {
   "base": "design",
@@ -805,15 +760,16 @@
     "texture": "T_StabilisateurChamp_BC",
     "refl_mod": "T_StabilisateurChamp_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "pulsation": 0.3
    }
   ],
   "taille_cm": [
-   50.4,
-   44.1,
-   63.6
+   115.0,
+   73.0,
+   75.7
   ],
-  "triangles": 5064
+  "triangles": 2064
  },
  "Neutronium": {
   "base": "design",
@@ -827,11 +783,11 @@
    }
   ],
   "taille_cm": [
-   56.0,
-   56.0,
-   52.5
+   95.5,
+   95.5,
+   88.9
   ],
-  "triangles": 7104
+  "triangles": 2536
  },
  "MatiereEtrange": {
   "base": "design",
@@ -841,15 +797,17 @@
     "texture": "T_MatiereEtrange_BC",
     "refl_mod": "T_MatiereEtrange_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_MatiereEtrange_N",
+    "pulsation": 0.4
    }
   ],
   "taille_cm": [
-   45.0,
-   51.5,
-   38.3
+   71.4,
+   72.2,
+   122.9
   ],
-  "triangles": 648
+  "triangles": 1340
  },
  "MatiereExotique": {
   "base": "design",
@@ -863,31 +821,30 @@
    }
   ],
   "taille_cm": [
-   40.5,
-   46.0,
-   56.5
+   68.8,
+   78.3,
+   96.1
   ],
-  "triangles": 8052
+  "triangles": 1804
  },
  "CristalStellaire": {
-  "base": "RawQuartz",
-  "maillage_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Meshes/SM_RawQuartz_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Materials/MI_QuartzOre_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/RawResources/RawQuartz/Texture/TX_QuartzOre_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/RawResources/RawQuartz/Texture/TX_QuartzOre_Relf.0",
+    "nom": "PF_CristalStellaire_0",
     "texture": "T_CristalStellaire_BC",
-    "mode": "transfert"
+    "refl_mod": "T_CristalStellaire_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_CristalStellaire_N"
    }
   ],
   "taille_cm": [
-   124.1,
-   117.9,
-   100.5
+   86.6,
+   86.5,
+   125.0
   ],
-  "triangles": 1362
+  "triangles": 469
  },
  "BlindageEtrange": {
   "base": "design",
@@ -897,15 +854,16 @@
     "texture": "T_BlindageEtrange_BC",
     "refl_mod": "T_BlindageEtrange_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_BlindageEtrange_N"
    }
   ],
   "taille_cm": [
-   88.6,
-   67.6,
-   27.0
+   109.5,
+   84.1,
+   35.1
   ],
-  "triangles": 10552
+  "triangles": 876
  },
  "ProcesseurQuarks": {
   "base": "design",
@@ -919,11 +877,11 @@
    }
   ],
   "taille_cm": [
-   67.0,
-   67.0,
-   18.2
+   102.0,
+   102.0,
+   28.7
   ],
-  "triangles": 920
+  "triangles": 628
  },
  "TrouNoir": {
   "base": "design",
@@ -934,14 +892,25 @@
     "refl_mod": "T_TrouNoir_MRE",
     "lumiere": 4.0,
     "mode": "design"
+   },
+   {
+    "nom": "PF_TrouNoir_1",
+    "mode": "special",
+    "materiau": "trou_noir",
+    "centre": [
+     0.0,
+     0.0,
+     1.5
+    ],
+    "rayon": 54.0
    }
   ],
   "taille_cm": [
-   66.3,
-   65.8,
-   24.0
+   108.0,
+   108.0,
+   108.0
   ],
-  "triangles": 4400
+  "triangles": 272
  },
  "TrouNoirEncapsule": {
   "base": "design",
@@ -951,15 +920,16 @@
     "texture": "T_TrouNoirEncapsule_BC",
     "refl_mod": "T_TrouNoirEncapsule_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "pulsation": 0.6
    }
   ],
   "taille_cm": [
-   40.0,
-   40.7,
-   71.5
+   62.5,
+   60.0,
+   107.2
   ],
-  "triangles": 7316
+  "triangles": 1776
  },
  "CapsuleTrouNoir": {
   "base": "design",
@@ -973,11 +943,11 @@
    }
   ],
   "taille_cm": [
-   40.0,
-   42.7,
-   89.5
+   62.5,
+   69.0,
+   79.5
   ],
-  "triangles": 8112
+  "triangles": 2068
  },
  "Antimatiere": {
   "base": "design",
@@ -987,15 +957,16 @@
     "texture": "T_Antimatiere_BC",
     "refl_mod": "T_Antimatiere_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "pulsation": 0.5
    }
   ],
   "taille_cm": [
-   59.0,
-   34.8,
-   48.5
+   106.2,
+   64.9,
+   87.3
   ],
-  "triangles": 5156
+  "triangles": 1720
  },
  "ChargeNeutrons": {
   "base": "design",
@@ -1005,15 +976,16 @@
     "texture": "T_ChargeNeutrons_BC",
     "refl_mod": "T_ChargeNeutrons_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_ChargeNeutrons_N"
    }
   ],
   "taille_cm": [
-   36.6,
-   36.6,
-   59.5
+   67.1,
+   67.1,
+   105.1
   ],
-  "triangles": 2808
+  "triangles": 1290
  },
  "EmetteurLaser": {
   "base": "design",
@@ -1027,11 +999,11 @@
    }
   ],
   "taille_cm": [
-   74.4,
-   35.0,
-   40.7
+   104.2,
+   48.9,
+   56.6
   ],
-  "triangles": 7396
+  "triangles": 1912
  },
  "BatteriePhotonique": {
   "base": "design",
@@ -1041,15 +1013,16 @@
     "texture": "T_BatteriePhotonique_BC",
     "refl_mod": "T_BatteriePhotonique_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "pulsation": 0.25
    }
   ],
   "taille_cm": [
-   44.8,
-   50.0,
-   52.5
+   84.6,
+   81.9,
+   105.4
   ],
-  "triangles": 1204
+  "triangles": 854
  },
  "ChargePropulsion": {
   "base": "PackagedIonizedFuel",
@@ -1079,15 +1052,16 @@
     "texture": "T_CapsuleOrbitale_BC",
     "refl_mod": "T_CapsuleOrbitale_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_CapsuleOrbitale_N"
    }
   ],
   "taille_cm": [
-   49.2,
-   49.2,
-   48.7
+   125.6,
+   127.8,
+   117.5
   ],
-  "triangles": 3868
+  "triangles": 1336
  },
  "SondeExtraction": {
   "base": "design",
@@ -1097,15 +1071,16 @@
     "texture": "T_SondeExtraction_BC",
     "refl_mod": "T_SondeExtraction_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "normal_mod": "T_SondeExtraction_N"
    }
   ],
   "taille_cm": [
-   41.8,
-   41.2,
-   37.0
+   153.6,
+   92.0,
+   96.3
   ],
-  "triangles": 2416
+  "triangles": 1444
  },
  "ArcheCoque": {
   "base": "design",
@@ -1119,11 +1094,11 @@
    }
   ],
   "taille_cm": [
-   18.7,
-   52.9,
-   55.9
+   39.8,
+   117.7,
+   117.1
   ],
-  "triangles": 3204
+  "triangles": 944
  },
  "ArchePropulseur": {
   "base": "design",
@@ -1137,11 +1112,11 @@
    }
   ],
   "taille_cm": [
-   61.8,
-   62.9,
-   50.8
+   118.5,
+   121.1,
+   102.0
   ],
-  "triangles": 16260
+  "triangles": 5544
  },
  "ArcheMoteur": {
   "base": "design",
@@ -1152,14 +1127,25 @@
     "refl_mod": "T_ArcheMoteur_MRE",
     "lumiere": 4.0,
     "mode": "design"
+   },
+   {
+    "nom": "PF_ArcheMoteur_1",
+    "mode": "special",
+    "materiau": "trou_noir",
+    "centre": [
+     0.0,
+     0.0,
+     52.7
+    ],
+    "rayon": 21.4
    }
   ],
   "taille_cm": [
-   52.0,
-   52.0,
-   63.2
+   158.8,
+   103.7,
+   104.6
   ],
-  "triangles": 6928
+  "triangles": 3002
  },
  "ArcheCoeur": {
   "base": "design",
@@ -1169,15 +1155,16 @@
     "texture": "T_ArcheCoeur_BC",
     "refl_mod": "T_ArcheCoeur_MRE",
     "lumiere": 4.0,
-    "mode": "design"
+    "mode": "design",
+    "pulsation": 0.35
    }
   ],
   "taille_cm": [
-   40.5,
-   40.7,
-   54.3
+   122.4,
+   103.4,
+   136.4
   ],
-  "triangles": 22452
+  "triangles": 1772
  },
  "BidonOxygene": {
   "base": "PackagedNitrogenGas",
@@ -1189,7 +1176,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Normal.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Reflection.0",
     "texture": "T_BidonOxygene_BC",
-    "mode": "transfert"
+    "mode": "retouche",
+    "refl_mod": "T_BidonOxygene_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -1197,7 +1186,8 @@
    39.0,
    119.6
   ],
-  "triangles": 532
+  "triangles": 532,
+  "retouche": true
  },
  "BidonArgon": {
   "base": "PackagedNitrogenGas",
@@ -1209,7 +1199,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Normal.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Reflection.0",
     "texture": "T_BidonArgon_BC",
-    "mode": "transfert"
+    "mode": "retouche",
+    "refl_mod": "T_BidonArgon_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -1217,7 +1209,8 @@
    39.0,
    119.6
   ],
-  "triangles": 532
+  "triangles": 532,
+  "retouche": true
  },
  "BidonMethane": {
   "base": "PackagedNitrogenGas",
@@ -1229,7 +1222,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Normal.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Reflection.0",
     "texture": "T_BidonMethane_BC",
-    "mode": "transfert"
+    "mode": "retouche",
+    "refl_mod": "T_BidonMethane_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -1237,7 +1232,8 @@
    39.0,
    119.6
   ],
-  "triangles": 532
+  "triangles": 532,
+  "retouche": true
  },
  "BidonHelium": {
   "base": "PackagedNitrogenGas",
@@ -1249,7 +1245,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Normal.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Reflection.0",
     "texture": "T_BidonHelium_BC",
-    "mode": "transfert"
+    "mode": "retouche",
+    "refl_mod": "T_BidonHelium_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -1257,7 +1255,8 @@
    39.0,
    119.6
   ],
-  "triangles": 532
+  "triangles": 532,
+  "retouche": true
  },
  "BidonDeuterium": {
   "base": "PackagedNitrogenGas",
@@ -1269,7 +1268,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Normal.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Reflection.0",
     "texture": "T_BidonDeuterium_BC",
-    "mode": "transfert"
+    "mode": "retouche",
+    "refl_mod": "T_BidonDeuterium_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -1277,7 +1278,8 @@
    39.0,
    119.6
   ],
-  "triangles": 532
+  "triangles": 532,
+  "retouche": true
  },
  "BidonTritium": {
   "base": "PackagedNitrogenGas",
@@ -1289,7 +1291,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Normal.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/GasTank/Textures/TX_PressureTank_Reflection.0",
     "texture": "T_BidonTritium_BC",
-    "mode": "transfert"
+    "mode": "retouche",
+    "refl_mod": "T_BidonTritium_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -1297,27 +1301,43 @@
    39.0,
    119.6
   ],
-  "triangles": 532
+  "triangles": 532,
+  "retouche": true
  },
  "BidonAzoteLiquide": {
-  "base": "PackagedWater",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/PackagedWater/SM_PackedWater_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/PackagedWater/Material/MI_PackagedWater_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/PackagedWater/Textures/TX_PackagedWater_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/PackagedWater/Textures/TX_PackagedWater_Relf.0",
+    "nom": "PF_BidonAzoteLiquide_0",
     "texture": "T_BidonAzoteLiquide_BC",
-    "mode": "ops"
+    "refl_mod": "T_BidonAzoteLiquide_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_BidonAzoteLiquide_N"
+   },
+   {
+    "nom": "PF_BidonAzoteLiquide_1",
+    "mode": "special",
+    "materiau": "fumee",
+    "couleur": [
+     225,
+     238,
+     255
+    ],
+    "centre": [
+     0.0,
+     0.0,
+     81.2
+    ],
+    "rayon": 28.9
    }
   ],
   "taille_cm": [
-   56.4,
-   56.4,
-   100.3
+   57.9,
+   60.7,
+   111.7
   ],
-  "triangles": 428
+  "triangles": 985
  },
  "BidonEauLourde": {
   "base": "PackagedWater",
@@ -1329,7 +1349,9 @@
     "normal_jeu": "/Game/FactoryGame/Resource/Parts/PackagedWater/Textures/TX_PackagedWater_N.0",
     "refl_jeu": "/Game/FactoryGame/Resource/Parts/PackagedWater/Textures/TX_PackagedWater_Relf.0",
     "texture": "T_BidonEauLourde_BC",
-    "mode": "ops"
+    "mode": "retouche",
+    "refl_mod": "T_BidonEauLourde_MRE",
+    "lumiere": 4.0
    }
   ],
   "taille_cm": [
@@ -1337,6 +1359,7 @@
    56.4,
    100.3
   ],
-  "triangles": 428
+  "triangles": 428,
+  "retouche": true
  }
 }

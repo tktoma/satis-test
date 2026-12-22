@@ -5,8 +5,10 @@
 #include "PFArcheRig.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UAkAudioEvent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+class UPointLightComponent;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -48,7 +50,13 @@ private:
 	UStaticMeshComponent* Ajoute(const TCHAR* Nom, USceneComponent* Parent);
 	/** Emplacements lumineux : une instance dynamique partagée par nom de matériau. */
 	void BrancheLumieres(UStaticMeshComponent* Comp);
-	UMaterialInstanceDynamic* Effet(const FLinearColor& Couleur, float Doux);
+	/** Instance dynamique d'un des matériaux lumineux (rayon, panache, etoile, halo), éteinte au départ. */
+	UMaterialInstanceDynamic* Effet(const TCHAR* Emplacement, const FLinearColor& Couleur, float Doux = -1.f);
+	/** Carré lumineux tourné vers la caméra. */
+	void PoseEtoile(UStaticMeshComponent* Comp, const FVector& Place, float Rayon, float Tourne);
+	void Capsules(const FPFArcheEtat& E);
+	void Debris(const FPFArcheEtat& E);
+	void Sons(const FPFArcheEtat& E);
 	void Colonne(const FPFArcheEtat& E);
 	void Anneaux(float Dt, const FPFArcheEtat& E);
 	void Bras(const FPFArcheEtat& E);
@@ -59,7 +67,7 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Centre;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Tour;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Pivots;                    // 3 anneaux
-	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Segments;    // 2 par anneau : orange, gris
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Segments;    // 3 variantes par anneau : technique, hublots, antennes
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pylones;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Propulseurs;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Panaches;
@@ -68,10 +76,17 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> RayonsCoeur;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> RayonsHalo;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Etincelles;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Impulsions;           // 2 par rayon
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Vapeurs;              // 2 par antenne
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Soudures;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> CapsulesTour;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Cailloux;
+	UPROPERTY() TObjectPtr<UPointLightComponent> LumiereFaille;
 	UPROPERTY() TObjectPtr<USceneComponent> FailleRacine;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> FailleEclairs;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Boule;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> BouleHalo;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Eclair;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Onde;
 
 	UPROPERTY() TMap<FName, TObjectPtr<UMaterialInstanceDynamic>> Lampes;
@@ -81,10 +96,19 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatBord;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatBoule;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatOnde;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatLueur;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatImpulsion;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatSoudure;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatVapeur;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatEclair;
+	UPROPERTY() TMap<FName, TObjectPtr<UAkAudioEvent>> SonsCharges;
 
 	float Temps = 0.f;
 	float Rotation[3] = { 0.f, 0.f, 0.f };
 	float DernierMontage = -1.f;      // coque et porte au dernier calcul des segments
 	float DernierePorte = -1.f;
 	float MinuterieEclairs = 0.f;
+	float LancementAvant = -1.f;      // pour les sons : temps de la séquence à l'image précédente
+	FVector PointSoudure[3] = { FVector::ZeroVector, FVector::ZeroVector, FVector::ZeroVector };
+	int32 NbSoudures = 0;
 };

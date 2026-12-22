@@ -101,7 +101,20 @@ base = fois(mat, -600, -200, coul, "", pan, "R")
 sort(base, "", "MP_BASE_COLOR")
 sort(scal(mat, "Metal", -600, 0, 0.3), "", "MP_METALLIC")
 sort(fois(mat, -400, 100, pan, "G", scal(mat, "Rugosite", -700, 120, 0.8), ""), "", "MP_ROUGHNESS")
-lum = fois(mat, -600, 250, coul, "", scal(mat, "Lumiere", -800, 300, 0.0), "")
+# Vague : 0 = lumière égale, 1 = elle court le long de la pièce (bobines des antennes, de la base vers la pointe ; UV.y = hauteur)
+vag = noeud(mat, "Custom", -1000, 700)
+vag.set_editor_property("code", "float x = frac(UV.y * 0.2 - T * 0.9); return lerp(1.0, 0.25 + 1.9 * pow(1 - x, 3.0), saturate(V));")
+vag.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+ent = []
+for n in ("UV", "T", "V"):
+    c = unreal.CustomInput()
+    c.set_editor_property("input_name", n)
+    ent.append(c)
+vag.set_editor_property("inputs", ent)
+lie(noeud(mat, "TextureCoordinate", -1300, 650), "", vag, "UV")
+lie(noeud(mat, "Time", -1300, 750), "", vag, "T")
+lie(scal(mat, "Vague", -1300, 850, 0.0), "", vag, "V")
+lum = fois(mat, -500, 250, fois(mat, -600, 250, coul, "", scal(mat, "Lumiere", -800, 300, 0.0), ""), "", vag, "")
 teinte = noeud(mat, "Constant3Vector", -1000, 400, constant=unreal.LinearColor(1.0, 0.75, 0.45, 1))
 fen = fois(mat, -800, 450, teinte, "", pan, "B")
 fen2 = fois(mat, -600, 450, fen, "", scal(mat, "Fenetres", -800, 600, 0.0), "")
@@ -150,9 +163,19 @@ float coeur = smoothstep(0.04, 0.4, r);
 float bord = smoothstep(0.72, 1.0, r);
 float3 c = lerp(float3(0.30, 0.03, 0.85), float3(0.05, 0.30, 1.0), m) * bras * coeur;
 c += float3(0.75, 0.55, 1.0) * pow(q, 9) * bras * coeur * 0.8;
-c += float3(0.45, 0.75, 1.0) * bord * bord * 1.6;
+c += float3(0.45, 0.75, 1.0) * bord * bord * 0.7;
+// un autre ciel : trois couches d'étoiles qui dérivent, visibles entre les bras du tourbillon
+for (int k = 0; k < 3; k++)
+{
+    float2 g = p * (9 + 8 * k) + float2(T * (0.10 + 0.07 * k), 3.7 * k);
+    float2 i = floor(g);
+    float2 h = frac(sin(float2(dot(i, float2(127.1, 311.7)), dot(i, float2(269.5, 183.3)))) * 43758.5453);
+    float d = length(frac(g) - 0.2 - 0.6 * h);
+    float e = step(0.55, h.x) * pow(saturate(1 - d * 6), 4) * (0.6 + 0.4 * sin(T * 5 + 40 * h.y));
+    c += lerp(float3(1, 0.85, 0.65), float3(0.7, 0.85, 1), h.y) * e * 3.5 * (1 - 0.7 * bras) * smoothstep(0.02, 0.2, r);
+}
 c += float3(0.02, 0.005, 0.06);
-return float4(c, 1 - smoothstep(1.0, 1.16, r));
+return float4(c, 1 - smoothstep(0.80, 1.06, r + 0.05 * sin(5 * a + T) + 0.03 * sin(13 * a - 2 * T)));
 """)
 code.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
 entrees = []
@@ -171,18 +194,101 @@ sort(fois(fa, -200, -50, rgb, "", scal(fa, "Intensite", -450, -180, 1.0), ""), "
 sort(alp, "", "MP_OPACITY")
 mel.recompile_material(fa)
 eal.save_loaded_asset(fa, False)
-lignes.append("OK     M_PFArche, M_PFArcheFx, M_PFArcheFaille")
+
+
+def lumineux(nom, code_hlsl, params, vitesse=1.0):
+    """Matériau additif sans éclairage dont toute l'image vient d'un bout de HLSL (UV, T = temps, C = couleur, + paramètres)."""
+    m = materiau(nom, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True,
+                 use_translucency_vertex_fog=False)
+    n = noeud(m, "Custom", -500, 0)
+    n.set_editor_property("code", code_hlsl)
+    n.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    liste = []
+    for e in ["UV", "T", "C", "F"] + list(params):
+        c = unreal.CustomInput()
+        c.set_editor_property("input_name", e)
+        liste.append(c)
+    n.set_editor_property("inputs", liste)
+    lie(noeud(m, "TextureCoordinate", -900, -200), "", n, "UV")
+    lie(fois(m, -750, -80, noeud(m, "Time", -900, -100), "", scal(m, "Vitesse", -900, 0, vitesse), ""), "", n, "T")
+    lie(noeud(m, "VectorParameter", -900, 80, parameter_name="Couleur", default_value=unreal.LinearColor(1, 1, 1, 1)), "", n, "C")
+    # F : 1 face à la caméra, 0 sur le bord de la silhouette
+    d = noeud(m, "DotProduct", -900, 300)
+    lie(noeud(m, "PixelNormalWS", -1100, 280), "", d, "A")
+    lie(noeud(m, "CameraVectorWS", -1100, 360), "", d, "B")
+    a = noeud(m, "Abs", -780, 300)
+    lie(d, "", a, "")
+    lie(a, "", n, "F")
+    for k, (e, v) in enumerate(params.items()):
+        lie(scal(m, e, -900, 420 + 90 * k, v), "", n, e)
+    sort(fois(m, -200, 0, n, "", scal(m, "Intensite", -500, 250, 1.0), ""), "", "MP_EMISSIVE_COLOR")
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    return m
+
+
+# Panache : cœur blanc, disques de Mach serrés près de la tuyère, filaments qui descendent, bout déchiré. UV.x de 0 à 1 = gaine, de 1 à 2 = cœur.
+pa = lumineux("M_PFArchePanache", """
+float v = saturate(UV.y);
+float coeur = step(1.0, UV.x);
+float a = frac(UV.x) * 6.2831853;
+float bord = pow(saturate(F), lerp(2.8, 2.0, coeur));
+float n1 = sin(3 * a + 2.0 * sin(v * 9 - T * 11) + v * 5);
+float n2 = sin(7 * a - v * 14 + T * 17 + 1.5 * sin(4 * a + T * 5));
+float fil = 0.62 + 0.24 * n1 + 0.14 * n2;
+float x = v * (13 - 5 * v) + 0.45 * (1 - saturate(F)) - T * 0.15 * sin(T * 0.6);
+float mach = pow(0.5 + 0.5 * cos(6.2831853 * x), 7) * exp(-3.2 * v);
+float bout = 1 - smoothstep(0.35 + 0.22 * fil, 0.98, v);
+float jet = exp(-2.2 * v) * 1.2 + 0.22;
+float3 vif = lerp(C, float3(0.85, 1, 0.88), lerp(0.05, 0.72, coeur) * exp(-2.5 * v));
+return vif * bord * fil * bout * (jet + mach * lerp(0.7, 3.6, coeur)) * lerp(0.75, 1.3, coeur);
+""", {}, 1.0)
+# Étoile : cœur, halo rond qui s'éteint avant le bord du carré, 4 grandes branches et 4 petites, légère aberration colorée
+et = lumineux("M_PFArcheEtoile", """
+float2 p = UV * 2 - 1;
+float r = length(p);
+float a = atan2(p.y, p.x);
+float bord = pow(saturate(1 - r), 1.5);
+float c0 = exp(-60 * r * r) * 3.0 + exp(-9 * r * r) * 0.55;
+float2 q = float2(p.x + p.y, p.x - p.y) * 0.7071;
+float b1 = exp(-90 * abs(p.y) * (0.3 + abs(p.x))) * exp(-2.6 * abs(p.x)) + exp(-90 * abs(p.x) * (0.3 + abs(p.y))) * exp(-3.4 * abs(p.y));
+float b2 = exp(-140 * abs(q.y) * (0.3 + abs(q.x))) * exp(-6 * abs(q.x)) + exp(-140 * abs(q.x) * (0.3 + abs(q.y))) * exp(-6 * abs(q.y));
+float raie = 0.85 + 0.15 * sin(23 * a + 3 * sin(5 * a + T * 2));
+float anneau = exp(-196 * (r - 0.52) * (r - 0.52)) * 0.10;
+float3 col = lerp(C, float3(1, 1, 1), saturate(exp(-14 * r * r) + b1 * 0.5));
+return (col * (c0 * raie + (b1 + 0.5 * b2) * Branches) + float3(0.5, 0.7, 1) * anneau * Branches) * bord;
+""", {"Branches": 1.0}, 1.0)
+# Bord de la faille : lueur dégradée des deux côtés, plus de contour blanc uni ; UV.y = 0,5 sur le bord
+ha = lumineux("M_PFArcheHalo", """
+float a = UV.x * 6.2831853;
+float v = UV.y;
+float d = v < 0.5 ? (0.5 - v) * 2 : (v - 0.5) * 2;
+float flam = 0.55 + 0.25 * sin(9 * a + T * 2.0 + 2 * sin(4 * a - T)) + 0.20 * sin(23 * a - T * 3.1);
+float l = exp(-d * (v < 0.5 ? 4.5 : lerp(7.0, 3.2, flam))) * (1 - d) ;
+float vif = exp(-d * 26) * (0.35 + 0.65 * flam);
+return C * l * (0.45 + 0.55 * flam) + float3(0.85, 0.95, 1) * vif * 0.8;
+""", {}, 0.7)
+lignes.append("OK     M_PFArche, M_PFArcheFx, M_PFArcheFaille, M_PFArchePanache, M_PFArcheEtoile, M_PFArcheHalo")
 
 # emplacement : (parent, couleur, paramètres)
 EMPLACEMENTS = {
+    "ivoire": (mat, (0.50, 0.48, 0.44), dict(Metal=0.15, Rugosite=0.8)),
+    "ardoise": (mat, (0.20, 0.24, 0.36), dict(Metal=0.3, Rugosite=0.75)),
+    "laiton": (mat, (0.80, 0.50, 0.16), dict(Metal=1.0, Rugosite=0.55)),
+    "bleui": (mat, (0.16, 0.12, 0.36), dict(Metal=1.0, Rugosite=0.45)),
+    "fenetre": (mat, (1.0, 0.72, 0.40), dict(Lumiere=2.5)),
+    "balise": (mat, (1.0, 0.03, 0.01), dict(Lumiere=6.0)),
+    "panache": (pa, (0.10, 1.0, 0.28), dict(Intensite=2.0)),
+    "etoile": (et, (0.55, 0.80, 1.0), dict(Intensite=1.0)),
+    "halo": (ha, (0.25, 0.50, 1.0), dict(Intensite=1.0)),
     "orange": (mat, (0.90, 0.22, 0.04), dict(Metal=0.15, Rugosite=0.75, Fenetres=1.0)),
     "gris": (mat, (0.10, 0.12, 0.22), dict(Metal=0.3, Rugosite=0.75, Fenetres=1.0)),
     "acier": (mat, (0.42, 0.44, 0.47), dict(Metal=0.9, Rugosite=0.6)),
     "sombre": (mat, (0.035, 0.035, 0.045), dict(Metal=0.6, Rugosite=0.8, Fenetres=0.6)),
     "cuivre": (mat, (0.78, 0.32, 0.13), dict(Metal=1.0, Rugosite=0.5)),
     "bandeau": (mat, (1.0, 0.45, 0.12), dict(Lumiere=4.0)),
-    "antenne": (mat, (0.25, 0.65, 1.0), dict(Lumiere=2.0)),
-    "tuyere": (mat, (0.45, 0.08, 1.0), dict(Lumiere=2.0)),
+    "antenne": (mat, (0.25, 0.65, 1.0), dict(Lumiere=2.0, Vague=0.6)),
+    "tuyere": (mat, (0.10, 1.0, 0.30), dict(Lumiere=2.0)),
     "feu": (mat, (1.0, 0.32, 0.05), dict(Lumiere=4.0)),
     "rayon": (fx, (0.30, 0.70, 1.0), dict(Intensite=1.0, Doux=1.5)),
     "faille": (fa, None, dict(Intensite=1.0)),
@@ -206,7 +312,12 @@ for nom, (parent, c, params) in EMPLACEMENTS.items():
 lignes.append("%d instance(s) de matériau" % len(instances))
 
 # ---------------------------------------------------------------- 3. maillages
-fichiers = sorted(glob.glob(os.path.join(source, "SM_Arche_*.fbx")))
+ANCIENS = ["SM_Arche_Seg0", "SM_Arche_Seg1", "SM_Arche_Seg2"]          # remplacés le 22/12 par trois variantes chacun (A, B, C)
+for nom in ANCIENS:
+    if eal.does_asset_exist(DEST + "/" + nom):
+        eal.delete_asset(DEST + "/" + nom)
+        lignes.append("ancien modèle retiré : " + nom)
+fichiers = [f for f in sorted(glob.glob(os.path.join(source, "SM_Arche_*.fbx"))) if os.path.splitext(os.path.basename(f))[0] not in ANCIENS]
 ok = 0
 for chemin in fichiers:
     nom = os.path.splitext(os.path.basename(chemin))[0]

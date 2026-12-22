@@ -1,5 +1,5 @@
 """Convoyeur magnétique du Projet Fusion (2026-12-21) : maillage de tapis (spline) pour Build_ConvoyeurMagnetique, enfant
-du tapis Mk1 du jeu. Pas de bande : les objets lévitent au-dessus d'un lit magnétique (2 rails chromés, bande lumineuse
+du tapis Mk1 du jeu. Pas de bande : les objets lévitent au-dessus d'un lit magnétique (2 rails chromés, plaques de bobines
 au centre, bobines orange tous les 50 cm, rebords). Le jeu déforme ce maillage le long du tapis par tronçons de
 mMeshLength = 200 cm (valeur du tapis Mk1, héritée) : X de 0 à 200, coupé tous les 10 cm pour suivre les courbes.
 Les objets passent à la hauteur du tracé (z 0) : le lit s'arrête 10 cm dessous (z -10), rebords jusqu'à z +6.
@@ -25,8 +25,23 @@ long(64, -56, -40, 0, "acier", 0)                        # poutre sous le lit
 for s in (-1, 1):
     long(12, -10, -6, s * 38, "chrome", 0)               # rails magnétiques
     long(8, -46, 6, s * 56, "acier", 0)                  # rebords
-    long(4, -10, 2, s * 50, "lumiere_vive", 0)           # liseré lumineux le long des rebords
-long(26, -10, -8, 0, "lumiere_vive", 0)                  # bande centrale
+    long(3, -10, -7, s * 48, "chrome", 0)
+    # 22/12 (tktoma : « marquage de danger ») : hachures orange et noires sur le dessus et le flanc des rebords (pas de décalque :
+    # le maillage se déforme le long du tapis)
+    for k in range(8):
+        x0 = k * 25.0
+        for cell, d in (("primaire", 0.0), ("caoutchouc", 12.5)):
+            for (ya, za), (yb, zb), pas_ in (((s * 52.2, 6.3), (s * 59.8, 6.3), 8.0), ((s * 60.3, 5.5), (s * 60.3, -20), 14.0)):
+                me = bpy.data.meshes.new("hachure"); pts = [(x0 + d, ya, za), (x0 + d + 12.5, ya, za), (x0 + d + 12.5 + pas_, yb, zb), (x0 + d + pas_, yb, zb)]
+                pts = [(min(L, x), y, z) for x, y, z in pts]; me.from_pydata(pts, [], [(0, 1, 2, 3)]); me.update()
+                dehors = Vector((0, 0, 1)) if za == zb else Vector((0, s, 0))
+                if me.polygons[0].normal.dot(dehors) < 0: me.polygons[0].flip()
+                me.uv_layers.new(name="UVMap"); o = bpy.data.objects.new("hachure", me); bpy.context.scene.collection.objects.link(o); C.finish(o, cell, 0, P)
+        # fin de motif : le bout du dernier tronçon continue sur le suivant
+# 22/12 (tktoma : « enlever le lit blanc brûlé ») : plus de bande lumineuse ; plaques de bobines sombres boulonnées au centre
+long(30, -10, -9, 0, "caoutchouc", 0)
+for x in (25, 75, 125, 175):
+    box((34, 26, 3), (x, 0, -8.5), "acier", 0.5); cyl(8, 2, (x, 0, -6.5), "primaire", 0, verts=14); cyl(4.5, 2.6, (x, 0, -6), "chrome", 0, verts=10)
 for x in (25, 75, 125, 175):                             # bobines sous le lit
     box((14, 124, 22), (x, 0, -51), "acier", 1)
     box((16, 40, 26), (x, 0, -51), "primaire", 1)
@@ -52,8 +67,13 @@ for x in (12.5, 62.5, 112.5, 162.5):
     pts = [Vector((x, 38 * math.cos(math.pi * k / 16), -8 + 40 * math.sin(math.pi * k / 16))) for k in range(17)]
     champs.append(tube_courbe(pts, 1.2))
 me = bpy.data.meshes.new("nappe"); bm = bmesh.new()
-v = [bm.verts.new(c) for c in ((0, -31, -7), (L, -31, -7), (L, 31, -7), (0, 31, -7))]
-bm.faces.new(v); bm.normal_update(); bm.to_mesh(me); bm.free()
+# 22/12 : la nappe couvrait tout le lit (« brûlé ») : deux filets fins le long des rails
+for s in (-1, 1):
+    v = [bm.verts.new(c) for c in ((0, s * 31 - 1.5, -8), (L, s * 31 - 1.5, -8), (L, s * 31 + 1.5, -8), (0, s * 31 + 1.5, -8))]
+    bm.faces.new(v); bm.normal_update()
+for f in bm.faces:
+    if f.normal.z < 0: f.normal_flip()
+bm.to_mesh(me); bm.free()
 nappe = bpy.data.objects.new("Nappe", me); bpy.context.scene.collection.objects.link(nappe); champs.append(nappe)
 for o in champs:
     o.data.materials.append(champ_mat)

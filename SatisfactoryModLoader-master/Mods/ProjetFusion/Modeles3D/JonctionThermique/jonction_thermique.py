@@ -11,6 +11,8 @@ for d in ("..", os.path.join("..", "..")):
     sys.path.insert(0, os.path.join(ICI, d, "commun"))
 from pf_commun import *
 import pf_commun as C
+import bpy, bmesh
+from mathutils import Vector
 
 OUT = debut(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/home/claude/m3d/jonction/out")
 H, PX = 300.0, 200.0                       # hauteur des ports, distance au centre
@@ -22,19 +24,24 @@ NOM = "SM_JonctionThermique"
 P = []
 
 # ---- pied
-box((150, 150, 10), (0, 0, 5), "acier", 1.5, group=P)                          # semelle
+# 22/12 (tktoma : « rendre le poteau moins massif, prends pour exemple les autres jonctions du jeu ») : mât tubulaire en deux
+# tronçons sur une petite semelle à goussets, comme les supports de tuyaux du jeu (avant : pilier carré de 60 cm)
+box((92, 92, 8), (0, 0, 4), "acier", 1.5, group=P)                             # semelle
 for sx in (-1, 1):
     for sy in (-1, 1):
-        cyl(3, 5, (sx * 60, sy * 60, 11), "chrome", 0, verts=8, group=P)       # chevilles
-box((90, 90, 20), (0, 0, 20), "gris", 2.0, group=P)                             # socle
-box((60, 60, 222), (0, 0, 141), "primaire", 2.0, group=P)                       # pilier z 30..252
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        box((8, 8, 222), (sx * 29, sy * 29, 141), "acier", 0.8, group=P)        # cornières
-for z in (70, 200):
-    box((66, 66, 8), (0, 0, z), "gris", 1.0, group=P)                          # cerclages
-for n, c in (("+X", (33.1, 0, 120)), ("-X", (-33.1, 0, 120)), ("+Y", (0, 33.1, 120)), ("-Y", (0, -33.1, 120))):
-    decal((44, 8), c, HAZARD, n, group=P)
+        cyl(3, 5, (sx * 37, sy * 37, 9), "chrome", 0, verts=8, group=P)       # chevilles
+cyl(17, 122, (0, 0, 69), "acier", 1.0, verts=20, group=P)                      # tronçon bas z 8..130
+cyl(12.5, 130, (0, 0, 190), "gris", 0.8, verts=20, group=P)                    # tronçon haut (coulisse)
+cyl(20.5, 14, (0, 0, 130), "primaire", 1.0, verts=20, group=P)                 # collier de serrage
+box((9, 12, 14), (23, 0, 130), "acier", 0.8, group=P); cyl(2.4, 26, (24, 0, 130), "chrome", 0, rot=RY, verts=8, group=P)
+cyl(19, 5, (0, 0, 40), "primaire", 0.5, verts=20, group=P)
+for k in range(4):                                                             # goussets
+    a = math.pi / 2 * k + math.pi / 4; g_ = bpy.data.meshes.new("gousset"); d_ = Vector((math.cos(a), math.sin(a), 0)); n_ = Vector((-d_.y, d_.x, 0)) * 2.5
+    v_ = [d_ * r_ + Vector((0, 0, z_)) + n_ * s_ for s_ in (-1, 1) for r_, z_ in ((14, 8), (46, 8), (14, 62))]
+    g_.from_pydata([tuple(q) for q in v_], [], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]); g_.uv_layers.new(name="UVMap"); g_.update()
+    bm_ = bmesh.new(); bm_.from_mesh(g_); bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces); bm_.to_mesh(g_); bm_.free()
+    o_ = bpy.data.objects.new("gousset", g_); C.sc.collection.objects.link(o_); C.finish(o_, "acier", 0, P)
+for z in (86, 96): decal_t = cyl(17.4, 4, (0, 0, z), "caoutchouc" if z == 86 else "primaire", 0, verts=20, group=P)
 
 # ---- collecteur (axe vertical, centré sur la hauteur des ports)
 cyl(R_COLL, 110, (0, 0, H), "gris", 2.0, verts=32, group=P)                    # z 245..355
@@ -86,15 +93,15 @@ for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
     cyl(R_BRAS + 1.5, 4, at(fin_bras - 2), "gris", 0, rot=rot, verts=24, group=P)      # embout sous le collier
     collier(*at(PX), axe, P)
     # jambe de force : du pilier (z 205) au-dessous du bras (d 150)
-    A = Vector((dx * 30, dy * 30, 205)); B = Vector((dx * 150, dy * 150, H - R_BRAS - 2))
-    L2 = (B - A).length; ang = math.atan2(B.z - A.z, 120)
+    A = Vector((dx * 11, dy * 11, 188)); B = Vector((dx * 150, dy * 150, H - R_BRAS - 2))
+    L2 = (B - A).length; ang = math.atan2(B.z - A.z, 139)
     mid = (A + B) / 2
     if dx:
         box((L2, 8, 8), tuple(mid), "acier", 0.8, rot=(0, -ang * dx, 0), group=P)
     else:
         box((8, L2, 8), tuple(mid), "acier", 0.8, rot=(ang * dy, 0, 0), group=P)
     box((16, 16, 5), (dx * 150, dy * 150, H - R_BRAS - 1.5), "gris", 0.6, group=P)   # étrier sous le bras
-    box((4, 16, 16) if dx else (16, 4, 16), (dx * 32, dy * 32, 207), "gris", 0.6, group=P)   # platine sur le pilier
+    box((4, 16, 16) if dx else (16, 4, 16), (dx * 13, dy * 13, 190), "gris", 0.6, group=P)   # platine sur le mât
 
 noms_du_jeu()
 o = join(P, NOM)
@@ -102,7 +109,7 @@ bilan(o)
 
 # Collision simple : pied + collecteur + 2 barres en croix
 cols = []
-for i, (size, center) in enumerate((((90, 90, 252), (0, 0, 126)), ((96, 96, 130), (0, 0, H + 5)),
+for i, (size, center) in enumerate((((40, 40, 252), (0, 0, 126)), ((92, 92, 10), (0, 0, 5)), ((96, 96, 130), (0, 0, H + 5)),
                                      ((2 * PX + 16, 40, 40), (0, 0, H)), ((40, 2 * PX + 16, 40), (0, 0, H)))):
     c = collision_boite(NOM, size, center); c.name = "UCX_%s_%02d" % (NOM, i); cols.append(c)
 export([o] + cols, os.path.join(OUT, NOM + ".fbx"))

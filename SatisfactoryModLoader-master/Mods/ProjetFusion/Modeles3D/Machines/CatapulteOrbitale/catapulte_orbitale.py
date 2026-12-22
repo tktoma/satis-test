@@ -23,12 +23,8 @@ pieds(D + 25, D + 25, pas=200)
 Z0 = dalle(D + 35, D + 35)
 raccords(NOM, RAC)
 B = 480.0
-box((2 * D, 2 * D, B - Z0), (0, 0, (B + Z0) / 2), "primaire", 6)
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        box((60, 60, B - Z0 + 10), (sx * (D - 5), sy * (D - 5), (B + Z0) / 2), "acier", 3)
-for x in (-700, 0, 700):
-    grille((x, -D - 1, 260), 400, 220, "-Y")
+# 22/12 (tktoma : détails sur le bloc uni) : étage technique ouvert
+socle_ouvert(D, D, Z0, B, RAC, PORT, retrait=150, pas=330, graine=5)
 box((2 * D + 10, 2 * D + 10, 16), (0, 0, B + 8), "acier", 4)
 # culasse et tube de lancement
 HT = 4400.0
@@ -80,7 +76,7 @@ for y in (-120, 120):
     box((30, 30, 2400), (-700, y, B + 1200), "acier", 2)
 box((200, 300, 220), (-700, 0, B + 1300), "secondaire", 4)
 box((150, 6, 80), (-599, 0, B + 1340), "lumiere", 1)
-box((260, 360, 300), (-700, 0, B + 150), "primaire", 4)
+habille_boite((260, 360, 300), (-700, 0, B + 150), "-X", graine=5, clim=False)
 box((60, 300, 40), (-700, 0, B + 2400), "acier", 2)                              # traverse en haut des rails (le tuyau partait du vide)
 tuyauterie([(-672, 0, B + 2400), (-300, 0, B + 2400), (-240, 0, B + 2300)], 30, "gris")
 # bancs de condensateurs (2)
@@ -92,22 +88,44 @@ for y in (-650, 650):
         arc((130 + k * 160 + 8, y, B + 404), (130 + (k + 1) * 160 - 8, y, B + 404), genre="arc_charge")
     for k in range(9):
         box((8, 306, 240), (50 + k * 100, y, B + 150), "acier", 0.5)
+    # 22/12 : jeux de barres, câbles vers la culasse, coffret de raccordement
+    tube((60, y, B + 406), (840, y, B + 406), 7, "chrome", 8, 0); s_ = 1 if y > 0 else -1
+    for k in range(4): cable([(200 + k * 60, y - s_ * 150, B + 250), (200 + k * 55, y - s_ * 190, B + 150), (180 + k * 40, y - s_ * 250, B + 40), (170 + k * 30, y - s_ * 330 + 0, B + 60)], 9)
+    box((900, 26, 14), (450, y - s_ * 176, B + 23), "gris", 1); habille_boite((150, 180, 190), (985, y, B + 111), "+X", graine=8 + s_, clim=False)
 # salle de contrôle + antenne parabolique (côté prise, Blender +Y)
-box((500, 300, 400), (-650, 850, B + 200), "primaire", 5)
+habille_boite((500, 300, 400), (-650, 850, B + 200), "+X", graine=6)
 box((420, 8, 100), (-650, 699, B + 280), "lumiere", 1)
 box((40, 40, 300), (-650, 900, B + 550), "acier", 2)
 # antenne parabolique (17/12 : elle n'avait qu'une face, vers le bas ; vue d'en haut il ne restait que le rebord)
-lathe([(0, 0.1), (40, 120), (70, 180), (75, 180)], 32, "gris", axe="Z", lisse=True).location = (-650, 900, B + 700)
-lathe([(75, 176), (44, 116), (5, 0.1)], 32, "gris", axe="Z", lisse=True, interieur=True).location = (-650, 900, B + 700)
-lathe([(75, 180), (75, 176)], 32, "acier", axe="Z", lisse=False).location = (-650, 900, B + 700)        # rebord
-tube((-650, 900, B + 700), (-650, 900, B + 900), 6, "chrome")
-cyl(16, 30, (-650, 900, B + 905), "acier", 1, verts=16)                                                  # tête de réception
-for k in range(3):                                                                                       # bras de la tête
-    a = 2 * math.pi * k / 3 + math.pi / 6
-    tube((-650 + 172 * math.cos(a), 900 + 172 * math.sin(a), B + 772), (-650 + 12 * math.cos(a), 900 + 12 * math.sin(a), B + 896), 3, "acier", verts=6)
+# 22/12 : la parabole suit le ciel (tourne lentement quand la machine travaille), inclinée sur sa monture
+g = []
+for prof_, cell_, inter_ in (([(0, 0.1), (40, 120), (70, 180), (75, 180)], "gris", False), ([(75, 176), (44, 116), (5, 0.1)], "gris", True), ([(75, 180), (75, 176)], "acier", False)):
+    lathe(prof_, 28, cell_, axe="Z", lisse=cell_ == "gris", interieur=inter_, group=g)
+tube((0, 0, 0), (0, 0, 200), 6, "chrome", group=g); cyl(16, 30, (0, 0, 205), "acier", 1, verts=14, group=g)
+for k in range(3):
+    a = 2 * math.pi * k / 3 + math.pi / 6; tube((172 * math.cos(a), 172 * math.sin(a), 72), (12 * math.cos(a), 12 * math.sin(a), 196), 3, "acier", verts=6, group=g)
+for k in range(8): a = math.pi / 4 * k; tube((20 * math.cos(a), 20 * math.sin(a), 0), (176 * math.cos(a), 176 * math.sin(a), 66), 4, "acier", verts=6, group=g)
+bpy.context.view_layer.update()
+for o in g: o.matrix_world = Matrix.Translation((0, 0, 46)) @ Matrix.Rotation(math.radians(38), 4, "Y") @ o.matrix_world
+box((60, 70, 60), (0, 0, 20), "secondaire", 3, group=g); [box((30, 12, 80), (0, s_ * 40, 40), "primaire", 2, group=g) for s_ in (-1, 1)]
+rotor(g, (-650, 900, B + 700), "Z", vitesse=0.03); cyl(40, 16, (-650, 900, B + 692), "acier", 1, verts=20)
+# 22/12 : plateforme de tir : garde-corps, caniveaux de flammes autour de la culasse, réservoirs d'eau de déluge, buses, vapeur au tir
+rambarde([(-D + 8, -D + 8, B + 16), (D - 8, -D + 8, B + 16), (D - 8, D - 8, B + 16)], pas=230); rambarde([(-D + 8, -D + 8, B + 16), (-D + 8, 640, B + 16)], pas=230)
+for k in range(12):
+    a = math.pi / 6 * k + .26; box((150, 60, 8), (610 * math.cos(a), 610 * math.sin(a), B + 20), "caoutchouc", 0, rot=(0, 0, a))
+    for j in range(5): box((8, 60, 6), ((550 + j * 30) * math.cos(a), (550 + j * 30) * math.sin(a), B + 25), "acier", 0, rot=(0, 0, a))
+for y in (-960, -760):
+    cyl(82, 330, (-900 + (y + 960) * .0, y, B + 200), "secondaire", 3, verts=24); lathe([(B + 365, 82), (B + 395, 60), (B + 410, .1)], 24, "secondaire", axe="Z").location = (-900, y, 0); cyl(90, 34, (-900, y, B + 33), "acier", 1, verts=24)
+    for z in (B + 110, B + 290): cyl(86, 12, (-900, y, z), "primaire", 0, verts=24)
+tuyauterie([(-900, -860, B + 60), (-700, -860, B + 60), (-700, -600, B + 60), (-430, -430, B + 60)], 20, "gris")
+for k in range(4):
+    a = math.pi / 2 * k + math.pi / 4; x, y = 500 * math.cos(a) * 1.05, 500 * math.sin(a) * 1.05
+    effet("vapeur_tir", (x * 1.1, y * 1.1, B + 30), axe=(math.cos(a) * .5, math.sin(a) * .5, 1), echelle=2.6)
 for sx in (-1, 1):
     lumiere((sx * (D + 2), 700, B - 60), 0 if sx > 0 else 180)
 embase_port(*PORT)
+decal((190, 28), (D + 0.8, 150, B - 17), LOGO, "+X")
+voyant("+X", -(D - 60), B - 64, D)
 
 # ---- pièces animées du lancement (17/12) : capsule, parachute, voyant allumé, lame d'iris
 g = []                                                                           # capsule (origine au centre)

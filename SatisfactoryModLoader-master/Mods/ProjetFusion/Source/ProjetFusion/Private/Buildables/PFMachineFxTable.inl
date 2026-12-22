@@ -44,6 +44,9 @@ static const FPFFxArmDef GPFArms_Accumulateur[] = {
 	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(201, 485, 720), FVector(-0.271, -0.653, 0.708), 93.0f, 84.0f },
 	{ TEXT("SM_Accumulateur_TigeFourreau"), TEXT("SM_Accumulateur_TigeCoulisse"), FVector(485, 201, 720), FVector(-0.653, -0.271, 0.708), 93.0f, 84.0f },
 };
+static const FPFFxRotorDef GPFRotors_CatapulteOrbitale[] = {
+	{ TEXT("SM_CatapulteOrbitale_Helice1"), FVector(-650, -900, 1180), FVector(0.000, 0.000, 1.000), 0.03f },
+};
 static const FPFFxEffectDef GPFEffects_CatapulteOrbitale[] = {
 	{ TEXT("arc_charge"), FVector(138, 650, 884), FVector(144, 0, 0), 1.00f },
 	{ TEXT("arc_charge"), FVector(298, 650, 884), FVector(144, 0, 0), 1.00f },
@@ -53,6 +56,10 @@ static const FPFFxEffectDef GPFEffects_CatapulteOrbitale[] = {
 	{ TEXT("arc_charge"), FVector(298, -650, 884), FVector(144, 0, 0), 1.00f },
 	{ TEXT("arc_charge"), FVector(458, -650, 884), FVector(144, 0, 0), 1.00f },
 	{ TEXT("arc_charge"), FVector(618, -650, 884), FVector(144, 0, 0), 1.00f },
+	{ TEXT("vapeur_tir"), FVector(408, -408, 510), FVector(0.354, -0.354, 1.000), 2.60f },
+	{ TEXT("vapeur_tir"), FVector(-408, -408, 510), FVector(-0.354, -0.354, 1.000), 2.60f },
+	{ TEXT("vapeur_tir"), FVector(-408, 408, 510), FVector(-0.354, 0.354, 1.000), 2.60f },
+	{ TEXT("vapeur_tir"), FVector(408, 408, 510), FVector(0.354, 0.354, 1.000), 2.60f },
 };
 static const FPFFxLightDef GPFLights_CatapulteOrbitale[] = {
 	{ FVector(243, -243, 1020), -45.00f },
@@ -123,6 +130,11 @@ static const FPFFxBladeDef GPFBlades_CatapulteOrbitale[] = {
 	{ FVector(223.0, 1.0, 4415.0), -330.00f, -69.884f },
 };
 static const FPFFxLauncherDef GPFLauncher_CatapulteOrbitale = { TEXT("SM_CatapulteOrbitale_Capsule"), TEXT("SM_CatapulteOrbitale_Parachute"), TEXT("SM_CatapulteOrbitale_Voyant"), TEXT("SM_CatapulteOrbitale_Volet"), FVector(0, 0, 892), 4400.0f, 84400.0f, 34400.0f, GPFLights_CatapulteOrbitale, 52, 4, GPFBlades_CatapulteOrbitale, 12 };
+static const FPFFxEffectDef GPFEffects_CentraleFusion[] = {
+	{ TEXT("vapeur"), FVector(1300, 1430, 735), FVector(0.000, 0.000, 1.000), 0.50f },
+	{ TEXT("vapeur"), FVector(1060, 1430, 735), FVector(0.000, 0.000, 1.000), 0.50f },
+	{ TEXT("vapeur"), FVector(820, 1430, 735), FVector(0.000, 0.000, 1.000), 0.50f },
+};
 static const FPFFxChaseLightDef GPFChaseLights_CentraleFusion[] = {
 	{ TEXT("SM_CentraleFusion_Plaque"), FVector(1005.0, -200.0, 1000.0), -11.25f, -11.25f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
 	{ TEXT("SM_CentraleFusion_Plaque"), FVector(852.0, -569.0, 1000.0), -33.75f, -33.75f, FLinearColor(1.000f, 1.000f, 1.000f), 0.10f },
@@ -168,6 +180,11 @@ static const FPFFxEffectDef GPFEffects_Cheminee[] = {
 	{ TEXT("flamme"), FVector(0, 0, 2400), FVector(0.000, 0.000, 1.000), 1.50f },
 	{ TEXT("fumee_torchere"), FVector(0, 0, 2550), FVector(0.000, 0.000, 1.000), 1.00f },
 };
+static const FPFFxChaseLightDef GPFChaseLights_Cheminee[] = {
+	{ TEXT("SM_Cheminee_Feu"), FVector(0.0, 114.0, 2422.0), 0.00f, 0.00f, FLinearColor(1.000f, 0.030f, 0.010f), 0.05f },
+	{ TEXT("SM_Cheminee_Feu"), FVector(0.0, -114.0, 2422.0), 0.00f, 180.00f, FLinearColor(1.000f, 0.030f, 0.010f), 0.05f },
+};
+static const FPFFxChaseDef GPFChase_Cheminee = { GPFChaseLights_Cheminee, 2, 0.600f, 150.0f };
 static const FPFFxRotorDef GPFRotors_CollecteurGaz[] = {
 	{ TEXT("SM_CollecteurGaz_Helice1"), FVector(0, 0, 940), FVector(0.000, 0.000, 1.000), 0.80f },
 };
@@ -221,10 +238,55 @@ static const FPFFxRotorDef GPFRotors_MachineTri[] = {
 	{ TEXT("SM_MachineTri_Helice1"), FVector(-230, 260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
 	{ TEXT("SM_MachineTri_Helice1"), FVector(-230, 0, 597), FVector(0.000, 0.000, 1.000), 1.50f },
 	{ TEXT("SM_MachineTri_Helice1"), FVector(-230, -260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
+	{ TEXT("SM_MachineTri_Helice13"), FVector(690, -490, 420), FVector(0.000, 0.000, 1.000), 0.25f },
+	{ TEXT("SM_MachineTri_Helice14"), FVector(690, -90, 420), FVector(0.000, 0.000, 1.000), 0.25f },
+	{ TEXT("SM_MachineTri_Helice15"), FVector(690, 310, 420), FVector(0.000, 0.000, 1.000), 0.25f },
+};
+static const FPFFxPistonDef GPFPistons_MachineTri[] = {
+	{ TEXT("SM_MachineTri_Pont"), FVector(-640, 0, 968), FVector(1.000, 0.000, 0.000), 380.00f, 0.03f, 0.000f },
+};
+static const FPFFxRotorDef GPFRotors_ModuleExtracteurMk1[] = {
+	{ TEXT("SM_ModuleExtracteurMk1_Helice1"), FVector(62, 100, 157), FVector(1.000, 0.000, 0.000), 0.80f },
+};
+static const FPFFxPistonDef GPFPistons_ModuleExtracteurMk1[] = {
+	{ TEXT("SM_ModuleExtracteurMk1_Piston"), FVector(-80, 155, 307), FVector(0.000, 0.000, 1.000), 46.00f, 0.80f, 0.000f },
+	{ TEXT("SM_ModuleExtracteurMk1_Piston"), FVector(-80, 45, 307), FVector(0.000, 0.000, 1.000), 46.00f, 0.80f, 0.500f },
+};
+static const FPFFxRotorDef GPFRotors_ModuleExtracteurMk2[] = {
+	{ TEXT("SM_ModuleExtracteurMk2_Helice1"), FVector(0, 100, 157), FVector(1.000, 0.000, 0.000), 0.80f },
+};
+static const FPFFxPistonDef GPFPistons_ModuleExtracteurMk2[] = {
+	{ TEXT("SM_ModuleExtracteurMk2_Piston"), FVector(-150, 155, 307), FVector(0.000, 0.000, 1.000), 46.00f, 0.80f, 0.000f },
+	{ TEXT("SM_ModuleExtracteurMk2_Piston"), FVector(-150, 45, 307), FVector(0.000, 0.000, 1.000), 46.00f, 0.80f, 0.500f },
+	{ TEXT("SM_ModuleExtracteurMk2_Piston"), FVector(150, 155, 307), FVector(0.000, 0.000, 1.000), 46.00f, 0.80f, 0.500f },
+	{ TEXT("SM_ModuleExtracteurMk2_Piston"), FVector(150, 45, 307), FVector(0.000, 0.000, 1.000), 46.00f, 0.80f, 0.000f },
+};
+static const FPFFxPistonDef GPFPistons_ModuleForeuse[] = {
+	{ TEXT("SM_ModuleForeuse_Tamis"), FVector(-75, 40, 272), FVector(0.000, -0.614, 0.789), 5.00f, 3.20f, 0.000f },
+};
+static const FPFFxPistonDef GPFPistons_ModuleForeuseMk2[] = {
+	{ TEXT("SM_ModuleForeuseMk2_Tamis"), FVector(0, 45, 320), FVector(0.000, -0.568, 0.823), 5.00f, 4.00f, 0.000f },
+	{ TEXT("SM_ModuleForeuseMk2_TamisBas"), FVector(0, 37, 216), FVector(0.000, -0.597, 0.802), 5.00f, 4.00f, 0.500f },
+	{ TEXT("SM_ModuleForeuseMk2_TeteLaser"), FVector(-130, 40, 498), FVector(1.000, 0.000, 0.000), 260.00f, 0.22f, 0.000f },
+};
+static const FPFFxRotorDef GPFRotors_ModuleForeuseMk3[] = {
+	{ TEXT("SM_ModuleForeuseMk3_Helice1"), FVector(0, 70, 265), FVector(0.000, 0.000, 1.000), 0.80f },
+};
+static const FPFFxPistonDef GPFPistons_ModuleForeuseMk3[] = {
+	{ TEXT("SM_ModuleForeuseMk3_Tamis"), FVector(-255, 40, 272), FVector(0.000, -0.614, 0.789), 5.00f, 4.40f, 0.000f },
+	{ TEXT("SM_ModuleForeuseMk3_TamisD"), FVector(255, 40, 272), FVector(0.000, -0.614, 0.789), 5.00f, 4.40f, 0.500f },
 };
 static const FPFFxRotorDef GPFRotors_PiegeMagnetique[] = {
 	{ TEXT("SM_PiegeMagnetique_Helice1"), FVector(0, 0, 500), FVector(1.000, 0.000, 0.000), 0.40f },
 };
+static const FPFFxChaseLightDef GPFChaseLights_PiegeMagnetique[] = {
+	{ TEXT("SM_PiegeMagnetique_Halo"), FVector(-160.0, 0.0, 500.0), 0.00f, 0.00f, FLinearColor(0.080f, 0.350f, 1.000f), 0.45f },
+	{ TEXT("SM_PiegeMagnetique_Halo"), FVector(-80.0, 0.0, 500.0), 0.00f, 72.00f, FLinearColor(0.080f, 0.350f, 1.000f), 0.45f },
+	{ TEXT("SM_PiegeMagnetique_Halo"), FVector(0.0, 0.0, 500.0), 0.00f, 144.00f, FLinearColor(0.080f, 0.350f, 1.000f), 0.45f },
+	{ TEXT("SM_PiegeMagnetique_Halo"), FVector(80.0, 0.0, 500.0), 0.00f, 216.00f, FLinearColor(0.080f, 0.350f, 1.000f), 0.45f },
+	{ TEXT("SM_PiegeMagnetique_Halo"), FVector(160.0, 0.0, 500.0), 0.00f, 288.00f, FLinearColor(0.080f, 0.350f, 1.000f), 0.45f },
+};
+static const FPFFxChaseDef GPFChase_PiegeMagnetique = { GPFChaseLights_PiegeMagnetique, 5, 0.400f, 200.0f };
 static const FPFFxRotorDef GPFRotors_Refroidisseur[] = {
 	{ TEXT("SM_Refroidisseur_Helice1"), FVector(250, 220, 394), FVector(0.000, 0.000, 1.000), 4.00f },
 	{ TEXT("SM_Refroidisseur_Helice2"), FVector(-190, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
@@ -232,6 +294,7 @@ static const FPFFxRotorDef GPFRotors_Refroidisseur[] = {
 };
 static const FPFFxEffectDef GPFEffects_Refroidisseur[] = {
 	{ TEXT("brume_froide"), FVector(-250, -250, 560), FVector(0.000, 0.000, 1.000), 0.60f },
+	{ TEXT("brume_froide"), FVector(150, 135, 300), FVector(0.000, 0.000, 1.000), 0.70f },
 };
 static const FPFFxEffectDef GPFEffects_TourRefroidissement[] = {
 	{ TEXT("vapeur_tour"), FVector(0, 0, 1760), FVector(0.000, 0.000, 1.000), 0.70f },
@@ -247,17 +310,22 @@ static const FPFFxEffectDef GPFEffects_TurbineVapeur[] = {
 
 static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("Accumulateur"), GPFRotors_Accumulateur, 1, GPFEffects_Accumulateur, 16, nullptr, 0, GPFGyros_Accumulateur, 3, GPFArms_Accumulateur, 8, nullptr, nullptr },
-	{ TEXT("CatapulteOrbitale"), nullptr, 0, GPFEffects_CatapulteOrbitale, 8, nullptr, 0, nullptr, 0, nullptr, 0, &GPFLauncher_CatapulteOrbitale, nullptr },
-	{ TEXT("CentraleFusion"), nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, &GPFChase_CentraleFusion },
+	{ TEXT("CatapulteOrbitale"), GPFRotors_CatapulteOrbitale, 1, GPFEffects_CatapulteOrbitale, 12, nullptr, 0, nullptr, 0, nullptr, 0, &GPFLauncher_CatapulteOrbitale, nullptr },
+	{ TEXT("CentraleFusion"), nullptr, 0, GPFEffects_CentraleFusion, 3, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, &GPFChase_CentraleFusion },
 	{ TEXT("ChambreIrradiation"), GPFRotors_ChambreIrradiation, 5, GPFEffects_ChambreIrradiation, 1, GPFPistons_ChambreIrradiation, 4, nullptr, 0, nullptr, 0, nullptr, nullptr },
-	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("Cheminee"), nullptr, 0, GPFEffects_Cheminee, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, &GPFChase_Cheminee },
 	{ TEXT("CollecteurGaz"), GPFRotors_CollecteurGaz, 1, nullptr, 0, GPFPistons_CollecteurGaz, 8, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("Electrolyseur"), GPFRotors_Electrolyseur, 1, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ExtracteurLaser"), GPFRotors_ExtracteurLaser, 2, GPFEffects_ExtracteurLaser, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ForeuseLaser"), GPFRotors_ForeuseLaser, 4, GPFEffects_ForeuseLaser, 4, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
-	{ TEXT("MachineTri"), GPFRotors_MachineTri, 12, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
-	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
-	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("MachineTri"), GPFRotors_MachineTri, 15, nullptr, 0, GPFPistons_MachineTri, 1, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("ModuleExtracteurMk1"), GPFRotors_ModuleExtracteurMk1, 1, nullptr, 0, GPFPistons_ModuleExtracteurMk1, 2, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("ModuleExtracteurMk2"), GPFRotors_ModuleExtracteurMk2, 1, nullptr, 0, GPFPistons_ModuleExtracteurMk2, 4, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("ModuleForeuse"), nullptr, 0, nullptr, 0, GPFPistons_ModuleForeuse, 1, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("ModuleForeuseMk2"), nullptr, 0, nullptr, 0, GPFPistons_ModuleForeuseMk2, 3, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("ModuleForeuseMk3"), GPFRotors_ModuleForeuseMk3, 1, nullptr, 0, GPFPistons_ModuleForeuseMk3, 2, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, &GPFChase_PiegeMagnetique },
+	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 };

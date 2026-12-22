@@ -17,25 +17,25 @@ RAC = {"FGPipeConnectionFactory": {"pos": [400, 0, 175], "yaw": 0},
        "FGPowerConnection": {"pos": [0, -400, 300], "yaw": -90}}
 PORT = ((0, D + 24, 150), 90)
 
+PLEINS = [("-X", -250, 110)]                      # échelle
+
 pieds(D + 25, D + 25, pas=130)
 Z0 = dalle(D + 35, D + 35)
 raccords(NOM, RAC)
 H1 = 320.0
-box((2 * D, 2 * D, H1 - Z0), (0, 0, (H1 + Z0) / 2), "primaire", 4)
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        box((34, 34, H1 - Z0 + 8), (sx * (D - 2), sy * (D - 2), (H1 + Z0) / 2), "acier", 2)
+# 22/12 : étage technique ouvert à la place du bloc uni
+socle_ouvert(D, D, Z0, H1, RAC, PORT, retrait=70, pas=230, graine=4, pleins=PLEINS)
 box((2 * D + 10, 2 * D + 10, 12), (0, 0, H1 + 6), "acier", 3)
-grille((-D - 1, 0, 200), 300, 150, "-X")
-grille((150, D + 1, 200), 200, 150, "+Y")
 # cheminée d'aspiration (secondaire) et étages de filtres
 ZT = 870.0
 cyl(170, ZT - H1, (0, 0, (ZT + H1) / 2), "secondaire", 3, verts=40)
 for z in (H1 + 120, H1 + 300, H1 + 480):
-    cyl(185, 50, (0, 0, z), "gris", 2, verts=40)
-    for k in range(12):
-        a = 2 * math.pi * k / 12
-        box((8, 30, 40), (186 * math.cos(a), 186 * math.sin(a), z), "caoutchouc", 0.5, rot=(0, 0, a))
+    # 22/12 : filtres plissés visibles, encrassés (plis clairs en haut, sombres en bas) entre deux brides
+    cyl(176, 74, (0, 0, z), "caoutchouc", 0, verts=32)
+    for s_ in (-1, 1): cyl(190, 10, (0, 0, z + s_ * 42), "acier", 1, verts=32)
+    for k in range(40):
+        a = 2 * math.pi * k / 40; box((20, 7, 74), (178 * math.cos(a), 178 * math.sin(a), z), ("composite", "gris", "composite", "acier")[(k * 7 + int(z)) % 4], 0, rot=(0, 0, a + .5))
+    for k in range(4): a = math.pi / 2 * k + .4; box((10, 26, 90), (191 * math.cos(a), 191 * math.sin(a), z), "primaire", 1, rot=(0, 0, a))
 # chapeau d'aspiration, ventilateur et cage
 entonnoir((0, 0), [(ZT, 170), (ZT + 30, 240), (ZT + 40, 240)], 40, "acier", fond=False)
 anneau_z(0, 0, ZT + 70, 60, 210, 240, 40, "primaire")
@@ -78,10 +78,17 @@ cyl(30, 60, (320, 0, H1 + 70), "gris", 2, rot=(math.pi / 2, 0, 0), verts=20)
 tube((320, 0, H1 + 70), (320, 0, H1 + 6), 16, "gris")
 cyl(26, 8, (320, 0, H1 + 14), "acier", 1, verts=20)                                       # bride sur le toit
 passerelle(-D, -D, D, -D + 110, H1 + 12, "SW")
+# 22/12 : manche à air sur mât (elle dit d'où vient le vent) et tuyaux d'air comprimé
+tube((-320, 320, H1 + 12), (-320, 320, H1 + 520), 7, "chrome", 8); cyl(16, 10, (-320, 320, H1 + 17), "acier", 1, verts=12); sphere(10, (-320, 320, H1 + 524), "lumiere", segs=(10, 5))
+tore(20, 2.5, (-336, 336, H1 + 490), "chrome", rot=(math.pi / 2, 0, math.pi / 4), segs=(16, 5))
+for k in range(5):
+    r0, r1 = 20 - k * 2.4, 20 - (k + 1) * 2.4; o = lathe([(k * 26, r0), ((k + 1) * 26, r1)], 14, "primaire" if k % 2 == 0 else "gris", axe="X"); o.data.materials[0] = C.MAT
+    o.matrix_world = Matrix.Translation((-336, 336, H1 + 490)) @ Matrix.Rotation(math.radians(135), 4, "Z") @ Matrix.Rotation(math.radians(14 + k * 3), 4, "Y")
 echelle(-D - 12, -250, Z0, H1 + 12, 0)
 lumiere((D + 2, -250, H1 - 40), 0)
 embase_port(*PORT)
-decal((200, 18), (D + 0.6, -150, Z0 + 40), LOGO, "+X")
+decal((150, 24), (D + 0.8, -130, H1 - 17), LOGO, "+X")
+voyant("+X", D - 45, H1 - 64, D)
 
 CLEAR = [[-400, -400, 0], [400, 400, 1120]]
 fiche_bp(OUT, NOM, "Cylinder", [], RAC, CLEAR, PORT)

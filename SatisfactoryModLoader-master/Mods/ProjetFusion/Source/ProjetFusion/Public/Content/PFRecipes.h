@@ -121,6 +121,11 @@ class PROJETFUSION_API UPFRecipe_Refroid_Azote : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+UCLASS()
+class PROJETFUSION_API UPFRecipe_Refroid_Ammoniac : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
 
 // ---------------------------------------------------------------- Fusion
 UCLASS()

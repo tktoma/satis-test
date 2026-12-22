@@ -17,16 +17,15 @@ RAC = {"FGPipeConnectionFactory": {"pos": [-400, 0, 175], "yaw": 180},
        "FGPipeConnectionFactory1": {"pos": [400, 0, 175], "yaw": 0},
        "FGPowerConnection": {"pos": [0, -400, 300], "yaw": -90}}
 
+PLEINS = []
+
 pieds(D + 25, D + 25, pas=130)
 Z0 = dalle(D + 35, D + 35)
 raccords(NOM, RAC)
 H1 = 300.0
-box((2 * D, 2 * D, H1 - Z0), (0, 0, (H1 + Z0) / 2), "primaire", 4)
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        box((34, 34, H1 - Z0 + 8), (sx * (D - 2), sy * (D - 2), (H1 + Z0) / 2), "acier", 2)
+# 22/12 : étage technique ouvert à la place du bloc uni
+socle_ouvert(D, D, Z0, H1, RAC, None, retrait=70, pas=230, graine=6, pleins=PLEINS)
 box((2 * D + 10, 2 * D + 10, 12), (0, 0, H1 + 6), "acier", 3)
-grille((0, -D - 1, 190), 260, 140, "-Y")
 # ballon séparateur (côté +Y Blender... = -Y Unreal, avec la prise) et vannes
 cyl(150, 420, (-160, 180, H1 + 210), "secondaire", 3, verts=32)
 lathe([(H1 + 420, 150), (H1 + 470, 100), (H1 + 490, 0.1)], 32, "secondaire", axe="Z").location = (-160, 180, 0)
@@ -73,11 +72,11 @@ for k in range(3):                                                           # b
 XL = -Rz(800) - 40                                                           # échelle contre le fût, côté -X
 for zp in (1200, HT - 220):
     r0 = Rz(zp)
-    plateforme_ronde(0, 0, zp, r0 - 2, r0 + 160, 8, "acier", trappes=[((XL - 95, XL + 8), (-48, 48))])
+    plateforme_ronde(0, 0, zp, r0 - 2, r0 + 160, 8, "acier", trappes=[((XL - 95, XL + 8), (-48, 48))], cotes=36, secteurs=14)
     rr = r0 + 156
     g = math.radians(13)                                                     # ouverture de 2 × 13° au-dessus de l'échelle
-    rambarde([(rr * math.cos(math.pi + g + (2 * math.pi - 2 * g) * k / 24), rr * math.sin(math.pi + g + (2 * math.pi - 2 * g) * k / 24), zp)
-              for k in range(25)], pas=200)
+    rambarde([(rr * math.cos(math.pi + g + (2 * math.pi - 2 * g) * k / 12), rr * math.sin(math.pi + g + (2 * math.pi - 2 * g) * k / 12), zp)
+              for k in range(13)], pas=200)
     for k in range(6):                                                       # consoles sous la plateforme
         a = 2 * math.pi * k / 6 + math.pi / 6
         poutre((Rz(zp - 160) * math.cos(a), Rz(zp - 160) * math.sin(a), zp - 160), ((r0 + 150) * math.cos(a), (r0 + 150) * math.sin(a), zp - 8), 10, "acier")
@@ -88,10 +87,20 @@ echelle(XL, 0, H1 + 12, HT - 220, 0)
 for z in range(int(H1 + 250), int(HT - 300), 300):                           # pattes de fixation de l'échelle au fût
     for s in (-1, 1):
         poutre((XL, s * 28, z), (-Rz(z) + 6, s * 28, z), 5, "acier", 0.5)
+# 22/12 : suie en haut du conduit (manchons sombres de plus en plus serrés vers la tête), coulures
+for k, z in enumerate((HT - 330, HT - 300, HT - 215, HT - 110, HT - 70, HT - 35)): cyl(Rz(z) + 1.5, 10 + k * 5, (0, 0, z), "caoutchouc", 0, verts=32)
+import random
+random.seed(3)
+for k in range(22):
+    a = random.uniform(0, 2 * math.pi); L_ = random.uniform(60, 260); z = HT - 120 - L_ / 2 - random.uniform(0, 40); box((3, random.uniform(6, 16), L_), ((Rz(z) + 1) * math.cos(a), (Rz(z) + 1) * math.sin(a), z), "caoutchouc", 0, rot=(0, 0, a))
+# feux rouges d'obstacle qui clignotent en alternance quand elle relâche du gaz (chenillard à deux lampes)
+g = []; sphere(15, (0, 0, 0), "lumiere_vive", segs=(12, 6), group=g); maillage_anime("Feu", g)
+CHENILLARD.update(lumieres=[dict(mesh="SM_%s_Feu" % NOM, pos=b2ue((0, s_ * 114, HT + 122)), yaw=0, angle=90.0 * (1 + s_) , couleur=[1.0, 0.03, 0.01], base=0.05) for s_ in (-1, 1)], vitesse=0.6, queue=150.0)
 for k in (1, -1):                                                            # feux de la tête, posés sur le rebord
     cyl(9, 14, (0, k * 114, HT + 107), "lumiere", 0.5, verts=10)
 lumiere((D + 2, 250, H1 - 40), 0)
-decal((200, 18), (D + 0.6, -150, Z0 + 40), LOGO, "+X")
+decal((150, 24), (D + 0.8, -150, H1 - 17), LOGO, "+X")
+voyant("+X", -(D - 45), H1 - 64, D)
 
 # collision du fût au plus près (les coins d'une boîte mangeaient le passage des plateformes)
 col_tronc(0, 0, H1, 170, H1 + 80, 140)

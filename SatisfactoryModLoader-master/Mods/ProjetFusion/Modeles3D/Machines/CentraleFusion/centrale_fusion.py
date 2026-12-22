@@ -42,6 +42,40 @@ ZT, RT, rt = 1000.0, 650.0, 290.0
 BLOCS = []                                # (x0, x1, y0, y1, dessus) : bâtiments bas, pour poser les poteaux dessus
 
 
+def facades(x0, x1, y0, y1, h, nervures, sans, cell):
+    """22/12 : panneaux boulonnés, grilles et persiennes en relief sur les murs nus, liseré, évents et trappes sur le toit."""
+    import random
+    rnd = random.Random(int(x0 * 3 + y0)); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    for f in ("+X", "-X", "+Y", "-Y"):
+        a0, a1 = (y0, y1) if f[1] == "X" else (x0, x1); s = 1 if f[0] == "+" else -1; face = {"+X": x1, "-X": x0, "+Y": y1, "-Y": y0}[f]
+        pris = [(t - 20, t + 20) for t in nervures.get(f, ())] + list(sans.get(f, ()))
+        def pose(t, prof, larg, haut, z, c_, bev=1.0): return box((prof, larg, haut), (face + s * prof / 2, t, z), c_, bev) if f[1] == "X" else box((larg, prof, haut), (t, face + s * prof / 2, z), c_, bev)
+        t = a0 + 22
+        while t < a1 - 60:
+            hit = [b for a, b in pris if a < t + 50 and b > t]
+            if hit: t = max(hit) + 6; continue
+            fin_ = min([a for a, b in pris if a >= t] + [a1 - 14]); w = min(rnd.choice((110, 140, 170)), fin_ - t); w = fin_ - t if fin_ - t - w < 60 else w; c = t + w / 2
+            if w > 250: w = 170; c = t + w / 2
+            q = rnd.choice(("panneau", "panneau", "grille", "trappes"))
+            if q == "grille" and w > 80: grille((face + s * 2, c, F + h * .62) if f[1] == "X" else (c, face + s * 2, F + h * .62), w - 24, min(150, h * .4), f, n=7, cell="acier"); pose(c, 3, w - 16, h * .3, F + h * .22 + 10, "gris" if cell != "gris" else "secondaire")
+            elif q == "trappes":
+                for z_ in (.3, .7): pose(c, 4, w - 16, h * .34, F + 18 + (h - 30) * z_, "gris" if cell != "gris" else "secondaire", 1.5); pose(c + w / 2 - 22, 8, 5, 26, F + 18 + (h - 30) * z_, "chrome", 0)
+            else:
+                pose(c, 3.5, w - 14, h - 70, F + 34 + (h - 70) / 2, cell if rnd.random() < .5 else ("gris" if cell != "gris" else "acier"), 1.5)
+                for u_ in (-1, 1):
+                    for v_ in (-1, 1): pose(c + u_ * (w / 2 - 14), 6, 5, 5, F + 34 + (h - 70) * (.5 + v_ * .46), "chrome", 0)
+            t = t + w
+    z = F + h + 14
+    for k in range(max(2, int((x1 - x0) * (y1 - y0) / 90000))):
+        x, y = rnd.uniform(x0 + 60, x1 - 60), rnd.uniform(y0 + 50, y1 - 50)
+        if any(abs(x - a) < 90 and abs(y - b) < 70 for a, b in SANS_TOIT): continue
+        if rnd.random() < .5: box((70, 56, 9), (x, y, z + 4), "gris", 1.5); box((40, 5, 6), (x, y, z + 11), "acier", 0)
+        else: cyl(15, 40, (x, y, z + 20), "acier", 0, verts=14); cyl(24, 8, (x, y, z + 43), "gris", 1, verts=14)
+
+
+SANS_TOIT = [(-1290, q) for q in range(-620, 420, 80)] + [(-230, -1420), (230, -1420), (-280, 1430), (-125, 1430), (30, 1430), (1080, -1140), (450, 1400), (900, 1400)]
+
+
 def batiment(x0, x1, y0, y1, h, cell="primaire", nervures=(), sans=()):
     """Bâtiment bas : caisse biseautée, plinthe d'acier en saillie, couvertine, nervures verticales en saillie.
     nervures = {face: [positions]} (face '+X', '-X', '+Y', '-Y'). Renvoie le dessus (z)."""
@@ -57,6 +91,7 @@ def batiment(x0, x1, y0, y1, h, cell="primaire", nervures=(), sans=()):
             else:
                 y = y1 + 8 if face[0] == "+" else y0 - 8
                 box((24, 16, h - 24), (t, y, F + 24 + (h - 24) / 2), "acier", 2)
+    facades(x0, x1, y0, y1, h, dict(nervures), dict(sans), cell)
     BLOCS.append((x0, x1, y0, y1, F + h + 14))
     return F + h + 14
 
@@ -76,7 +111,7 @@ def appui(x, y, demi=20):
 
 # ---- bâtiments bas (avant les poteaux qui s'y posent)
 # poste combustible (-X) : les 3 raccords d'entrée s'appuient sur sa face -X (x = -1550)
-ZC = batiment(-1550, -1220, -800, 800, 420, nervures={"-X": [-780, -300, 300, 780], "+X": [-600, -200, 200, 600],
+ZC = batiment(-1550, -1220, -800, 800, 420, sans={"-X": [(-720, -480), (-120, 120), (480, 720)], "+X": [(-540, -260), (-160, 160), (260, 540)]}, nervures={"-X": [-780, -300, 300, 780], "+X": [-600, -200, 200, 600],
                                                       "+Y": [-1375], "-Y": [-1375]})
 grille((-1219, -400, F + 230), 260, 200, "+X")
 grille((-1219, 400, F + 230), 260, 200, "+X")
@@ -98,7 +133,7 @@ xp, yp = 925 * math.cos(A_PAST), 925 * math.sin(A_PAST)
 tuyauterie([(XE, -380, ZE), (XE, -600, ZE), (XE, -600, ZT - 60), (xp, yp, ZT - 60)], 30, "gris")
 
 # échangeur thermique (-Y) : le port thermique s'appuie sur sa face -Y (y = -1550)
-ZX = batiment(-350, 350, -1550, -1270, 300, cell="secondaire", nervures={"-Y": [-300, -170, 170, 300], "+Y": [-150, 150],
+ZX = batiment(-350, 350, -1550, -1270, 300, cell="secondaire", sans={"-Y": [(-90, 90)]}, nervures={"-Y": [-300, -170, 170, 300], "+Y": [-150, 150],
                                                                         "+X": [-1410], "-X": [-1410]})
 for sx in (-1, 1):                                                                           # deux colonnes d'échange
     x = sx * 230
@@ -117,7 +152,7 @@ for sx in (-1, 1):                                                              
     box((50, 40, F + 160 - 16 - F), (x, (ybord - 1270) / 2, F + (160 - 16) / 2), "acier", 1)  # selle sous le tuyau
 
 # poste électrique (+Y, prise) : transformateur, ailettes, traversées
-ZE2 = batiment(-400, 150, 1250, 1550, 400, cell="gris", nervures={"-Y": [-300, 50]})
+ZE2 = batiment(-400, 150, 1250, 1550, 400, cell="gris", sans={"+X": [(1250, 1550)], "-X": [(1250, 1550)], "+Y": [(-90, 90)]}, nervures={"-Y": [-300, 50]})
 for sx, x in ((-1, -400), (1, 150)):
     for k in range(7):
         box((60, 10, 300), (x + sx * 30, 1290 + k * 36, F + 200), "acier", 0.5)               # ailettes de radiateur
@@ -144,7 +179,7 @@ cyl(40, 20, (1080, -1140, ZH + 10), "acier", 1, verts=16)
 tuyauterie([(1080, -1140, ZH), (1080, -1140, ZT - 60), (xh, yh, ZT - 60)], 22, "chrome")
 
 # bâtiment de commande (+Y, +X) : hors de la passerelle
-ZB = batiment(250, 1150, 1150, 1550, 600, nervures={"-Y": [250 + 15, 1150 - 15], "+X": [1350]})
+ZB = batiment(250, 1150, 1150, 1550, 600, sans={"-Y": [(290, 1110)]}, nervures={"-Y": [250 + 15, 1150 - 15], "+X": [1350]})
 box((800, 8, 140), (700, 1147, F + 420), "lumiere", 1)
 box((220, 10, 260), (1000, 1146, F + 130), "gris", 2)                                       # porte
 for x in (450, 900):
@@ -160,10 +195,10 @@ ZP = ZT - math.sqrt(rt ** 2 - (560 - RT) ** 2)                                  
 for k in range(8):                                                                           # poteaux du tore, à l'intérieur de l'anneau poloïdal
     a = 2 * math.pi * k / 8
     box((80, 80, ZP + 20 - (F + 420)), (560 * math.cos(a), 560 * math.sin(a), (ZP + 20 + F + 420) / 2), "acier", 3, rot=(0, 0, a))
-tore(RT, rt, (0, 0, ZT), "secondaire", segs=(64, 24))
+tore(RT, rt, (0, 0, ZT), "secondaire", segs=(56, 18))
 for k in range(16):
     a = 2 * math.pi * k / 16 + math.pi / 16
-    tore(rt + 36, 42, (RT * math.cos(a), RT * math.sin(a), ZT), "primaire", rot=(math.pi / 2, 0, a), segs=(28, 8))   # posée sur le tore (17/12 : jour de 13 cm)
+    tore(rt + 36, 42, (RT * math.cos(a), RT * math.sin(a), ZT), "primaire", rot=(math.pi / 2, 0, a), segs=(26, 6))   # posée sur le tore (17/12 : jour de 13 cm)
     box((60, 60, 120), ((RT + rt + 55) * math.cos(a), (RT + rt + 55) * math.sin(a), ZT), "acier", 2, rot=(0, 0, a))
 for z, r in ((ZT + rt + 90, RT + 40), (ZT - rt - 90, RT + 40)):                              # anneaux poloïdaux
     tore(r, 34, (0, 0, z), "primaire", segs=(64, 8))
@@ -187,6 +222,14 @@ for deg in (22.5, 157.5, 270.0):
     box((R1 - R0, 260, 260), ((R0 + R1) / 2 * c, (R0 + R1) / 2 * s, ZT), "secondaire", 6, rot=(0, 0, a))
     box((180, 320, 320), (RS * c, RS * s, ZT), "primaire", 6, rot=(0, 0, a))
     box((40, 200, 20), (1115 * c, 1115 * s, ZT + 140), "lumiere", 1, rot=(0, 0, a))
+    # 22/12 : injecteur habillé : brides boulonnées, frettes, ailettes au dos, traversée haute tension, câbles jusqu'au sol
+    pl = lambda r_, t_, z_: (r_ * c - t_ * s, r_ * s + t_ * c, z_)
+    for r_, d_ in ((1296, 300), (985, 296)): box((22, d_, d_), pl(r_, 0, ZT), "acier", 2, rot=(0, 0, a))
+    for r_ in (1050, 1190): box((16, 276, 276), pl(r_, 0, ZT), "primaire", 1.5, rot=(0, 0, a))
+    for k_ in range(6): box((10, 300, 34), pl(RS + 94, 0, ZT - 125 + k_ * 50), "acier", 0.5, rot=(0, 0, a))
+    box((120, 334, 60), pl(RS, 0, ZT + 40), "acier", 1.5, rot=(0, 0, a)); box((130, 200, 16), pl(RS, 0, ZT + 166), "acier", 1.5, rot=(0, 0, a))
+    for t_ in (-60, 60): isolateur(pl(RS, t_, ZT + 172), 4, 18)
+    for t_ in (-1, 1): cable([pl(RS + 60, t_ * 166, ZT - 60), pl(RS + 96, t_ * 200, ZT - 200), pl(RS + 60, t_ * 176, ZT - 520), pl(RS + 40, t_ * 170, appui(*pl(RS + 40, t_ * 170, 0)[:2], demi=1) + 4)], 9)
     for rr, ztop in ((1230, ZT - 130), (RS, ZT - 160)):                                     # poteaux hors de la passerelle (r > 1170)
         for sgn in (-1, 1):
             x, y = rr * c + sgn * 100 * -s, rr * s + sgn * 100 * c
@@ -207,6 +250,58 @@ for k in range(32):
     col_convexe([(r * math.cos(a), r * math.sin(a), z) for r in (RW0, RW1) for a in (a0, a1) for z in (ZW - 5, ZW + 5)])
 echelle(RW1 + 2, 0, F, ZW, 0)                                                              # contre le bord (sommet du polygone)
 
+# ---- 22/12 (tktoma : « ajoute de petits détails sur le sol ») : allée balisée, caniveaux à caillebotis, tuyaux au ras du sol,
+# plaques de sol, fûts, caisses, potelets, armoires de terrain, plots cryogéniques. Rien sur le passage des raccords.
+import random
+rs = random.Random(14)
+OCC = [(x0 - 30, x1 + 30, y0 - 30, y1 + 30) for x0, x1, y0, y1, _ in BLOCS] + [(sx * (D - 80) - 50, sx * (D - 80) + 50, sy * (D - 80) - 50, sy * (D - 80) + 50) for sx in (-1, 1) for sy in (-1, 1)]
+for a in INJ:
+    for rr in (1230, RS, 1440):
+        for sgn in (-1, 0, 1): OCC.append((rr * math.cos(a) - sgn * 110 * math.sin(a) - 45, rr * math.cos(a) - sgn * 110 * math.sin(a) + 45, rr * math.sin(a) + sgn * 110 * math.cos(a) - 45, rr * math.sin(a) + sgn * 110 * math.cos(a) + 45))
+OCC += [(x - 130, x + 130, -1560, -1300) for x in (1300, 1060, 820)] + [(1130, 1330, -60, 60)] + [(sx * 300 - 40, sx * 300 + 40, -1290, -820) for sx in (-1, 1)] + [(-90, -10, 880, 1260)]
+def libre(x, y, dx, dy, r_min=965):
+    if max(abs(x) + dx, abs(y) + dy) > D - 20: return False
+    if math.hypot(max(0, abs(x) - dx), max(0, abs(y) - dy)) < r_min: return False
+    return not any(x - dx < b and x + dx > a and y - dy < d and y + dy > c for a, b, c, d in OCC)
+def prend(x, y, dx, dy): OCC.append((x - dx, x + dx, y - dy, y + dy))
+# allée : dalles claires bordées d'orange, tout autour du cryostat
+for k in range(56):
+    a = 2 * math.pi * k / 56
+    if not any(b0 < 1010 * math.cos(a) < b1 and c0 < 1010 * math.sin(a) < c1 for b0, b1, c0, c1, _ in BLOCS): box((84, 104, 3), (1012 * math.cos(a), 1012 * math.sin(a), F + 1.5), "composite" if k % 4 else "gris", 0, rot=(0, 0, a)); box((7, 112, 4), (1060 * math.cos(a), 1060 * math.sin(a), F + 2), "primaire", 0, rot=(0, 0, a))
+# caniveaux à caillebotis entre les bâtiments et le cryostat
+for (xa, ya), (xb, yb) in (((-1210, 420), (-880, 300)), ((-1210, -420), (-880, -300)), ((700, 1140), (560, 780)), ((1080, -990), (720, -620)), ((1540, 330), (930, 240)), ((1540, -420), (900, -340))):
+    d = Vector((xb - xa, yb - ya, 0)); L_ = d.length; rz = math.atan2(d.y, d.x); m = ((xa + xb) / 2, (ya + yb) / 2)
+    box((L_, 52, 3), (*m, F + 1.5), "caoutchouc", 0, rot=(0, 0, rz))
+    for s_ in (-1, 1): box((L_, 7, 6), (m[0] - s_ * 27 * math.sin(rz), m[1] + s_ * 27 * math.cos(rz), F + 3), "acier", 0, rot=(0, 0, rz))
+    for k in range(int(L_ // 16)): p = Vector((xa, ya, 0)) + d * ((k + .5) * 16 / L_); box((4, 50, 5), (p.x, p.y, F + 4), "gris", 0, rot=(0, 0, rz))
+# plaques de sol boulonnées dans les zones vides
+for i in range(-7, 8):
+    for j in range(-7, 8):
+        x, y = i * 206, j * 206
+        if libre(x, y, 98, 98, 1075) and rs.random() < .8:
+            box((194, 194, 2.4), (x, y, F + 1.2), rs.choice(("acier", "gris", "acier", "composite")), 0)
+# mobilier technique
+def futs(x, y):
+    box((128, 128, 12), (x, y, F + 9), "acier", 1)
+    for k, (a, b) in enumerate(((-31, -31), (31, -31), (-31, 31), (31, 31))): cyl(28, 84, (x + a, y + b, F + 57), rs.choice(("secondaire", "gris", "primaire")), 1.5, verts=14); [cyl(29.5, 5, (x + a, y + b, F + 57 + q), "acier", 0, verts=14) for q in (-20, 20)]
+def caisse(x, y): box((112, 84, 76), (x, y, F + 44), "secondaire", 3); [box((8, 90, 82), (x + q, y, F + 44), "acier", 1) for q in (-38, 38)]; box((66, 50, 44), (x + 10, y, F + 104), "primaire", 2.5)
+def coffret(x, y): habille_boite((120, 76, 170), (x, y, F + 85), "+X" if x < 0 else "-X", graine=int(x + y), clim=False)
+def devidoir(x, y): cyl(52, 8, (x, y - 26, F + 54), "primaire", 1, rot=(math.pi / 2, 0, 0), verts=20); cyl(52, 8, (x, y + 26, F + 54), "primaire", 1, rot=(math.pi / 2, 0, 0), verts=20); cyl(34, 46, (x, y, F + 54), "caoutchouc", 0, rot=(math.pi / 2, 0, 0), verts=18); box((70, 66, 8), (x, y, F + 4), "acier", 1)
+def pompe(x, y): box((150, 70, 14), (x, y, F + 7), "acier", 1); cyl(30, 80, (x - 26, y, F + 46), "secondaire", 1.5, rot=(0, math.pi / 2, 0), verts=18); [cyl(33, 4, (x - 50 + q * 14, y, F + 46), "acier", 0, rot=(0, math.pi / 2, 0), verts=18) for q in range(4)]; cyl(38, 30, (x + 44, y, F + 48), "gris", 2, verts=18); cyl(12, 60, (x + 44, y, F + 84), "chrome", 0, verts=10)
+pose_ = 0
+for f_, dx, dy, nb in ((coffret, 70, 50, 5), (futs, 74, 74, 5), (pompe, 84, 44, 5), (caisse, 66, 52, 6), (devidoir, 58, 44, 4)):
+    n_ = 0
+    for _ in range(900):
+        x, y = rs.uniform(-D, D), rs.uniform(-D, D)
+        if x < -1500 or not libre(x, y, dx + 14, dy + 14, 1085): continue
+        f_(x, y); prend(x, y, dx + 26, dy + 26); col_boite((2 * dx - 10, 2 * dy - 10, 110), (x, y, F + 55)); n_ += 1; pose_ += 1
+        if n_ == nb: break
+print("MOBILIER", pose_)
+for y in (-760, -440, 440, 760): 
+    for x in (1500,): cyl(9, 90, (x, y, F + 45), "primaire", 0, verts=10); cyl(10.5, 16, (x, y, F + 62), "caoutchouc", 0, verts=10); cyl(16, 5, (x, y, F + 2.5), "acier", 0, verts=10)
+# vapeur froide aux soupapes des réservoirs d'hélium quand la centrale tourne
+for x in (1300, 1060, 820): effet("vapeur", (x, -1430, F + 690), echelle=0.5)
+
 # ---- mâts d'éclairage aux coins
 for sx in (-1, 1):
     for sy in (-1, 1):
@@ -215,6 +310,7 @@ for sx in (-1, 1):
         box((60, 60, 12), (x, y, F + 6), "acier", 1)
         lumiere((x, y, F + 900), math.degrees(math.atan2(-y, -x)))
 embase_port(*PORT)
+decal((240, 34), (700, 1146.4, F + 548), LOGO, "-Y"); voyant("-X", 330, F + 430 - 64, 1550)
 
 # ---- collisions (en plus des garde-corps et de la passerelle)
 for x0, x1, y0, y1, z in BLOCS:

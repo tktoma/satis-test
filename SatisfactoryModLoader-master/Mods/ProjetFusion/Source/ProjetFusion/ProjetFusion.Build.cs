@@ -27,7 +27,8 @@ public class ProjetFusion : ModuleRules
 			"GameplayTags",
 			"Json", "JsonUtilities",
 			"Niagara",   // effets des machines (PFMachineFx, 2026-12-15)
-			"LevelSequence", "MovieScene"   // temps de la séquence de lancement (PFArcheSubsystem, 2026-12-22)
+			"LevelSequence", "MovieScene",   // temps de la séquence de lancement (PFArcheSubsystem, 2026-12-22)
+			"AkAudio", "WwiseSoundEngine"   // sons du jeu sur les machines du mod (PFMachineSignals, 2026-12-22)
 		});
 
 		PublicDependencyModuleNames.AddRange(new string[] { "DummyHeaders" });

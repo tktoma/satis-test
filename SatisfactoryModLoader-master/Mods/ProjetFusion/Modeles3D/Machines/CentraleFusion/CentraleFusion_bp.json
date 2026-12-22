@@ -74,9 +74,60 @@
  "animations": {
   "helices": [],
   "pistons": [],
-  "effets": [],
+  "effets": [
+   {
+    "genre": "vapeur",
+    "pos": [
+     1300,
+     1430,
+     735
+    ],
+    "axe": [
+     0,
+     0,
+     1
+    ],
+    "echelle": 0.5
+   },
+   {
+    "genre": "vapeur",
+    "pos": [
+     1060,
+     1430,
+     735
+    ],
+    "axe": [
+     0,
+     0,
+     1
+    ],
+    "echelle": 0.5
+   },
+   {
+    "genre": "vapeur",
+    "pos": [
+     820,
+     1430,
+     735
+    ],
+    "axe": [
+     0,
+     0,
+     1
+    ],
+    "echelle": 0.5
+   }
+  ],
   "gyros": [],
   "bras": [],
+  "voyant": {
+   "pos": [
+    -1550,
+    -330,
+    411
+   ],
+   "yaw": -90
+  },
   "chenillard": {
    "lumieres": [
     {
