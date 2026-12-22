@@ -1,217 +1,189 @@
 {
  "Lithium": {
-  "base": "OreIron",
-  "maillage_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Meshes/SM_IronOre_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "MI_CoalOre",
-    "materiau_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Materials/MI_OreIron.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_IronOre_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_IronOre_Relf.0",
+    "nom": "PF_Lithium_0",
     "texture": "T_Lithium_BC",
-    "mode": "ops"
+    "refl_mod": "T_Lithium_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_Lithium_N"
    }
   ],
   "taille_cm": [
-   157.3,
-   148.5,
-   52.0
+   51.3,
+   50.1,
+   25.5
   ],
-  "triangles": 982
+  "triangles": 9820
  },
  "TerresRares": {
-  "base": "OreBauxite",
-  "maillage_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Meshes/SM_BauxiteOre_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "MI_CoalOre",
-    "materiau_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Materials/MI_OreBauxite.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_BauxiteOre_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_BauxiteOre_Refl.0",
+    "nom": "PF_TerresRares_0",
     "texture": "T_TerresRares_BC",
-    "mode": "ops"
+    "refl_mod": "T_TerresRares_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_TerresRares_N"
    }
   ],
   "taille_cm": [
-   157.3,
-   148.5,
-   52.0
+   58.3,
+   54.2,
+   30.2
   ],
-  "triangles": 982
+  "triangles": 5120
  },
  "Bore": {
-  "base": "PolymerResin",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/PolymerResin/SM_PolymerResin_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/PolymerResin/Material/MI_PolymerResin_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/PolymerResin/Textures/TX_PolymerResin_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/PolymerResin/Textures/TX_PolymerResin_Relf.0",
+    "nom": "PF_Bore_0",
     "texture": "T_Bore_BC",
-    "mode": "ops"
+    "refl_mod": "T_Bore_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   92.1,
-   99.1,
-   48.3
+   53.2,
+   62.6,
+   29.6
   ],
-  "triangles": 866
+  "triangles": 3000
  },
  "Thorium": {
-  "base": "OreUranium",
-  "maillage_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Meshes/SM_UraniumOre_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "MI_CoalOre",
-    "materiau_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Materials/MI_OreUranium.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_UraniumOre_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_UraniumOre_Relf.0",
+    "nom": "PF_Thorium_0",
     "texture": "T_Thorium_BC",
-    "mode": "ops"
+    "refl_mod": "T_Thorium_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_Thorium_N"
    }
   ],
   "taille_cm": [
-   157.3,
-   148.5,
-   52.0
+   58.3,
+   56.0,
+   26.1
   ],
-  "triangles": 982
+  "triangles": 8440
  },
  "Iridium": {
-  "base": "OreGold",
-  "maillage_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Meshes/SM_GoldOre_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "MI_CoalOre",
-    "materiau_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Materials/MI_OreGold.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_CateriumOre_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_CateriumOre_Relf.0",
+    "nom": "PF_Iridium_0",
     "texture": "T_Iridium_BC",
-    "mode": "ops"
+    "refl_mod": "T_Iridium_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   157.3,
-   148.5,
-   52.0
+   44.4,
+   59.9,
+   23.5
   ],
-  "triangles": 1000
+  "triangles": 3930
  },
  "Laitier": {
-  "base": "Coal",
-  "maillage_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Meshes/SM_CoalOre_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "Low_defaultMat1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Materials/MI_CoalOre.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
+    "nom": "PF_Laitier_0",
     "texture": "T_Laitier_BC",
-    "mode": "ops"
+    "refl_mod": "T_Laitier_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_Laitier_N"
    }
   ],
   "taille_cm": [
-   157.3,
-   148.5,
-   52.0
+   56.5,
+   52.8,
+   22.8
   ],
-  "triangles": 1000
+  "triangles": 10000
  },
  "BoueRouge": {
-  "base": "PetroleumCoke",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/PetroleumCoke/SM_PetroleumCoke_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "PetroleumCoke",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/PetroleumCoke/Material/MI_PetroleumCoke_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/PetroleumCoke/Textures/TX_Petroleum_01_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/PetroleumCoke/Textures/TX_Petroleum_01_Refl.0",
+    "nom": "PF_BoueRouge_0",
     "texture": "T_BoueRouge_BC",
-    "mode": "ops"
+    "refl_mod": "T_BoueRouge_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   100.5,
-   109.1,
-   62.3
+   46.3,
+   46.3,
+   22.3
   ],
-  "triangles": 1492
+  "triangles": 2292
  },
  "Gypse": {
-  "base": "Stone",
-  "maillage_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Meshes/SM_StoneOre_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Materials/MI_StoneOre.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/RawResources/Ores/Textures/TX_LimestoneOre_N.0",
-    "refl_jeu": null,
+    "nom": "PF_Gypse_0",
     "texture": "T_Gypse_BC",
-    "mode": "ops"
+    "refl_mod": "T_Gypse_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   127.4,
-   136.7,
-   72.5
+   48.5,
+   26.4,
+   19.1
   ],
-  "triangles": 344
+  "triangles": 13056
  },
  "Glace": {
-  "base": "Crystal",
-  "maillage_jeu": "/Game/FactoryGame/Character/Creature/Wildlife/PowerSnail/Mesh/PowerSnail.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert2",
-    "materiau_jeu": "/Game/FactoryGame/Character/Creature/Wildlife/PowerSnail/Material/PowerSnail_Green_Inst.0",
-    "normal_jeu": "/Game/FactoryGame/Character/Creature/Wildlife/PowerSnail/Texture/TX_PowerSnail_N.0",
-    "refl_jeu": "/Game/FactoryGame/Character/Creature/Wildlife/PowerSnail/Texture/TX_PowerSnail_Refl.0",
+    "nom": "PF_Glace_0",
     "texture": "T_Glace_BC",
-    "mode": "ops"
+    "refl_mod": "T_Glace_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_Glace_N"
    }
   ],
   "taille_cm": [
-   202.7,
-   92.2,
-   83.1
+   52.5,
+   43.9,
+   31.3
   ],
-  "triangles": 5957
+  "triangles": 1696
  },
  "GlaceCarbonique": {
-  "base": "AluminumIngot",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Mesh/SM_AluminumIngot_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Material/MI_AluminumIngot_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Texture/TX_AluminiumIngot_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Texture/TX_AluminiumIngot_Relf.0",
+    "nom": "PF_GlaceCarbonique_0",
     "texture": "T_GlaceCarbonique_BC",
-    "mode": "ops"
-   },
-   {
-    "nom": "lambert2",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Material/MI_AluminiumIngot_SimpleLODMaterial_Inst.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     235,
-     240,
-     244
-    ],
-    "metal": 0.5,
-    "rugosite": 0.4,
-    "lumiere": 0.0
+    "refl_mod": "T_GlaceCarbonique_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_GlaceCarbonique_N"
    }
   ],
   "taille_cm": [
-   81.9,
-   81.2,
-   40.5
+   52.7,
+   44.9,
+   31.3
   ],
-  "triangles": 620
+  "triangles": 1742
  },
  "CarbonateLithium": {
   "base": "Silica",

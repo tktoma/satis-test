@@ -30,7 +30,7 @@ SC = scene_vide()
 # ------------------------------------------------------------------ matières procédurales
 def s2l(c): return tuple(((x / 255.0) ** 2.2) for x in c)
 MATS = {}
-def matiere(nom, rgb, met=0.0, rug=0.5, lum=0.0, usure=0.35, salete=0.35, bruit=0.08, lum_rgb=None, sombre=None):
+def matiere(nom, rgb, met=0.0, rug=0.5, lum=0.0, usure=0.35, salete=0.35, bruit=0.08, lum_rgb=None, sombre=None, relief=0.0, grain=1.0, reflets=0.0):
     """Principled : couleur avec variations (bruit), crasse dans les creux (AO), arêtes usées plus claires
     (Bevel/normale), lumière éventuelle. Garde les valeurs pour la cuisson MRE."""
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links
@@ -67,7 +67,21 @@ def matiere(nom, rgb, met=0.0, rug=0.5, lum=0.0, usure=0.35, salete=0.35, bruit=
     p.inputs["Metallic"].default_value = met; p.inputs["Roughness"].default_value = rug
     if lum > 0:
         p.inputs["Emission Color"].default_value = (*s2l(lum_rgb or rgb), 1); p.inputs["Emission Strength"].default_value = lum
-    MATS[nom] = dict(met=met, rug=rug, lum=lum, couleur=mixed.outputs["Result"], p=p)
+    if relief > 0:
+        # texture de surface : grain fin + éclats (Voronoi) en relief ; cuite en carte normale pour le jeu
+        g1 = N.new("ShaderNodeTexNoise"); g1.inputs["Scale"].default_value = 0.9 * grain; g1.inputs["Detail"].default_value = 8
+        g1.inputs["Roughness"].default_value = 0.65; L.new(tc.outputs["Object"], g1.inputs["Vector"])
+        vo = N.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 0.22 * grain
+        vo.inputs["Randomness"].default_value = 1.0
+        L.new(tc.outputs["Object"], vo.inputs["Vector"])
+        vr = N.new("ShaderNodeMapRange"); vr.inputs["From Max"].default_value = 0.08; L.new(vo.outputs["Distance"], vr.inputs["Value"])
+        h = N.new("ShaderNodeMath"); h.operation = "MULTIPLY_ADD"; L.new(vr.outputs["Result"], h.inputs[0]); h.inputs[1].default_value = 0.18
+        L.new(g1.outputs["Fac"], h.inputs[2])
+        bu = N.new("ShaderNodeBump"); bu.inputs["Strength"].default_value = relief; bu.inputs["Distance"].default_value = 0.4
+        L.new(h.outputs[0], bu.inputs["Height"]); L.new(bu.outputs["Normal"], p.inputs["Normal"])
+    if reflets > 0:
+        p.inputs["Coat Weight"].default_value = reflets; p.inputs["Coat Roughness"].default_value = 0.08
+    MATS[nom] = dict(met=met, rug=rug, lum=lum, couleur=mixed.outputs["Result"], p=p, relief=relief)
     return m
 
 # ------------------------------------------------------------------ outils de forme
@@ -82,6 +96,26 @@ def verre(o, teinte=(0.92, 0.96, 1.0), rug=0.02):
     o.data.materials.clear(); o.data.materials.append(m)
     for pl in o.data.polygons: pl.use_smooth = True
     VERRES.append(o); return o
+
+def fumee(loc, taille, densite=0.08):
+    """Fumée légère (volume), seulement dans l'icône."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc); o = bpy.context.object; o.scale = taille
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    m = bpy.data.materials.new("fumee"); m.use_nodes = True; nt = m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vol.inputs["Color"].default_value = (0.95, 0.97, 1.0, 1)
+    tc = nt.nodes.new("ShaderNodeTexCoord"); nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3.0; nz.inputs["Detail"].default_value = 4
+    nt.links.new(tc.outputs["Generated"], nz.inputs["Vector"])
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    gr = nt.nodes.new("ShaderNodeMapRange"); gr.inputs["From Min"].default_value = 1.0; gr.inputs["From Max"].default_value = 0.0
+    nt.links.new(sep.outputs["Z"], gr.inputs["Value"])
+    ct = nt.nodes.new("ShaderNodeMapRange"); ct.inputs["From Min"].default_value = 0.5; ct.inputs["From Max"].default_value = 0.75
+    nt.links.new(nz.outputs["Fac"], ct.inputs["Value"])
+    m1 = nt.nodes.new("ShaderNodeMath"); m1.operation = "MULTIPLY"; nt.links.new(ct.outputs["Result"], m1.inputs[0]); nt.links.new(gr.outputs["Result"], m1.inputs[1])
+    m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; m2.inputs[1].default_value = densite; nt.links.new(m1.outputs[0], m2.inputs[0])
+    nt.links.new(m2.outputs[0], vol.inputs["Density"]); nt.links.new(vol.outputs[0], out.inputs["Volume"])
+    o.data.materials.append(m); VERRES.append(o); return o
 
 def creuse(o, outils):
     """Booléen « différence » (exact) de o par chaque outil, outils supprimés."""
@@ -983,6 +1017,266 @@ def ArcheCoeur():
             p = Euler(rot).to_matrix() @ Vector((R * math.cos(a), R * math.sin(a), 0)) + C
             sphere(0.9 if j % 3 else 1.4, loc=p, mat=laiton if j % 3 else ambre, n=10)
 
+
+# ================================================================== page 3 : minerais et roches
+from mathutils import noise as _noise
+def roche(r, loc, mat, graine=0, aplati=1.0, irreg=0.35, subdiv=3, allonge=(1, 1, 1), lisse=False, tourne=True):
+    """Bloc de roche à facettes : icosphère déformée par du bruit, ombrage plat comme les minerais du jeu."""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdiv, radius=r, location=(0, 0, 0))
+    o = bpy.context.object
+    off = Vector((graine * 3.1, graine * 7.7, graine * 1.3))
+    for v in o.data.vertices:
+        n = _noise.noise(v.co * (1.4 / r) + off) + 0.35 * _noise.noise(v.co * (4.5 / r) + off * 2)
+        v.co *= 1 + irreg * n
+        v.co.x *= allonge[0]; v.co.y *= allonge[1]; v.co.z *= allonge[2] * aplati
+    o.rotation_euler = (graine * 0.7, graine * 1.3, graine * 2.1) if tourne else (0, 0, graine * 2.1)
+    o.location = loc
+    return aretes_vives(fin(o, mat, lisse=True)) if not lisse else fin(o, mat, lisse=True)
+
+def aretes_vives(o, angle=32):
+    """Surfaces lisses, arêtes marquées au-delà de « angle » degrés (facettes nettes comme les minerais du jeu)."""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    for e in bm.edges:
+        if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(angle): e.smooth = False
+    bm.to_mesh(o.data); bm.free()
+    return o
+
+def tas(n, R, graine, poser):
+    """Positions en monticule : plus haut au centre."""
+    rnd = random.Random(graine); pts = []
+    for k in range(n):
+        a = rnd.uniform(0, 2 * math.pi); d = R * math.sqrt(rnd.uniform(0, 1))
+        h = (1 - d / R) * R * 0.45
+        pts.append((Vector((d * math.cos(a), d * math.sin(a), h)), rnd))
+    pts.sort(key=lambda p: p[0].z)
+    for k, (p, rnd) in enumerate(pts): poser(k, p, rnd)
+
+def cristal_pointe(base, direction, long_, r, mat, n=6):
+    o = cyl(r, long_ * 0.75, mat=mat, n=n)
+    pointe = cyl(r, long_ * 0.25, mat=mat, n=n, r2=0.05)
+    d = Vector(direction).normalized(); q = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    o.data.transform(Matrix.Translation(Vector(base) + d * long_ * 0.375) @ q)
+    pointe.data.transform(Matrix.Translation(Vector(base) + d * long_ * 0.875) @ q)
+
+@design
+def Lithium():
+    """Minerai de lithium réel : la lépidolite, un mica rose-lilas en feuillets brillants, avec de la
+    spodumène vert pâle. Style des minerais du jeu : tas de blocs à facettes nettes, grain, reflets."""
+    lepi = matiere("lepidolite", (176, 118, 172), met=0.35, rug=0.32, bruit=0.28, usure=0.55, salete=0.45, sombre=(70, 38, 75), relief=0.6, grain=1.2, reflets=0.25)
+    mica = matiere("mica", (232, 196, 232), met=0.75, rug=0.12, bruit=0.12, usure=0.2, relief=0.3, grain=2.0)
+    spod = matiere("spodumene", (192, 224, 196), met=0.0, rug=0.12, bruit=0.1, relief=0.2, reflets=0.5)
+    def poser(k, p, rnd):
+        r = rnd.uniform(5, 8.5)
+        roche(r, p + Vector((0, 0, r * 0.55)), lepi, graine=k + 1, aplati=0.7, irreg=0.42)
+        for j in range(3):
+            b = boite(r * 0.9, r * 0.75, 0.5, mat=mica, bevel=0.12)
+            b.data.transform(Matrix.Translation(p + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), r * (0.85 + 0.1 * j)))) @ Matrix.Rotation(rnd.uniform(0, 3), 4, "Z") @ Matrix.Rotation(rnd.uniform(-0.3, 0.3), 4, "X"))
+    tas(15, 24, 1, poser)
+    for k, (x, y) in enumerate(((-14, -10), (12, -14), (4, 16), (-6, 4))):
+        cristal_pointe((x, y, 6), (0.3 * (k - 1), -0.2, 1), 13, 2.0, spod, n=6)
+
+@design
+def TerresRares():
+    """Terres rares réelles : bastnäsite et monazite, roches brun-rouge à cristaux couleur miel.
+    Style des minerais du jeu : facettes nettes, grain, cristaux brillants."""
+    roc = matiere("bastnasite", (128, 64, 40), met=0.15, rug=0.45, bruit=0.3, usure=0.5, salete=0.55, sombre=(50, 22, 15), relief=0.7, grain=1.0, reflets=0.15)
+    miel = matiere("monazite", (236, 156, 60), met=0.2, rug=0.12, bruit=0.1, lum=0.3, lum_rgb=(255, 150, 60), reflets=0.6)
+    def poser(k, p, rnd):
+        r = rnd.uniform(5, 9)
+        roche(r, p + Vector((0, 0, r * 0.6)), roc, graine=k + 11, aplati=0.8, irreg=0.45)
+        if k % 2 == 0:
+            d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.6, 1.4)))
+            cristal_pointe(p + Vector((0, 0, r * 0.9)), d, rnd.uniform(7, 11), rnd.uniform(1.6, 2.4), miel, n=6)
+    tas(15, 24, 2, poser)
+
+@design
+def Thorium():
+    """Thorium réel : la thorianite, cristaux cubiques noirs et brillants dans une roche gris-vert ; radioactif.
+    Style des minerais du jeu : facettes nettes, grain, cubes noirs bien visibles, lueur verte."""
+    roc = matiere("roche_th", (100, 114, 94), met=0.15, rug=0.45, bruit=0.25, usure=0.45, salete=0.55, relief=0.7, grain=1.1, reflets=0.15)
+    cube = matiere("thorianite", (26, 28, 28), met=0.8, rug=0.12, usure=0.35, reflets=0.6)
+    vert = matiere("lueur_th", (140, 255, 120), lum=1.8, lum_rgb=(120, 255, 100))
+    def poser(k, p, rnd):
+        r = rnd.uniform(5, 8.5)
+        roche(r, p + Vector((0, 0, r * 0.6)), roc, graine=k + 21, aplati=0.8, irreg=0.42)
+        for j in range(2):
+            c = rnd.uniform(3.5, 5.5)
+            b = boite(c, c, c, mat=cube, bevel=0.25)
+            b.data.transform(Matrix.Translation(p + Vector((rnd.uniform(-2.5, 2.5), rnd.uniform(-2.5, 2.5), r * 1.2))) @ Euler((rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 3))).to_matrix().to_4x4())
+        if k % 3 == 0: sphere(1.3, loc=p + Vector((rnd.uniform(-3, 3), -r * 0.6, r * 0.5)), mat=vert, n=10)
+    tas(15, 24, 3, poser)
+
+@design
+def Iridium():
+    """L'iridium vient des astéroïdes (sondes) : fragments de météorite ferreuse, croûte de fusion noire
+    et faces sciées polies où brille le métal gravé (figures de Widmanstätten)."""
+    croute = matiere("croute", (40, 34, 30), met=0.3, rug=0.75, bruit=0.2, usure=0.3, salete=0.4)
+    metal = matiere("meteorite", (200, 202, 205), met=1.0, rug=0.22, bruit=0.25, usure=0.0, salete=0.2, sombre=(110, 110, 115))
+    def poser(k, p, rnd):
+        r = rnd.uniform(5.5, 9)
+        o = roche(r, p + Vector((0, 0, r * 0.6)), croute, graine=k + 31, aplati=0.85, irreg=0.3)
+        # face sciée polie : on coupe la roche par un plan et on bouche avec le métal
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        n_ = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 0.2), rnd.uniform(0.3, 1))).normalized()
+        c_ = p + Vector((0, 0, r * 0.6)) + n_ * r * 0.35
+        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=c_, plane_no=n_, clear_outer=True)
+        bord = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if bord:
+            f = bmesh.ops.edgeloop_fill(bm, edges=bord)
+            for face in f["faces"]: face.material_index = 1
+        bm.to_mesh(o.data); bm.free()
+        o.data.materials.append(metal)
+    tas(13, 24, 4, poser)
+
+@design
+def Bore():
+    """Bore réel : extrait du borax et de l'ulexite (la « pierre télé »), cristaux blancs translucides et
+    fibreux. → tas de cristaux de borax blanc-bleuté en prismes, sur des blocs d'ulexite fibreux crème."""
+    borax = matiere("borax", (228, 236, 244), met=0.0, rug=0.15, bruit=0.08, usure=0.1, salete=0.3, sombre=(150, 165, 185))
+    ulex = matiere("ulexite", (225, 212, 180), met=0.1, rug=0.4, bruit=0.2, usure=0.3)
+    def poser(k, p, rnd):
+        if k % 3 == 0:
+            r = rnd.uniform(7, 10)
+            roche(r, p + Vector((0, 0, r * 0.5)), ulex, graine=k + 41, aplati=0.6, allonge=(1.3, 0.8, 1))
+        else:
+            d = Vector((rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6), 1))
+            b = boite(rnd.uniform(5, 8), rnd.uniform(4, 6), rnd.uniform(12, 18), mat=borax, bevel=0.8)
+            b.data.transform(Matrix.Translation(p + Vector((0, 0, 6))) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(rnd.uniform(0, 3), 4, "Z"))
+    tas(16, 24, 5, poser)
+
+@design
+def Laitier():
+    """Laitier de fonderie réel : roche vitreuse sombre, bulleuse, coulures figées, reflets, rouille.
+    Style des minerais du jeu : facettes nettes, grain, surfaces vitreuses brillantes."""
+    lait = matiere("laitier", (64, 66, 72), met=0.35, rug=0.3, bruit=0.28, usure=0.5, salete=0.6, sombre=(18, 18, 22), relief=0.8, grain=1.3, reflets=0.3)
+    verre_ = matiere("laitier_vitreux", (40, 46, 64), met=0.45, rug=0.06, bruit=0.25, relief=0.2, reflets=0.8)
+    rouille = matiere("rouille", (155, 72, 30), met=0.2, rug=0.75, bruit=0.3, relief=0.5)
+    def poser(k, p, rnd):
+        r = rnd.uniform(5, 8.5)
+        roche(r, p + Vector((0, 0, r * 0.55)), lait if k % 4 else verre_, graine=k + 51, aplati=0.75, irreg=0.5)
+        for j in range(4):
+            d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0, 1))).normalized()
+            sphere(rnd.uniform(0.8, 1.5), loc=p + Vector((0, 0, r * 0.55)) + d * r * 0.95, mat=NOIR, n=10)
+        if k % 3 == 0: sphere(1.6, loc=p + Vector((rnd.uniform(-3, 3), rnd.uniform(-3, 3), r * 1.05)), mat=rouille, n=10)
+    tas(15, 24, 6, poser)
+
+@design
+def BoueRouge():
+    """Boue rouge réelle (résidu de la bauxite) : vase rouge vif qui sèche en galettes craquelées.
+    → galettes de boue rouge séchée empilées, surface craquelée (fissures sombres), bords effrités."""
+    boue = matiere("boue", (165, 58, 32), met=0.0, rug=0.85, bruit=0.2, usure=0.35, salete=0.55, sombre=(70, 20, 10))
+    fente = matiere("fente", (45, 14, 8), met=0.0, rug=1.0)
+    rnd = random.Random(7)
+    for k, (x, y, z, a) in enumerate(((0, 0, 0, 0), (-4, 3, 7, 0.4), (3, -2, 14, -0.3))):
+        r = 22 - k * 3
+        o = roche(r, (x, y, z + 3.5), boue, graine=k + 61, aplati=0.22, irreg=0.18, subdiv=3, tourne=False)
+        # réseau de fissures de retrait : courts segments brisés, orientations au hasard
+        for j in range(14):
+            px, py = rnd.uniform(-0.65, 0.65) * r, rnd.uniform(-0.65, 0.65) * r
+            if math.hypot(px, py) > r * 0.7: continue
+            a = rnd.uniform(0, math.pi)
+            for t in range(3):
+                L = rnd.uniform(2.5, 5)
+                b = boite(L, 0.6, 1.2, mat=fente)
+                b.data.transform(Matrix.Translation((x + px, y + py, z + 3.5 + r * 0.22 * 0.92 - 0.75)) @ Matrix.Rotation(a, 4, "Z"))
+                px += L * 0.9 * math.cos(a); py += L * 0.9 * math.sin(a); a += rnd.uniform(-0.9, 0.9)
+
+@design
+def Gypse():
+    """Gypse réel : la « rose des sables », lames de gypse beige en rosace. → trois roses des sables (lames
+    courbes en couronnes), sable collé, sur un tas de blocs crème."""
+    beige = matiere("gypse", (220, 196, 160), met=0.0, rug=0.6, bruit=0.2, usure=0.4, salete=0.5, sombre=(130, 105, 75))
+    blanc = matiere("selenite", (240, 236, 228), met=0.0, rug=0.35, bruit=0.1)
+    def rose(c, taille, rnd):
+        for couronne, (n, incl, rr) in enumerate(((8, 62, 0.5), (6, 38, 0.3), (4, 12, 0.1))):
+            for j in range(n):
+                a = j / n * 2 * math.pi + couronne * 0.45 + rnd.uniform(-0.1, 0.1)
+                t = taille * (1 - couronne * 0.15)
+                o = sphere(1, mat=beige, n=16)
+                o.data.transform(Matrix.Translation(c + Vector((taille * rr * math.cos(a), taille * rr * math.sin(a), taille * 0.15 * couronne)))
+                                 @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.radians(-incl), 4, "Y") @ Matrix.Diagonal((t * 0.55, t * 0.5, 0.45, 1)))
+    rnd = random.Random(8)
+    for k, (x, y) in enumerate(((0, 0), (-16, 8), (15, 9))):
+        roche(9, (x, y, 3), beige, graine=k + 71, aplati=0.45)
+    for k, (x, y, z, t) in enumerate(((0, -2, 8, 11), (-15, 9, 6, 8), (15, 10, 6, 8))):
+        rose(Vector((x, y, z)), t, rnd)
+
+def bloc_taille(dx, dy, dz, M, mats, graine):
+    """Bloc taillé à facettes planes (comme un cristal) : boîte coupée par des plans, sur les coins, les arêtes et
+    légèrement inclinés sur chaque face. mats = matières tirées au sort par facette (tons clairs / profonds)."""
+    rnd = random.Random(graine * 17)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    dim = Vector((dx, dy, dz)); h = dim / 2
+    for v in bm.verts: v.co = Vector(v.co[i] * dim[i] for i in range(3))
+    plans = []
+    def plan(n, recul):              # plan tangent à la boîte le long de n, reculé de « recul » cm
+        n = Vector(n).normalized(); plans.append((n, sum(abs(n[i]) * h[i] for i in range(3)) - recul * min(dim) / 16))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):       # coins : 2 coupes chacun
+                for k in range(3):
+                    plan((sx * rnd.uniform(0.5, 1.2), sy * rnd.uniform(0.5, 1.2), sz * rnd.uniform(0.5, 1.2)), rnd.uniform(1.8, 4.2))
+    for ax in range(3):              # 12 arêtes
+        i, j = [q for q in range(3) if q != ax]
+        for si in (-1, 1):
+            for sj in (-1, 1):
+                n = Vector((0, 0, 0)); n[i] = si * rnd.uniform(0.6, 1.2); n[j] = sj * rnd.uniform(0.6, 1.2); n[ax] = rnd.uniform(-0.12, 0.12)
+                plan(n, rnd.uniform(0.9, 2.0))
+    for ax in range(3):              # faces : 6 pans peu inclinés qui se rejoignent près du milieu
+        i, j = [q for q in range(3) if q != ax]
+        for sg in (-1, 1):
+            if ax == 2 and sg < 0: continue      # dessous plat
+            t0 = rnd.uniform(0, math.pi / 2)
+            for k in range(6):
+                t = t0 + k * math.pi / 3 + rnd.uniform(-0.3, 0.3); inc = rnd.uniform(0.12, 0.3)
+                n = Vector((0, 0, 0)); n[ax] = sg; n[i] = inc * math.cos(t); n[j] = inc * math.sin(t); n.normalize()
+                plans.append((n, h[ax] * rnd.uniform(0.96, 1.0)))
+    for n, d in plans:
+        r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=n * d, plane_no=n, clear_outer=True)
+        bord = [e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if len(bord) >= 3: bmesh.ops.contextual_create(bm, geom=bord)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.05)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("bloc"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("bloc", me); SC.collection.objects.link(o); o.data.transform(M)
+    fin(o, mats[0], lisse=False)
+    for m in mats[1:]: o.data.materials.append(m)
+    for p in o.data.polygons: p.material_index = rnd.choices(range(len(mats)), weights=(5, 3, 2, 1.5)[:len(mats)])[0]
+    return o
+
+EMPILEMENT = ((-12, -6, 0, 0.1), (12, -6, 0, -0.05), (-12, 12, 0, 0.0), (12, 12, 0, 0.08), (0, 3, 15.4, 0.6))
+def pile_blocs(mats, graine):
+    rnd = random.Random(graine)
+    for k, (x, y, z, a) in enumerate(EMPILEMENT):
+        bloc_taille(22, 16, 16, Matrix.Translation((x, y, z + 8)) @ Matrix.Rotation(a, 4, "Z"), mats, graine + k)
+    for k in range(7):               # éclats taillés au pied
+        t = rnd.uniform(4, 6.5)
+        bloc_taille(t * 1.3, t, t * 0.8, Matrix.Translation((-24 + k * 8 + rnd.uniform(-2, 2), rnd.uniform(-21, -18), t * 0.4)) @ Matrix.Rotation(rnd.uniform(0, 3), 4, "Z"), mats, graine + 20 + k)
+
+@design
+def Glace():
+    """Glace : blocs bleu glacier empilés, taillés à facettes planes comme un cristal ; facettes claires et
+    profondes alternées, surface presque miroir, éclats au pied."""
+    k = dict(met=0.35, usure=0.9, salete=0.12, reflets=1.0, relief=0.03, grain=0.5)
+    mats = [matiere("glace", (142, 202, 240), rug=0.05, bruit=0.12, sombre=(60, 115, 170), **k),
+            matiere("glace_claire", (180, 222, 248), rug=0.03, bruit=0.06, sombre=(90, 150, 200), **k),
+            matiere("glace_profonde", (88, 160, 216), rug=0.04, bruit=0.15, sombre=(35, 85, 145), **k),
+            matiere("glace_eclat", (244, 251, 255), rug=0.02, bruit=0.02, sombre=(140, 190, 225), **k)]
+    pile_blocs(mats, 1)
+
+@design
+def GlaceCarbonique():
+    """Glace carbonique : mêmes blocs taillés que la glace, en blanc, facettes gris-bleu très pâle pour lire la
+    taille, reflets satinés, légère fumée (−78 °C ; seulement dans l'icône)."""
+    k = dict(met=0.12, usure=0.6, salete=0.15, reflets=1.0, relief=0.04, grain=0.7)
+    mats = [matiere("carbo", (238, 242, 247), rug=0.07, bruit=0.05, sombre=(165, 178, 198), **k),
+            matiere("carbo_clair", (252, 253, 255), rug=0.05, bruit=0.02, sombre=(190, 202, 218), **k),
+            matiere("carbo_ombre", (204, 215, 229), rug=0.06, bruit=0.06, sombre=(130, 146, 172), **k),
+            matiere("carbo_eclat", (255, 255, 255), rug=0.03, bruit=0.0, sombre=(200, 210, 225), **k)]
+    pile_blocs(mats, 40)
+    fumee((0, 2, 30), (58, 46, 22), densite=0.06)
+    fumee((-6, -16, 6), (40, 14, 10), densite=0.05)
+
 # ================================================================== cuisson, export, icône
 def joint_objets(nom):
     for o in bpy.context.view_layer.objects: o.select_set(False)
@@ -1032,8 +1326,15 @@ def cuisson(o, nom):
         nt.links.new(cc.outputs[0], e.inputs[0])
     sv = emet(mre)
     pose_image(imgs["MRE"]); bpy.ops.object.bake(type="EMIT", use_clear=True); remet(sv)
+    if any(MATS.get(m.name, {}).get("relief", 0) > 0 for m in o.data.materials):
+        im = bpy.data.images.new("%s_N" % nom, TEX, TEX); im.colorspace_settings.name = "Non-Color"; imgs["N"] = im
+        pose_image(im); bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", use_clear=True)
     for k, im in imgs.items():
         im.filepath_raw = os.path.join(ICI, "T_%s_%s.png" % (nom, k)); im.file_format = "PNG"; im.save()
+    if "N" in imgs:   # Blender = normales OpenGL (Y+), Unreal = DirectX (Y−) : on inverse le vert
+        p_ = os.path.join(ICI, "T_%s_N.png" % nom)
+        a_ = Image.open(p_).convert("RGB"); r_, g_, b_ = a_.split()
+        Image.merge("RGB", (r_, g_.point(lambda v: 255 - v), b_)).save(p_)
     return imgs
 
 def export(o, nom):
@@ -1048,6 +1349,20 @@ def export(o, nom):
                              add_leaf_bones=False, bake_anim=False)
     bpy.data.objects.remove(c, do_unlink=True)
 
+def studio():
+    """Panneaux lumineux et fond dégradé : les facettes brillantes ont quelque chose à refléter."""
+    nt = SC.world.node_tree; N = nt.nodes; bg = N["Background"]
+    tc = N.new("ShaderNodeTexCoord"); sp = N.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"], sp.inputs[0])
+    mr = N.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = -1; nt.links.new(sp.outputs["Z"], mr.inputs["Value"])
+    ra = N.new("ShaderNodeValToRGB"); nt.links.new(mr.outputs["Result"], ra.inputs["Fac"]); nt.links.new(ra.outputs["Color"], bg.inputs[0])
+    e = ra.color_ramp.elements; e[0].color = (0.05, 0.06, 0.08, 1); e[1].color = (0.35, 0.38, 0.42, 1)
+    for pos, c in ((0.48, (0.1, 0.12, 0.15, 1)), (0.56, (0.16, 0.18, 0.22, 1)), (0.6, (1.1, 1.1, 1.1, 1)), (0.68, (1.1, 1.1, 1.1, 1)), (0.72, (0.25, 0.28, 0.32, 1))):
+        q = e.new(pos); q.color = c
+    for l in [x for x in SC.objects if x.type == "LIGHT"]: l.data.energy *= 0.5
+    for loc, en, t in (((140, 40, 70), 4e4, 28), ((20, -150, 60), 3e4, 24), ((-60, -60, 190), 5e4, 30), ((150, -40, 150), 3e4, 20)):
+        bpy.ops.object.light_add(type="AREA", location=loc); a = bpy.context.object; a.data.energy = en; a.data.size = t
+        a.rotation_euler = (Vector((0, 0, 15)) - a.location).to_track_quat("-Z", "Y").to_euler()
+
 def eclairage():
     w = bpy.data.worlds.new("w"); SC.world = w; w.use_nodes = True
     w.node_tree.nodes["Background"].inputs[0].default_value = (0.5, 0.49, 0.47, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.7
@@ -1059,7 +1374,7 @@ def eclairage():
     SC.render.film_transparent = True; SC.view_settings.view_transform = "AgX"; SC.view_settings.look = "AgX - Medium High Contrast"
     return cam
 
-ZOOM = {"TrouNoir": 1.45}
+ZOOM = {"TrouNoir": 1.45, "Lithium": 1.15, "TerresRares": 1.15, "Thorium": 1.15, "Iridium": 1.15, "Bore": 1.15, "Laitier": 1.15, "Gypse": 1.1}
 def icone(o, nom, cam, fichier, taille=512, echantillons=48):
     pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
     mn = Vector([min(p[i] for p in pts) for i in range(3)]); mx = Vector([max(p[i] for p in pts) for i in range(3)])
@@ -1078,6 +1393,9 @@ def mat_cuit(nom, imgs):
     nt.links.new(s.outputs[0], p.inputs["Metallic"]); nt.links.new(s.outputs[1], p.inputs["Roughness"])
     mu = nt.nodes.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; mu.inputs[1].default_value = 4.0
     nt.links.new(s.outputs[2], mu.inputs[0]); nt.links.new(a.outputs[0], p.inputs["Emission Color"]); nt.links.new(mu.outputs[0], p.inputs["Emission Strength"])
+    if "N" in imgs:
+        c = nt.nodes.new("ShaderNodeTexImage"); c.image = imgs["N"]
+        nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(c.outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], p.inputs["Normal"])
     return m
 
 # ================================================================== boucle
@@ -1097,6 +1415,7 @@ for nom, f in DESIGNS.items():
     f()
     o = joint_objets(nom)
     cam = eclairage()
+    if nom in ("Glace", "GlaceCarbonique"): studio()
     icone(o, nom, cam, os.path.join(TMP, "ico_%s.png" % nom))
     Image.open(os.path.join(TMP, "ico_%s.png" % nom)).resize((256, 256), Image.LANCZOS).save(os.path.join(OUT_ICO, "T_%s.png" % nom))
     for v in VERRES: bpy.data.objects.remove(v, do_unlink=True)
@@ -1108,7 +1427,7 @@ for nom, f in DESIGNS.items():
     icone(o, nom, cam, os.path.join(TMP, "cuit_%s.png" % nom), taille=256, echantillons=24)
     tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
     DONNEES[nom] = {"base": "design", "emplacements": [{"nom": "PF_%s_0" % nom, "texture": "T_%s_BC" % nom, "refl_mod": "T_%s_MRE" % nom,
-                    "lumiere": 4.0, "mode": "design"}],
+                    "lumiere": 4.0, "mode": "design", **({"normal_mod": "T_%s_N" % nom} if "N" in imgs else {})}],
                     "taille_cm": [round(x, 1) for x in o.dimensions], "triangles": tris}
     print("DESIGN", nom, tris, [round(x) for x in o.dimensions])
 json.dump(DONNEES, open(jpath, "w", encoding="utf-8"), indent=1, ensure_ascii=False)

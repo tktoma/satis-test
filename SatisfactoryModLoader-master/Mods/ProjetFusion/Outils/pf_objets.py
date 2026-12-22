@@ -155,6 +155,19 @@ for chemin in sorted(glob.glob(os.path.join(source, "T_*_BC*.png"))):
     eal.save_loaded_asset(tex, False)
     textures[nom] = tex
 lignes.append("%d texture(s) de couleur importée(s) dans %s" % (len(textures), DEST_TEX))
+# cartes de relief des objets dessinés (T_<Nom>_N.png, normales DirectX)
+for chemin in sorted(glob.glob(os.path.join(source, "T_*_N.png"))):
+    nom = os.path.splitext(os.path.basename(chemin))[0]
+    tex = importe(chemin, DEST_TEX, nom)
+    if not isinstance(tex, unreal.Texture2D):
+        lignes.append("ÉCHEC  " + nom)
+        continue
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+    tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP)
+    eal.save_loaded_asset(tex, False)
+    textures[nom] = tex
+    lignes.append("OK     " + nom)
 # cartes métal / rugosité / lumière des objets dessinés (T_<Nom>_MRE.png, linéaires)
 for chemin in sorted(glob.glob(os.path.join(source, "T_*_MRE.png"))):
     nom = os.path.splitext(os.path.basename(chemin))[0]
@@ -192,7 +205,7 @@ for nom, info in sorted(donnees.items()):
             mel.set_material_instance_scalar_parameter_value(mi, "Metal", float(e.get("metal", 0.5)))
             mel.set_material_instance_scalar_parameter_value(mi, "Rugosite", float(e.get("rugosite", 0.4)))
             mel.set_material_instance_scalar_parameter_value(mi, "Lumiere", float(e.get("lumiere", 0.0)))
-        n = texture_jeu(e.get("normal_jeu"))
+        n = textures.get(e["normal_mod"]) if e.get("normal_mod") else texture_jeu(e.get("normal_jeu"))
         if n:
             mel.set_material_instance_texture_parameter_value(mi, "Relief", n)
         elif e.get("normal_jeu"):
