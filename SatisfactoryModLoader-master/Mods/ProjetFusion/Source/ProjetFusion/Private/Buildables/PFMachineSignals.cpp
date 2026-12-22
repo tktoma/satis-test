@@ -77,12 +77,15 @@ void UPFMachineSignalsComponent::Build(AFGBuildableFactory* Machine, const FPFMa
 
 	if (Machine->IsA<APFMagneticTrap>()) { BuildBeacon(Machine); }
 
-	// Voyant du jeu. Un Blueprint qui en a déjà un (foreuse et extracteur laser, hérités) garde le sien.
-	if (Def.bHasLight && !Machine->FindComponentByClass<UFGProductionIndicatorInstanceComponent>())
+	// Antenne d'état du jeu. Foreuse et extracteur laser héritent de celle de la foreuse Mk3 / de l'extracteur, placée pour le modèle
+	// du jeu : elle est remplacée par la nôtre, à sa place sur notre modèle.
+	if (Def.bHasLight)
 	{
 		UClass* LightClass = LoadClass<UFGProductionIndicatorInstanceComponent>(nullptr, LightClassPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (LightClass)
 		{
+			TInlineComponentArray<UFGProductionIndicatorInstanceComponent*> Inherited(Machine);
+			for (UFGProductionIndicatorInstanceComponent* Old : Inherited) { if (Old) { Old->DestroyComponent(); } }
 			Light = NewObject<UFGProductionIndicatorInstanceComponent>(Machine, LightClass, TEXT("PFVoyant"));
 			Light->SetupAttachment(Root);
 			Light->SetRelativeLocationAndRotation(Def.LightLocation, FRotator(0.f, Def.LightYaw, 0.f));

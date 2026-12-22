@@ -115,14 +115,40 @@ SONS = {
     "ModuleExtracteurMk1": (["Pipeline/Play_PipelinePumpMk2_Engine"], (0, 0, 200)),
     "ModuleExtracteurMk2": (["Pipeline/Play_PipelinePumpMk2_Engine", "Pump/Pump_Oil/Play_F_Pump_Oil_Pump_Engine"], (0, 0, 200)),
 }
-# Machines gardées telles quelles par tktoma (revue du 22/12 : « Garder ») : places trouvées par cherche_voyant.py et sons choisis, pas
-# activés. Mettre True pour les ajouter.
-GARDEES = {
-    "ChambreIrradiation": (False, (675, -640, 190), 90, ["Converter/Play_Converter_Idle_Producing"], (0, 0, 400)),
-    "Electrolyseur": (False, (650, 520, 70), 90, ["Blender/Play_Blender_Residue", "Converter/Play_Converter_Idle_Powered"], (0, 0, 350)),
-    "TourRefroidissement": (False, (480, 120, 210), 90, ["Generator/Generator_GeoThermal/Play_GeoThermal_Producing"], (0, 0, 900)),
-    "TurbineVapeur": (False, (750, 320, 70), 90, ["Generator/Generator_Coal/MixDown/Play_B_Generator_Coal_MixDown_TurbineLoop"], (0, 0, 400)),
+# Antenne d'état du jeu (23/12) : une seule liste pour toutes les machines, qui passe avant le « voyant » des fiches. Comme sur les machines du
+# jeu, la plaque est sur le haut d'un corps et le mât (3,3 m) dépasse au-dessus. Places vérifiées avec le vrai maillage SM_ProductionLight_01
+# (plaque à plat, mât libre, pièces mobiles comprises). nom: (position Unreal du bas de la plaque, lacet).
+ANTENNES = {
+    "Accumulateur": ((605, -575, 1160), 90),
+    "CatapulteOrbitale": ((-800, 5, 1820), -90),
+    "CentraleFusion": ((200, 5, 1740), 90),
+    "ChambreIrradiation": ((675, -645, 585), 90),
+    "Cheminee": ((303, 255, 370), 90),
+    "CollecteurGaz": ((240, 5, 910), 90),
+    "Electrolyseur": ((645, -245, 615), 90),
+    "ExtracteurLaser": ((4, -455, 1580), 0),
+    "ForeuseLaser": ((142, -298, 1610), 90),
+    "MachineTri": ((262, -445, 1110), 0),
+    "ModuleExtracteurMk1": ((-250, -145, 240), -90),
+    "ModuleExtracteurMk2": ((-250, -125, 240), -90),
+    "ModuleForeuse": ((-175, 259, 400), 180),
+    "ModuleForeuseMk2": ((-165, 259, 415), 180),
+    "ModuleForeuseMk3": ((-345, 259, 405), 180),
+    "PiegeMagnetique": ((352, 305, 208), 90),
+    "Refroidisseur": ((352, 330, 208), 90),
+    "TourRefroidissement": ((301, -6, 1270), 90),
+    "TurbineVapeur": ((650, 195, 460), 90),
 }
+# Sons des 4 machines « Garder », ajoutés le 23/12 à la demande de tktoma (antenne + bruitages sur toutes les machines).
+SONS.update({
+    "ChambreIrradiation": (["Converter/Play_Converter_Idle_Producing"], (0, 0, 400)),
+    "Electrolyseur": (["Blender/Play_Blender_Residue", "Converter/Play_Converter_Idle_Powered"], (0, 0, 350)),
+    "TourRefroidissement": (["Generator/Generator_GeoThermal/Play_GeoThermal_Producing"], (0, 0, 900)),
+    "TurbineVapeur": (["Generator/Generator_Coal/MixDown/Play_B_Generator_Coal_MixDown_TurbineLoop"], (0, 0, 400)),
+    # Foreuse et extracteur laser : sons hérités de la foreuse Mk3 / de l'extracteur du jeu, on ne pose que l'antenne.
+    "ForeuseLaser": ([], (0, 0, 600)),
+    "ExtracteurLaser": ([], (0, 0, 600)),
+})
 L = ["// Généré par Modeles3D/Machines/genere_fx.py (voyants des fiches <Nom>_bp.json, sons choisis dans ce script) : ne pas modifier à la main.",
      "static const FPFMachineSignalsDef GPFMachineSignals[] = {"]
 VOY = {}
@@ -130,7 +156,7 @@ for fiche in glob.glob(os.path.join(ICI, "*", "*_bp.json")):
     d = json.load(open(fiche, encoding="utf-8")); v = (d.get("animations") or {}).get("voyant")
     if v: VOY[d["nom"]] = (v["pos"], v["yaw"])
 SIG = {n: (VOY.get(n), s, p) for n, (s, p) in SONS.items()}
-SIG.update({n: ((pos, yaw), s, p) for n, (actif, pos, yaw, s, p) in GARDEES.items() if actif})
+SIG.update({n: (ANTENNES[n],) + SIG[n][1:] for n in ANTENNES})
 for n in sorted(SIG):
     v, s, p = SIG[n]; s = s + [None] * (2 - len(s))
     L.append('\t{ TEXT("%s"), %s, %s, %.1ff, %s, { %s } },' % (n, "true" if v else "false", vec(v[0]) if v else "FVector::ZeroVector", v[1] if v else 0, vec(p),
