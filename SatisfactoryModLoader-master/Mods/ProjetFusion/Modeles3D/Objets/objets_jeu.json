@@ -1100,130 +1100,112 @@
   "triangles": 1876
  },
  "CapsuleOrbitale": {
-  "base": "SpaceElevatorPart_12",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/AIExpansion/Mesh/SM_AIExpansion_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "AIExpansionServer",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/AIExpansion/Material/MI_AIExpansionServer.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/AIExpansion/Texture/TX_AIExpansionServer_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/AIExpansion/Texture/TX_AIExpansionServer_Refl.0",
+    "nom": "PF_CapsuleOrbitale_0",
     "texture": "T_CapsuleOrbitale_BC",
-    "mode": "ops"
+    "refl_mod": "T_CapsuleOrbitale_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   128.8,
-   128.6,
-   34.7
+   49.2,
+   49.2,
+   48.7
   ],
-  "triangles": 6390
+  "triangles": 3868
  },
  "SondeExtraction": {
-  "base": "SpaceElevatorPart_5",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/ControlSystem/SM_ControlSystem_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/ControlSystem/Material/MI_ControlSystem_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/ControlSystem/Textures/TX_ControlSystem_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/ControlSystem/Textures/TX_ControlSystem_Relf.0",
+    "nom": "PF_SondeExtraction_0",
     "texture": "T_SondeExtraction_BC",
-    "mode": "ops"
+    "refl_mod": "T_SondeExtraction_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   86.2,
-   97.8,
-   94.8
+   41.8,
+   41.2,
+   37.0
   ],
-  "triangles": 2154
+  "triangles": 2416
  },
  "ArcheCoque": {
-  "base": "SpaceElevatorPart_1",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/SmartPlate/SM_SmartPlate_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "lambert1",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/SmartPlate/Material/MI_SmartPlate_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/SmartPlate/Textures/TX_SmartPlate_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/SmartPlate/Textures/TX_SmartPlate_Relf.0",
+    "nom": "PF_ArcheCoque_0",
     "texture": "T_ArcheCoque_BC",
-    "mode": "transfert"
+    "refl_mod": "T_ArcheCoque_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   124.9,
-   124.9,
-   44.8
+   18.7,
+   52.9,
+   55.9
   ],
-  "triangles": 1346
+  "triangles": 3204
  },
  "ArchePropulseur": {
-  "base": "SpaceElevatorPart_11",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/BallisticWarpdrive/Mesh/SM_BallisticWarpdrive_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "BallisticWarpdrive",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/BallisticWarpdrive/Material/MI_BallisticWarpdrive.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/BallisticWarpdrive/Texture/TX_BallisticWarpdrive_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/BallisticWarpdrive/Texture/TX_BallisticWarpdrive_Refl.0",
+    "nom": "PF_ArchePropulseur_0",
     "texture": "T_ArchePropulseur_BC",
-    "mode": "transfert"
+    "refl_mod": "T_ArchePropulseur_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   32.5,
-   32.5,
-   99.2
+   61.8,
+   62.9,
+   50.8
   ],
-  "triangles": 2684
+  "triangles": 16260
  },
  "ArcheMoteur": {
-  "base": "SpaceElevatorPart_6",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/MagneticFieldGenerator/Mesh/SM_MagneticFieldGenerator_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "WorldGridMaterial",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/MagneticFieldGenerator/Material/MI_MagneticFieldGenerator_01.0",
-    "normal_jeu": "/Game/FactoryGame/Resource/Parts/MagneticFieldGenerator/Textures/TX_MagneticFieldGenerator_N.0",
-    "refl_jeu": "/Game/FactoryGame/Resource/Parts/MagneticFieldGenerator/Textures/TX_MagneticFieldGenerator_Refl.0",
+    "nom": "PF_ArcheMoteur_0",
     "texture": "T_ArcheMoteur_BC",
-    "mode": "ops"
+    "refl_mod": "T_ArcheMoteur_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   67.6,
-   115.2,
-   67.6
+   52.0,
+   52.0,
+   63.2
   ],
-  "triangles": 1356
+  "triangles": 6928
  },
  "ArcheCoeur": {
-  "base": "SpaceElevatorPart_10",
-  "maillage_jeu": "/Game/FactoryGame/Resource/Parts/BiochemicalSculptor/Mesh/SM_BiochemicalSculptor_01.2",
+  "base": "design",
   "emplacements": [
    {
-    "nom": "BiochemicalSculptor",
-    "materiau_jeu": "/Game/FactoryGame/Resource/Parts/BiochemicalSculptor/Material/MI_BiochemicalSculptor.0",
-    "normal_jeu": null,
-    "refl_jeu": null,
-    "couleur": [
-     150,
-     165,
-     170
-    ],
-    "metal": 0.85,
-    "rugosite": 0.35,
-    "lumiere": 0.0
+    "nom": "PF_ArcheCoeur_0",
+    "texture": "T_ArcheCoeur_BC",
+    "refl_mod": "T_ArcheCoeur_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
    }
   ],
   "taille_cm": [
-   94.8,
-   99.7,
-   101.4
+   40.5,
+   40.7,
+   54.3
   ],
-  "triangles": 2479
+  "triangles": 22452
  },
  "BidonOxygene": {
   "base": "PackagedNitrogenGas",

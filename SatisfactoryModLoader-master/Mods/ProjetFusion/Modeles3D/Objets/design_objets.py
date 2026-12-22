@@ -761,6 +761,228 @@ def CapsuleTrouNoir():
     émetteurs gris, étiquette blanche."""
     capsule_tn(True)
 
+
+# ================================================================== page 10 : Arche et spatial
+def profil_revolution(points, n=48):
+    """Solide de révolution autour de Z : points (r, z) du bas vers le haut."""
+    bm = bmesh.new(); anneaux = []
+    for r, zz in points:
+        if r <= 0.001: anneaux.append([bm.verts.new((0, 0, zz))])
+        else: anneaux.append([bm.verts.new((r * math.cos(2 * math.pi * j / n), r * math.sin(2 * math.pi * j / n), zz)) for j in range(n)])
+    for A, B in zip(anneaux, anneaux[1:]):
+        if len(A) == 1 and len(B) == 1: continue
+        for j in range(n):
+            if len(A) == 1: bm.faces.new((A[0], B[j], B[(j + 1) % n]))
+            elif len(B) == 1: bm.faces.new((A[j], A[(j + 1) % n], B[0]))
+            else: bm.faces.new((A[j], A[(j + 1) % n], B[(j + 1) % n], B[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("rev"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("rev", me); SC.collection.objects.link(o)
+    return o
+
+@design
+def CapsuleOrbitale():
+    """Capsule de rentrée réelle (Soyouz, Apollo) : cloche, bouclier thermique ablatif noirci, parachute en haut.
+    → capsule peinte blanc et orange FICSIT, bouclier brûlé brun-noir, traces de rentrée, hublot, poignées,
+    boîtier du parachute sur le dessus, pieds d'atterrissage."""
+    blanc = matiere("peinture_cap", (232, 228, 220), met=0.1, rug=0.45, usure=0.55, salete=0.55, bruit=0.12, sombre=(90, 70, 55))
+    bouclier = matiere("bouclier", (52, 34, 24), met=0.0, rug=0.9, bruit=0.3, usure=0.3, sombre=(15, 10, 8))
+    vitre = matiere("hublot_cap", (30, 60, 80), met=0.3, rug=0.05, lum=0.4, lum_rgb=(80, 160, 200))
+    fin(profil_revolution([(0, 8), (20, 8.5), (24, 11), (24.5, 13), (21, 22), (15, 34), (10, 40), (9, 42), (0, 42)], 48), blanc)
+    fin(profil_revolution([(0, 5), (17, 5.5), (23.5, 8.5), (24.6, 11.5), (24, 12), (0, 12)], 48), bouclier)
+    for zz, r in ((15, 23.4), (28, 18.6)): tore(r, 0.9, loc=(0, 0, zz), mat=ORANGE, n=48, m=8)
+    cyl(9.5, 6, loc=(0, 0, 44.5), mat=ORANGE, n=32, bevel=0.8)        # boîtier du parachute
+    cyl(6, 1.4, loc=(0, 0, 48), mat=SOMBRE, n=24)
+    a_ = math.radians(-50)
+    n_ = Vector((math.cos(a_), math.sin(a_), 0.45)).normalized()
+    for r_, m_, ep in ((5.2, ACIER, 1.6), (4.0, vitre, 2.0)):
+        o = cyl(r_, ep, mat=m_, n=24)
+        o.data.transform(Matrix.Translation(Vector((19.2 * math.cos(a_), 19.2 * math.sin(a_), 24))) @ n_.to_track_quat("Z", "Y").to_matrix().to_4x4())
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        boite(3, 3, 7, loc=(21 * math.cos(a), 21 * math.sin(a), 3.5), rot=(0, 0, a), mat=SOMBRE, bevel=0.5)
+        cyl(3, 1.2, loc=(22 * math.cos(a), 22 * math.sin(a), 0.6), mat=SOMBRE, n=12)
+    boite(12, 0.8, 4, loc=(0, -16.6, 31), rot=(math.radians(-24), 0, 0), mat=JAUNE)
+
+@design
+def SondeExtraction():
+    """Sondes réelles de retour d'échantillons (OSIRIS-REx, Hayabusa) : corps emballé de feuille d'or isolante,
+    panneaux solaires, bras de prélèvement, capsule de retour. → sonde compacte à feuille d'or, 2 panneaux
+    solaires repliés bleus, bras articulé à tête de forage, capsule d'échantillons orange, antenne parabolique."""
+    or_ = matiere("mli", (226, 168, 60), met=1.0, rug=0.38, bruit=0.28, usure=0.1, salete=0.2)
+    cellule = matiere("solaire", (30, 50, 120), met=0.5, rug=0.2, bruit=0.05)
+    blanc = matiere("antenne", (225, 225, 220), met=0.1, rug=0.4)
+    boite(30, 30, 26, loc=(0, 0, 17), mat=or_, bevel=1.5)
+    boite(32, 32, 3, loc=(0, 0, 3), mat=SOMBRE, bevel=0.6)
+    for s_ in (-1, 1):            # panneaux solaires repliés (3 volets)
+        for k in range(3):
+            x = s_ * (17 + k * 1.6)
+            boite(1.2, 26, 22, loc=(x, 0, 18), mat=cellule, bevel=0.3)
+            boite(1.4, 26.4, 0.8, loc=(x, 0, 29.2), mat=ACIER)
+        boite(3, 4, 4, loc=(s_ * 16, 0, 18), mat=ACIER, bevel=0.4)
+    # antenne parabolique
+    fin(profil_revolution([(0, 0), (4, 0.4), (8, 1.6), (11, 3.2), (11.2, 3.6), (0, 3.6)], 40), blanc).data.transform(Matrix.Translation((0, 0, 32)))
+    cyl(1.2, 8, loc=(0, 0, 34.5), mat=ACIER, n=10)
+    # bras de prélèvement (2 segments) + tête de forage
+    boite(8, 4, 8, loc=(8, -16.5, 12), mat=SOMBRE, bevel=0.8)                    # rotule fixée sur la face avant
+    p0 = Vector((8, -18, 12)); p1 = Vector((12, -21, 22)); p2 = Vector((14, -22, 6))
+    for a, b in ((p0, p1), (p1, p2)):
+        o = cyl(1.4, (b - a).length, mat=ORANGE, n=12); o.data.transform(Matrix.Translation((a + b) / 2) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4())
+        sphere(2.2, loc=b, mat=SOMBRE, n=16)
+    o = cyl(3.2, 5, mat=ACIER, n=16, r2=0.8); o.data.transform(Matrix.Translation(p2 + Vector((0, 0, -2))) @ Matrix.Rotation(math.pi, 4, "X"))
+    # capsule de retour d'échantillons
+    fin(profil_revolution([(0, 0), (6, 0.5), (7, 2), (5, 6), (0, 7)], 32), ORANGE).data.transform(Matrix.Translation((-7, -15, 9)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    boite(10, 0.6, 5, loc=(4, -15.3, 22), mat=BLANC)
+
+@design
+def ArcheCoque():
+    """Section de coque de l'Arche en alliage iridium-neutronium (même matière que la page 5 : iridium poli,
+    joints où brille le cœur bleu). → panneau courbe épais, couples orange à l'intérieur, brides boulonnées
+    sur les bords, coutures lumineuses bleues, marquage FICSIT."""
+    ir = matiere("iridium_c", (214, 212, 204), met=1.0, rug=0.2, usure=0.2, salete=0.4, bruit=0.05)
+    bleu = matiere("joint_nt", (60, 130, 255), lum=2.5, lum_rgb=(70, 140, 255))
+    R0, ep, L = 48, 4, 52
+    a0, a1 = math.radians(60), math.radians(120)
+    g = [prisme(secteur(R0, R0 + ep, a0, a1, 24), L, mat=ir, bevel=0.6)]
+    for k in range(1, 4):           # coutures lumineuses
+        a = a0 + (a1 - a0) * k / 4
+        g.append(prisme(secteur(R0 + ep - 0.2, R0 + ep + 0.3, a - 0.006, a + 0.006, 2), L - 4, mat=bleu))
+    for zz in (-L / 2 + 2, 0, L / 2 - 2):   # couples intérieurs
+        g.append(prisme(secteur(R0 - 5, R0 + 0.2, a0 + 0.02, a1 - 0.02, 24), 4, loc=(0, 0, zz), mat=ORANGE, bevel=0.6))
+    for a in (a0, a1):              # brides
+        g.append(prisme(secteur(R0 - 3, R0 + ep + 1, a - 0.035, a + 0.002 if a == a0 else a + 0.035, 2) if a == a0 else secteur(R0 - 3, R0 + ep + 1, a - 0.002, a + 0.035, 2), L, mat=SOMBRE, bevel=0.4))
+        for zz in range(-22, 23, 8):
+            p = Vector(((R0 + ep + 1.2) * math.cos(a), (R0 + ep + 1.2) * math.sin(a), zz))
+            o = cyl(1.0, 1.0, mat=ACIER, n=6); o.data.transform(Matrix.Translation(p) @ Vector((math.cos(a), math.sin(a), 0)).to_track_quat("Z", "Y").to_matrix().to_4x4())
+                                                                            # couché : l'axe Z du profil devient horizontal
+    place(list(OBJS), Matrix.Rotation(math.radians(-95), 4, "Z") @ Matrix.Translation((0, -R0 + 8, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))   # face bombée vers la caméra
+
+def tube_courbe(points, r, mat, r_fin=None, res=12, bev=3):
+    """Tube lisse le long d'une courbe de Bézier passant par les points (rayon dégressif possible)."""
+    cu = bpy.data.curves.new("t", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r; cu.bevel_resolution = bev
+    cu.resolution_u = res; cu.use_fill_caps = True
+    sp = cu.splines.new("BEZIER"); sp.bezier_points.add(len(points) - 1)
+    for k, p in enumerate(points):
+        bp = sp.bezier_points[k]; bp.co = p; bp.handle_left_type = bp.handle_right_type = "AUTO"
+        if r_fin is not None: bp.radius = 1 + (r_fin / r - 1) * k / (len(points) - 1)
+    o = bpy.data.objects.new("t", cu); SC.collection.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.convert(target="MESH")
+    return fin(bpy.context.object, mat)
+
+@design
+def ArchePropulseur():
+    """Propulseur à antimatière conçu par ordinateur, à la manière des moteurs « générés » de LEAP 71 :
+    une seule pièce de cuivre imprimée, canaux de refroidissement en spirale qui suivent la tuyère,
+    collecteurs organiques qui se ramifient comme des racines, treillis porteur, métal bleui par la chaleur
+    au col, lueur rose d'annihilation au fond."""
+    cuivre = matiere("cuivre_g", (214, 122, 64), met=1.0, rug=0.26, usure=0.25, bruit=0.06)
+    chaud = matiere("col_bleui", (90, 70, 140), met=1.0, rug=0.25, bruit=0.2, sombre=(40, 30, 70))
+    rose = matiere("annihilation", (255, 120, 220), lum=3.5, lum_rgb=(255, 130, 230))
+    or_ = matiere("or_g", (230, 180, 80), met=1.0, rug=0.3)
+    def rayon(z):                   # profil de la tuyère (bas = sortie) : z de 0 à 40
+        if z < 26: return 7 + 14 * ((26 - z) / 26) ** 1.6
+        return 7 + 4.5 * math.sin((z - 26) / 14 * math.pi) ** 1.2
+    prof = [(rayon(z), z) for z in [k * 1.0 for k in range(0, 41)]]
+    prof = [(rayon(z), z) for z in [k * 2.0 for k in range(0, 21)]]
+    fin(profil_revolution(prof + [(0, 40.5)], 40), cuivre)
+    fin(profil_revolution([(r - 0.8, z) for r, z in prof if z < 25] + [(0, 25)], 40), rose)
+    fin(profil_revolution([(rayon(z) + 0.2, z) for z in [22 + k * 1.0 for k in range(7)]], 40), chaud)
+    # canaux de refroidissement en spirale, collés à la paroi
+    for k in range(12):
+        ph = k * 2 * math.pi / 12
+        pts = []
+        for j in range(16):
+            z = 1 + j * 2.4
+            a = ph + z * 0.11
+            r = rayon(z) + 0.7
+            pts.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+        tube_courbe(pts, 0.75, cuivre, res=3, bev=1)
+    # collecteurs organiques : de la tête vers le haut de la tuyère, en se ramifiant
+    rnd = random.Random(5)
+    for k in range(5):
+        a = k * 2 * math.pi / 5 + 0.3
+        tete = Vector((4 * math.cos(a), 4 * math.sin(a), 46))
+        milieu = Vector((14 * math.cos(a + 0.25), 14 * math.sin(a + 0.25), 40))
+        bas = Vector((rayon(30) * math.cos(a + 0.5), rayon(30) * math.sin(a + 0.5), 30))
+        tube_courbe([tete, milieu, bas], 2.2, cuivre, r_fin=1.3, res=8, bev=2)
+        for d in (-0.35, 0.35):       # branches
+            fin_ = Vector((rayon(24) * math.cos(a + 0.5 + d), rayon(24) * math.sin(a + 0.5 + d), 24))
+            tube_courbe([milieu, (milieu + fin_) / 2 + Vector((0, 0, 1.5)), fin_], 1.2, cuivre, r_fin=0.6, res=6, bev=1)
+    # tête d'injection : dôme lisse + anneau d'or
+    fin(profil_revolution([(9, 40), (8.5, 44), (6, 48), (2.5, 50), (0, 50.4)], 48), cuivre)
+    tore(8.8, 0.9, loc=(0, 0, 41.5), mat=or_, n=48, m=10)
+    # treillis porteur : bras ramifiés vers un anneau de fixation
+    tore(24, 1.4, loc=(0, 0, 38), mat=or_, n=64, m=10)
+    for k in range(6):
+        a = k * math.pi / 3
+        p_anneau = Vector((24 * math.cos(a), 24 * math.sin(a), 38))
+        p_tuyere = Vector((rayon(34) * math.cos(a + 0.2), rayon(34) * math.sin(a + 0.2), 34))
+        tube_courbe([p_anneau, (p_anneau + p_tuyere) / 2 + Vector((0, 0, 3)), p_tuyere], 1.1, cuivre, r_fin=0.7, res=6, bev=1)
+    # couché, tuyère vers la caméra des icônes, sur un berceau
+    place(list(OBJS), Matrix.Rotation(math.radians(-40), 4, "Z") @ Matrix.Translation((0, 0, 23)) @ Matrix.Rotation(math.radians(-90), 4, "X") @ Matrix.Translation((0, 0, -25)))
+    for s_ in (-1, 1):
+        b = boite(8, 44, 5, mat=SOMBRE, bevel=0.8)
+        b.data.transform(Matrix.Rotation(math.radians(-40), 4, "Z") @ Matrix.Translation((s_ * 15, 2, 2.5)))
+
+@design
+def ArcheMoteur():
+    """Moteur à distorsion à singularité : « un trou noir encapsulé tenu par des stabilisateurs de champ ».
+    → au centre, un trou noir avec son disque (comme p8i7), tenu par 4 émetteurs à pointes bleues ; anneau
+    de distorsion à bandeau bleu autour ; socle lourd orange."""
+    noir = matiere("horizon_m", (0, 0, 0), met=0.0, rug=1.0, usure=0.0, salete=0.0, bruit=0.0)
+    lueur = matiere("champ_m", (40, 180, 255), lum=1.6, lum_rgb=(40, 180, 255))
+    C = Vector((0, 0, 34))
+    md = mat_disque("disque_m", C)
+    sphere(5.5, loc=C, mat=noir, n=40)
+    vue = Vector((1.0, -1.15, 0.85)).normalized()
+    disque = prisme(secteur(7, 17, 0, 2 * math.pi, 64), 0.5, mat=md)
+    disque.data.transform(Matrix.Translation(C) @ Matrix.Rotation(math.radians(12), 4, "X"))
+    q = vue.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    o = prisme(secteur(5.9, 8.5, math.radians(-4), math.radians(184), 48), 0.4, mat=md); o.data.transform(Matrix.Translation(C - vue * 1.2) @ q)
+    tore(27, 2.2, loc=C, rot=(math.pi / 2, 0, math.radians(40)), mat=GRIS, n=64, m=12)
+    tore(27, 0.9, loc=C + Vector((0, 0, 0)), rot=(math.pi / 2, 0, math.radians(40)), mat=lueur, n=64, m=6)
+    cyl(26, 6, loc=(0, 0, 3), mat=ORANGE, n=48, bevel=1.2)
+    cyl(18, 4, loc=(0, 0, 8), mat=SOMBRE, n=40)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        x, y = 20 * math.cos(a), 20 * math.sin(a)
+        boite(5, 5, 30, loc=(x, y, 23), rot=(0, 0, a), mat=ORANGE, bevel=0.8)
+        tip = C + Vector((math.cos(a), math.sin(a), 0)) * 10
+        o = cyl(1.4, (Vector((x, y, 38)) - tip).length, mat=ACIER, n=10)
+        o.data.transform(Matrix.Translation((Vector((x, y, 38)) + tip) / 2) @ (tip - Vector((x, y, 38))).to_track_quat("Z", "Y").to_matrix().to_4x4())
+        sphere(2.2, loc=tip, mat=lueur, n=16)
+
+@design
+def ArcheCoeur():
+    """Cœur d'IA « chronique » : une intelligence qui pilote un voyage à travers le temps. Imagerie : noyau
+    lumineux d'IA + mécanique d'horlogerie. → orbe ambrée lumineuse au centre d'anneaux de laiton gradués
+    comme des cadrans, posée sur une baie de calcul à voyants et câbles."""
+    laiton = matiere("laiton_c", (214, 168, 84), met=1.0, rug=0.25, usure=0.35)
+    ambre = matiere("ambre", (255, 170, 60), lum=3.0, lum_rgb=(255, 165, 60))
+    vert = matiere("voyant", (90, 255, 120), lum=3.0, lum_rgb=(90, 255, 120))
+    C = Vector((0, 0, 40))
+    # socle (plus de baie de calcul)
+    cyl(16, 5, loc=(0, 0, 2.5), mat=ORANGE, n=48, bevel=1.0)
+    cyl(10, 4, loc=(0, 0, 7), mat=SOMBRE, n=32, bevel=0.6)
+    cyl(3, 26, loc=(0, 0, 20), mat=SOMBRE, n=16)
+    sphere(8, loc=C, mat=ambre, n=40)
+    # puces d'IA posées sur l'orbe, avec des jours entre elles pour voir la lumière dessous
+    puce = matiere("puce", (34, 38, 44), met=0.6, rug=0.35)
+    N = 110
+    for k in range(N):
+        yv = 1 - 2 * (k + 0.5) / N; rr = math.sqrt(1 - yv * yv); th = k * 2.39996
+        d = Vector((rr * math.cos(th), rr * math.sin(th), yv))
+        M = Matrix.Translation(C + d * 8.5) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(th, 4, "Z")
+        o = boite(2.5, 2.5, 0.8, mat=puce, bevel=0.15); o.data.transform(M)
+        o = boite(1.2, 1.2, 0.3, mat=laiton); o.data.transform(M @ Matrix.Translation((0, 0, 0.5)))
+    for k, (R, rot) in enumerate(((13, (math.radians(70), 0, math.radians(20))), (16, (math.radians(-30), math.radians(50), 0)), (19, (0, 0, 0)))):
+        tore(R, 1.0, loc=C, rot=rot, mat=laiton, n=64, m=10)
+        for j in range(12):          # graduations de cadran
+            a = j * math.pi / 6
+            p = Euler(rot).to_matrix() @ Vector((R * math.cos(a), R * math.sin(a), 0)) + C
+            sphere(0.9 if j % 3 else 1.4, loc=p, mat=laiton if j % 3 else ambre, n=10)
+
 # ================================================================== cuisson, export, icône
 def joint_objets(nom):
     for o in bpy.context.view_layer.objects: o.select_set(False)
