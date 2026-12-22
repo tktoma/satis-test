@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Sons des machines, écoute et tri</title>
+<meta name="claude:search" content="Page d'écoute des échantillons de sons des machines d'un mod Satisfactory : 21 machines, 12 sons chacune (boucles, démarrages, arrêts, bruits). On écoute, on marque garder, retravailler ou jeter, on écrit une remarque et on copie le résultat. Bandeau orange, liste de machines avec leurs icônes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3f1,#1b1a1d);--ink:light-dark(#1d1b1f,#f1eeea);--doux:light-dark(#625d66,#b1abb3);--pan:light-dark(#fff,#28262b);--trait:light-dark(#d5d1cc,#434047);--or:#f0832e;--vio:light-dark(#4540b5,#a5a1ff);--survio:light-dark(#fff,#17151a);--vert:light-dark(#1c7340,#63cf8b);--rouge:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Barlow",sans-serif;font-weight:700;line-height:1.05;margin:0}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:1px solid var(--trait);background:var(--pan);border-radius:6px;padding:0 14px}
+:focus-visible{outline:3px solid var(--vio);outline-offset:2px}.w{max-width:1240px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap">
+</head><body>
+<style>
+header{background:var(--or);color:#1d1b1f;padding-block:20px 18px}header .w{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,46px)}header p{max-width:60ch;font-weight:500}
+#rail{background:var(--pan);border-bottom:1px solid var(--trait)}#rail .w{display:flex;gap:6px;overflow-x:auto;padding-block:10px;scroll-snap-type:x proximity}
+#rail button{flex:none;width:104px;min-height:112px;padding:6px 4px;font-size:13px;line-height:1.15;display:grid;justify-items:center;align-content:start;gap:4px;border-color:transparent;scroll-snap-align:start}
+#rail button[aria-current=true]{border-color:var(--or);background:color-mix(in srgb,var(--or) 18%,var(--pan));font-weight:600}
+.ic{width:60px;height:60px;background:url(icones.webp) 0 0/2100% 100%}.n{color:var(--doux);font-size:13px}.n.ok{color:var(--vert);font-weight:600}
+</style>
+<header><div class="w"><div><h1>Sons des machines</h1><p>Écoute, choisis pour chaque son, ajoute une remarque si besoin, puis copie le résultat et colle-le dans la conversation.</p></div><p id="total" aria-live="polite"></p></div></header>
+<nav id="rail" aria-label="Machines"><div class="w" id="liste"></div></nav>
+<style>
+#barre{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--trait)}#barre .w{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:8px}
+#barre label{display:flex;align-items:center;gap:8px;min-height:44px}#barre input[type=range]{width:110px;accent-color:var(--vio)}#barre input[type=checkbox]{width:20px;height:20px;accent-color:var(--vio)}
+#copie{background:var(--vio);color:var(--survio);border-color:var(--vio);font-weight:600;margin-inline-start:auto}
+</style>
+<div id="barre"><div class="w"><label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label><label><input type="checkbox" id="sup"> Superposer les sons</label><button id="stop">Tout arrêter</button><button id="copie">Copier mes choix</button></div></div>
+<style>
+main{padding-block:22px 48px}#tete{display:grid;grid-template-columns:auto 1fr auto;gap:8px 18px;align-items:center}#tete .ic{width:112px;height:112px}#tete h2{font-size:34px}#tete p{color:var(--doux)}
+#suite{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+h3{font-size:23px;margin:26px 0 4px}h3+p{color:var(--doux);font-size:15px}
+.son{display:grid;grid-template-columns:52px minmax(0,1.15fr) minmax(110px,.7fr) auto minmax(0,1fr);gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--trait)}p+.son{margin-top:8px}
+.jouer{width:52px;height:52px;border-radius:50%;padding:0;background:var(--vio);border-color:var(--vio);display:grid;place-items:center}.jouer svg{width:20px;height:20px;fill:var(--survio)}.jouer[aria-pressed=true]{background:var(--or);border-color:var(--or)}.jouer[aria-pressed=true] svg{fill:#1d1b1f}
+.son b{font-weight:600;display:block}.son small{font-size:14px;color:var(--doux);display:block;line-height:1.35}
+.onde{height:40px;width:100%;display:block}.onde rect{fill:var(--trait)}.onde rect.lu{fill:var(--or)}
+.choix{display:flex}.choix button{border-radius:0;padding:0 11px;margin-inline-start:-1px;font-size:15px}.choix button:first-child{border-radius:6px 0 0 6px}.choix button:last-child{border-radius:0 6px 6px 0}
+.choix [aria-pressed=true]{color:var(--survio);font-weight:600}.choix .g[aria-pressed=true]{background:var(--vert)}.choix .r[aria-pressed=true]{background:var(--vio)}.choix .j[aria-pressed=true]{background:var(--rouge)}
+input[type=text],textarea{width:100%;min-height:44px;border:1px solid var(--trait);border-radius:6px;background:var(--pan);padding:8px 10px;font-size:16px}
+#fin{display:flex;gap:10px;justify-content:space-between;margin-top:22px}#txt{height:220px;margin-top:14px}#msg{color:var(--doux);margin-top:10px;min-height:1.5em}
+@media(max-width:900px){.son{grid-template-columns:52px 1fr}.son .onde,.son .choix,.son input{grid-column:1/-1}.choix button{flex:1}#tete{grid-template-columns:auto 1fr}#tete .ic{width:76px;height:76px}#suite{grid-column:1/-1}#copie{margin-inline-start:0}#barre input[type=range]{width:80px}}
+</style>
+<main class="w"><div id="tete"></div><div id="sons"></div>
+<h3>Remarque sur toute la machine</h3><p>Par exemple « mélange le 1 et le 3 », « trop aigu », « plus lourd ».</p><p style="margin-top:8px"><input type="text" id="gen" aria-label="Remarque sur toute la machine"></p>
+<div id="fin"><button id="prec">Machine précédente</button><button id="suiv">Machine suivante</button></div>
+<p id="msg" role="status"></p><textarea id="txt" hidden readonly aria-label="Résultat à copier"></textarea></main>
+<script>{
+const D=/*DATA*/;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),CLE='pf-sons-1',NOMS={g:'Garder',r:'Retravailler',j:'Jeter'};
+const GR=[['boucle','En marche','Des boucles : elles tournent sans coupure jusqu’à ce que tu les arrêtes.'],['demarrage','Démarrage','La machine se lance.'],['arret','Arrêt','La machine se coupe.'],['bruit','Bruits propres à la machine','Des sons ponctuels, à placer sur une animation ou un évènement.']];
+let S={v:{},t:{},m:{}},cur=0,ctx,gain;const bufs={},joue={};
+const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE))}catch{return null}},sauve=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch{}};
+const id=(m,s)=>m.nom+'/'+s.n,nb=m=>m.sons.filter(s=>S.v[id(m,s)]).length;
+const lecture='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2l14 8-14 8z"/></svg>',carre='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v14H3z"/></svg>';
+const icone=i=>`<span class="ic" style="background-position-x:${i/(D.length-1)*100}%"></span>`;
+function rail(){$('liste').innerHTML=D.map((m,i)=>`<button data-i="${i}" aria-current="${i===cur}">${icone(i)}<span>${esc(m.titre)}</span><span class="n ${nb(m)===m.sons.length?'ok':''}">${nb(m)}/${m.sons.length}</span></button>`).join('');const t=D.reduce((a,m)=>a+m.sons.length,0),f=D.reduce((a,m)=>a+nb(m),0);$('total').textContent=f+' sons triés sur '+t}
+function compte(){const m=D[cur],b=$('liste').children[cur].querySelector('.n');b.textContent=nb(m)+'/'+m.sons.length;b.classList.toggle('ok',nb(m)===m.sons.length);$('total').textContent=D.reduce((a,m)=>a+nb(m),0)+' sons triés sur '+D.reduce((a,m)=>a+m.sons.length,0)}
+function onde(o){const w=100/o.length;return '<svg class="onde" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">'+o.map((v,i)=>{const h=Math.max(1.5,Math.min(38,v*.62));return `<rect x="${(i*w).toFixed(2)}" y="${(20-h/2).toFixed(1)}" width="${(w*.68).toFixed(2)}" height="${h.toFixed(1)}"/>`}).join('')+'</svg>'}
+function vue(){const m=D[cur];$('tete').innerHTML=icone(cur)+`<div><h2>${esc(m.titre)}</h2><p>${esc(m.idee)}</p></div><button id="suite">Écouter démarrage, marche, arrêt</button>`;
+$('sons').innerHTML=GR.map(([g,t,x])=>`<h3>${t}</h3><p>${x}</p>`+m.sons.filter(s=>s.genre===g).map(s=>{const k=id(m,s);return `<div class="son" data-k="${k}"><button class="jouer" aria-pressed="false" aria-label="Écouter ${esc(s.titre)}">${lecture}</button><div><b>${s.n}. ${esc(s.titre)}</b><small>${esc(s.texte)}</small></div>${onde(s.onde)}<div class="choix" role="group" aria-label="Choix pour ${esc(s.titre)}">${Object.entries(NOMS).map(([c,n])=>`<button class="${c}" data-c="${c}" aria-pressed="${S.v[k]===c}">${n}</button>`).join('')}</div><input type="text" class="rem" placeholder="Remarque" aria-label="Remarque sur ${esc(s.titre)}" value="${esc(S.t[k]||'')}"></div>`}).join('')).join('');
+$('gen').value=S.m[m.nom]||'';$('suite').onclick=enchaine;$('prec').disabled=cur===0;$('suiv').disabled=cur===D.length-1}
+function va(i,h){toutStop();cur=Math.max(0,Math.min(D.length-1,i));rail();vue();const b=$('liste').children[cur];$('liste').scrollTo({left:b.offsetLeft-$('liste').offsetLeft-$('liste').clientWidth/2+52});if(h){try{history.replaceState(null,'','#'+D[cur].nom)}catch{}$('barre').scrollIntoView({block:'start'})}}
+function audio(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination);volume()}ctx.resume?.()}
+function volume(){if(gain)gain.gain.value=($('vol').value/70)**1.6}
+// un fichier par machine : ses 12 sons à la suite, chacun commence à la seconde s.d ; on garde les 3 dernières machines en mémoire
+function charge(k){const m=k.split('/')[0];if(!bufs[m]){bufs[m]=(async()=>{const r=await fetch('sons/'+m+'.mp3');if(!r.ok)throw Error('fichier introuvable');return ctx.decodeAudioData(await r.arrayBuffer())})();bufs[m].catch(()=>delete bufs[m]);const L=Object.keys(bufs);if(L.length>3)delete bufs[L.find(x=>x!==m)]}return bufs[m]}
+const trouve=k=>{const [m,n]=k.split('/');return D.find(d=>d.nom===m).sons.find(s=>s.n==n)};
+function lance(k,buf,quand=0,fonduE=0){const s=trouve(k),b=ctx.createBufferSource(),g=ctx.createGain(),t=quand||ctx.currentTime;b.buffer=buf;b.connect(g);g.connect(gain);if(s.genre==='boucle'){b.loop=true;b.loopStart=s.d;b.loopEnd=s.d+s.duree}
+if(fonduE){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+fonduE)}s.genre==='boucle'?b.start(t,s.d):b.start(t,s.d-.05,s.duree+.08);const o={b,g,t,s};joue[k]=o;b.onended=()=>{if(joue[k]===o){delete joue[k];etat(k)}};if(!quand){o.vu=1;etat(k)}anim();return o}
+function etat(k){const r=document.querySelector(`.son[data-k="${k}"]`);if(!r)return;const on=!!joue[k]?.vu,b=r.querySelector('.jouer');b.setAttribute('aria-pressed',on);b.innerHTML=on?carre:lecture;if(!on)r.querySelectorAll('rect.lu').forEach(x=>x.classList.remove('lu'))}
+function arrete(k,d=.12,t0){const o=joue[k];if(!o)return;const t=t0||ctx.currentTime;try{o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(1,t);o.g.gain.linearRampToValueAtTime(0,t+d);o.b.stop(t+d+.02)}catch{}if(!t0){delete joue[k];etat(k)}}
+let jeton=0;function toutStop(){jeton++;Object.keys(joue).forEach(k=>arrete(k))}
+let tourne=false;function anim(){if(tourne)return;tourne=true;const f=()=>{const L=Object.entries(joue);if(!L.length){tourne=false;return}for(const [k,o] of L){const r=document.querySelectorAll(`.son[data-k="${k}"] rect`);let u=(ctx.currentTime-o.t)/o.s.duree;if(u<0)continue;if(!o.vu){o.vu=1;etat(k)}if(o.s.genre==='boucle')u%=1;const n=Math.floor(u*r.length);r.forEach((x,i)=>x.classList.toggle('lu',i<=n))}requestAnimationFrame(f)};requestAnimationFrame(f)}
+const dit=t=>{$('msg').textContent=t};
+async function clic(k){audio();if(joue[k])return arrete(k);if(!$('sup').checked)toutStop();const j=jeton;try{const f=await charge(k);if(j===jeton)lance(k,f)}catch(e){dit('Ce son ne s’est pas chargé ('+e.message+'). Réessaie.')}}
+async function enchaine(){audio();toutStop();const j=jeton,m=D[cur],g=n=>m.sons.filter(s=>s.genre===n),pr=n=>g(n).find(s=>S.v[id(m,s)]==='g')||g(n)[0],a=pr('demarrage'),b=pr('boucle'),c=pr('arret'),K=[a,b,c].map(s=>id(m,s));let f;try{f=await charge(K[0])}catch(e){return dit('Un son ne s’est pas chargé. Réessaie.')}if(j!==jeton)return;
+const t=ctx.currentTime+.05,t1=t+a.duree-1,t2=t1+7;lance(K[0],f,t);lance(K[1],f,t1,1);lance(K[2],f,t2);arrete(K[1],.35,t2)}
+function texte(){const L=['Sons des machines : mes choix'];for(const m of D){const r=m.sons.filter(s=>S.v[id(m,s)]||S.t[id(m,s)]);if(!r.length&&!S.m[m.nom])continue;L.push('','## '+m.titre);for(const s of r)L.push(`${s.n}. ${s.titre} : ${NOMS[S.v[id(m,s)]]||'sans choix'}${S.t[id(m,s)]?' ; '+S.t[id(m,s)]:''}`);if(S.m[m.nom])L.push('Remarque machine : '+S.m[m.nom])}return L.join('\n')}
+$('liste').onclick=e=>{const b=e.target.closest('button');if(b)va(+b.dataset.i,true)};
+$('sons').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.closest('.son').dataset.k;if(b.classList.contains('jouer'))return clic(k);const c=b.dataset.c;if(S.v[k]===c)delete S.v[k];else S.v[k]=c;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.v[k]===x.dataset.c));sauve();compte()};
+$('sons').oninput=e=>{if(e.target.classList.contains('rem')){const k=e.target.closest('.son').dataset.k;if(e.target.value.trim())S.t[k]=e.target.value;else delete S.t[k];sauve()}};
+$('gen').oninput=e=>{const n=D[cur].nom;if(e.target.value.trim())S.m[n]=e.target.value;else delete S.m[n];sauve()};
+$('vol').oninput=volume;$('stop').onclick=toutStop;$('prec').onclick=()=>va(cur-1,true);$('suiv').onclick=()=>va(cur+1,true);
+$('copie').onclick=async()=>{const t=texte(),z=$('txt');if(!t.includes('##'))return dit('Rien à copier pour l’instant : marque au moins un son.'),$('msg').scrollIntoView({block:'center'});z.value=t;try{await navigator.clipboard.writeText(t);dit('Copié. Colle-le dans la conversation.');$('copie').textContent='Copié';setTimeout(()=>$('copie').textContent='Copier mes choix',1800)}catch{z.hidden=false;z.scrollIntoView({block:'center'});z.focus();z.select();dit('La copie automatique est bloquée ici : le texte est sélectionné, fais Ctrl+C.')}};
+const place=()=>{const i=D.findIndex(m=>m.nom===location.hash.slice(1));return i<0?0:i};
+addEventListener('hashchange',()=>{const i=place();if(i!==cur)va(i)});
+function debut(d){const a=d?.S||lire();if(a)S={v:a.v||{},t:a.t||{},m:a.m||{}};va(d?.cur??place())}
+window.claude?.hot?.snapshot(()=>({S,cur}));window.claude?.hot?.ready?window.claude.hot.ready(debut):debut(window.claude?.hot?.data);
+}</script></body></html>
