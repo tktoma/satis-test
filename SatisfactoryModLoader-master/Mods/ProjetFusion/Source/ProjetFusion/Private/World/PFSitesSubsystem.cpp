@@ -77,6 +77,16 @@ namespace
 		UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] %s : zone de récolte %s -> %s"), *Node->GetName(), *Old.ToCompactString(), *Box->GetUnscaledBoxExtent().ToCompactString());
 	}
 
+	/** Roche dessinée pour nos minerais (Modeles3D/Gisements -> Outils/pf_gisements.py) ; nulle si elle n'est pas importée. */
+	UStaticMesh* LoadNodeRock(AFGResourceNode* Node)
+	{
+		const TSubclassOf<UFGResourceDescriptor> Resource = Node->GetResourceClass();
+		const TCHAR* Path = nullptr;
+		if (Resource == UPFDesc_Lithium::StaticClass()) { Path = TEXT("/ProjetFusion/World/Gisements/SM_GisementLithium.SM_GisementLithium"); }
+		else if (Resource == UPFDesc_TerresRares::StaticClass()) { Path = TEXT("/ProjetFusion/World/Gisements/SM_GisementTerresRares.SM_GisementTerresRares"); }
+		return Path ? LoadObject<UStaticMesh>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	}
+
 	static const FName PFNodeVisualTag(TEXT("PFNodeVisual"));
 
 	/**
@@ -122,7 +132,10 @@ namespace
 			// Roche du jeu (AFGNodeMeshActor) reliée au gisement, avec la même collision qu'une vraie roche : comme sur un
 			// gisement de la carte, on marche dessus, on la vise pour miner à la main et la foreuse s'y accroche
 			// (2026-12-10 : sans collision, on traversait la roche, la récolte à la main ratait selon l'angle et la foreuse ne se posait pas).
-			const FTransform Transform(FRotator::ZeroRotator, Here, Source->GetComponentScale());
+			// Depuis le 2026-12-22 : notre propre roche (filons du minerai) si elle est importée ; sinon la copie, comme avant.
+			UStaticMesh* OwnRock = LoadNodeRock(Node);
+			const FRotator Turn(0.f, OwnRock ? FMath::Fmod(FMath::Abs(Here.X + Here.Y) * 0.01, 360.0) : 0.0, 0.f); // toujours la même par gisement
+			const FTransform Transform(Turn, Here, OwnRock ? FVector::OneVector : Source->GetComponentScale());
 			AFGNodeMeshActor* Visual = World->SpawnActorDeferred<AFGNodeMeshActor>(AFGNodeMeshActor::StaticClass(), Transform, nullptr, nullptr,
 				ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 			if (Visual)
@@ -132,14 +145,14 @@ namespace
 				UStaticMeshComponent* Mesh = Visual->GetStaticMeshComponent();
 				Mesh->SetMobility(EComponentMobility::Movable);
 				Visual->FinishSpawning(Transform);
-				Mesh->SetStaticMesh(Source->GetStaticMesh());
-				for (int32 Index = 0; Index < Source->GetNumMaterials(); ++Index) { Mesh->SetMaterial(Index, Source->GetMaterial(Index)); }
+				Mesh->SetStaticMesh(OwnRock ? OwnRock : Source->GetStaticMesh());
+				for (int32 Index = 0; !OwnRock && Index < Source->GetNumMaterials(); ++Index) { Mesh->SetMaterial(Index, Source->GetMaterial(Index)); }
 				Mesh->SetCollisionProfileName(Source->GetCollisionProfileName());
 				Mesh->SetCollisionEnabled(Source->GetCollisionEnabled());
 				Visual->SetNodeActor(Node);
 				FitBoxToRock(Node, Visual);
 				UE_LOG(LogProjetFusion, Display, TEXT("[Gisement] %s : roche %s posée (collision %s)"), *Node->GetName(),
-					*GetNameSafe(Source->GetStaticMesh()), *Source->GetCollisionProfileName().ToString());
+					*GetNameSafe(Mesh->GetStaticMesh()), *Source->GetCollisionProfileName().ToString());
 			}
 		}
 		UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] %s :%s, roche %s"), *Node->GetName(), *DescribeMeshes(Node),
