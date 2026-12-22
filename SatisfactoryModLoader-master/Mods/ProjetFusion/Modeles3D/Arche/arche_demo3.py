@@ -390,7 +390,8 @@ for i in range(6):
     prim("uv_sphere", L_ANT, parent=te, segments=20, ring_count=12, radius=3.2, location=(0, 0, 80))
     for j in range(3):                         # petites antennes fouets sur le corps du propulseur
         b_ = a + (j - 1) * 0.8
-        tube_entre(pied + Vector((15 * math.cos(b_), 15 * math.sin(b_), -4)), pied + Vector((22 * math.cos(b_), 22 * math.sin(b_), 26 + 6 * j)), 0.6, ACIER, ARCHE, 8)
+        fouet, _ = tube_entre(pied + Vector((15 * math.cos(b_), 15 * math.sin(b_), -4)), pied + Vector((22 * math.cos(b_), 22 * math.sin(b_), 26 + 6 * j)), 0.6, ACIER, ARCHE, 8)
+        montre_branche(fouet, f)
     incl = math.acos(vise.z)
     for fr, ang in ((f + 14, 0), (640, 0), (690, incl)):
         te.rotation_euler = (0, ang, 0); te.keyframe_insert("rotation_euler", frame=fr)
@@ -540,6 +541,10 @@ if os.environ.get("PF_INFO"):
         print("INFO", f, round(t_pa(f) + 15, 2), sum(PA.pieces[i].hide_render for i in v), len(v))
 SC.render.engine = "CYCLES"; SC.cycles.device = "CPU"
 SC.cycles.samples = int(os.environ.get("PF_ECH", "10")); SC.cycles.use_denoising = True
+SC.cycles.denoising_quality = 'FAST'; SC.cycles.denoising_prefilter = 'NONE'
+SC.cycles.use_light_tree = False; SC.cycles.caustics_reflective = False; SC.cycles.caustics_refractive = False
+SC.cycles.use_adaptive_sampling = True; SC.cycles.adaptive_threshold = 0.05; SC.cycles.adaptive_min_samples = 4
+SC.render.use_motion_blur = False; SC.render.image_settings.compression = 5
 SC.cycles.max_bounces = 3; SC.cycles.diffuse_bounces = 2; SC.cycles.glossy_bounces = 2; SC.cycles.transmission_bounces = 2
 SC.cycles.transparent_max_bounces = 8
 SC.render.resolution_x, SC.render.resolution_y = RES; SC.render.fps = 24
@@ -549,9 +554,9 @@ SC.render.use_persistent_data = True
 if os.environ.get("PF_FILS"): SC.render.threads_mode = "FIXED"; SC.render.threads = int(os.environ["PF_FILS"])
 SEULES = [int(x) for x in os.environ.get("PF_IMAGES", "").split(",") if x]
 for f in (SEULES or range(F0, F1 + 1)):
-    SC.frame_set(f)
-    pose_vaisseau(f)
+    import time; T0=time.time(); SC.frame_set(f); T1=time.time()
+    pose_vaisseau(f); T2=time.time()
     SC.render.filepath = os.path.join(OUT, "f%04d.png" % f)
     if os.path.exists(SC.render.filepath) and not SEULES: continue
     bpy.ops.render.render(write_still=True)
-    print("IMAGE", f, flush=True)
+    print("IMAGE", f, "set %.2f pose %.2f rendu %.2f" % (T1-T0, T2-T1, time.time()-T2), flush=True)
