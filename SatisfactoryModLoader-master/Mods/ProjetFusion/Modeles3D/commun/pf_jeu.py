@@ -35,6 +35,8 @@ def maillage_jeu(nom, decalage_ue=(0, 0, 0), groupe=None, normales_decal=False):
         elif normales_decal and "decal_normal" in n: garder[i] = C.DECAL_N
     bm = bmesh.new(); bm.from_mesh(o.data)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in garder], context="FACES")
+    # le miroir en Y retourne les faces : on les remet vers l'extérieur (sinon on voit à travers en jeu, tktoma 22/12)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
     bm.to_mesh(o.data); bm.free()
     for i, m in garder.items():
         o.data.materials[i] = m
