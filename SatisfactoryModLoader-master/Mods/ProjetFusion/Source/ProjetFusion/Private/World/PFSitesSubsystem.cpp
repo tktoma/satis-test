@@ -145,7 +145,7 @@ namespace
 				UStaticMeshComponent* Mesh = Visual->GetStaticMeshComponent();
 				Mesh->SetMobility(EComponentMobility::Movable);
 				Visual->FinishSpawning(Transform);
-				Mesh->SetStaticMesh(OwnRock ? OwnRock : Source->GetStaticMesh());
+				Mesh->SetStaticMesh(OwnRock ? OwnRock : Source->GetStaticMesh().Get());
 				for (int32 Index = 0; !OwnRock && Index < Source->GetNumMaterials(); ++Index) { Mesh->SetMaterial(Index, Source->GetMaterial(Index)); }
 				Mesh->SetCollisionProfileName(Source->GetCollisionProfileName());
 				Mesh->SetCollisionEnabled(Source->GetCollisionEnabled());
