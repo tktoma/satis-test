@@ -181,6 +181,7 @@ namespace
 			{ TEXT("/pf_traces on|off"), TEXT("traces détaillées du mod dans le log") },
 			{ TEXT("/pf_stats"), TEXT("bâtiments du mod posés dans la partie") },
 			{ TEXT("/pf_phases [n]"), TEXT("phases de l'ascenseur ; n = passer à une phase (sauvegarde de test)") },
+			{ TEXT("/pf_arche [montage|depart]"), TEXT("Arche de la phase 6 : état, aperçu du montage ou du départ") },
 			{ TEXT("/pf_tp [type] [n]"), TEXT("se téléporter vers un site (lithium, terres rares, hélium)") },
 			{ TEXT("/pf_zone"), TEXT("région de la carte et brouillard à ta position") },
 			{ TEXT("/pf_position, /pf_viser"), TEXT("coordonnées (sites, Blueprints)") },

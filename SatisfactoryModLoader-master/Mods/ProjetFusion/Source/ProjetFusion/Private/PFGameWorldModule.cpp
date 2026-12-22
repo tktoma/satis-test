@@ -7,6 +7,7 @@
 #include "World/PFSitesSubsystem.h"
 #include "World/PFSpaceSubsystem.h"
 #include "World/PFMagneticBeltSubsystem.h"
+#include "World/PFArcheSubsystem.h"
 #include "Commands/PFChatCommands.h"
 #include "Commands/PFTestCommands.h"
 
@@ -61,6 +62,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	ModSubsystems.Add(APFSitesSubsystem::StaticClass());
 	ModSubsystems.Add(APFSpaceSubsystem::StaticClass()); // lasers, antimatière, capsules (2026-12-12)
 	ModSubsystems.Add(APFMagneticBeltSubsystem::StaticClass()); // convoyeur magnétique : champ, dégâts, repousse (2026-12-21)
+	ModSubsystems.Add(APFArcheSubsystem::StaticClass()); // phase 6 : structure de l'Arche, lasers, faille (2026-12-22)
 
 	mChatCommands.Add(APFCommand_Position::StaticClass());
 	mChatCommands.Add(APFCommand_Ajouter::StaticClass());
@@ -73,6 +75,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mChatCommands.Add(APFCommand_Retirer::StaticClass());
 	mChatCommands.Add(APFCommand_Tp::StaticClass());
 	mChatCommands.Add(APFCommand_Zone::StaticClass());
+	mChatCommands.Add(APFCommand_Arche::StaticClass());
 }
 
 void UPFGameWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)

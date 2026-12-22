@@ -25,6 +25,7 @@
 #include "FGMapArea.h"
 #include "FGGamePhaseManager.h"
 #include "Content/PFArche.h"
+#include "World/PFArcheSubsystem.h"
 #include "Buildables/FGBuildablePipeline.h"
 #include "FGPipeConnectionComponent.h"
 #include "FGPipeConnectionFactory.h"
@@ -937,6 +938,60 @@ EExecutionStatus APFCommand_Phases::ExecuteCommand_Implementation(UCommandSender
 		UE_LOG(LogProjetFusion, Display, TEXT("[Arche] /pf_phases %d : %s"), Index, bDone ? TEXT("fait") : TEXT("refusé"));
 	}
 	for (const FString& Line : PFArche::Describe(Manager))
+	{
+		Sender->SendChatMessage(Line);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Arche] %s"), *Line);
+	}
+	return EExecutionStatus::COMPLETED;
+}
+
+APFCommand_Arche::APFCommand_Arche()
+{
+	CommandName = TEXT("pf_arche");
+	Usage = LOCTEXT("Usage_Arche", "/pf_arche : état de l'Arche ; montage | depart : aperçu ; fin : arrête l'aperçu ; lumiere <x> : luminosité");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = false;
+}
+
+EExecutionStatus APFCommand_Arche::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	APFArcheSubsystem* Arche = APFArcheSubsystem::Trouver(this);
+	if (!Arche) { Sender->SendChatMessage(TEXT("Sous-système de l'Arche introuvable")); return EExecutionStatus::UNCOMPLETED; }
+	const FString Action = Arguments.Num() > 0 ? Arguments[0].ToLower() : FString();
+	if (Action == TEXT("montage") || Action == TEXT("depart"))
+	{
+		const bool bDepart = Action == TEXT("depart");
+		if (!Arche->LancerApercu(bDepart ? EPFArcheApercu::Depart : EPFArcheApercu::Montage))
+		{
+			Sender->SendChatMessage(TEXT("Aperçu impossible :"));
+			for (const FString& Line : Arche->Decrire()) { Sender->SendChatMessage(Line); }
+			return EExecutionStatus::UNCOMPLETED;
+		}
+		Sender->SendChatMessage(bDepart ? TEXT("Aperçu du départ (2 min, sans le vaisseau) : visée et porte, tir vers 50 s, faille vers 62 s, onde de choc vers 104 s.")
+			: TEXT("Aperçu du montage (50 s) : regarde au-dessus de l'ascenseur spatial."));
+		FVector Faille;
+		const APawn* Pawn = GetSenderPawn(Sender);
+		if (bDepart && Pawn && Arche->GetFaille(Faille))
+		{
+			static const TCHAR* Caps[8] = { TEXT("nord"), TEXT("nord-est"), TEXT("est"), TEXT("sud-est"), TEXT("sud"), TEXT("sud-ouest"), TEXT("ouest"), TEXT("nord-ouest") };
+			const FVector Vers = Faille - Pawn->GetActorLocation();
+			const double Cap = FMath::RadiansToDegrees(FMath::Atan2(Vers.X, -Vers.Y)); // nord du jeu = -Y
+			const int32 Secteur = ((FMath::RoundToInt32(Cap / 45.0) % 8) + 8) % 8;
+			Sender->SendChatMessage(FString::Printf(TEXT("La faille s'ouvre au %s, à %.0f degrés au-dessus de l'horizon."), Caps[Secteur],
+				FMath::RadiansToDegrees(FMath::Atan2(Vers.Z, Vers.Size2D()))));
+		}
+		return EExecutionStatus::COMPLETED;
+	}
+	if (Action == TEXT("fin")) { Arche->LancerApercu(EPFArcheApercu::Aucun); Sender->SendChatMessage(TEXT("Aperçu arrêté.")); return EExecutionStatus::COMPLETED; }
+	if (Action == TEXT("lumiere"))
+	{
+		if (Arguments.Num() < 2) { return EExecutionStatus::BAD_ARGUMENTS; }
+		Arche->SetLumiere(FCString::Atof(*Arguments[1]));
+		Sender->SendChatMessage(FString::Printf(TEXT("Lumière de l'Arche x%.2f (jusqu'à la fin de la partie)"), Arche->GetLumiere()));
+		return EExecutionStatus::COMPLETED;
+	}
+	if (!Action.IsEmpty()) { return EExecutionStatus::BAD_ARGUMENTS; }
+	for (const FString& Line : Arche->Decrire())
 	{
 		Sender->SendChatMessage(Line);
 		UE_LOG(LogProjetFusion, Display, TEXT("[Arche] %s"), *Line);

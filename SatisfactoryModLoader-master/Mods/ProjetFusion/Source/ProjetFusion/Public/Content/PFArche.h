@@ -23,6 +23,17 @@ namespace PFArche
 	PROJETFUSION_API void InjectInto(AFGGamePhaseManager* Manager, const TCHAR* When);
 	/** Phases du gestionnaire, une ligne chacune (log et /pf_phases). */
 	PROJETFUSION_API TArray<FString> Describe(AFGGamePhaseManager* Manager);
+	/**
+	 * Montage de l'Arche, 0 à 1 par type de pièce (coque, propulseurs, moteurs, cœur) : pièces déjà livrées pendant la
+	 * phase 6, tout à 1 une fois la phase livrée, tout à 0 avant.
+	 */
+	PROJETFUSION_API void GetAvancement(AFGGamePhaseManager* Manager, float (&Out)[4]);
+	/**
+	 * BP_ProjectAssembly choisit son maillage dans des tables phase -> maillage qui ne connaissent pas la phase ajoutée par
+	 * le mod : on y recopie la ligne de la phase Assembly du jeu. Objet = l'exemplaire par défaut de la classe, ou un acteur.
+	 * Vrai si une table a été complétée.
+	 */
+	PROJETFUSION_API bool CompleterProjectAssembly(AFGGamePhaseManager* Manager, UObject* Objet);
 	/** Hooks : gestionnaire de phases (après création, chargement, démarrage) et liste triée des phases. */
 	void InstallHooks();
 }

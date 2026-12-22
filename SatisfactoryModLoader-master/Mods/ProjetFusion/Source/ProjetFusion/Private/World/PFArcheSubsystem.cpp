@@ -1,0 +1,193 @@
+﻿#include "World/PFArcheSubsystem.h"
+#include "Content/PFArche.h"
+#include "PFBalance.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "FGGamePhase.h"
+#include "FGGamePhaseManager.h"
+#include "FGProjectAssembly.h"
+#include "LevelSequence.h"
+#include "LevelSequenceActor.h"
+#include "LevelSequencePlayer.h"
+#include "UObject/UnrealType.h"
+
+APFArcheSubsystem::APFArcheSubsystem()
+{
+	ReplicationPolicy = ESubsystemReplicationPolicy::SpawnLocal;
+	PrimaryActorTick.bCanEverTick = true;
+}
+
+APFArcheSubsystem* APFArcheSubsystem::Trouver(const UObject* Contexte)
+{
+	UWorld* World = Contexte ? Contexte->GetWorld() : nullptr;
+	if (!World) { return nullptr; }
+	TActorIterator<APFArcheSubsystem> It(World);
+	return It ? *It : nullptr;
+}
+
+void APFArcheSubsystem::EndPlay(const EEndPlayReason::Type Reason)
+{
+	RetireRig();
+	Super::EndPlay(Reason);
+}
+
+void APFArcheSubsystem::RetireRig()
+{
+	if (IsValid(Rig)) { Rig->Destroy(); }
+	Rig = nullptr;
+}
+
+void APFArcheSubsystem::ChercheAssembly()
+{
+	if (Assembly.IsValid()) { return; }
+	RetireRig();
+	TActorIterator<AFGProjectAssembly> It(GetWorld());
+	AFGProjectAssembly* PA = It ? *It : nullptr;
+	if (!PA) { return; }
+	Assembly = PA;
+	UE_LOG(LogProjetFusion, Display, TEXT("[Arche] Project Assembly trouvé en %s"), *PA->GetActorLocation().ToCompactString());
+	// Posé avant l'ajout de la phase du mod : on complète aussi cet exemplaire et on lui redonne son maillage.
+	AFGGamePhaseManager* Manager = AFGGamePhaseManager::Get(GetWorld());
+	UFGGamePhase* Copie = PFArche::GetOrCreatePhase();
+	if (Manager && PFArche::CompleterProjectAssembly(Manager, PA) && Manager->GetCurrentGamePhase() == Copie)
+	{
+		UFunction* Fonction = PA->FindFunction(FName(TEXT("SetPAMesh")));
+		struct FParametres { UFGGamePhase* Phase; };
+		FParametres Parametres{ Copie };
+		if (Fonction && Fonction->ParmsSize == sizeof(FParametres)) { PA->ProcessEvent(Fonction, &Parametres); }
+	}
+}
+
+bool APFArcheSubsystem::AssureRig()
+{
+	if (IsValid(Rig)) { return true; }
+	if (bModelesAbsents || !Assembly.IsValid()) { return false; }
+	USkeletalMeshComponent* Maillage = Assembly->FindComponentByClass<USkeletalMeshComponent>();
+	if (!Maillage) { return false; }
+	FActorSpawnParameters Params;
+	Params.ObjectFlags |= RF_Transient;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Rig = GetWorld()->SpawnActor<APFArcheRig>(APFArcheRig::StaticClass(), FTransform::Identity, Params);
+	if (!Rig) { return false; }
+	if (!Rig->Construire())
+	{
+		bModelesAbsents = true;
+		RetireRig();
+		return false;
+	}
+	Rig->AttachToComponent(Maillage, FAttachmentTransformRules::SnapToTargetIncludingScale);
+	UE_LOG(LogProjetFusion, Display, TEXT("[Arche] structure créée autour de Project Assembly (échelle %.0f)"), Rig->GetActorScale3D().X);
+	return true;
+}
+
+float APFArcheSubsystem::TempsLancement()
+{
+	AFGProjectAssembly* PA = Assembly.Get();
+	if (!PA) { return -1.f; }
+	// Variable du Blueprint du jeu : l'acteur qui joue Sequence_PA_Launch (vide tant que le lancement n'a pas eu lieu).
+	const FObjectPropertyBase* Propriete = FindFProperty<FObjectPropertyBase>(PA->GetClass(), TEXT("PALevelSequenceReference"));
+	ALevelSequenceActor* Acteur = Propriete ? Cast<ALevelSequenceActor>(Propriete->GetObjectPropertyValue_InContainer(PA)) : nullptr;
+	if (!IsValid(Acteur)) { return -1.f; }
+	ULevelSequencePlayer* Lecteur = Acteur->GetSequencePlayer();
+	if (!Lecteur || !Lecteur->IsPlaying()) { return -1.f; }
+	return static_cast<float>(Lecteur->GetCurrentTime().AsSeconds());
+}
+
+bool APFArcheSubsystem::LancerApercu(EPFArcheApercu Mode)
+{
+	Apercu = EPFArcheApercu::Aucun;
+	ApercuTemps = 0.f;
+	if (Mode == EPFArcheApercu::Aucun) { return true; }
+	bModelesAbsents = false;
+	ChercheAssembly();
+	if (!AssureRig()) { return false; }
+	Apercu = Mode;
+	return true;
+}
+
+bool APFArcheSubsystem::GetFaille(FVector& OutPosition) const
+{
+	if (!IsValid(Rig)) { return false; }
+	OutPosition = Rig->PositionFaille();
+	return true;
+}
+
+TArray<FString> APFArcheSubsystem::Decrire() const
+{
+	TArray<FString> Lignes;
+	Lignes.Add(FString::Printf(TEXT("Project Assembly : %s | structure de l'Arche : %s%s"), Assembly.IsValid() ? TEXT("trouvé") : TEXT("absent (il faut un ascenseur spatial)"),
+		IsValid(Rig) ? TEXT("affichée") : TEXT("pas affichée"), bModelesAbsents ? TEXT(" (modèles absents : pf_arche.py puis Alpakit)") : TEXT("")));
+	Lignes.Add(FString::Printf(TEXT("Montage : coque %.0f %%, propulseurs %.0f %%, moteurs %.0f %%, cœur %.0f %% | lancement : %s | lumière x%.1f"),
+		Montage[0] * 100.f, Montage[1] * 100.f, Montage[2] * 100.f, Montage[3] * 100.f,
+		DernierLancement >= 0.f ? *FString::Printf(TEXT("%.0f s"), DernierLancement) : TEXT("non"), Lumiere));
+	return Lignes;
+}
+
+void APFArcheSubsystem::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (GetNetMode() == NM_DedicatedServer) { return; }
+	Minuterie -= DeltaSeconds;
+	if (Minuterie <= 0.f)
+	{
+		Minuterie = 1.f;
+		ChercheAssembly();
+		AFGGamePhaseManager* Manager = AFGGamePhaseManager::Get(GetWorld());
+		if (Manager && Manager->GetCurrentGamePhase())
+		{
+			PFArche::GetAvancement(Manager, Cible);
+			bPartieFinie = Manager->GetGameIsCompleted();
+			if (bPremierReleve)
+			{
+				bPremierReleve = false;
+				for (int32 Index = 0; Index < 4; ++Index) { Montage[Index] = Cible[Index]; }
+			}
+		}
+	}
+	// Montage animé vers ce qui a été livré (toute une étape : 40 s ; l'énergie : 8 s).
+	bool bVisible = Apercu != EPFArcheApercu::Aucun;
+	for (int32 Index = 0; Index < 4; ++Index)
+	{
+		Montage[Index] = FMath::FInterpConstantTo(Montage[Index], Cible[Index], DeltaSeconds, Index == 3 ? 0.125f : 0.025f);
+		bVisible |= Montage[Index] > 0.f;
+	}
+
+	FPFArcheEtat Etat;
+	Etat.Lumiere = Lumiere;
+	for (int32 Index = 0; Index < 4; ++Index) { Etat.Montage[Index] = Montage[Index]; }
+	Etat.Lancement = TempsLancement();
+	if (Etat.Lancement >= 0.f)
+	{
+		// Vrai lancement : toujours la structure complète, et il passe avant tout aperçu.
+		if (DernierLancement < 0.f) { UE_LOG(LogProjetFusion, Display, TEXT("[Arche] lancement détecté à %.1f s"), Etat.Lancement); }
+		Apercu = EPFArcheApercu::Aucun;
+		bVisible = true;
+		bVaisseauParti |= Etat.Lancement > 126.f;
+		for (float& Part : Etat.Montage) { Part = 1.f; }
+	}
+	else if (Apercu == EPFArcheApercu::Montage)
+	{
+		ApercuTemps += DeltaSeconds;
+		const float T = ApercuTemps;
+		Etat.Montage[0] = FMath::Clamp(T / 25.f, 0.f, 1.f);
+		Etat.Montage[1] = FMath::Clamp((T - 18.f) / 18.f, 0.f, 1.f);
+		Etat.Montage[2] = FMath::Clamp((T - 36.f) / 12.f, 0.f, 1.f);
+		Etat.Montage[3] = FMath::Clamp((T - 48.f) / 5.f, 0.f, 1.f);
+		if (T > 120.f) { Apercu = EPFArcheApercu::Aucun; }
+	}
+	else if (Apercu == EPFArcheApercu::Depart)
+	{
+		// Sans le vaisseau (il n'est animé que par la séquence du jeu) : visée et porte, puis on saute l'attente jusqu'au tir.
+		ApercuTemps += DeltaSeconds;
+		const float T = ApercuTemps;
+		Etat.Lancement = T < 28.f ? 98.f + T : T < 34.f ? 126.f + (T - 28.f) * 6.f : 162.f + (T - 34.f);
+		for (float& Part : Etat.Montage) { Part = 1.f; }
+		if (Etat.Lancement > 252.f) { Apercu = EPFArcheApercu::Aucun; }
+	}
+	Etat.bParti = Etat.Lancement < 0.f && (bPartieFinie || bVaisseauParti); // pendant le lancement, la porte suit la séquence
+	DernierLancement = Etat.Lancement;
+
+	if (!bVisible) { RetireRig(); return; }
+	if (AssureRig()) { Rig->Avance(DeltaSeconds, Etat); }
+}

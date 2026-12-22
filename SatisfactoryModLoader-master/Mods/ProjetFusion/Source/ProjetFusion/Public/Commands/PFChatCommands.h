@@ -131,3 +131,13 @@ public:
 	APFCommand_Phases();
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
+
+/** /pf_arche [montage|depart|fin|lumiere x] : structure de l'Arche (phase 6), aperçus sans toucher aux phases. */
+UCLASS()
+class PROJETFUSION_API APFCommand_Arche : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Arche();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};

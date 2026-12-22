@@ -26,7 +26,8 @@ public class ProjetFusion : ModuleRules
 			"NetCore",
 			"GameplayTags",
 			"Json", "JsonUtilities",
-			"Niagara"   // effets des machines (PFMachineFx, 2026-12-15)
+			"Niagara",   // effets des machines (PFMachineFx, 2026-12-15)
+			"LevelSequence", "MovieScene"   // temps de la séquence de lancement (PFArcheSubsystem, 2026-12-22)
 		});
 
 		PublicDependencyModuleNames.AddRange(new string[] { "DummyHeaders" });
