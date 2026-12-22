@@ -25,6 +25,7 @@ namespace
 	constexpr int32 NbCapsules = 5;
 	constexpr int32 NbCailloux = 48;
 	constexpr float HauteurTour = 355.f;
+	constexpr float PiedAntenne = 12.5f;        // l'antenne est posée sur le plateau du propulseur (dessus à 29 - 18, arche_jeu.py)
 	const FVector CentreArche(0.0, 0.0, 125.0);
 	const FVector PointFaille(-367.0, 1664.0, 828.0);          // EffectWormhole06 pendant Sequence_PA_Launch
 	const FVector AxeDepart = FVector(-1120.0, 3430.0, 1997.0).GetSafeNormal(); // trajet final du vaisseau
@@ -158,7 +159,7 @@ bool APFArcheRig::Construire()
 	MatPanache = Effet(TEXT("panache"), FLinearColor(0.10f, 1.f, 0.28f));       // vert : l'annihilation du propulseur à antimatière
 	MatBord = Effet(TEXT("rayon"), FLinearColor(0.35f, 0.62f, 1.f), 1.2f);
 	MatBoule = Effet(TEXT("etoile"), FLinearColor(0.35f, 0.7f, 1.f));
-	MatOnde = Effet(TEXT("rayon"), FLinearColor(0.35f, 0.7f, 1.f), 1.5f);
+	MatOnde = Effet(TEXT("onde"), FLinearColor(0.30f, 0.62f, 1.f));
 	MatLueur = Effet(TEXT("halo"), FLinearColor(0.25f, 0.5f, 1.f));
 	MatImpulsion = Effet(TEXT("rayon"), FLinearColor(0.8f, 0.95f, 1.f), 1.6f);
 	MatSoudure = Effet(TEXT("etoile"), FLinearColor(0.7f, 0.85f, 1.f));
@@ -282,7 +283,7 @@ void APFArcheRig::Capsules(const FPFArcheEtat& E)
 		const float Taille = 0.32f + 0.42f * Demi;
 		const float Fondu = FMath::Clamp(FMath::Min(U, 1.f - U) * 30.f, 0.001f, 1.f);
 		const FQuat Face(FVector::ZAxisVector, FMath::DegreesToRadians(90.f * ((FMath::FloorToInt(Course) + Index) % 4)));
-		CapsulesTour[Index]->SetRelativeTransform(FTransform(Face, Face.GetAxisX() * (Demi + 0.62f * Taille) + FVector(0.0, 0.0, HauteurTour * (U - 1.f)), FVector(Taille * Fondu)));
+		CapsulesTour[Index]->SetRelativeTransform(FTransform(Face, Face.GetAxisX() * (1.32f * Demi + 0.55f * Taille) + FVector(0.0, 0.0, HauteurTour * (U - 1.f)), FVector(Taille * Fondu)));
 	}
 }
 
@@ -416,7 +417,7 @@ void APFArcheRig::Bras(const FPFArcheEtat& E)
 
 		// Antenne laser : fourche (cap) et tête (inclinaison). Au repos elle balaie lentement le ciel.
 		const float Ant = Prop > 0.99f ? Doux(Piece(E.Montage[2], Index, NbBras, 0.f)) : 0.f;
-		const FVector Pied = Radial * (278.f * PFK) + FVector(0.0, 0.0, 30.f * PFK);
+		const FVector Pied = Radial * (278.f * PFK) + FVector(0.0, 0.0, PiedAntenne * PFK);
 		const FVector Axe = Pied + FVector(0.0, 0.0, 20.f * PFK * Ant);
 		const FVector Tir = (Cible - Axe).GetSafeNormal();
 		const float CapRepos = FMath::DegreesToRadians(60.f * Index) + 0.6f * FMath::Sin(Temps * 0.05f + Index);
@@ -519,10 +520,10 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 	Montre(Onde, bOnde);
 	if (bOnde)
 	{
-		// Épaisse au départ, de plus en plus fine en s'éloignant.
+		// Front mince et vif, traîne transparente vers l'intérieur (M_PFArcheOnde) ; elle pâlit en s'éloignant.
 		const float Part = Rampe(T, 231.7f, 237.5f);
 		const float Rayon = FMath::Lerp(5.f, 1100.f, 1.f - FMath::Square(1.f - Part)) * PFK;
-		Onde->SetRelativeScale3D(FVector(Rayon, Rayon, Rayon * FMath::Lerp(2.2f, 0.8f, Part)));
+		Onde->SetRelativeScale3D(FVector(Rayon, Rayon, Rayon * FMath::Lerp(1.6f, 0.7f, Part)));
 	}
 }
 
@@ -544,7 +545,7 @@ void APFArcheRig::Debris(const FPFArcheEtat& E)
 		const float Rayon = 560.f * FMath::Pow(1.f - Vie, 0.6f) * (0.6f + 0.5f * Graine2) + 6.f;
 		const float Angle = UE_TWO_PI * Graine + 5.f * Vie * Vie + 0.4f * Vie;
 		const FVector Local(Rayon * FMath::Cos(Angle), Rayon * FMath::Sin(Angle), -(1.f - Vie) * (60.f + 260.f * Graine));
-		const float Taille = (2.f + 5.f * Graine * Graine2 + 1.5f * Graine) * FMath::Clamp(Vie * 6.f, 0.f, 1.f) * FMath::Clamp((1.f - Vie) * 8.f, 0.f, 1.f) * Force;
+		const float Taille = (6.f + 19.f * Graine * Graine2 + 7.f * Graine) * FMath::Clamp(Vie * 6.f, 0.f, 1.f) * FMath::Clamp((1.f - Vie) * 8.f, 0.f, 1.f) * Force;
 		const FQuat Roule(FVector(Graine, Graine2, 0.5).GetSafeNormal(), Temps * (0.6f + 2.f * Graine));
 		Poses.Add(FTransform(Roule, PointFaille + Plan.RotateVector(Local), FVector(FMath::Max(0.001f, Taille))));
 	}
@@ -614,7 +615,7 @@ void APFArcheRig::Lumieres(const FPFArcheEtat& E)
 	Fx(MatHalo, 3.f + 1.4f * FMath::Sin(Temps * 31.f));
 	Fx(MatBord, 2.2f);
 	Fx(MatBoule, 6.f);
-	Fx(MatOnde, 9.f * FMath::Square(1.f - Rampe(T, 231.7f, 237.5f)));
+	Fx(MatOnde, 3.f * FMath::Square(1.f - Rampe(T, 231.7f, 237.5f)));
 	if (const TObjectPtr<UMaterialInstanceDynamic>* Mat = Lampes.Find(FName(TEXT("MI_PFArche_faille")))) { (*Mat)->SetScalarParameterValue(TEXT("Intensite"), 3.f * L); }
 }
 

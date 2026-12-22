@@ -16,7 +16,7 @@
    148.7,
    99.8
   ],
-  "triangles": 2121
+  "triangles": 1753
  },
  "TerresRares": {
   "base": "design",
@@ -35,7 +35,7 @@
    162.4,
    87.8
   ],
-  "triangles": 2469
+  "triangles": 1835
  },
  "Bore": {
   "base": "design",
@@ -54,7 +54,7 @@
    149.7,
    87.6
   ],
-  "triangles": 1597
+  "triangles": 1414
  },
  "Thorium": {
   "base": "design",
@@ -73,7 +73,7 @@
    154.6,
    79.1
   ],
-  "triangles": 1786
+  "triangles": 1441
  },
  "Iridium": {
   "base": "design",
@@ -92,7 +92,7 @@
    127.7,
    98.6
   ],
-  "triangles": 315
+  "triangles": 247
  },
  "Laitier": {
   "base": "design",
@@ -111,7 +111,7 @@
    149.7,
    70.3
   ],
-  "triangles": 891
+  "triangles": 670
  },
  "BoueRouge": {
   "base": "design",
@@ -130,7 +130,7 @@
    109.0,
    82.4
   ],
-  "triangles": 800
+  "triangles": 580
  },
  "Gypse": {
   "base": "design",
@@ -149,7 +149,7 @@
    132.2,
    58.3
   ],
-  "triangles": 1418
+  "triangles": 1306
  },
  "Glace": {
   "base": "design",
@@ -168,7 +168,7 @@
    109.7,
    78.2
   ],
-  "triangles": 1696
+  "triangles": 848
  },
  "GlaceCarbonique": {
   "base": "design",
@@ -203,7 +203,7 @@
    167.4,
    78.3
   ],
-  "triangles": 1748
+  "triangles": 629
  },
  "CarbonateLithium": {
   "base": "Silica",
@@ -239,7 +239,7 @@
    132.8,
    98.9
   ],
-  "triangles": 1150,
+  "triangles": 998,
   "retouche": true
  },
  "NitrureBore": {
@@ -258,7 +258,7 @@
    89.9,
    84.1
   ],
-  "triangles": 1648
+  "triangles": 1506
  },
  "OxydeTerresRares": {
   "base": "CopperDust",
@@ -294,7 +294,7 @@
    132.8,
    98.9
   ],
-  "triangles": 1150,
+  "triangles": 945,
   "retouche": true
  },
  "PoussiereEtoile": {
@@ -313,7 +313,7 @@
    71.5,
    109.6
   ],
-  "triangles": 736
+  "triangles": 654
  },
  "LingotLithium": {
   "base": "design",
@@ -332,7 +332,7 @@
    86.9,
    38.3
   ],
-  "triangles": 582
+  "triangles": 470
  },
  "LingotNeodyme": {
   "base": "design",
@@ -369,7 +369,7 @@
    80.1,
    68.4
   ],
-  "triangles": 1066
+  "triangles": 930
  },
  "TigeCuivre": {
   "base": "IronRod",
@@ -391,7 +391,7 @@
    108.2,
    24.2
   ],
-  "triangles": 494,
+  "triangles": 426,
   "retouche": true
  },
  "Graphite": {
@@ -411,7 +411,7 @@
    93.0,
    79.5
   ],
-  "triangles": 1622
+  "triangles": 1412
  },
  "PlaqueNeutronium": {
   "base": "design",
@@ -429,7 +429,7 @@
    84.0,
    47.3
   ],
-  "triangles": 1252
+  "triangles": 872
  },
  "CarbureBore": {
   "base": "design",
@@ -448,7 +448,7 @@
    75.8,
    62.7
   ],
-  "triangles": 1756
+  "triangles": 1660
  },
  "BlocCompresse": {
   "base": "design",
@@ -467,7 +467,7 @@
    98.6,
    93.5
   ],
-  "triangles": 972
+  "triangles": 709
  },
  "VerreNucleaire": {
   "base": "design",
@@ -485,7 +485,7 @@
    63.0,
    106.5
   ],
-  "triangles": 1576
+  "triangles": 1011
  },
  "LaineRoche": {
   "base": "Fabric",
@@ -519,7 +519,7 @@
    115.6,
    42.8
   ],
-  "triangles": 1720
+  "triangles": 1432
  },
  "UraniumEnrichi": {
   "base": "UraniumPellet",
@@ -541,7 +541,7 @@
    69.4,
    51.0
   ],
-  "triangles": 2354,
+  "triangles": 2218,
   "retouche": true
  },
  "CelluleThorium": {
@@ -578,7 +578,7 @@
    71.5,
    56.0
   ],
-  "triangles": 997,
+  "triangles": 934,
   "retouche": true
  },
  "DechetsIrradies": {
@@ -599,7 +599,7 @@
    86.3,
    99.3
   ],
-  "triangles": 393
+  "triangles": 385
  },
  "PastilleFusion": {
   "base": "design",
@@ -618,7 +618,7 @@
    53.2,
    64.6
   ],
-  "triangles": 1526
+  "triangles": 1190
  },
  "PastilleDHe3": {
   "base": "design",
@@ -637,7 +637,7 @@
    54.4,
    62.4
   ],
-  "triangles": 1366
+  "triangles": 1184
  },
  "AimantPermanent": {
   "base": "design",
@@ -655,7 +655,7 @@
    68.4,
    53.4
   ],
-  "triangles": 1442
+  "triangles": 949
  },
  "AimantSupra": {
   "base": "design",
@@ -690,7 +690,7 @@
    100.5,
    109.6
   ],
-  "triangles": 2338
+  "triangles": 1881
  },
  "StabilisateurPlasma": {
   "base": "design",
@@ -708,7 +708,7 @@
    54.7,
    57.0
   ],
-  "triangles": 2044
+  "triangles": 1522
  },
  "Monopole": {
   "base": "design",
@@ -727,7 +727,7 @@
    86.8,
    102.5
   ],
-  "triangles": 2056
+  "triangles": 1176
  },
  "BobineMonopolaire": {
   "base": "HighSpeedWire",
@@ -749,7 +749,7 @@
    105.3,
    93.0
   ],
-  "triangles": 285,
+  "triangles": 274,
   "retouche": true
  },
  "StabilisateurChamp": {
@@ -769,7 +769,7 @@
    73.0,
    75.7
   ],
-  "triangles": 2064
+  "triangles": 1488
  },
  "Neutronium": {
   "base": "design",
@@ -787,7 +787,7 @@
    95.5,
    88.9
   ],
-  "triangles": 2536
+  "triangles": 2060
  },
  "MatiereEtrange": {
   "base": "design",
@@ -807,7 +807,7 @@
    72.2,
    122.9
   ],
-  "triangles": 1340
+  "triangles": 1194
  },
  "MatiereExotique": {
   "base": "design",
@@ -825,7 +825,7 @@
    78.3,
    96.1
   ],
-  "triangles": 1804
+  "triangles": 1324
  },
  "CristalStellaire": {
   "base": "design",
@@ -844,7 +844,7 @@
    86.5,
    125.0
   ],
-  "triangles": 469
+  "triangles": 348
  },
  "BlindageEtrange": {
   "base": "design",
@@ -863,7 +863,7 @@
    84.1,
    35.1
   ],
-  "triangles": 876
+  "triangles": 856
  },
  "ProcesseurQuarks": {
   "base": "design",
@@ -881,7 +881,7 @@
    102.0,
    28.7
   ],
-  "triangles": 628
+  "triangles": 515
  },
  "TrouNoir": {
   "base": "design",
@@ -929,7 +929,7 @@
    60.0,
    107.2
   ],
-  "triangles": 1776
+  "triangles": 1223
  },
  "CapsuleTrouNoir": {
   "base": "design",
@@ -947,7 +947,7 @@
    69.0,
    79.5
   ],
-  "triangles": 2068
+  "triangles": 1529
  },
  "Antimatiere": {
   "base": "design",
@@ -966,7 +966,7 @@
    64.9,
    87.3
   ],
-  "triangles": 1720
+  "triangles": 992
  },
  "ChargeNeutrons": {
   "base": "design",
@@ -985,7 +985,7 @@
    67.1,
    105.1
   ],
-  "triangles": 1290
+  "triangles": 814
  },
  "EmetteurLaser": {
   "base": "design",
@@ -1003,7 +1003,7 @@
    48.9,
    56.6
   ],
-  "triangles": 1912
+  "triangles": 1529
  },
  "BatteriePhotonique": {
   "base": "design",
@@ -1022,7 +1022,7 @@
    81.9,
    105.4
   ],
-  "triangles": 854
+  "triangles": 682
  },
  "ChargePropulsion": {
   "base": "PackagedIonizedFuel",
@@ -1042,7 +1042,7 @@
    58.7,
    114.3
   ],
-  "triangles": 1876
+  "triangles": 1323
  },
  "CapsuleOrbitale": {
   "base": "design",
@@ -1061,7 +1061,7 @@
    127.8,
    117.5
   ],
-  "triangles": 1336
+  "triangles": 1114
  },
  "SondeExtraction": {
   "base": "design",
@@ -1080,7 +1080,7 @@
    92.0,
    96.3
   ],
-  "triangles": 1444
+  "triangles": 841
  },
  "ArcheCoque": {
   "base": "design",
@@ -1095,10 +1095,10 @@
   ],
   "taille_cm": [
    39.8,
-   117.7,
+   117.8,
    117.1
   ],
-  "triangles": 944
+  "triangles": 632
  },
  "ArchePropulseur": {
   "base": "design",
@@ -1116,7 +1116,7 @@
    121.1,
    102.0
   ],
-  "triangles": 5544
+  "triangles": 3721
  },
  "ArcheMoteur": {
   "base": "design",
@@ -1145,7 +1145,7 @@
    103.7,
    104.6
   ],
-  "triangles": 3002
+  "triangles": 2478
  },
  "ArcheCoeur": {
   "base": "design",
@@ -1164,7 +1164,7 @@
    103.4,
    136.4
   ],
-  "triangles": 1772
+  "triangles": 1334
  },
  "BidonOxygene": {
   "base": "PackagedNitrogenGas",
@@ -1186,7 +1186,7 @@
    39.0,
    119.6
   ],
-  "triangles": 532,
+  "triangles": 433,
   "retouche": true
  },
  "BidonArgon": {
@@ -1209,7 +1209,7 @@
    39.0,
    119.6
   ],
-  "triangles": 532,
+  "triangles": 433,
   "retouche": true
  },
  "BidonMethane": {
@@ -1232,7 +1232,7 @@
    39.0,
    119.6
   ],
-  "triangles": 532,
+  "triangles": 433,
   "retouche": true
  },
  "BidonHelium": {
@@ -1255,7 +1255,7 @@
    39.0,
    119.6
   ],
-  "triangles": 532,
+  "triangles": 433,
   "retouche": true
  },
  "BidonDeuterium": {
@@ -1278,7 +1278,7 @@
    39.0,
    119.6
   ],
-  "triangles": 532,
+  "triangles": 433,
   "retouche": true
  },
  "BidonTritium": {
@@ -1301,7 +1301,7 @@
    39.0,
    119.6
   ],
-  "triangles": 532,
+  "triangles": 433,
   "retouche": true
  },
  "BidonAzoteLiquide": {
@@ -1337,7 +1337,7 @@
    60.7,
    111.7
   ],
-  "triangles": 985
+  "triangles": 728
  },
  "BidonEauLourde": {
   "base": "PackagedWater",
@@ -1359,7 +1359,7 @@
    56.4,
    100.3
   ],
-  "triangles": 428,
+  "triangles": 406,
   "retouche": true
  }
 }

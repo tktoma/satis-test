@@ -123,6 +123,16 @@ for k in range(4):
     effet("vapeur_tir", (x * 1.1, y * 1.1, B + 30), axe=(math.cos(a) * .5, math.sin(a) * .5, 1), echelle=2.6)
 for sx in (-1, 1):
     lumiere((sx * (D + 2), 700, B - 60), 0 if sx > 0 else 180)
+# 22/12 (deuxième revue) : dessus du socle : chariot de capsules sur rails, coffrets, dévidoirs, puis dalles, caillebotis, trappes, bande de danger
+for y in (-70, 70): box((330, 10, 12), (-985, y, B + 22), "chrome", 0)
+for k in range(6): box((16, 200, 6), (-1125 + k * 56, 0, B + 19), "acier", 0)
+box((150, 170, 16), (-1010, 0, B + 42), "primaire", 0); [cyl(14, 12, (-1010 + a * 55, b * 70, B + 34), "acier", 0, rot=(math.pi / 2, 0, 0), verts=12) for a in (-1, 1) for b in (-1, 1)]
+box((120, 24, 40), (-1010, 60, B + 70), "acier", 0); box((120, 24, 40), (-1010, -60, B + 70), "acier", 0)
+for x, y, g_ in ((985, -150, 3), (985, 150, 4), (150, -985, 5), (420, -985, 6)): habille_boite((130, 90, 170), (x, y, B + 101), "-X" if x > 900 else "+Y", graine=g_, clim=False)
+for x in (-420, -250):
+    for s_ in (-1, 1): cyl(58, 8, (x, -985 + s_ * 34, B + 76), "primaire", 0, rot=(math.pi / 2, 0, 0), verts=20)
+    cyl(38, 60, (x, -985, B + 76), "caoutchouc", 0, rot=(math.pi / 2, 0, 0), verts=18); box((100, 90, 10), (x, -985, B + 21), "acier", 0)
+habille_dessus(D, D, B + 16, graine=21, pas=140, dens=.88)
 embase_port(*PORT)
 decal((190, 28), (D + 0.8, 150, B - 17), LOGO, "+X")
 voyant("+X", -(D - 60), B - 64, D)

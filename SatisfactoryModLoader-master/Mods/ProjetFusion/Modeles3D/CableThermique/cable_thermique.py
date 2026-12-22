@@ -9,6 +9,7 @@ de révolution (« lathe ») dont chaque face est orientée vers l'extérieur, e
 La face de contact des ports fait 16 cm de rayon : tous les câbles y rentrent.
 """
 import sys, os, math
+os.environ.setdefault("PF_SEUIL", "0")          # 22/12 : pièce vue de près, chanfreins gardés ; maillage courbé par le jeu : ne pas passer dans allege_fbx.py
 ICI = os.path.dirname(os.path.abspath(__file__))
 for d in ("..", os.path.join("..", "..")):
     sys.path.insert(0, os.path.join(ICI, d, "commun"))

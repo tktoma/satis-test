@@ -10,6 +10,7 @@ Fichiers :
 - SM_ManchonCableMk1/2/3 : manchons, axe X, centrés sur l'origine.
 """
 import sys, os, math
+os.environ.setdefault("PF_SEUIL", "0")          # 22/12 : pièce vue de près, chanfreins gardés ; ensuite : python3 ../commun/allege_fbx.py <fichier.fbx>
 ICI = os.path.dirname(os.path.abspath(__file__))
 for d in ("..", os.path.join("..", "..")):
     sys.path.insert(0, os.path.join(ICI, d, "commun"))

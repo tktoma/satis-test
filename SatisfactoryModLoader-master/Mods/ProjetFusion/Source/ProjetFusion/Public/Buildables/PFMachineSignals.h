@@ -7,6 +7,8 @@
 class AFGBuildableFactory;
 class UAkAudioEvent;
 class UFGProductionIndicatorInstanceComponent;
+class UMaterialInstanceDynamic;
+class USpotLightComponent;
 enum class EProductionStatus : uint8;
 
 /** Voyant et sons d'une machine du mod (table générée PFMachineSignalsTable.inl). */
@@ -43,6 +45,10 @@ private:
 	EProductionStatus ComputeStatus(const AFGBuildableFactory* Machine) const;
 	void StartSounds();
 	void StopSounds();
+	/** Gyrophare et alarme du piège magnétique (22/12) : tournent dès que le piège, qui avait du courant, n'en a plus. */
+	void BuildBeacon(AFGBuildableFactory* Machine);
+	void TickBeacon(float DeltaTime);
+	void StopAlarm();
 
 	UPROPERTY(Transient)
 	TObjectPtr<UFGProductionIndicatorInstanceComponent> Light;
@@ -50,7 +56,20 @@ private:
 	TObjectPtr<USceneComponent> SoundPoint;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAkAudioEvent>> Loops;
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> Beacon;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> BeaconMaterials;   // verre, faisceaux
+	UPROPERTY(Transient)
+	TObjectPtr<USpotLightComponent> BeaconLight;
+	UPROPERTY(Transient)
+	TObjectPtr<UAkAudioEvent> AlarmEvent;
 	TArray<int32> PlayingIds;
+	int32 AlarmId = 0;
+	float BeaconAngle = 0.f;
+	float BeaconSeconds = -1.f;     // secondes depuis la coupure, négatif : pas de coupure
+	float SinceCheck = 0.f;
+	bool bHadPower = false;
 	int32 LastStatus = -1;
 	bool bPlaying = false;
 	TWeakObjectPtr<AFGBuildableFactory> Owner;

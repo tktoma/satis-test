@@ -13,8 +13,19 @@ import os
 import unreal
 
 LISTE = ["Accumulateur", "CatapulteOrbitale", "CentraleFusion", "MachineTri", "Refroidisseur", "CollecteurGaz", "Cheminee", "PiegeMagnetique",
-         "ModuleForeuse", "ModuleForeuseMk2", "ModuleForeuseMk3", "ModuleExtracteurMk1", "ModuleExtracteurMk2"]
-AUTRES = [("ConvoyeurMagnetique/SM_ConvoyeurMagnetique.fbx", "ConvoyeurMagnetique"), ("JonctionThermique/SM_JonctionThermique.fbx", "FusionneurThermique")]
+         "ModuleForeuse", "ModuleForeuseMk2", "ModuleForeuseMk3", "ModuleExtracteurMk1", "ModuleExtracteurMk2",
+         # 22/12 (allègement des polygones) : toutes les machines sont refaites
+         "ChambreIrradiation", "Electrolyseur", "TourRefroidissement", "TurbineVapeur", "ForeuseLaser", "ExtracteurLaser"]
+AUTRES = [("ConvoyeurMagnetique/SM_ConvoyeurMagnetique.fbx", "ConvoyeurMagnetique"), ("JonctionThermique/SM_JonctionThermique.fbx", "FusionneurThermique"),
+          ("Radiateur/v3/SM_Radiateur.fbx", "Radiateur"), ("Radiateur/v3/SM_Radiateur_Ventilateur.fbx", "Radiateur"),
+          ("ReservoirFroid/SM_ReservoirFroid.fbx", "ReservoirFroid"), ("PortThermique/SM_PortThermique.fbx", "PortThermique")]
+AUTRES += [("SupportCable/SM_%s.fbx" % n, "SupportCable") for n in ("SupportCable", "SupportCableMural", "SupportCablePoteau1", "SupportCablePoteau2",
+                                                                   "SupportCablePoteau3", "SupportCablePoteau4", "ManchonCableMk1", "ManchonCableMk2", "ManchonCableMk3")]
+SANS_MESH = ("PortThermique",)          # rangé dans Buildings/<Nom> directement
+# Niveaux de détail : (part des triangles, taille à l'écran à partir de laquelle il sert). De près rien ne change ; au loin Unreal
+# affiche une version plus légère. Liste vide = pas de niveaux de détail. Seulement au-dessus de MINI triangles.
+NIVEAUX = [(1.0, 1.0), (0.5, 0.15), (0.2, 0.05)]
+MINI = 3000
 MATERIAUX = {
     "MI_Factory_Base_01": "/Game/FactoryGame/-Shared/Material/MI_Factory_Base_01",
     "MI_MyNewMachine": "/Game/FactoryGame/-Shared/Material/MI_Factory_Base_01",
@@ -31,6 +42,27 @@ mats = {n: (unreal.load_asset(c) if eal.does_asset_exist(c) else None) for n, c 
 for n, m in mats.items():
     if m is None:
         lignes.append("ATTENTION  matériau introuvable : " + MATERIAUX[n])
+
+
+def niveaux(mesh):
+    """Niveaux de détail automatiques de l'éditeur ; renvoie un texte pour le rapport."""
+    try:
+        n = mesh.get_num_triangles(0)
+        if not NIVEAUX or n < MINI:
+            return "%d triangles" % n
+        reglages = []
+        for part, taille in NIVEAUX:
+            q = unreal.StaticMeshReductionSettings()
+            q.set_editor_property("percent_triangles", part)
+            q.set_editor_property("screen_size", taille)
+            reglages.append(q)
+        o = unreal.StaticMeshReductionOptions()
+        o.set_editor_property("auto_compute_lod_screen_size", False)
+        o.set_editor_property("reduction_settings", reglages)
+        k = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_lods_with_notification(mesh, o, False)
+        return "%d triangles, %s niveaux de détail" % (n, k)
+    except Exception as e:
+        return "niveaux de détail non faits (%s)" % e
 
 
 def importe(chemin, destination):
@@ -73,10 +105,11 @@ def importe(chemin, destination):
         n = sum(len(geo.get_editor_property(e)) for e in ("convex_elems", "box_elems", "sphere_elems", "sphyl_elems"))
     except Exception:
         n = "?"
+    detail = niveaux(mesh)
     eal.save_loaded_asset(mesh, False)
     b = mesh.get_bounding_box()
     d = b.max - b.min
-    lignes.append("%s %s  %.0f x %.0f x %.0f, collisions %s  (%s)" % ("NOUVEAU" if neuf else "OK     ", nom, d.x, d.y, d.z, n, ", ".join(poses)))
+    lignes.append("%s %s  %.0f x %.0f x %.0f, collisions %s, %s  (%s)" % ("NOUVEAU" if neuf else "OK     ", nom, d.x, d.y, d.z, n, detail, ", ".join(poses)))
     return True
 
 
@@ -86,7 +119,7 @@ for machine in LISTE:
     for chemin in sorted(glob.glob(os.path.join(dossier, "SM_*.fbx"))) + sorted(glob.glob(os.path.join(dossier, "anim", "SM_*.fbx"))):
         travail.append((chemin, "/ProjetFusion/Buildings/%s/mesh" % machine))
 for chemin, machine in AUTRES:
-    travail.append((os.path.join(racine, *chemin.split("/")), "/ProjetFusion/Buildings/%s/mesh" % machine))
+    travail.append((os.path.join(racine, *chemin.split("/")), "/ProjetFusion/Buildings/%s%s" % (machine, "" if machine in SANS_MESH else "/mesh")))
 
 ok = 0
 with unreal.ScopedSlowTask(len(travail), "Projet Fusion : réimport des machines") as barre:

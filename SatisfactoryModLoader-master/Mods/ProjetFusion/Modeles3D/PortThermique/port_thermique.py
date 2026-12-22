@@ -4,6 +4,7 @@ Pivot = point de branchement du câble, sur la face avant (+X = sortie du câble
 de x = -24 à 0 : sur un Blueprint, placer le composant à 24 cm devant la surface de la machine.
 """
 import sys, os, math
+os.environ.setdefault("PF_SEUIL", "0")          # 22/12 : pièce vue de près, chanfreins gardés ; ensuite : python3 ../commun/allege_fbx.py <fichier.fbx>
 ICI = os.path.dirname(os.path.abspath(__file__))
 for d in ("..", os.path.join("..", "..")):          # Modeles3D/commun, depuis Modeles3D/X ou Modeles3D/X/vN
     sys.path.insert(0, os.path.join(ICI, d, "commun"))

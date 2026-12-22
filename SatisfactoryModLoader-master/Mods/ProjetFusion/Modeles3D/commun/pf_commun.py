@@ -12,6 +12,16 @@ body_parts, fan_parts = [], []
 MAT = DECAL = DECAL_N = sc = None
 CHANFREIN = 1      # segments des chanfreins (22/12 : 2 → 1, moitié moins de triangles, différence invisible en jeu)
 KIT_OBJS = set()
+# 22/12 (tktoma : « réduire au maximum les polygones en gardant l'aspect intact ») : un chanfrein de 2 cm ou moins (SEUIL) fait
+# 2 pixels à 5 m et triple le nombre de triangles d'une boîte ; un cylindre n'a pas besoin de plus de côtés que son écart au cercle.
+SEUIL = float(os.environ.get("PF_SEUIL", 2.01))
+
+def cotes_utiles(r, verts, tol=None):
+    """Nombre de côtés suffisant pour un cercle de rayon r : écart au cercle parfait de 2 mm + 0,6 % du rayon, 8 mm au plus."""
+    if SEUIL <= 0 or verts <= 8 or r <= 0: return verts
+    e = tol or min(0.8, 0.2 + 0.006 * r)
+    n = math.pi / math.acos(max(-0.5, 1 - e / r)) if r > e else 6
+    return min(verts, max(8, 2 * math.ceil(n / 2)))
 
 def debut(out_dir):
     """Ouvre le kit et prépare les matériaux. Renvoie le dossier de sortie."""
@@ -23,7 +33,7 @@ def debut(out_dir):
     MAT = bpy.data.materials["MI_MyNewMachine"]
     DECAL = bpy.data.materials["Decal_Color_Masked"]
     DECAL_N = bpy.data.materials["Decal_Normal"]
-    body_parts.clear(); fan_parts.clear()
+    body_parts.clear(); fan_parts.clear(); _KITS.clear()
     return out_dir
 
 KIT = "/home/claude/ModelingTools/SF_CommonParts.blend"
@@ -69,7 +79,7 @@ def new_obj(name, group):
     return o
 
 def finish(o, cell, bevel, group):
-    if bevel > 0:
+    if bevel > 0 and bevel >= SEUIL:
         m = o.modifiers.new("Bevel", "BEVEL"); m.width = bevel; m.segments = CHANFREIN; m.limit_method = "ANGLE"
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.modifier_apply(modifier="Bevel")
@@ -78,13 +88,26 @@ def finish(o, cell, bevel, group):
     group.append(o)
     return o
 
+def _direct(nom, remplit, loc, rot):
+    """Même pièce que l'opérateur de Blender, sans passer par lui (10 fois plus rapide quand la scène a 2 000 pièces)."""
+    bm = bmesh.new(); remplit(bm); bm.normal_update(); me = bpy.data.meshes.new(nom); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap")
+    o = bpy.data.objects.new(nom, me); sc.collection.objects.link(o); o.matrix_world = Matrix.LocRotScale(Vector(loc), Euler(rot), None)
+    return o
+
 def box(size, loc, cell, bevel=2.0, rot=(0, 0, 0), group=None):
+    if SEUIL > 0 and bevel < SEUIL:
+        o = _direct("Cube", lambda bm: bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((*size, 1))), loc, rot)
+        return finish(o, cell, 0, body_parts if group is None else group)
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
     o = bpy.context.object; o.scale = size
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     return finish(o, cell, bevel, body_parts if group is None else group)
 
 def cyl(r, depth, loc, cell, bevel=1.5, rot=(0, 0, 0), verts=32, tube=0.0, group=None):
+    if not tube: verts = cotes_utiles(r, verts)
+    if SEUIL > 0 and bevel < SEUIL and not tube:
+        o = _direct("Cylinder", lambda bm: bmesh.ops.create_cone(bm, cap_ends=True, segments=verts, radius1=r, radius2=r, depth=depth), loc, rot)
+        return finish(o, cell, 0, body_parts if group is None else group)
     bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=depth, location=loc, rotation=rot, vertices=verts,
                                         end_fill_type="NOTHING" if tube else "NGON")
     o = bpy.context.object
@@ -116,6 +139,8 @@ def decal(size, center, rect, normal="+X", group=None):
     (body_parts if group is None else group).append(o)
     return o
 
+_KITS = {}
+
 def kit(name, loc, rot_z_deg, group=None):
     src = bpy.data.objects[name]
     o = src.copy(); o.data = src.data.copy(); sc.collection.objects.link(o)
@@ -123,6 +148,11 @@ def kit(name, loc, rot_z_deg, group=None):
         bpy.context.view_layer.objects.active = o
         try: bpy.ops.object.modifier_apply(modifier=m.name)
         except Exception: o.modifiers.remove(m)
+    if SEUIL > 0:                                           # pièce du kit simplifiée à 3 mm près (une fois par pièce)
+        if name not in _KITS:
+            import pf_allege
+            o.location = (0, 0, 0); o.rotation_euler = (0, 0, 0); bpy.context.view_layer.update(); pf_allege.simplifie(o, 0.3, 1.0); _KITS[name] = o.data.copy(); _KITS[name].use_fake_user = True
+        else: o.data = _KITS[name].copy()
     o.location = loc; o.rotation_euler = (0, 0, math.radians(rot_z_deg))
     (body_parts if group is None else group).append(o)
     return o

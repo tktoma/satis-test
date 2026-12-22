@@ -282,9 +282,9 @@ for i in range(-7, 8):
             box((194, 194, 2.4), (x, y, F + 1.2), rs.choice(("acier", "gris", "acier", "composite")), 0)
 # mobilier technique
 def futs(x, y):
-    box((128, 128, 12), (x, y, F + 9), "acier", 1)
+    box((128, 128, 15), (x, y, F + 7.5), "acier", 1)
     for k, (a, b) in enumerate(((-31, -31), (31, -31), (-31, 31), (31, 31))): cyl(28, 84, (x + a, y + b, F + 57), rs.choice(("secondaire", "gris", "primaire")), 1.5, verts=14); [cyl(29.5, 5, (x + a, y + b, F + 57 + q), "acier", 0, verts=14) for q in (-20, 20)]
-def caisse(x, y): box((112, 84, 76), (x, y, F + 44), "secondaire", 3); [box((8, 90, 82), (x + q, y, F + 44), "acier", 1) for q in (-38, 38)]; box((66, 50, 44), (x + 10, y, F + 104), "primaire", 2.5)
+def caisse(x, y): box((112, 84, 76), (x, y, F + 44), "secondaire", 3); [box((8, 90, 88), (x + q, y, F + 44), "acier", 1) for q in (-38, 38)]; box((66, 50, 44), (x + 10, y, F + 104), "primaire", 2.5)
 def coffret(x, y): habille_boite((120, 76, 170), (x, y, F + 85), "+X" if x < 0 else "-X", graine=int(x + y), clim=False)
 def devidoir(x, y): cyl(52, 8, (x, y - 26, F + 54), "primaire", 1, rot=(math.pi / 2, 0, 0), verts=20); cyl(52, 8, (x, y + 26, F + 54), "primaire", 1, rot=(math.pi / 2, 0, 0), verts=20); cyl(34, 46, (x, y, F + 54), "caoutchouc", 0, rot=(math.pi / 2, 0, 0), verts=18); box((70, 66, 8), (x, y, F + 4), "acier", 1)
 def pompe(x, y): box((150, 70, 14), (x, y, F + 7), "acier", 1); cyl(30, 80, (x - 26, y, F + 46), "secondaire", 1.5, rot=(0, math.pi / 2, 0), verts=18); [cyl(33, 4, (x - 50 + q * 14, y, F + 46), "acier", 0, rot=(0, math.pi / 2, 0), verts=18) for q in range(4)]; cyl(38, 30, (x + 44, y, F + 48), "gris", 2, verts=18); cyl(12, 60, (x + 44, y, F + 84), "chrome", 0, verts=10)

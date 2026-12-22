@@ -58,13 +58,26 @@ for k in range(14):
         rot=(random.uniform(0, 1), random.uniform(0, 1), random.uniform(0, 3)))
 effet("brume_froide", (-250, 250, H1 + 290), echelle=0.6)
 effet("brume_froide", (150, -RE + 10, H1 + 30), echelle=0.7)          # 22/12 : côté froid de l'échangeur
-# 22/12 : givre sur le fond froid (plaques claires en relief) et stalactites sous la cuve
-for k in range(46):
-    a = random.uniform(0, 2 * math.pi); x = 262 - random.uniform(0, 1) ** 2 * 120; t = random.uniform(12, 30)
-    box((t * 1.3, t, 5), (x, (RE + 1.5) * math.cos(a), ZE + (RE + 1.5) * math.sin(a)), "composite", 1, rot=(a - math.pi / 2, 0, 0))
+# 22/12 (tktoma, deuxième revue : les plaques carrées faisaient autocollants) : deux couches de givre au bord déchiqueté qui partent
+# du fond froid (+X) et s'amincissent vers l'avant, avec des langues le long de la cuve ; stalactites sous la cuve
+def givre(rayon, x1, recul, langues, cotes, graine, cell):
+    rg = random.Random(graine); f_ = [rg.uniform(0, 6.28) for _ in range(6)]; bm = bmesh.new(); an = [[], [], []]
+    pics = [(rg.uniform(0, 2 * math.pi), rg.uniform(.05, .13), rg.uniform(.45, 1.0)) for _ in range(langues)]
+    for k in range(cotes):
+        a = 2 * math.pi * k / cotes; l = recul * (.62 + .2 * math.sin(3 * a + f_[0]) + .13 * math.sin(7 * a + f_[1]) + .1 * math.sin(13 * a + f_[2])) + rg.uniform(-5, 5)
+        for c_, w, h in pics: l += h * recul * 1.15 * max(0, 1 - abs((a - c_ + math.pi) % (2 * math.pi) - math.pi) / w)
+        l += .25 * recul * max(0, -math.sin(a))                                              # plus long dessous : le froid coule
+        for q, (x, r_) in enumerate(((x1, rayon + 3.5), (x1 - l * .55, rayon + 2.2), (x1 - l, rayon - .8))): an[q].append(bm.verts.new((x, r_ * math.cos(a), ZE + r_ * math.sin(a))))
+    for A, B in zip(an, an[1:]):
+        for k in range(cotes):
+            f = bm.faces.new((A[k], B[k], B[(k + 1) % cotes], A[(k + 1) % cotes])); f.normal_update(); c = f.calc_center_median()
+            if f.normal.dot(Vector((0, c.y, c.z - ZE))) < 0: f.normal_flip()
+            f.smooth = True
+    me = bpy.data.meshes.new("Givre"); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap"); o = bpy.data.objects.new("Givre", me); C.sc.collection.objects.link(o); C.finish(o, cell, 0, P)
+givre(RE, 250, 92, 9, 90, 4, "composite"); givre(RE + 2.4, 250, 44, 7, 72, 9, "chrome")
 for k in range(16):
-    x = random.uniform(120, 250); h = random.uniform(12, 34)
-    cyl(random.uniform(3, 5), h, (x, random.uniform(-30, 30), ZE - RE - h / 2 + 5), "chrome", 0, verts=6)
+    x = random.uniform(150, 246); h = random.uniform(14, 36); a = random.uniform(-.2, .2)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.3, radius2=random.uniform(3.5, 6), depth=h, vertices=6, location=(x, (RE + 1) * math.sin(a), ZE - (RE + 1) * math.cos(a) - h / 2 + 3)); C.finish(bpy.context.object, "composite", 0, P)
 box((50, 70, 90), (-135, 250, H1 + 120), "primaire", 2)                           # moteur du concasseur
 cyl(26, 40, (-100, 250, H1 + 120), "chrome", 1, rot=(0, math.pi / 2, 0), verts=16)
 # ---- pompe de circulation (+X) et tuyauterie vers la sortie

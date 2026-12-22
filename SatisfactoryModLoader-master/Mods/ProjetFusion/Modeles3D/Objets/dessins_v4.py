@@ -510,7 +510,7 @@ def BidonAzoteLiquide():
     cyl(10, 4, loc=(0, 0, 68), mat=SOMBRE, n=24, bevel=0.6); cyl(4, 7, loc=(0, 0, 73), mat=ACIER, n=16); tore(16, 1.4, loc=(0, 0, 70), mat=ACIER, n=32, m=8)
     for k in range(4): a = k * math.pi / 2 + .5; barre((15.5 * math.cos(a), 15.5 * math.sin(a), 70), (15 * math.cos(a), 15 * math.sin(a), 53), 1.2, ACIER, n=8)
     barre((0, 0, 73), (11, -8, 73), 1.3, ACIER, n=8); o = cyl(4.6, 3, mat=ORANGE, n=20); n = Vector((.6, -.7, .4)).normalized(); o.data.transform(Matrix.Translation((11, -8, 76)) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4())
-    etiquette("", 7.4, 7.4, (0, 0, 0), fond=(240, 242, 244), M=Matrix.Translation(Vector((11, -8, 76)) + n * 1.6) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4(), sale=0, dessin=lambda d, W, H: [d.arc((40, 40, W - 40, H - 40), 140, 400, fill=(24, 24, 26), width=22), d.line((W / 2, H / 2, W * .75, H * .3), fill=(200, 30, 20), width=22)])
+    etiquette("", 6.3, 6.3, (0, 0, 0), fond=(250, 149, 73), M=Matrix.Translation(Vector((11, -8, 76)) + n * 1.6) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4(), sale=0, dessin=lambda d, W, H: [d.ellipse((6, 6, W - 6, H - 6), fill=(240, 242, 244)), d.arc((40, 40, W - 40, H - 40), 140, 400, fill=(24, 24, 26), width=22), d.line((W / 2, H / 2, W * .75, H * .3), fill=(200, 30, 20), width=22)])
     a = math.radians(-49); etiquette("N₂", 15, 11, (20.3 * math.cos(a), 20.3 * math.sin(a), 24), rot=(math.pi / 2, 0, a + math.pi / 2), fond=(74, 158, 226), encre=(255, 255, 255)); etiquette("−196 °C", 15, 4.5, (20.3 * math.cos(a), 20.3 * math.sin(a), 14.5), rot=(math.pi / 2, 0, a + math.pi / 2), fond=(226, 228, 230))
     if PASSE == "icone": fumee((0, 0, 60), (40, 40, 22), densite=0.05)
     fumee_jeu(22, 26, z=46)
@@ -788,7 +788,7 @@ def _coque():
         r_ = Vector((0, 0, 1)).cross(d).normalized(); ok, p, n, *_ = SC.ray_cast(bpy.context.evaluated_depsgraph_get(), c + r_ * du + Vector((0, 0, dz)) + d * 200, -d)
         if not ok: continue
         n = n if n.dot(d) > 0 else -n; x = Vector((0, 0, 1)).cross(n).normalized(); u = n.cross(x)
-        etiquette(t, w, h, None, fond=(172, 171, 166), encre=(214, 110, 40) if t == "FICSIT" else (48, 50, 56), met=.8, rug=.3, M=Matrix.Translation(p + n * .35) @ Matrix((x, u, n)).transposed().to_4x4())
+        etiquette(t, w, h, None, fond=(172, 171, 166), encre=(214, 110, 40) if t == "FICSIT" else (48, 50, 56), met=.8, rug=.3, M=Matrix.Translation(p + n * .85) @ Matrix((x, u, n)).transposed().to_4x4())
 _reprend("ArcheCoque", _ArcheCoque, _coque)
 
 @design
@@ -800,6 +800,12 @@ def ArchePropulseur():
     def rayon(z): return 7 + 14 * ((26 - z) / 26) ** 1.6 if z < 26 else 7 + 4.5 * math.sin((z - 26) / 14 * math.pi) ** 1.2
     zs = [k * 2.0 for k in range(21)]
     fin(profil_revolution([(rayon(z), z) for z in zs if z <= 22], 40), cuivre); fin(profil_revolution([(rayon(z) + .15, z) for z in (22, 24, 26, 28)], 40), chaud); fin(profil_revolution([(rayon(z), z) for z in zs if z >= 28] + [(8.6, 41), (8.4, 44), (6, 48), (2.5, 50), (0, 50.4)], 40), cuivre)
+    for o in OBJS[-3:]:          # paroi extérieure tournée vers le dehors (22/12 : la bague bleuie du col était à l'envers)
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        for f in bm.faces:
+            c = f.calc_center_median()
+            if abs(f.normal.z) < .95 and f.normal.dot(Vector((c.x, c.y, 0))) < 0: f.normal_flip()
+        bm.to_mesh(o.data); bm.free()
     fin(profil_revolution([(rayon(0), 0), (rayon(0) - 2.2, 0), (rayon(5) - 2, 5), (rayon(10) - 1.9, 10)], 40), inter); fin(profil_revolution([(rayon(10) - 1.9, 10), (rayon(16) - 1.8, 16), (rayon(22) - 1.8, 22), (0, 24)], 40), rose)
     for o in OBJS[-2:]:          # faces tournées vers l'intérieur de la tuyère
         bm = bmesh.new(); bm.from_mesh(o.data)

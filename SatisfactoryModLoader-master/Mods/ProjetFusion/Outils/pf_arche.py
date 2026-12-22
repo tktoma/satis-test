@@ -268,7 +268,45 @@ float l = exp(-d * (v < 0.5 ? 4.5 : lerp(7.0, 3.2, flam))) * (1 - d) ;
 float vif = exp(-d * 26) * (0.35 + 0.65 * flam);
 return C * l * (0.45 + 0.55 * flam) + float3(0.85, 0.95, 1) * vif * 0.8;
 """, {}, 0.7)
-lignes.append("OK     M_PFArche, M_PFArcheFx, M_PFArcheFaille, M_PFArchePanache, M_PFArcheEtoile, M_PFArcheHalo")
+# Onde de choc (22/12, deuxième revue) : front mince et vif, traîne qui s'efface vers l'intérieur, stries ; UV.y = 0 traîne → 1 front.
+# L'image derrière est poussée dans le sens de la marche (réfraction en décalage 2D ; sans ce réglage l'onde reste visible, sans déformer).
+on = lumineux("M_PFArcheOnde", """
+float a = UV.x * 6.2831853;
+float v = saturate(UV.y);
+float front = exp(-pow((1 - v) * 26, 2)) * 3.2;
+float second = exp(-pow((v - 0.80 - 0.02 * sin(9 * a + T)) * 30, 2)) * 0.45;
+float stries = 0.6 + 0.4 * sin(61 * a + 7 * sin(5 * a + T * 1.7)) * sin(23 * a - T * 2.3);
+float traine = pow(v, 3.2) * 0.22 * stries;
+float3 vif = lerp(C, float3(0.92, 0.97, 1), saturate(front));
+return (vif * (front + second) + C * traine) * saturate(v * 6);
+""", {}, 1.0)
+try:
+    modes = [n for n in dir(unreal.RefractionMode) if "2D" in n.upper()]
+    on.set_editor_property("refraction_method", getattr(unreal.RefractionMode, modes[0]))
+    df = noeud(on, "Custom", -500, 600)
+    df.set_editor_property("code", """
+float v = saturate(UV.y);
+float2 g = float2(ddx(UV.y), ddy(UV.y));
+g /= max(length(g), 1e-6);
+float p = exp(-pow((v - 0.93) * 16, 2)) - 0.6 * exp(-pow((v - 0.78) * 14, 2));
+return g * p * Force;
+""")
+    df.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+    liste = []
+    for e in ("UV", "Force"):
+        c = unreal.CustomInput()
+        c.set_editor_property("input_name", e)
+        liste.append(c)
+    df.set_editor_property("inputs", liste)
+    lie(noeud(on, "TextureCoordinate", -900, 600), "", df, "UV")
+    lie(scal(on, "Deforme", -900, 700, 0.06), "", df, "Force")
+    sort(df, "", "MP_REFRACTION")
+    mel.recompile_material(on)
+    eal.save_loaded_asset(on, False)
+    lignes.append("OK     déformation de l'image par l'onde (%s)" % modes[0])
+except Exception as e:
+    lignes.append("INFO   onde sans déformation de l'image : %s" % e)
+lignes.append("OK     M_PFArche, M_PFArcheFx, M_PFArcheFaille, M_PFArchePanache, M_PFArcheEtoile, M_PFArcheHalo, M_PFArcheOnde")
 
 # emplacement : (parent, couleur, paramètres)
 EMPLACEMENTS = {
@@ -281,6 +319,7 @@ EMPLACEMENTS = {
     "panache": (pa, (0.10, 1.0, 0.28), dict(Intensite=2.0)),
     "etoile": (et, (0.55, 0.80, 1.0), dict(Intensite=1.0)),
     "halo": (ha, (0.25, 0.50, 1.0), dict(Intensite=1.0)),
+    "onde": (on, (0.30, 0.62, 1.0), dict(Intensite=1.0)),
     "orange": (mat, (0.90, 0.22, 0.04), dict(Metal=0.15, Rugosite=0.75, Fenetres=1.0)),
     "gris": (mat, (0.10, 0.12, 0.22), dict(Metal=0.3, Rugosite=0.75, Fenetres=1.0)),
     "acier": (mat, (0.42, 0.44, 0.47), dict(Metal=0.9, Rugosite=0.6)),

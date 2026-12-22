@@ -9,8 +9,12 @@
 #include "AkAudioEvent.h"
 #include "AkGameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 #include "PFMachineSignalsTable.inl"
 
@@ -22,6 +26,13 @@ namespace
 	constexpr int32 SoundFadeMs = 900;
 	const TCHAR* const SoundRoot = TEXT("/Game/WwiseAudio/Events/Buildable/Factory/");
 	const TCHAR* const LightClassPath = TEXT("/Game/FactoryGame/Buildable/Factory/-Shared/ProductionIndicator/BP_ProductionIndicatorInstanced.BP_ProductionIndicatorInstanced_C");
+
+	// Gyrophare du piège : même place que dans piege_magnetique.py.
+	const FVector BeaconLocation(300.0, 290.0, 559.0);
+	const FLinearColor BeaconColor(1.f, 0.02f, 0.01f);
+	constexpr float BeaconTurnsPerSecond = 1.1f;
+	constexpr float AlarmSeconds = 12.f;          // l'alarme sonne ce temps-là, le gyrophare tourne jusqu'au retour du courant
+	const TCHAR* const AlarmPath = TEXT("/Game/WwiseAudio/Events/Buildable/Factory/Fracker/Play_FrackerSmasher_Alarm.Play_FrackerSmasher_Alarm");
 
 	const FPFMachineSignalsDef* FindSignals(const UClass* Class)
 	{
@@ -64,6 +75,8 @@ void UPFMachineSignalsComponent::Build(AFGBuildableFactory* Machine, const FPFMa
 	USceneComponent* Root = Machine->GetRootComponent();
 	if (!Root) { return; }
 
+	if (Machine->IsA<APFMagneticTrap>()) { BuildBeacon(Machine); }
+
 	// Voyant du jeu. Un Blueprint qui en a déjà un (foreuse et extracteur laser, hérités) garde le sien.
 	if (Def.bHasLight && !Machine->FindComponentByClass<UFGProductionIndicatorInstanceComponent>())
 	{
@@ -98,6 +111,96 @@ void UPFMachineSignalsComponent::Build(AFGBuildableFactory* Machine, const FPFMa
 		SoundPoint->SetRelativeLocation(Def.SoundLocation);
 		SoundPoint->RegisterComponent();
 	}
+}
+
+void UPFMachineSignalsComponent::BuildBeacon(AFGBuildableFactory* Machine)
+{
+	Beacon = NewObject<USceneComponent>(Machine, TEXT("PFGyrophare"));
+	Beacon->SetMobility(EComponentMobility::Movable);
+	Beacon->SetupAttachment(Machine->GetRootComponent());
+	Beacon->SetRelativeLocation(BeaconLocation);
+	Beacon->RegisterComponent();
+	UMaterialInterface* Glow = LoadObject<UMaterialInterface>(nullptr, PFBalance::CableEffectMaterialPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	static const TCHAR* const Meshes[2] = { TEXT("SM_PiegeMagnetique_Gyrophare"), TEXT("SM_PiegeMagnetique_Faisceau") };
+	for (int32 Index = 0; Index < 2; ++Index)
+	{
+		const FString Path = FString::Printf(TEXT("/ProjetFusion/Buildings/PiegeMagnetique/mesh/%s.%s"), Meshes[Index], Meshes[Index]);
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Mesh || !Glow)
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("[Voyants] gyrophare du piège incomplet : %s (lancer Outils/pf_machines.py dans l'éditeur)"), *Path);
+			continue;
+		}
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Machine, *FString::Printf(TEXT("PFGyrophare_%d"), Index));
+		Comp->SetMobility(EComponentMobility::Movable);
+		Comp->SetStaticMesh(Mesh);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->SetCastShadow(false);
+		Comp->SetupAttachment(Beacon);
+		Comp->RegisterComponent();
+		UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(Glow, Comp);
+		Mat->SetVectorParameterValue(TEXT("Couleur"), BeaconColor);
+		Mat->SetScalarParameterValue(TEXT("Intensite"), Index == 0 ? 3.f : 0.22f);
+		for (int32 Slot = 0; Slot < Comp->GetNumMaterials(); ++Slot) { Comp->SetMaterial(Slot, Mat); }
+		BeaconMaterials.Add(Mat);
+	}
+	BeaconLight = NewObject<USpotLightComponent>(Machine, TEXT("PFGyrophareLumiere"));
+	BeaconLight->SetMobility(EComponentMobility::Movable);
+	BeaconLight->SetupAttachment(Beacon);
+	BeaconLight->SetRelativeRotation(FRotator(-12.f, 0.f, 0.f));
+	BeaconLight->IntensityUnits = ELightUnits::Candelas;
+	BeaconLight->Intensity = 1500.f;
+	BeaconLight->LightColor = FColor(255, 24, 12);
+	BeaconLight->AttenuationRadius = 2200.f;
+	BeaconLight->InnerConeAngle = 10.f;
+	BeaconLight->OuterConeAngle = 26.f;
+	BeaconLight->CastShadows = false;
+	BeaconLight->RegisterComponent();
+	Beacon->SetVisibility(false, true);
+	AlarmEvent = LoadObject<UAkAudioEvent>(nullptr, AlarmPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+}
+
+void UPFMachineSignalsComponent::StopAlarm()
+{
+	if (AlarmId != 0) { UAkGameplayStatics::StopPlayingId(AlarmId, SoundFadeMs); }
+	AlarmId = 0;
+}
+
+void UPFMachineSignalsComponent::TickBeacon(float DeltaTime)
+{
+	const APFMagneticTrap* Trap = Cast<APFMagneticTrap>(Owner.Get());
+	if (!Beacon || !Trap) { return; }
+	const bool bPowered = Trap->IsTrapPowered();
+	bHadPower |= bPowered;
+	// Un piège qui n'a jamais eu de courant (pas encore câblé) ne sonne pas.
+	if (bPowered || !bHadPower)
+	{
+		if (BeaconSeconds >= 0.f)
+		{
+			BeaconSeconds = -1.f;
+			Beacon->SetVisibility(false, true);
+			StopAlarm();
+			SetComponentTickInterval(SignalTick);
+		}
+		return;
+	}
+	if (BeaconSeconds < 0.f)
+	{
+		BeaconSeconds = 0.f;
+		Beacon->SetVisibility(true, true);
+		SetComponentTickInterval(0.f);                 // rotation fluide : à chaque image pendant la coupure
+		if (AlarmEvent)
+		{
+			UAkGameplayStatics::PostAkEventAttached(AlarmEvent, Beacon, NAME_None, 0, FOnAkPostEventCallback(), TArray<FAkExternalSourceInfo>(), AlarmId, true);
+		}
+	}
+	else
+	{
+		BeaconSeconds += DeltaTime;
+	}
+	if (BeaconSeconds > AlarmSeconds) { StopAlarm(); }
+	BeaconAngle = FMath::Fmod(BeaconAngle + BeaconTurnsPerSecond * 360.f * DeltaTime, 360.f);
+	Beacon->SetRelativeRotation(FRotator(0.f, BeaconAngle, 0.f));
 }
 
 EProductionStatus UPFMachineSignalsComponent::ComputeStatus(const AFGBuildableFactory* Machine) const
@@ -149,6 +252,10 @@ void UPFMachineSignalsComponent::TickComponent(float DeltaTime, ELevelTick TickT
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	const AFGBuildableFactory* Machine = Owner.Get();
 	if (!Machine) { return; }
+	TickBeacon(DeltaTime);
+	SinceCheck += DeltaTime;
+	if (SinceCheck < 0.9f * SignalTick) { return; }
+	SinceCheck = 0.f;
 	const EProductionStatus Status = ComputeStatus(Machine);
 	if (Light && static_cast<int32>(Status) != LastStatus)
 	{
@@ -167,5 +274,6 @@ void UPFMachineSignalsComponent::TickComponent(float DeltaTime, ELevelTick TickT
 void UPFMachineSignalsComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	StopSounds();
+	StopAlarm();
 	Super::EndPlay(EndPlayReason);
 }

@@ -115,7 +115,13 @@ for x in (-120, 120):
     cyl(20, 30, (x, YA, B + 328), "acier", 1, verts=16)
     cyl(30, 6, (x, YA, B + 346), "gris", 1, verts=16)
 box((40, 40, 260), (300, -290, B + 130), "acier", 1)                                 # gyrophare
-cyl(26, 40, (300, -290, B + 280), "lumiere", 1, verts=16)
+# 22/12 (deuxième revue) : vrai gyrophare d'alarme. Dans le modèle : socle, verre éteint, chapeau. Le C++ (PFMachineSignals) y pose le
+# verre allumé (Gyrophare) et deux faisceaux (Faisceau), qui tournent en rouge dès que le piège n'a plus de courant.
+cyl(30, 12, (300, -290, B + 266), "acier", 0, verts=18); cyl(17, 34, (300, -290, B + 289), "plastique", 0, verts=16); cyl(28, 6, (300, -290, B + 309), "acier", 0, verts=18)
+for k in range(4): a = math.pi / 2 * k + .4; tube((300 + 25 * math.cos(a), -290 + 25 * math.sin(a), B + 270), (300 + 25 * math.cos(a), -290 + 25 * math.sin(a), B + 308), 1.6, "chrome", 6)
+g = []; cyl(18.5, 30, (0, 0, 0), "lumiere_vive", 0, verts=16, group=g); maillage_anime("Gyrophare", g); g = []
+for s_ in (-1, 1): o = lathe([(18, 9), (190, 62)], 16, "lumiere_vive", group=g, axe="X"); o.data.transform(Matrix.Rotation(0 if s_ > 0 else math.pi, 4, "Z"))
+maillage_anime("Faisceau", g)
 box((90, 6, 90), (0, -DY - 2, B - 90), "primaire", 1.5)
 decal((150, 24), (DX + 0.8, -190, B - 17), LOGO, "+X")
 voyant("+X", -(DY - 45), B - 64, DX)

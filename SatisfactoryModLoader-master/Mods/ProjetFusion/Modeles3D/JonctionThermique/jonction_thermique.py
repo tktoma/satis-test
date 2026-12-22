@@ -6,6 +6,7 @@ taille du câble branché (UpdateSupportSleeve, comme sur les supports).
 Fichier : SM_JonctionThermique (avec des boîtes de collision UCX_).
 """
 import sys, os, math
+os.environ.setdefault("PF_SEUIL", "0")          # 22/12 : pièce vue de près, chanfreins gardés ; ensuite : python3 ../commun/allege_fbx.py <fichier.fbx>
 ICI = os.path.dirname(os.path.abspath(__file__))
 for d in ("..", os.path.join("..", "..")):
     sys.path.insert(0, os.path.join(ICI, d, "commun"))
@@ -104,6 +105,9 @@ for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
     box((4, 16, 16) if dx else (16, 4, 16), (dx * 13, dy * 13, 190), "gris", 0.6, group=P)   # platine sur le mât
 
 noms_du_jeu()
+import pf_allege
+for _ in range(4):                                       # 22/12 : pièces confondues avancées de 5 mm (scintillement)
+    if not pf_allege.anti_scintille(P)[0]: break
 o = join(P, NOM)
 bilan(o)
 

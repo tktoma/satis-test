@@ -11,7 +11,7 @@ on met une embase sur la paroi, et le point du port à paroi + 24 (table GamePor
 import json, math, os
 from mathutils import Vector, Matrix, Euler
 import bpy, bmesh
-import pf_commun as C
+import pf_commun as C, pf_allege
 from pf_commun import box, cyl, decal, decal_tri, kit, join, noms_du_jeu, collision_boite, bilan, export, HAZARD, LOGO
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -214,7 +214,11 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
             if all(pmn[i] < lmx[i] and lmn[i] < pmx[i] for i in range(3)):
                 print("DANS_RACCORD", k.name, "←", o.name, [round((mn[i] + mx[i]) / 2) for i in range(3)], [round(mx[i] - mn[i]) for i in range(3)])
     RACCORD_KITS.clear()
+    if C.SEUIL > 0:
+        for _ in range(5):                               # trois pièces au même endroit : plusieurs tours
+            if not pf_allege.anti_scintille([o for o in parts if o.type == "MESH"])[0]: break
     corps = join(parts, nom_sm)
+    if C.SEUIL > 0: pf_allege.retire_cachees(corps)
     if HELICES or PISTONS or GYROS or BRAS_MAILLAGES or LANCEUR_MAILLAGES:   # pièces animées : un FBX chacune, origine = moyeu / pied de tige
         os.makedirs(os.path.join(out_dir, "anim"), exist_ok=True)
         deja = set()
@@ -225,6 +229,7 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
             deja.add(h["nom"])
             o.name = o.data.name = "%s_%s" % (nom_sm, h["nom"])
             o.matrix_world = Matrix.Identity(4)
+            if C.SEUIL > 0: pf_allege.retire_cachees(o)
             export([o], os.path.join(out_dir, "anim", o.name + ".fbx"))
             o.matrix_world = h["M"]
             print("HELICE", o.name, h.get("pos"), h.get("axe"))
@@ -233,6 +238,7 @@ def finir(nom_sm, parts, boites, out_dir, vues=None, cible=(0, 0, 200), port=Non
         pc = []
         for i, (t, c) in enumerate(p["boites"]):
             b = collision_boite(o.name, t, c); b.name = "UCX_%s_%02d" % (o.name, i); pc.append(b)
+        if C.SEUIL > 0: pf_allege.retire_cachees(o)
         bilan(o)
         export([o] + pc, os.path.join(out_dir, o.name + ".fbx"))
         for b in pc: b.hide_render = True
@@ -270,6 +276,7 @@ def demi_cyl(r, longueur, centre_b, cell, axe="X", bevel=1.5, verts=32, group=No
 
 def tore(R, r, centre_b, cell, rot=(0, 0, 0), segs=(48, 16), group=None):
     """Tore (anneau plein) : grand rayon R, petit rayon r, axe Z avant rotation."""
+    if C.SEUIL > 0: segs = (C.cotes_utiles(R + r, segs[0]), C.cotes_utiles(r, segs[1], 0.3) if segs[1] > 6 else segs[1])
     bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=segs[0], minor_segments=segs[1],
                                      location=centre_b, rotation=rot)
     o = bpy.context.object
@@ -278,6 +285,7 @@ def tore(R, r, centre_b, cell, rot=(0, 0, 0), segs=(48, 16), group=None):
 
 
 def sphere(r, centre_b, cell, segs=(32, 16), group=None):
+    if C.SEUIL > 0: n_ = C.cotes_utiles(r, segs[0]); segs = (n_, min(segs[1], max(5, n_ // 2)))
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=centre_b, segments=segs[0], ring_count=segs[1])
     o = bpy.context.object
     for p in o.data.polygons: p.use_smooth = True
@@ -307,6 +315,7 @@ def coude(P, d1, d2, r, cell, rb=None, verts=16, pas=10, brides=True, group=None
     if th < 1e-3:
         return 0.0
     rb = rb or 1.5 * r
+    if C.SEUIL > 0: verts = C.cotes_utiles(r, verts); pas = max(pas, 15)
     t = rb * math.tan(th / 2)
     w = d1.cross(d2).normalized()                            # axe du cintrage
     S = P - d1 * t
@@ -760,6 +769,65 @@ def socle_ouvert(dx, dy, z0, z1, rac=None, port=None, retrait=80.0, pas=260.0, g
                     p_ = P3(c0, 22, zm); cyl(15, 20, p_, "acier", 1, rot=(math.pi / 2, 0, rz), verts=12, group=group)
 
 
+def habille_dessus(dx, dy, z, graine=1, libres=(), pas=118.0, bande=True, dens=0.8, group=None):
+    """Dessus de machine praticable à la place d'une plaque noire vide (22/12, deuxième revue) : dalles de deux gris boulonnées,
+    caillebotis, trappes orange à poignée, tampons ronds, bande de danger au sol le long du bord. Les endroits déjà occupés
+    (pièces posées plus tôt) sont laissés libres ; libres = [(x0, x1, y0, y1)] : zones à garder nues. Appeler en dernier."""
+    import random
+    rnd = random.Random(graine); bpy.context.view_layer.update(); occ = [tuple(q) for q in libres]
+    from shapely.geometry import MultiPoint, box as rect
+    from shapely.ops import unary_union
+    from shapely.prepared import prep
+    formes = [rect(q[0], q[2], q[1], q[3]) for q in occ]
+    for o in (C.body_parts if group is None else group) + [h["obj"] for h in HELICES]:      # empreinte réelle entre le sol et 2 m
+        if o.type != "MESH" or not o.data.vertices: continue
+        V = [o.matrix_world @ v.co for v in o.data.vertices]; a, b = z + 1, z + 200; P_ = [(p.x, p.y) for p in V if a <= p.z <= b]
+        for e in o.data.edges:
+            p, q = V[e.vertices[0]], V[e.vertices[1]]
+            for h in (a, b):
+                if (p.z - h) * (q.z - h) < 0: t = (h - p.z) / (q.z - p.z); P_.append((p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t))
+        if len(P_) > 2: formes.append(MultiPoint(P_).convex_hull.buffer(3))
+    tout = prep(unary_union(formes))
+    def libre(x, y, a, b): return not tout.intersects(rect(x - a, y - b, x + a, y + b))
+    k = lambda *a, **q: box(*a, group=group, **q); bord = 34.0 if bande else 14.0
+    if bande:                                      # bande de danger peinte, coupée là où quelque chose est posé
+        for s in (-1, 1):
+            for cote in (0, 1):
+                L = (dx if cote == 0 else dy) - 26; n = max(2, int(2 * L // 150)); l = 2 * L / n
+                for i in range(n):
+                    t = -L + (i + .5) * l; x, y = (t, s * (dy - 20)) if cote == 0 else (s * (dx - 20), t)
+                    if not libre(x, y, *((l / 2, 6) if cote == 0 else (6, l / 2))): continue
+                    o = decal((l, 12), (0, 0, 0), HAZARD, "+Z", group); o.data.transform(Matrix.Translation((x, y, z + .6)) @ Matrix.Rotation(math.pi / 2 if cote == 0 else 0, 4, "Z"))
+    nx, ny = int(2 * (dx - bord) // pas), int(2 * (dy - bord) // pas); px, py = 2 * (dx - bord) / nx, 2 * (dy - bord) / ny
+    for i in range(nx):
+        for j in range(ny):
+            x, y = -dx + bord + (i + .5) * px, -dy + bord + (j + .5) * py; a, b = px / 2 - 3, py / 2 - 3
+            if not libre(x, y, a, b):                # case entamée par une pièce : quarts de dalle là où il reste de la place
+                for s in (-1, 1):
+                    for t in (-1, 1):
+                        xx, yy = x + s * px / 4, y + t * py / 4
+                        if libre(xx, yy, px / 4 - 3, py / 4 - 3): k((px / 2 - 6, py / 2 - 6, 2.4), (xx, yy, z + 1.2), "gris" if rnd.random() < .88 else "composite", 0)
+                continue
+            if rnd.random() > dens: continue
+            q = rnd.random()
+            if q < .24:                            # caillebotis : cadre, fond sombre, lames
+                k((2 * a, 2 * b, 2), (x, y, z + 1), "caoutchouc", 0)
+                for s in (-1, 1): k((2 * a, 6, 5), (x, y + s * (b - 3), z + 2.5), "gris", 0); k((6, 2 * b - 12, 5), (x + s * (a - 3), y, z + 2.5), "gris", 0)
+                for t in range(8): k((3.5, 2 * b - 12, 3.5), (x - a + 6 + (t + .5) * (2 * a - 12) / 8, y, z + 3), "gris", 0)
+            elif q < .36:                          # trappe
+                k((2 * a - 8, 2 * b - 8, 4), (x, y, z + 2), "gris", 0); k((2 * a - 26, 2 * b - 26, 3), (x, y, z + 5.5), "primaire", 0); k((30, 5, 5), (x, y - b + 26, z + 8.5), "acier", 0)
+                for s in (-1, 1): k((8, 14, 6), (x + s * a * .5, y + b - 10, z + 6), "acier", 0)
+            elif q < .44:                          # tampon rond
+                k((2 * a, 2 * b, 2.4), (x, y, z + 1.2), "secondaire", 0); cyl(min(a, b) * .62, 4, (x, y, z + 3.6), "acier", 0, verts=18, group=group); k((min(a, b) * .7, 5, 3), (x, y, z + 6.5), "gris", 0)
+            else:                                  # dalle boulonnée, parfois en deux moitiés
+                c = rnd.choice(("gris", "gris", "gris", "gris", "composite", "composite", "secondaire"))
+                if rnd.random() < .3:
+                    for s in (-1, 1): k((a - 2, 2 * b, 2.4), (x + s * (a / 2 + 1), y, z + 1.2), c, 0)
+                else: k((2 * a, 2 * b, 2.4), (x, y, z + 1.2), c, 0)
+                for s in (-1, 1):
+                    for t in (-1, 1): k((5, 5, 1.6), (x + s * (a - 8), y + t * (b - 8), z + 3.2), "acier", 0)
+
+
 def habille_boite(taille, centre, porte="+X", cell="secondaire", clim=True, graine=1, group=None):
     """Local technique à la place d'une boîte lisse (22/12) : soubassement, montants, nervures, corniche, porte à hublot, grilles,
     climatiseur et gaine sur le toit, plaque de danger. Même encombrement que la boîte (centre et taille Blender)."""
@@ -771,6 +839,12 @@ def habille_boite(taille, centre, porte="+X", cell="secondaire", clim=True, grai
     for f in ("+X", "-X", "+Y", "-Y"):
         u, n, demi, dist = _repere_face(f, L / 2, W / 2); rz = math.atan2(u.y, u.x)
         def P3(a, b, z): v = Vector((cx, cy, 0)) + u * a + n * (dist + b); return (v.x, v.y, z)
+        if f == porte and H < 246:                 # trop bas pour une porte d'homme (elle dépassait du toit) : portes d'armoire électrique
+            m = max(1, round((2 * demi - 44) / 85)); lw = (2 * demi - 44) / m; hh = H - 78; zz = z0 + 40 + hh / 2
+            for j in range(m):
+                c = -demi + 22 + (j + .5) * lw; k((lw - 6, 5, hh), P3(c, -4, zz), "primaire" if j == 0 else "gris", 0, rot=(0, 0, rz)); k((4, 6, 24), P3(c + lw / 2 - 14, 0, zz), "chrome", 0, rot=(0, 0, rz))
+                for q in range(3): k((7, 3, 6), P3(c - 14 + q * 14, 0, zz + hh / 2 - 14), "lumiere", 0, rot=(0, 0, rz)); k((lw - 30, 3, 4), P3(c, 0, zz - hh / 2 + 12 + q * 9), "caoutchouc", 0, rot=(0, 0, rz))
+            continue
         if f == porte:
             k((92, 8, 206), P3(-demi + 80, -4, z0 + 137), "gris", 1.5, rot=(0, 0, rz)); k((78, 5, 192), P3(-demi + 80, 0, z0 + 134), "primaire", 1.5, rot=(0, 0, rz)); k((34, 4, 44), P3(-demi + 80, 3, z0 + 186), "lumiere", .5, rot=(0, 0, rz))
             k((5, 8, 26), P3(-demi + 48, 5, z0 + 128), "chrome", 0, rot=(0, 0, rz)); (k((104, 30, 7), P3(-demi + 80, 6, z0 + 246), "acier", 1, rot=(0, 0, rz)) if H > 268 else None); a0 = -demi + 140
@@ -795,7 +869,15 @@ def cable(points, r=6.0, cell="caoutchouc", group=None, verts=8, pas=10):
         for t in [j / pas for j in range(pas)]:
             a, b, c, d = p[i - 1], p[i], p[i + 1], p[i + 2]
             pts.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
-    pts.append(p[-2]); bm = bmesh.new(); an = []; ref = Vector((0, 0, 1))
+    pts.append(p[-2])
+    if C.SEUIL > 0:                                          # points gardés seulement là où le câble tourne (7 mm d'écart au plus)
+        def utile(a, b):
+            if b - a < 2: return []
+            d = pts[b] - pts[a]; L2 = max(d.length_squared, 1e-6)
+            e, k = max(((pts[i] - pts[a] - d * max(0, min(1, (pts[i] - pts[a]).dot(d) / L2))).length, i) for i in range(a + 1, b))
+            return utile(a, k) + [k] + utile(k, b) if e > .7 else []
+        pts = [pts[i] for i in [0] + utile(0, len(pts) - 1) + [len(pts) - 1]]; verts = C.cotes_utiles(r, verts) if verts > 8 else (6 if r < 6 else verts)
+    bm = bmesh.new(); an = []; ref = Vector((0, 0, 1))
     for i, q in enumerate(pts):
         d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); x = d.cross(ref)
         if x.length < .1: x = d.cross(Vector((1, 0, 0)))

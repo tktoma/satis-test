@@ -7,6 +7,7 @@ Dans Build_ConvoyeurMagnetique : Class Defaults > Conveyor Belt > Mesh = SM_Conv
 Emplacements de matériau : 0 MI_Factory_Base_01, 1 « ChampMagnetique » = MI_ChampMagnetique (instance de M_PFEffetCable).
 """
 import sys, os, math
+os.environ.setdefault("PF_SEUIL", "0")          # 22/12 : pièce vue de près, chanfreins gardés ; maillage courbé par le jeu : ne pas passer dans allege_fbx.py
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, "..", "commun"))
 import bpy, bmesh

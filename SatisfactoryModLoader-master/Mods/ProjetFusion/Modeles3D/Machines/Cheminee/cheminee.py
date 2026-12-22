@@ -99,6 +99,17 @@ CHENILLARD.update(lumieres=[dict(mesh="SM_%s_Feu" % NOM, pos=b2ue((0, s_ * 114, 
 for k in (1, -1):                                                            # feux de la tête, posés sur le rebord
     cyl(9, 14, (0, k * 114, HT + 107), "lumiere", 0.5, verts=10)
 lumiere((D + 2, 250, H1 - 40), 0)
+# 22/12 (deuxième revue) : le dessus du socle était une plaque noire vide : armoire de contrôle d'allumage, bouteilles de propane des
+# pilotes et leur ligne jusqu'au fût, chemin de câbles, puis dalles, caillebotis, trappes et bande de danger
+habille_boite((110, 80, 150), (255, -255, H1 + 87), "-X", graine=4, clim=False)
+box((130, 60, 10), (-250, -270, H1 + 17), "acier", 0)
+for k in range(3):
+    cyl(17, 96, (-290 + k * 40, -270, H1 + 70), "primaire" if k != 1 else "gris", 0, verts=14); lathe([(H1 + 118, 17), (H1 + 126, 8), (H1 + 136, .1)], 14, "acier", axe="Z").location = (-290 + k * 40, -270, 0)
+box((130, 5, 8), (-250, -252, H1 + 88), "acier", 0)
+tuyauterie([(-250, -270, H1 + 134), (-250, -270, H1 + 150), (-120, -270, H1 + 150), (-120, -270, H1 + 22), (-120, -130, H1 + 22)], 5, "chrome", verts=8)
+for y in (-215, -200, -185): tube((60, y, H1 + 17), (200, y, H1 + 17), 4, "caoutchouc", 6)
+for x in (80, 130, 180): box((6, 52, 9), (x, -200, H1 + 16.5), "gris", 0)
+habille_dessus(D, D, H1 + 12, graine=11, pas=80, dens=.9)
 decal((150, 24), (D + 0.8, -150, H1 - 17), LOGO, "+X")
 voyant("+X", -(D - 45), H1 - 64, D)
 
