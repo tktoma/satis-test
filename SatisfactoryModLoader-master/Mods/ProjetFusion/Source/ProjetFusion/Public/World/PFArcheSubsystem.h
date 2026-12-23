@@ -40,6 +40,10 @@ private:
 	void ChercheAssembly();
 	/** Temps de la séquence de lancement du jeu, ou -1. */
 	float TempsLancement();
+	/** Un ascenseur spatial est posé (et pas en train d'être démonté). */
+	bool AscenseurEnPlace() const;
+	/** Project Assembly va se placer au-dessus d'un ascenseur reposé ailleurs. */
+	bool EnDeplacement() const;
 	bool AssureRig();
 	void RetireRig();
 
@@ -49,6 +53,8 @@ private:
 	float ApercuTemps = 0.f;
 	float Montage[4] = { 0.f, 0.f, 0.f, 0.f };
 	float Cible[4] = { 0.f, 0.f, 0.f, 0.f };
+	float Deploye = 1.f;            // colonne entre l'ascenseur et l'Arche
+	bool bAscenseur = true;
 	float Lumiere = 1.f;
 	float Minuterie = 0.f;
 	float DernierLancement = -1.f;

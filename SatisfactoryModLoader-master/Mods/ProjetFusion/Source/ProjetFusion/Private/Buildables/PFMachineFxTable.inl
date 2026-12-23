@@ -238,17 +238,6 @@ static const FPFFxGyroDef GPFGyros_GareMk2[] = {
 	{ TEXT("SM_GareMk2_AnneauB"), 0, FVector(330, 0, 2375), FVector(0.000, 0.000, 1.000), 0.200f },
 	{ TEXT("SM_GareMk2_AnneauC"), 1, FVector(330, 0, 2375), FVector(1.000, 0.000, 0.000), 0.350f },
 };
-static const FPFFxRotorDef GPFRotors_LocomotiveMk2[] = {
-	{ TEXT("SM_LocomotiveMk2_Helice1"), FVector(272, 262, 574), FVector(1.000, 0.000, 0.000), -5.00f },
-	{ TEXT("SM_LocomotiveMk2_Helice2"), FVector(272, -262, 574), FVector(1.000, 0.000, 0.000), 5.00f },
-	{ TEXT("SM_LocomotiveMk2_Helice3"), FVector(-766, 0, 470), FVector(1.000, 0.000, 0.000), 3.00f },
-};
-static const FPFFxEffectDef GPFEffects_LocomotiveMk2[] = {
-	{ TEXT("arc"), FVector(-629, 100, 748), FVector(141, 0, 0), 0.80f },
-	{ TEXT("arc"), FVector(-629, -100, 748), FVector(141, 0, 0), 0.80f },
-	{ TEXT("arc"), FVector(-436, 100, 748), FVector(160, 0, 0), 0.80f },
-	{ TEXT("arc"), FVector(-436, -100, 748), FVector(160, 0, 0), 0.80f },
-};
 static const FPFFxRotorDef GPFRotors_MachineTri[] = {
 	{ TEXT("SM_MachineTri_Helice1"), FVector(-620, 260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
 	{ TEXT("SM_MachineTri_Helice1"), FVector(-620, 0, 597), FVector(0.000, 0.000, 1.000), 1.50f },
@@ -371,7 +360,6 @@ static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("ExtracteurLaser"), GPFRotors_ExtracteurLaser, 2, GPFEffects_ExtracteurLaser, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ForeuseLaser"), GPFRotors_ForeuseLaser, 4, GPFEffects_ForeuseLaser, 4, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("GareMk2"), GPFRotors_GareMk2, 2, GPFEffects_GareMk2, 2, nullptr, 0, GPFGyros_GareMk2, 3, nullptr, 0, nullptr, nullptr },
-	{ TEXT("LocomotiveMk2"), GPFRotors_LocomotiveMk2, 3, GPFEffects_LocomotiveMk2, 4, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("MachineTri"), GPFRotors_MachineTri, 15, nullptr, 0, GPFPistons_MachineTri, 1, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ModuleExtracteurMk1"), GPFRotors_ModuleExtracteurMk1, 1, nullptr, 0, GPFPistons_ModuleExtracteurMk1, 2, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ModuleExtracteurMk2"), GPFRotors_ModuleExtracteurMk2, 1, nullptr, 0, GPFPistons_ModuleExtracteurMk2, 4, nullptr, 0, nullptr, 0, nullptr, nullptr },

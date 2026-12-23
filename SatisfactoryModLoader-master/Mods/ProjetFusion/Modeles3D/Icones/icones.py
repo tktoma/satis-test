@@ -69,6 +69,14 @@ def champ():
         if "Emission Strength" in p.inputs: p.inputs["Emission Strength"].default_value = 1.4
     return m
 
+def verriere():
+    """Verrière de la locomotive Mk2 (MI_TrainGlass dans le jeu) : noire et brillante."""
+    m = bpy.data.materials.get("VerriereIcone")
+    if m is None:
+        m = bpy.data.materials.new("VerriereIcone"); m.use_nodes = True; p = m.node_tree.nodes["Principled BSDF"]
+        p.inputs["Base Color"].default_value = (0.012, 0.02, 0.028, 1); p.inputs["Roughness"].default_value = 0.08; p.inputs["Metallic"].default_value = 0.3
+    return m
+
 def importe(chemin):
     """Importe un FBX du mod, rebranche les matériaux du kit, enlève les collisions. Renvoie l'objet maillage."""
     avant = set(bpy.data.objects)
@@ -81,7 +89,7 @@ def importe(chemin):
         for slot in o.material_slots:
             n = slot.material.name if slot.material else ""
             slot.material = C.DECAL if n.startswith("DecalColor") else (C.DECAL_N if n.startswith("Decal_Normal") else
-                            (verre() if n.startswith("Verre") else (champ() if n.startswith("Champ") else C.MAT)))
+                            (verre() if n.startswith("Verre") else (champ() if n.startswith("Champ") else (verriere() if n.startswith("MI_TrainGlass") else C.MAT))))
         o.hide_render = True
         garde = o
     # les FBX sont écrits en cm avec FBX_SCALE_UNITS : on remet 1 unité Blender = 1 cm
@@ -312,10 +320,10 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
             o = copie(importe(os.path.relpath(fbx, MOD3D))); o.matrix_world = Matrix.Translation((v["pos"][0], -v["pos"][1], v["pos"][2])) @ Matrix.Rotation(math.radians(-v["yaw"]), 4, "Z")
             m_ = bpy.data.materials.new("Chen"); m_.use_nodes = True; p_ = m_.node_tree.nodes["Principled BSDF"]; p_.inputs["Base Color"].default_value = (*v["couleur"], 1); p_.inputs["Emission Color"].default_value = (*v["couleur"], 1); p_.inputs["Emission Strength"].default_value = 3
             o.data.materials.clear(); o.data.materials.append(m_); objets.append(o)
-    # Train Mk2 (23/12) : la locomotive du jeu sous son carénage, la grue du jeu sur les quais (pièces du jeu non exportées)
-    if nom in ("LocomotiveMk2", "QuaiFretMk2", "QuaiFluideMk2"):
-        from pf_trains3d import loco_jeu, squelette_jeu
-        for o in (loco_jeu() if nom == "LocomotiveMk2" else squelette_jeu("sk_quai")):
+    # Train Mk2 (23/12) : la grue du jeu sur les quais (pièces du jeu non exportées)
+    if nom in ("QuaiFretMk2", "QuaiFluideMk2"):
+        from pf_trains3d import squelette_jeu
+        for o in squelette_jeu("sk_quai"):
             o.hide_render = False; objets.append(o)
     rendu(nom, objets)
 # ------------------------------------------------------------ pièces du mod sur une machine du jeu (21/12 : foreuse laser,

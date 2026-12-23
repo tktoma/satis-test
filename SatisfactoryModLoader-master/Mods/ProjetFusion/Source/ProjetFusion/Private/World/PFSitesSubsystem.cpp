@@ -817,6 +817,83 @@ bool APFSitesSubsystem::KindFromString(const FString& Text, EPFSiteKind& OutKind
 	return false;
 }
 
+bool APFSitesSubsystem::PickBlackHoleSpot(FVector& OutSpot) const
+{
+	for (int32 Try = 0; Try < 60; ++Try)
+	{
+		const FVector Candidate(FMath::FRandRange(-320000.f, 420000.f), FMath::FRandRange(-370000.f, 370000.f), 0.f);
+		if (PFGetMapAreaAt(GetWorld(), Candidate)) { OutSpot = Candidate; return true; }
+	}
+	return false;
+}
+
+void APFSitesSubsystem::StartBlackHoleLeg(FBlackHoleTrip& Trip)
+{
+	AFGCharacterPlayer* Player = Trip.Player.Get();
+	if (!Player) { return; }
+	++Trip.Attempts;
+	Trip.Waited = 0;
+	Trip.Stable = 0;
+	if (!PickBlackHoleSpot(Trip.Target)) { Trip.Target = Trip.Origin; }
+	// En vol, bien au-dessus du plus haut sommet : le jeu charge le terrain autour du joueur.
+	Player->TeleportTo(FVector(Trip.Target.X, Trip.Target.Y, 60000.0), Player->GetActorRotation());
+	Player->GetCharacterMovement()->StopMovementImmediately();
+	Player->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+}
+
+void APFSitesSubsystem::UpdateBlackHoleTrips()
+{
+	UWorld* World = GetWorld();
+	for (int32 Index = BlackHoleTrips.Num() - 1; Index >= 0; --Index)
+	{
+		FBlackHoleTrip& Trip = BlackHoleTrips[Index];
+		AFGCharacterPlayer* Player = Trip.Player.Get();
+		if (!Player || !World) { BlackHoleTrips.RemoveAt(Index); continue; }
+		UCharacterMovementComponent* Movement = Player->GetCharacterMovement();
+		if (!Trip.bLanded)
+		{
+			++Trip.Waited;
+			// Le sol est accepté quand il ne change plus pendant 1,5 s : au début, le terrain n'est pas encore là et le rayon peut tomber
+			// sur autre chose, bien plus bas.
+			FVector Ground;
+			if (FindGround(World, Trip.Target, 300000.f, -300000.f, Ground, { Player }))
+			{
+				Trip.Stable = Trip.Stable > 0 && FMath::Abs(Ground.Z - Trip.LastGroundZ) < 50.0 ? Trip.Stable + 1 : 1;
+				Trip.LastGroundZ = Ground.Z;
+				if (Trip.Waited >= 5 && Trip.Stable >= 4)
+				{
+					Player->TeleportTo(Ground + FVector(0.0, 0.0, 1000.0), Player->GetActorRotation());
+					Movement->StopMovementImmediately();
+					Movement->SetMovementMode(MOVE_Falling);
+					Trip.bLanded = true;
+					Trip.Guard = 60;
+					UE_LOG(LogProjetFusion, Display, TEXT("[Trou noir] arrivée au-dessus du sol en (%.0f, %.0f, %.0f)"), Ground.X, Ground.Y, Ground.Z);
+				}
+				continue;
+			}
+			Trip.Stable = 0;
+			if (Trip.Waited < 30) { continue; }
+			if (Trip.Attempts < 4) { StartBlackHoleLeg(Trip); continue; }                 // pas de sol ici (vide) : autre endroit
+			Player->TeleportTo(Trip.Origin + FVector(0.0, 0.0, 300.0), Player->GetActorRotation());
+			Movement->SetMovementMode(MOVE_Falling);
+			UE_LOG(LogProjetFusion, Warning, TEXT("[Trou noir] aucun sol trouvé : le joueur revient à son point de départ"));
+			BlackHoleTrips.RemoveAt(Index);
+			continue;
+		}
+		// Surveillance : rien sous les pieds (ou à plus de 200 m), mais du terrain au-dessus de la tête = il est passé dessous.
+		if (--Trip.Guard <= 0) { BlackHoleTrips.RemoveAt(Index); continue; }
+		const FVector Here = Player->GetActorLocation();
+		FVector Below, Above;
+		if (FindGround(World, Here, static_cast<float>(Here.Z) + 50.f, -300000.f, Below, { Player }) && Here.Z - Below.Z < 20000.0) { continue; }
+		if (!FindGround(World, Here, 300000.f, static_cast<float>(Here.Z), Above, { Player })) { continue; }
+		Player->TeleportTo(Above + FVector(0.0, 0.0, 400.0), Player->GetActorRotation());
+		Movement->StopMovementImmediately();
+		Movement->SetMovementMode(MOVE_Falling);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Trou noir] le joueur était passé sous le terrain : remonté en Z %.0f"), Above.Z);
+	}
+	if (BlackHoleTrips.Num() == 0) { GetWorldTimerManager().ClearTimer(BlackHoleTripTimer); }
+}
+
 void APFSitesSubsystem::BlackHoleTeleport(AFGCharacterPlayer* Player, bool bCarried, int32 ForceOutside)
 {
 	UWorld* World = GetWorld();
@@ -834,12 +911,16 @@ void APFSitesSubsystem::BlackHoleTeleport(AFGCharacterPlayer* Player, bool bCarr
 	}
 	else
 	{
-		for (int32 Try = 0; Try < 50; ++Try)
+		BlackHoleTrips.RemoveAll([Player](const FBlackHoleTrip& Old) { return Old.Player == Player; });
+		FBlackHoleTrip& Trip = BlackHoleTrips.AddDefaulted_GetRef();
+		Trip.Player = Player;
+		Trip.Origin = Player->GetActorLocation();
+		StartBlackHoleLeg(Trip);
+		Destination.Location = Trip.Target;
+		if (!GetWorldTimerManager().IsTimerActive(BlackHoleTripTimer))
 		{
-			const FVector Candidate(FMath::FRandRange(-320000.f, 420000.f), FMath::FRandRange(-370000.f, 370000.f), 0.f);
-			if (PFGetMapAreaAt(World, Candidate)) { Destination.Location = Candidate; break; }
+			GetWorldTimerManager().SetTimer(BlackHoleTripTimer, this, &APFSitesSubsystem::UpdateBlackHoleTrips, 0.5f, true);
 		}
-		TeleportToSite(Player, Destination);
 	}
 
 	const FString Text = FString(bCarried

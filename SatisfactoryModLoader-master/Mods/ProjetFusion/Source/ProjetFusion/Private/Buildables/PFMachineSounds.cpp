@@ -202,6 +202,14 @@ UAudioComponent* FPFSoundBank::PlayAt(UWorld* World, const TCHAR* Name, int32 In
 	return UGameplayStatics::SpawnSoundAtLocation(World, Wave, Location, FRotator::ZeroRotator, Gain * GetVolume(), Pitch, StartTime, AttenuationFor(Sound.Range), nullptr, !Sound.bLooped);
 }
 
+UAudioComponent* FPFSoundBank::Play2D(UWorld* World, const TCHAR* Name, int32 Index, float Gain, float Pitch, float StartTime, int32 Variant)
+{
+	const FPFMachineSoundSetDef* Found = FindSet(Name);
+	USoundWave* Wave = GetWave(Name, Index, Variant);
+	if (!World || !Found || !Wave) { return nullptr; }
+	return UGameplayStatics::SpawnSound2D(World, Wave, Gain * GetVolume(), Pitch, StartTime, nullptr, false, !Found->Sounds[Index - 1].bLooped);
+}
+
 void FPFSoundBank::Release(UAudioComponent* Voice, float FadeSeconds)
 {
 	if (!IsValid(Voice)) { return; }
@@ -226,7 +234,11 @@ void UPFMachineSoundComponent::AttachTo(AFGBuildableFactory* Machine)
 	for (const UClass* It = Machine->GetClass(); It && !Def; It = It->GetSuperClass())
 	{
 		FString ClassName = It->GetName();
-		if (ClassName.RemoveFromStart(TEXT("Build_")) && ClassName.RemoveFromEnd(TEXT("_C"))) { Def = FPFSoundBank::FindSet(*ClassName); }
+		if (ClassName.RemoveFromStart(TEXT("Build_")) && ClassName.RemoveFromEnd(TEXT("_C"))) 
+		{
+			if (ClassName == TEXT("QuaiFluideMk2")) { ClassName = TEXT("QuaiFretMk2"); }      // même portique, mêmes sons
+			Def = FPFSoundBank::FindSet(*ClassName);
+		}
 	}
 	if (!Def || !LoadSet(*Def).bComplete || Machine->FindComponentByClass<UPFMachineSoundComponent>()) { return; }
 	UPFMachineSoundComponent* Sounds = NewObject<UPFMachineSoundComponent>(Machine, TEXT("PFSons"));

@@ -1,26 +1,18 @@
 #include "Buildables/PFTrains.h"
-#include "Buildables/PFMachineFx.h"
+#include "Buildables/PFLocoMk2.h"
 #include "PFBalance.h"
-#include "AkAudioEvent.h"
-#include "AkGameplayStatics.h"
 #include "Buildables/FGBuildableRailroadStation.h"
 #include "Buildables/FGBuildableTrainPlatform.h"
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
-#include "Camera/PlayerCameraManager.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "Curves/CurveFloat.h"
-#include "Engine/SkeletalMesh.h"
-#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "FGFreightWagon.h"
 #include "FGLocomotive.h"
 #include "FGLocomotiveMovementComponent.h"
 #include "FGRailroadVehicleMovementComponent.h"
 #include "FGTrainPlatformConnection.h"
-#include "GameFramework/PlayerController.h"
-#include "Materials/MaterialInterface.h"
-#include "Particles/ParticleSystemComponent.h"
+#include "World/PFPortFilterSubsystem.h"
 #include "Patching/NativeHookManager.h"
 #include "UObject/UnrealType.h"
 
@@ -28,11 +20,6 @@ const TCHAR* const FPFTrains::LocomotiveClassPath = TEXT("/ProjetFusion/Building
 
 namespace
 {
-	const TCHAR* const PaintPath = TEXT("/Game/FactoryGame/Buildable/Vehicle/-Shared/Material/MI_Locomotive.MI_Locomotive");
-	const TCHAR* const TurbinePath = TEXT("/Game/WwiseAudio/Events/Buildable/Factory/Generator/Generator_Coal/MixDown/Play_B_Generator_Coal_MixDown_TurbineLoop.Play_B_Generator_Coal_MixDown_TurbineLoop");
-	const TCHAR* const BodyComponentName = TEXT("Carenage");   // composant posé dans le Blueprint par Outils/pf_trains.py (visible dès l'hologramme)
-	constexpr float ArcSpeedKmH = 100.f;
-	constexpr float SoundDistance = 6000.f;                    // cm
 	constexpr int32 MaxPlatforms = 64;                         // quais suivis de chaque côté pour trouver la gare
 
 	/** Accès aux réglages protégés du mouvement des trains. Jamais instanciée. */
@@ -171,6 +158,8 @@ void FPFTrains::InstallHooks()
 	FPFLocomotiveHook::Install();
 	FPFWagonHook::Install();
 	FPFPlatformHook::Install();
+	UPFLocomotiveFxComponent::InstallHologramHook();
+	APFPortFilterSubsystem::InstallHooks();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : train Mk2 installé (%.0f km/h)"), PFBalance::TrainMk2MaxSpeedKmH);
 }
 
@@ -223,183 +212,4 @@ bool FPFTrains::IsUnderStationMk2(const AFGBuildableTrainPlatform* Platform)
 		}
 	}
 	return false;
-}
-
-// ------------------------------------------------------------------ Carénage de la locomotive
-UPFLocomotiveFxComponent::UPFLocomotiveFxComponent()
-{
-	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.bStartWithTickEnabled = true;
-	PrimaryComponentTick.TickGroup = TG_PostPhysics;
-}
-
-void UPFLocomotiveFxComponent::AttachTo(AFGLocomotive* Locomotive)
-{
-	if (!Locomotive || Locomotive->GetNetMode() == NM_DedicatedServer || !Locomotive->GetWorld() || !Locomotive->GetWorld()->IsGameWorld()) { return; }
-	if (Locomotive->FindComponentByClass<UPFLocomotiveFxComponent>()) { return; }
-	UPFLocomotiveFxComponent* Fx = NewObject<UPFLocomotiveFxComponent>(Locomotive, TEXT("PFCarenageFx"));
-	Fx->Build(Locomotive);
-	Fx->RegisterComponent();
-}
-
-UStaticMeshComponent* UPFLocomotiveFxComponent::AddPiece(const TCHAR* MeshName, const FString& ComponentName, const FTransform& InMeshSpace)
-{
-	AFGLocomotive* Locomotive = Owner.Get();
-	USkeletalMeshComponent* Mesh = Body.Get();
-	if (!Locomotive || !Mesh) { return nullptr; }
-	const FString Path = FString::Printf(TEXT("/ProjetFusion/Buildings/LocomotiveMk2/mesh/%s.%s"), MeshName, MeshName);
-	UStaticMesh* StaticMesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-	if (!StaticMesh)
-	{
-		UE_LOG(LogProjetFusion, Warning, TEXT("[Train Mk2] maillage absent : %s (lancer Outils/pf_trains.py dans l'éditeur)"), *Path);
-		return nullptr;
-	}
-	// Le corps est déjà là s'il vient du Blueprint ; sinon on le crée. Dans les deux cas il suit l'os de la caisse (balancement en marche).
-	UStaticMeshComponent* Piece = nullptr;
-	TInlineComponentArray<UStaticMeshComponent*> Existing(Locomotive);
-	for (UStaticMeshComponent* Candidate : Existing)
-	{
-		if (Candidate && Candidate->GetName().StartsWith(ComponentName)) { Piece = Candidate; break; }
-	}
-	const bool bNew = Piece == nullptr;
-	if (bNew) { Piece = NewObject<UStaticMeshComponent>(Locomotive, *ComponentName); }
-	Piece->SetMobility(EComponentMobility::Movable);
-	Piece->SetStaticMesh(StaticMesh);
-	Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	if (Paint) { Piece->SetMaterial(0, Paint); }
-	const FName Bone(TEXT("body"));
-	const FTransform Relative = InMeshSpace.GetRelativeTransform(BoneInMesh);
-	if (bNew)
-	{
-		Piece->SetupAttachment(Mesh, Bone);
-		Piece->SetRelativeTransform(Relative);
-		Piece->RegisterComponent();
-	}
-	else
-	{
-		Piece->AttachToComponent(Mesh, FAttachmentTransformRules::KeepRelativeTransform, Bone);
-		Piece->SetRelativeTransform(Relative);
-	}
-	Pieces.Add(Piece);
-	return Piece;
-}
-
-void UPFLocomotiveFxComponent::Build(AFGLocomotive* Locomotive)
-{
-	Owner = Locomotive;
-	Body = Locomotive->GetMesh();
-	USkeletalMeshComponent* Mesh = Body.Get();
-	if (!Mesh) { return; }
-	if (const USkeletalMesh* Asset = Mesh->GetSkeletalMeshAsset())
-	{
-		if (Asset->GetRefSkeleton().FindBoneIndex(TEXT("body")) != INDEX_NONE) { BoneInMesh = FTransform(Asset->GetComposedRefPoseMatrix(FName(TEXT("body")))); }
-	}
-	Paint = LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-	TurbineEvent = LoadObject<UAkAudioEvent>(nullptr, TurbinePath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-
-	AddPiece(TEXT("SM_LocomotiveMk2"), BodyComponentName, FTransform::Identity);
-	const FPFFxMachineDef* Def = UPFMachineFxComponent::FindDefByName(TEXT("LocomotiveMk2"));
-	if (!Def) { return; }
-	for (int32 i = 0; i < Def->NumRotors; ++i)
-	{
-		const FPFFxRotorDef& R = Def->Rotors[i];
-		const FTransform Place(FRotationMatrix::MakeFromZ(R.Axis).ToQuat(), R.Location);
-		if (UStaticMeshComponent* Rotor = AddPiece(R.Mesh, FString::Printf(TEXT("PFTurbine_%d"), i), Place))
-		{
-			Rotors.Add(Rotor);
-			RotorDegPerSec.Add(R.TurnsPerSecond * 360.f);
-		}
-	}
-	for (int32 i = 0; i < Def->NumEffects; ++i)
-	{
-		if (UFXSystemComponent* Arc = UPFMachineFxComponent::SpawnEffect(Mesh, Def->Effects[i])) { Arcs.Add(Arc); }
-	}
-}
-
-void UPFLocomotiveFxComponent::UpdateColors()
-{
-	USkeletalMeshComponent* Mesh = Body.Get();
-	if (!Mesh) { return; }
-	const TArray<float> Data = Mesh->GetCustomPrimitiveData().Data;
-	if (Data.Num() < 6) { return; }                            // le jeu n'a pas encore posé les couleurs
-	// Couleurs voulues : celles de la locomotive, primaire et secondaire échangées. Sans elles : ce que le jeu a posé sur le maillage.
-	AFGLocomotive* Locomotive = Owner.Get();
-	const TArray<float>* Chosen = Locomotive ? &Locomotive->GetCustomizationData_Native().Data : nullptr;
-	const bool bKnown = Chosen && Chosen->Num() >= 6;
-	const TArray<float>& Source = bKnown ? *Chosen : Data;
-	const TArray<float> Wanted = { Source[3], Source[4], Source[5], Source[0], Source[1], Source[2] };
-	bool bOurs = SwappedColors.Num() == 6 && (!bKnown || SwappedColors == Wanted);
-	for (int32 i = 0; bOurs && i < 6; ++i) { bOurs = FMath::IsNearlyEqual(Data[i], SwappedColors[i], 1.e-4f); }
-	if (bOurs) { return; }
-	SwappedColors = Wanted;
-	for (int32 i = 0; i < 6; ++i) { Mesh->SetCustomPrimitiveDataFloat(i, SwappedColors[i]); }
-	for (UStaticMeshComponent* Piece : Pieces)
-	{
-		if (!Piece) { continue; }
-		for (int32 i = 0; i < Data.Num(); ++i) { Piece->SetCustomPrimitiveDataFloat(i, i < 6 ? SwappedColors[i] : Data[i]); }
-	}
-}
-
-void UPFLocomotiveFxComponent::SetSound(bool bOn)
-{
-	if (bOn == (SoundId != 0)) { return; }
-	if (!bOn)
-	{
-		UAkGameplayStatics::StopPlayingId(SoundId, 900);
-		SoundId = 0;
-		return;
-	}
-	if (TurbineEvent && Rotors.Num() > 0 && Rotors.Last())
-	{
-		UAkGameplayStatics::PostAkEventAttached(TurbineEvent, Rotors.Last(), NAME_None, 0, FOnAkPostEventCallback(), TArray<FAkExternalSourceInfo>(), SoundId, true);
-	}
-}
-
-void UPFLocomotiveFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
-{
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	const AFGLocomotive* Locomotive = Owner.Get();
-	const UFGLocomotiveMovementComponent* Move = Locomotive ? Locomotive->GetLocomotiveMovementComponent() : nullptr;
-	if (!Move) { return; }
-
-	const float SpeedKmH = FMath::Abs(Move->GetForwardSpeed()) * 0.036f;
-	const bool bPowered = Locomotive->HasPower();
-
-	SinceColors += DeltaTime;
-	if (SinceColors >= 0.25f)
-	{
-		SinceColors = 0.f;
-		UpdateColors();
-		const APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-		const bool bNear = Player && Player->PlayerCameraManager
-			&& FVector::DistSquared(Player->PlayerCameraManager->GetCameraLocation(), Locomotive->GetActorLocation()) < FMath::Square(SoundDistance);
-		SetSound(bNear && bPowered && SpeedKmH > 3.f);
-	}
-
-	const bool bWantArcs = bPowered && SpeedKmH > (bArcsOn ? ArcSpeedKmH - 10.f : ArcSpeedKmH);
-	if (bWantArcs != bArcsOn)
-	{
-		bArcsOn = bWantArcs;
-		for (UFXSystemComponent* Arc : Arcs)
-		{
-			if (!Arc) { continue; }
-			if (bArcsOn) { Arc->Activate(true); }
-			else { Arc->Deactivate(); }
-		}
-	}
-
-	// Turbines : ralenti dès que la locomotive a du courant, plein régime à la vitesse maximale.
-	const float Target = bPowered ? 0.12f + 0.88f * FMath::Clamp(SpeedKmH / PFBalance::TrainMk2MaxSpeedKmH, 0.f, 1.f) : 0.f;
-	Spin += (Target - Spin) * FMath::Min(1.f, (Target > Spin ? 1.2f : 0.6f) * DeltaTime);
-	if (Spin < 0.002f) { return; }
-	for (int32 i = 0; i < Rotors.Num(); ++i)
-	{
-		if (Rotors[i]) { Rotors[i]->AddLocalRotation(FRotator(0.f, RotorDegPerSec[i] * Spin * DeltaTime, 0.f)); }
-	}
-}
-
-void UPFLocomotiveFxComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	SetSound(false);
-	Super::EndPlay(EndPlayReason);
 }

@@ -4,6 +4,9 @@
 #include "Heat/PFShardUtils.h"
 #include "FGPlayerController.h"
 #include "FGCharacterPlayer.h"
+#include "Buildables/FGBuildableTrainPlatformCargo.h"
+#include "Resources/FGItemDescriptor.h"
+#include "World/PFPortFilterSubsystem.h"
 
 void UPFRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -29,6 +32,11 @@ UFGInventoryComponent* UPFRemoteCallObject::GetPlayerInventory() const
 	const AFGPlayerController* Controller = Cast<AFGPlayerController>(GetOuter());
 	const AFGCharacterPlayer* Character = Controller ? Cast<AFGCharacterPlayer>(Controller->GetPawn()) : nullptr;
 	return Character ? Character->GetInventory() : nullptr;
+}
+
+void UPFRemoteCallObject::Server_SetPortFilter_Implementation(AFGBuildableTrainPlatformCargo* Platform, int32 Port, TSubclassOf<UFGItemDescriptor> Item)
+{
+	if (APFPortFilterSubsystem* Filters = APFPortFilterSubsystem::Get(this)) { Filters->SetFilter(Platform, Port, Item); }
 }
 
 void UPFRemoteCallObject::Server_AddShard_Implementation(AFGBuildableFactory* Factory)

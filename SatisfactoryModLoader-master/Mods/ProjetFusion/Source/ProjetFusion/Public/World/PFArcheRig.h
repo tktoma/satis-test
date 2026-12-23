@@ -6,6 +6,7 @@
 
 class UInstancedStaticMeshComponent;
 class UAkAudioEvent;
+class UAudioComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UPointLightComponent;
@@ -22,6 +23,10 @@ struct FPFArcheEtat
 	float Lancement = -1.f;
 	/** Le vaisseau est parti : la porte du quai reste ouverte. */
 	bool bParti = false;
+	/** Colonne vers l'ascenseur : 1 déployée, 0 repliée dans l'Arche (ascenseur démonté, ou reposé ailleurs et vaisseau en route). */
+	float Colonne = 1.f;
+	/** Aperçu demandé dans le chat : les sons du montage s'entendent partout. */
+	bool bApercu = false;
 	/** Multiplicateur de toutes les lumières (/pf_arche lumiere). */
 	float Lumiere = 1.f;
 };
@@ -38,6 +43,7 @@ class PROJETFUSION_API APFArcheRig : public AActor
 	GENERATED_BODY()
 public:
 	APFArcheRig();
+	virtual void EndPlay(const EEndPlayReason::Type Raison) override;
 	/** Crée les composants ; faux si les modèles ne sont pas dans le mod. */
 	bool Construire();
 	/** Met toute la structure dans l'état demandé. */
@@ -57,6 +63,9 @@ private:
 	void Capsules(const FPFArcheEtat& E);
 	void Debris(const FPFArcheEtat& E);
 	void Sons(const FPFArcheEtat& E);
+	void SonsDuJeu(float Avant, float T);
+	/** Son en boucle : Rang dans VoixFond, Numero dans la table. */
+	void Fond(int32 Rang, int32 Numero, float Volume, float Hauteur, float Dt);
 	void Colonne(const FPFArcheEtat& E);
 	void Anneaux(float Dt, const FPFArcheEtat& E);
 	void Bras(const FPFArcheEtat& E);
@@ -102,6 +111,11 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatVapeur;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatEclair;
 	UPROPERTY() TMap<FName, TObjectPtr<UAkAudioEvent>> SonsCharges;
+	static constexpr int32 NbFonds = 5;                                        // chantier, veille, anneaux, rayons, faille
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> VoixFond;
+	float NiveauFond[NbFonds] = {};
+	float MontageAvant[4] = { -1.f, -1.f, -1.f, -1.f };
+	float MinuterieSoudure = 0.f;
 
 	float Temps = 0.f;
 	float Rotation[3] = { 0.f, 0.f, 0.f };

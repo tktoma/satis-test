@@ -1,8 +1,8 @@
 """python3 genere_table.py : écrit Source/ProjetFusion/Private/Buildables/PFMachineSoundsTable.inl (sons de chaque machine : genre, variantes,
-déclencheur, place, portée) d'après machines_jeu.py et machines_jeu2.py. Places : repères P de page/gabarit_jeu.html (repère Blender, Y inversé)."""
+déclencheur, place, portée) d'après machines_jeu.py, machines_jeu2.py et train_jeu.py (là, la place est donnée : « pos »). Places : repères P de page/gabarit_jeu.html (repère Blender, Y inversé)."""
 import os, sys, json, subprocess, re
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
-from machines_jeu2 import *
+from train_jeu import *
 h = open(os.path.join(ICI, "page", "gabarit_jeu.html"), encoding="utf-8").read(); i = h.index("const P={Accumulateur"); j = h.index("\nfunction ptsDe", i)
 js = h[i:j].rstrip().rstrip(";") + ";const R={};for(const m in P){R[m]={};for(const k in P[m]){const v=P[m][k];if(Array.isArray(v))R[m][k]=v;else if(typeof v==='function')R[m][k]=k}}console.log(JSON.stringify(R))"
 P = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
@@ -22,7 +22,8 @@ for nom, titre, S_ in MACHINES:
         elif q and q["type"] == "piston": dec, a, b, ph = "Piston", q["f"], q["av"], q["ph"]
         elif q and q["type"] == "cycle" and nom not in A_PART: dec, a, b = ("FinDeCycle", q["avant"], 0) if q["avant"] >= 0 else ("Periode", q["T"], q["a"])
         suit = SUIT.get(s.get("suit"), "Marche"); place = "Fixe"; pts = []
-        for k in s["montre"].split("+"):
+        if "pos" in s: pts = [(s["pos"][0], -s["pos"][1], s["pos"][2])]
+        for k in (s["montre"].split("+") if s["montre"] else []):
             v = P[nom][k]
             if isinstance(v, str): place = dict(capsule="Capsule", pont="Piston0", tete="Piston2")[v]
             else: pts += v

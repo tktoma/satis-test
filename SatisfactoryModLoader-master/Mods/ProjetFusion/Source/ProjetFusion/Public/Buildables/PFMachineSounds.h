@@ -57,6 +57,8 @@ struct PROJETFUSION_API FPFSoundBank
 	static void SetUserPercent(float Percent);
 	/** Joue un son à un endroit ; un fond joue en boucle jusqu'à ce qu'on l'arrête. nullptr si le son manque. */
 	static UAudioComponent* PlayAt(UWorld* World, const TCHAR* Name, int32 Index, const FVector& Location, float Gain = 1.f, float Pitch = 1.f, float StartTime = 0.f, int32 Variant = -1);
+	/** Même chose sans place dans le monde (l'Arche, à 23 km d'altitude) : entendu pareil partout. */
+	static UAudioComponent* Play2D(UWorld* World, const TCHAR* Name, int32 Index, float Gain = 1.f, float Pitch = 1.f, float StartTime = 0.f, int32 Variant = -1);
 	/** Arrêt en fondu ; le composant se détruit tout seul. */
 	static void Release(UAudioComponent* Voice, float FadeSeconds);
 };

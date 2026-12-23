@@ -1365,7 +1365,7 @@ EExecutionStatus APFCommand_Aller::ExecuteCommand_Implementation(UCommandSender*
 	else
 	{
 		FPFSite Site;
-		Site.Location = Location;
+		Site.Location = FVector(Location.X, Location.Y, PFSiteAutoZ);   // sans ça, Z = 0 était pris pour une vraie hauteur (sous la carte)
 		Sites->TeleportToSite(Pawn, Site); // descente au sol, même attente que /pf_tp
 	}
 	Sender->SendChatMessage(FString::Printf(TEXT("Téléportation vers (%.0f, %.0f, %s)"), Location.X, Location.Y, Arguments.IsValidIndex(2) ? *FString::Printf(TEXT("%.0f"), Location.Z) : TEXT("sol")));

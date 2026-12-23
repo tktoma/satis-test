@@ -168,6 +168,54 @@ static const FPFMachineSoundDef GPFSounds_ConvoyeurMagnetique[] = {
 	{ EPFSoundKind::Evenement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4000.0f },   // 2 Décharge sur un joueur
 	{ EPFSoundKind::Detail, 6, false, EPFSoundTrigger::Hasard, 0.8f, 3.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(-40, 0, 10), 2000.0f },   // 3 Arc entre les rails
 };
+static const FPFMachineSoundDef GPFSounds_LocomotiveMk2[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 220), 7000.0f },   // 1 Aimants au repos
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(-300, 0, 350), 28000.0f },   // 2 Propulsion
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(350, 0, 520), 22000.0f },   // 3 Air à grande vitesse
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 80), 18000.0f },   // 4 Freinage magnétique
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 450), 12000.0f },   // 5 Mise sous tension
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 450), 12000.0f },   // 6 Coupure
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(-200, 0, 350), 26000.0f },   // 7 Charge et départ
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 220), 18000.0f },   // 8 Arrêt
+	{ EPFSoundKind::Mouvement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(100, 0, 640), 17000.0f },   // 9 Aérofreins ouverts
+	{ EPFSoundKind::Mouvement, 2, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(100, 0, 640), 11000.0f },   // 10 Aérofreins fermés
+	{ EPFSoundKind::Mouvement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 480), 9000.0f },   // 11 Ailerons
+	{ EPFSoundKind::Evenement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 350), 13000.0f },   // 12 Passage
+	{ EPFSoundKind::Detail, 4, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(-420, 0, 380), 4500.0f },   // 13 Petits bruits à l'arrêt
+};
+static const FPFMachineSoundDef GPFSounds_QuaiFretMk2[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 2100), 11000.0f },   // 1 Volants d'inertie
+	{ EPFSoundKind::Depart, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 1300), 10000.0f },   // 2 Colliers chargés
+	{ EPFSoundKind::Arret, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 1300), 10000.0f },   // 3 Fin de transfert
+	{ EPFSoundKind::Detail, 4, false, EPFSoundTrigger::Hasard, 2.0f, 5.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 1500), 7000.0f },   // 4 Arc dans les colliers
+};
+static const FPFMachineSoundDef GPFSounds_GareMk2[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 2300), 13000.0f },   // 1 Grand cardan du toit
+	{ EPFSoundKind::Detail, 4, false, EPFSoundTrigger::Hasard, 6.0f, 14.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 1500), 8000.0f },   // 2 Arc du régulateur
+};
+static const FPFMachineSoundDef GPFSounds_Arche[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 1 Chantier en orbite
+	{ EPFSoundKind::Mouvement, 4, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 2 Segment posé
+	{ EPFSoundKind::Detail, 4, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 3 Soudure
+	{ EPFSoundKind::Mouvement, 2, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 4 Pylône déployé
+	{ EPFSoundKind::Mouvement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 5 Propulseur arrimé et allumé
+	{ EPFSoundKind::Mouvement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 6 Antenne déployée
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 7 Le cœur s'éveille
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 8 Arche en veille
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 9 Visée
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 10 Porte du quai
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 11 Anneaux
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 12 Charge des antennes
+	{ EPFSoundKind::Evenement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 13 Tir
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 14 Rayons
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 15 Boule d'énergie
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 16 La faille s'ouvre
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 17 Faille ouverte
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 18 Le vaisseau passe
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 19 Fermeture et onde de choc
+	{ EPFSoundKind::Mouvement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 20 Propulseur éteint
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 21 Vapeur des culasses
+};
 
 static const FPFMachineSoundSetDef GPFMachineSounds[] = {
 	{ TEXT("Accumulateur"), GPFSounds_Accumulateur, 8 },
@@ -191,4 +239,8 @@ static const FPFMachineSoundSetDef GPFMachineSounds[] = {
 	{ TEXT("ModuleExtracteurMk1"), GPFSounds_ModuleExtracteurMk1, 3 },
 	{ TEXT("ModuleExtracteurMk2"), GPFSounds_ModuleExtracteurMk2, 3 },
 	{ TEXT("ConvoyeurMagnetique"), GPFSounds_ConvoyeurMagnetique, 3 },
+	{ TEXT("LocomotiveMk2"), GPFSounds_LocomotiveMk2, 13 },
+	{ TEXT("QuaiFretMk2"), GPFSounds_QuaiFretMk2, 4 },
+	{ TEXT("GareMk2"), GPFSounds_GareMk2, 2 },
+	{ TEXT("Arche"), GPFSounds_Arche, 21 },
 };

@@ -3,12 +3,15 @@
 #include "Content/PFContent.h"
 #include "UI/PFRemoteCallObject.h"
 #include "UI/PFOverclockWidget.h"
+#include "UI/PFPortFilterWidget.h"
 #include "Patching/WidgetBlueprintHookManager.h"
 
 namespace
 {
 	/** Panneau d'overclock du jeu, dans lequel on insère le nôtre. */
 	const TCHAR* const GameOverclockWidget = TEXT("/Game/FactoryGame/Interface/UI/InGame/-Shared/Widget_Overclock.Widget_Overclock_C");
+	/** Fenêtre des quais de fret du jeu (le quai Mk2 a la même). */
+	const TCHAR* const GamePlatformWidget = TEXT("/Game/FactoryGame/Buildable/-Shared/Widgets/Widget_Train_DockingStation.Widget_Train_DockingStation_C");
 	/** Panneau de la centrale à fusion dans l'écran de générateur du jeu (facultatif). */
 	const TCHAR* const FusionHookObject = TEXT("/ProjetFusion/UI/WBH_Fusion.WBH_Fusion");
 }
@@ -50,6 +53,26 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 			Hook->SlotConfiguration = HookSlot;
 			WidgetBlueprintHooks.AddUnique(Hook);
 			UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : panneau d'overclock ajouté au jeu (C++)"));
+		}
+
+		// Quai de fret Mk2 : choix de la ressource de chaque sortie, à droite de la fenêtre du jeu (large de 436). Le panneau se cache
+		// tout seul sur les autres quais.
+		{
+			UWidgetBlueprintHookData* Hook = NewObject<UWidgetBlueprintHookData>(this);
+			Hook->DeveloperComment = TEXT("Projet Fusion : ressource de chaque sortie du quai de fret Mk2");
+			Hook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(GamePlatformWidget));
+			Hook->NewWidgetClass = UPFPortFilterWidget::StaticClass();
+			Hook->NewWidgetName = TEXT("PF_PortFilter");
+			Hook->ParentWidgetType = EWidgetBlueprintHookParentType::Direct;
+			Hook->ParentWidgetName = TEXT("CanvasPanel_149");
+			UWidgetBlueprintHookSlot_Canvas* HookSlot = NewObject<UWidgetBlueprintHookSlot_Canvas>(Hook);
+			HookSlot->LayoutData.Offsets = FMargin(444.f, 0.f, 380.f, 661.f);
+			HookSlot->LayoutData.Anchors = FAnchors(0.f, 0.f, 0.f, 0.f);
+			HookSlot->LayoutData.Alignment = FVector2D::ZeroVector;
+			HookSlot->bAutoSize = true;
+			HookSlot->ZOrder = 5;
+			Hook->SlotConfiguration = HookSlot;
+			WidgetBlueprintHooks.AddUnique(Hook);
 		}
 
 		UObject* FusionLoaded = StaticLoadObject(UObject::StaticClass(), nullptr, FusionHookObject, nullptr, LOAD_NoWarn | LOAD_Quiet);

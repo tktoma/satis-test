@@ -2,7 +2,9 @@
 #include "PFBalance.h"
 #include "AkAudioEvent.h"
 #include "AkGameplayStatics.h"
+#include "Buildables/PFMachineSounds.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
@@ -19,6 +21,7 @@
 namespace
 {
 	constexpr float PFK = 1.f / 0.6f;
+	const TCHAR* const JeuDeSons = TEXT("Arche");   // PFMachineSoundsTable.inl
 	constexpr int32 NbSegments = 24;            // par anneau
 	constexpr int32 NbBras = 6;
 	constexpr int32 NbVariantes = 3;            // modèles de segment par anneau (A technique, B hublots, C antennes)
@@ -263,14 +266,18 @@ FVector APFArcheRig::PositionFaille() const
 void APFArcheRig::Colonne(const FPFArcheEtat& E)
 {
 	const float Pousse = Doux(E.Montage[0] / 0.15f);
-	Montre(Tour, Pousse > 0.001f);
-	Tour->SetRelativeScale3D(FVector(1.0, 1.0, FMath::Max(0.001f, Pousse * HauteurTour / 400.f)));
+	// Ascenseur démonté : elle se replie vers le haut, dans l'Arche (E.Colonne de 1 à 0).
+	const float Deploye = Doux(E.Colonne);
+	Montre(Tour, Pousse * Deploye > 0.001f);
+	Tour->SetRelativeLocation(FVector(0.0, 0.0, -HauteurTour * Deploye));
+	Tour->SetRelativeScale3D(FVector(1.0, 1.0, FMath::Max(0.001f, Pousse * Deploye * HauteurTour / 400.f)));
 }
 
 void APFArcheRig::Capsules(const FPFArcheEtat& E)
 {
 	// Cabines qui montent sans arrêt le long de la colonne, chacune sur sa face ; plus nombreuses quand le cœur est livré.
-	const bool bTour = E.Montage[0] > 0.16f;
+	const float Deploye = Doux(E.Colonne);
+	const bool bTour = E.Montage[0] > 0.16f && Deploye > 0.05f;
 	const int32 Nombre = E.Montage[3] > 0.f ? NbCapsules : 3;
 	for (int32 Index = 0; Index < CapsulesTour.Num(); ++Index)
 	{
@@ -283,7 +290,7 @@ void APFArcheRig::Capsules(const FPFArcheEtat& E)
 		const float Taille = 0.32f + 0.42f * Demi;
 		const float Fondu = FMath::Clamp(FMath::Min(U, 1.f - U) * 30.f, 0.001f, 1.f);
 		const FQuat Face(FVector::ZAxisVector, FMath::DegreesToRadians(90.f * ((FMath::FloorToInt(Course) + Index) % 4)));
-		CapsulesTour[Index]->SetRelativeTransform(FTransform(Face, Face.GetAxisX() * (1.32f * Demi + 0.55f * Taille) + FVector(0.0, 0.0, HauteurTour * (U - 1.f)), FVector(Taille * Fondu)));
+		CapsulesTour[Index]->SetRelativeTransform(FTransform(Face, Face.GetAxisX() * (1.32f * Demi + 0.55f * Taille) + FVector(0.0, 0.0, HauteurTour * Deploye * (U - 1.f)), FVector(Taille * Fondu)));
 	}
 }
 
@@ -552,17 +559,14 @@ void APFArcheRig::Debris(const FPFArcheEtat& E)
 	Cailloux->BatchUpdateInstancesTransforms(0, Poses, false, true, true);
 }
 
-void APFArcheRig::Sons(const FPFArcheEtat& E)
+void APFArcheRig::SonsDuJeu(float Avant, float T)
 {
-	// La séquence du jeu a déjà ses sons (vaisseau, missiles, faille) : ici seulement ceux de l'Arche, joués à la caméra (l'Arche est à 100 km).
+	// Secours tant que les sons du mod ne sont pas importés (pf_sons.py) : trois sons du jeu, joués à la caméra.
 	struct FSon { float Quand; const TCHAR* Nom; };
 	static const FSon Liste[] = {
 		{ 117.f, TEXT("Play_F_PA_Sequence_4_PropulsionCage_Retract") },                    // la porte du quai s'ouvre
 		{ 172.f, TEXT("Play_F_PA_Sequence_Ship_StartMoving_ChargeAndIgnition") },          // charge puis tir des antennes
 		{ 231.7f, TEXT("Play_F_ProjectAssembly_Launch_ShockWave") } };                     // onde de choc
-	const float T = E.Lancement, Avant = LancementAvant;
-	LancementAvant = T;
-	if (T < 0.f || Avant < 0.f || T - Avant > 1.f || T <= Avant) { return; }
 	const APlayerController* Joueur = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	USceneComponent* Camera = Joueur && Joueur->PlayerCameraManager ? Joueur->PlayerCameraManager->GetRootComponent() : nullptr;
 	if (!Camera) { return; }
@@ -579,6 +583,113 @@ void APFArcheRig::Sons(const FPFArcheEtat& E)
 		int32 Lecture = 0;
 		UAkGameplayStatics::PostAkEventAttached(Evenement, Camera, NAME_None, 0, FOnAkPostEventCallback(), TArray<FAkExternalSourceInfo>(), Lecture, true);
 	}
+}
+
+void APFArcheRig::Fond(int32 Rang, int32 Numero, float Volume, float Hauteur, float Dt)
+{
+	NiveauFond[Rang] = FMath::FInterpConstantTo(NiveauFond[Rang], Volume, Dt, 0.8f);
+	UAudioComponent* Voix = VoixFond[Rang];
+	if (NiveauFond[Rang] < 0.01f)
+	{
+		if (Voix) { FPFSoundBank::Release(Voix, 0.1f); VoixFond[Rang] = nullptr; }
+		return;
+	}
+	if (!IsValid(Voix) || !Voix->IsPlaying())
+	{
+		if (Voix) { FPFSoundBank::Release(Voix, 0.f); }
+		Voix = FPFSoundBank::Play2D(GetWorld(), JeuDeSons, Numero, NiveauFond[Rang], Hauteur);
+		VoixFond[Rang] = Voix;
+	}
+	if (Voix)
+	{
+		Voix->SetVolumeMultiplier(FMath::Max(0.001f, NiveauFond[Rang] * FPFSoundBank::GetVolume()));
+		Voix->SetPitchMultiplier(Hauteur);
+	}
+}
+
+/**
+ * Sons de l'Arche (Modeles3D/Sons/train_jeu.py, 23/12), calés sur les mêmes temps que les mouvements. La séquence du jeu garde les siens
+ * (vaisseau, missiles). Montage : entendu autour de l'ascenseur (plein à 150 m, plus rien à 900 m), quand quelque chose bouge vraiment.
+ */
+void APFArcheRig::Sons(const FPFArcheEtat& E)
+{
+	const float T = E.Lancement, Avant = LancementAvant;
+	LancementAvant = T;
+	float MontagePrecedent[4];
+	for (int32 Index = 0; Index < 4; ++Index) { MontagePrecedent[Index] = MontageAvant[Index]; MontageAvant[Index] = E.Montage[Index]; }
+	const bool bAvance = T >= 0.f && Avant >= 0.f && T > Avant && T - Avant <= 1.f;
+	UWorld* World = GetWorld();
+	if (!World) { return; }
+	if (VoixFond.Num() != NbFonds) { VoixFond.SetNum(NbFonds); }
+	if (!FPFSoundBank::HasSounds(JeuDeSons))
+	{
+		if (bAvance) { SonsDuJeu(Avant, T); }
+		return;
+	}
+	const float Dt = World->GetDeltaSeconds();
+	const APlayerController* Joueur = World->GetFirstPlayerController();
+	const float Distance = Joueur && Joueur->PlayerCameraManager ? static_cast<float>(FVector::Dist2D(Joueur->PlayerCameraManager->GetCameraLocation(), GetActorLocation())) : 1.e9f;
+	const float Pres = FMath::Max(E.bApercu ? 0.7f : 0.f, 1.f - Rampe(Distance, 15000.f, 90000.f));
+	auto Joue = [World](int32 Numero, float Volume, float Hauteur = 1.f) { if (Volume > 0.02f) { FPFSoundBank::Play2D(World, JeuDeSons, Numero, Volume, Hauteur); } };
+
+	// ---- Montage : une pièce qui se pose, un treillis qui se déploie, une antenne qui se dresse.
+	bool bChantier = false;
+	if (T < 0.f && MontagePrecedent[0] >= 0.f)
+	{
+		auto Avancee = [&](int32 Index) { const float D = E.Montage[Index] - MontagePrecedent[Index]; return D > 0.f && D < 0.1f; };
+		for (int32 Index = 0; Index < 3; ++Index) { bChantier |= Avancee(Index); }
+		if (Avancee(0))
+		{
+			auto Poses = [](float M) { return FMath::Clamp(FMath::FloorToInt((M - 0.12f) / 0.88f * (3 * NbSegments + 5) - 6.f) + 1, 0, 3 * NbSegments); };
+			const int32 Maintenant = Poses(E.Montage[0]);
+			if (Maintenant / 3 > Poses(MontagePrecedent[0]) / 3) { Joue(2, Pres * FMath::FRandRange(0.6f, 1.f), FMath::FRandRange(0.9f, 1.08f)); }
+			MinuterieSoudure -= Dt;
+			if (E.Montage[0] > 0.12f && MinuterieSoudure <= 0.f)
+			{
+				MinuterieSoudure = FMath::FRandRange(0.5f, 1.6f);
+				Joue(3, Pres * FMath::FRandRange(0.5f, 1.f));
+			}
+		}
+		for (int32 Etape = 1; Etape <= 2; ++Etape)
+		{
+			if (!Avancee(Etape)) { continue; }
+			const float A = MontagePrecedent[Etape] * NbBras, B = E.Montage[Etape] * NbBras;
+			const bool bDebut = A <= 0.f || (FMath::FloorToInt(B) > FMath::FloorToInt(A) && B < NbBras);
+			if (bDebut) { Joue(Etape == 1 ? 4 : 6, Pres, FMath::FRandRange(0.95f, 1.05f)); }
+			if (Etape == 1 && FMath::FloorToInt(B + 0.01f) > FMath::FloorToInt(A + 0.01f)) { Joue(5, Pres, FMath::FRandRange(0.94f, 1.04f)); }
+		}
+		if (Avancee(3) && MontagePrecedent[3] <= 0.f) { Joue(7, FMath::Max(Pres, 0.35f)); }           // le cœur : entendu de loin
+	}
+	Fond(0, 1, bChantier ? Pres : 0.f, 1.f, Dt);
+	Fond(1, 8, T < 0.f && E.Montage[3] >= 1.f && !E.bParti ? Pres : 0.f, 1.f, Dt);
+
+	// ---- Lancement.
+	const float Tour_s = T >= 0.f ? Cles(T, { {150.f, 2.f}, {178.f, 20.f}, {221.f, 60.f}, {230.f, 50.f}, {250.f, 2.f} }) / 60.f : 0.f;      // même loi que Anneaux
+	Fond(2, 11, T >= 150.f ? Rampe(T, 150.f, 165.f) * (1.f - Rampe(T, 238.f, 251.f)) * (0.35f + 0.65f * Tour_s) : 0.f, 0.62f + 0.7f * Tour_s, Dt);
+	Fond(3, 14, T >= 178.f && T < 221.f ? Rampe(T, 178.f, 180.f) : 0.f, 1.f + 0.06f * Rampe(T, 190.f, 221.f), Dt);
+	Fond(4, 17, T >= 194.f && T < 230.8f ? Rampe(T, 194.f, 199.f) * (1.f + 0.4f * Rampe(T, 225.5f, 227.f)) : 0.f, 1.f + 0.18f * Rampe(T, 225.f, 227.f), Dt);
+	if (!bAvance) { return; }
+	struct FMoment { float Quand; int32 Numero; float Volume; float Hauteur; };
+	static const FMoment Moments[] = {
+		{ 100.f, 9, 1.f, 1.f }, { 117.f, 10, 1.f, 1.f }, { 165.f, 12, 1.f, 1.f },
+		{ 178.f, 13, 1.f, 1.f }, { 178.35f, 13, 0.85f, 1.04f }, { 178.7f, 13, 0.9f, 0.96f }, { 179.05f, 13, 0.8f, 1.06f }, { 179.4f, 13, 0.85f, 0.98f }, { 179.75f, 13, 0.95f, 0.93f },
+		{ 179.f, 15, 1.f, 1.f }, { 191.f, 16, 0.9f, 1.f }, { 221.f, 21, 1.f, 1.f }, { 222.8f, 18, 0.9f, 1.f },
+		{ 227.f, 20, 1.f, 1.f }, { 227.9f, 20, 0.9f, 0.97f }, { 228.8f, 20, 0.9f, 0.94f }, { 229.7f, 20, 0.85f, 0.91f }, { 230.6f, 20, 0.8f, 0.88f }, { 231.5f, 20, 0.7f, 0.85f },
+		{ 229.7f, 19, 1.f, 1.f } };
+	for (const FMoment& Moment : Moments)
+	{
+		if (Avant < Moment.Quand && T >= Moment.Quand) { Joue(Moment.Numero, Moment.Volume, Moment.Hauteur); }
+	}
+}
+
+void APFArcheRig::EndPlay(const EEndPlayReason::Type Raison)
+{
+	for (TObjectPtr<UAudioComponent>& Voix : VoixFond)
+	{
+		FPFSoundBank::Release(Voix, Raison == EEndPlayReason::Destroyed ? 1.f : 0.f);
+		Voix = nullptr;
+	}
+	Super::EndPlay(Raison);
 }
 
 void APFArcheRig::Lumieres(const FPFArcheEtat& E)

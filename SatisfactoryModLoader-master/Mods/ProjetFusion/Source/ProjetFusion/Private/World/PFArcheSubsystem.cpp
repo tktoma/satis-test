@@ -6,6 +6,8 @@
 #include "EngineUtils.h"
 #include "FGGamePhase.h"
 #include "FGGamePhaseManager.h"
+#include "FGGameState.h"
+#include "Buildables/FGBuildableSpaceElevator.h"
 #include "FGProjectAssembly.h"
 #include "LevelSequence.h"
 #include "LevelSequenceActor.h"
@@ -57,6 +59,23 @@ void APFArcheSubsystem::ChercheAssembly()
 		FParametres Parametres{ Copie };
 		if (Fonction && Fonction->ParmsSize == sizeof(FParametres)) { PA->ProcessEvent(Fonction, &Parametres); }
 	}
+}
+
+bool APFArcheSubsystem::AscenseurEnPlace() const
+{
+	for (TActorIterator<AFGBuildableSpaceElevator> It(GetWorld()); It; ++It)
+	{
+		if (IsValid(*It) && !It->GetIsDismantled()) { return true; }
+	}
+	return false;
+}
+
+bool APFArcheSubsystem::EnDeplacement() const
+{
+	// Ascenseur reposé ailleurs : le jeu amène Project Assembly au-dessus (60 m/s).
+	const AFGProjectAssembly* PA = Assembly.Get();
+	const FBoolProperty* Propriete = PA ? FindFProperty<FBoolProperty>(PA->GetClass(), TEXT("mIsMovingToTarget")) : nullptr;
+	return Propriete && Propriete->GetPropertyValue_InContainer(PA);
 }
 
 bool APFArcheSubsystem::AssureRig()
@@ -121,6 +140,8 @@ TArray<FString> APFArcheSubsystem::Decrire() const
 	Lignes.Add(FString::Printf(TEXT("Montage : coque %.0f %%, propulseurs %.0f %%, moteurs %.0f %%, cœur %.0f %% | lancement : %s | lumière x%.1f"),
 		Montage[0] * 100.f, Montage[1] * 100.f, Montage[2] * 100.f, Montage[3] * 100.f,
 		DernierLancement >= 0.f ? *FString::Printf(TEXT("%.0f s"), DernierLancement) : TEXT("non"), Lumiere));
+	Lignes.Add(FString::Printf(TEXT("Ascenseur spatial : %s%s | colonne déployée à %.0f %%"), AscenseurEnPlace() ? TEXT("en place") : TEXT("absent"),
+		EnDeplacement() ? TEXT(", vaisseau en déplacement") : TEXT(""), Deploye * 100.f));
 	return Lignes;
 }
 
@@ -133,6 +154,12 @@ void APFArcheSubsystem::Tick(float DeltaSeconds)
 	{
 		Minuterie = 1.f;
 		ChercheAssembly();
+		const bool bAvant = bAscenseur;
+		bAscenseur = AscenseurEnPlace() && !EnDeplacement();
+		if (bAscenseur != bAvant && Montage[0] > 0.f)
+		{
+			UE_LOG(LogProjetFusion, Display, TEXT("[Arche] ascenseur spatial %s : la colonne %s"), bAscenseur ? TEXT("en place") : TEXT("démonté ou en déplacement"), bAscenseur ? TEXT("redescend") : TEXT("remonte"));
+		}
 		AFGGamePhaseManager* Manager = AFGGamePhaseManager::Get(GetWorld());
 		if (Manager && Manager->GetCurrentGamePhase())
 		{
@@ -141,21 +168,28 @@ void APFArcheSubsystem::Tick(float DeltaSeconds)
 			if (bPremierReleve)
 			{
 				bPremierReleve = false;
+				Deploye = bAscenseur ? 1.f : 0.f;
 				for (int32 Index = 0; Index < 4; ++Index) { Montage[Index] = Cible[Index]; }
 			}
 		}
 	}
+	// Comme aux autres phases (23/12) : l'ascenseur démonté disparaît avec tout ce qui le relie au vaisseau. La colonne et ses cabines se
+	// replient dans l'Arche en 6 s, le montage s'arrête ; ascenseur reposé et vaisseau arrivé au-dessus : elle redescend et il reprend.
+	Deploye = FMath::FInterpConstantTo(Deploye, bAscenseur ? 1.f : 0.f, DeltaSeconds, 1.f / 6.f);
+
 	// Montage animé vers ce qui a été livré (toute une étape : 40 s ; l'énergie : 8 s).
 	bool bVisible = Apercu != EPFArcheApercu::Aucun;
 	for (int32 Index = 0; Index < 4; ++Index)
 	{
-		Montage[Index] = FMath::FInterpConstantTo(Montage[Index], Cible[Index], DeltaSeconds, Index == 3 ? 0.125f : 0.025f);
+		if (bAscenseur) { Montage[Index] = FMath::FInterpConstantTo(Montage[Index], Cible[Index], DeltaSeconds, Index == 3 ? 0.125f : 0.025f); }
 		bVisible |= Montage[Index] > 0.f;
 	}
 
 	FPFArcheEtat Etat;
 	Etat.Lumiere = Lumiere;
 	for (int32 Index = 0; Index < 4; ++Index) { Etat.Montage[Index] = Montage[Index]; }
+	Etat.bApercu = Apercu != EPFArcheApercu::Aucun;
+	Etat.Colonne = Apercu == EPFArcheApercu::Aucun ? Deploye : 1.f;
 	Etat.Lancement = TempsLancement();
 	if (Etat.Lancement >= 0.f)
 	{

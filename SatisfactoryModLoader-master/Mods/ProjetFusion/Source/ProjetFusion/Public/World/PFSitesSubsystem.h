@@ -86,6 +86,28 @@ public:
 	 *  ForceOutside : -1 = au hasard (BlackHoleOutsideChance), 0 = sur la carte, 1 = hors de la carte (commande /pf_aspirer). */
 	void BlackHoleTeleport(class AFGCharacterPlayer* Player, bool bCarried, int32 ForceOutside = -1);
 private:
+	/**
+	 * Voyage d'un joueur aspiré (2026-12-23, tktoma : « que la tp du trou noir se fasse au-dessus, jamais en dessous de la map »).
+	 * Il attend en vol très haut que le terrain soit chargé, arrive 10 m au-dessus du sol le plus haut, puis est surveillé 30 s : s'il passe
+	 * quand même sous le terrain, il est remonté dessus.
+	 */
+	struct FBlackHoleTrip
+	{
+		TWeakObjectPtr<class AFGCharacterPlayer> Player;
+		FVector Origin = FVector::ZeroVector;      // retour si aucun sol n'est trouvé
+		FVector Target = FVector::ZeroVector;      // seuls X et Y comptent
+		double LastGroundZ = 0.0;
+		int32 Stable = 0;                          // relevés identiques à la suite
+		int32 Waited = 0;                          // demi-secondes d'attente à cet endroit
+		int32 Attempts = 0;
+		bool bLanded = false;
+		int32 Guard = 0;                           // demi-secondes de surveillance restantes
+	};
+	TArray<FBlackHoleTrip> BlackHoleTrips;
+	FTimerHandle BlackHoleTripTimer;
+	bool PickBlackHoleSpot(FVector& OutSpot) const;
+	void StartBlackHoleLeg(FBlackHoleTrip& Trip);
+	void UpdateBlackHoleTrips();
 	/** Balises de zones pour le scanner d'objets (gaz toxique, marais) ; refait toutes les 15 s avec SpawnAll. */
 	void UpdateZoneBeacons();
 	bool bHeliumBeaconsPlaced = false;

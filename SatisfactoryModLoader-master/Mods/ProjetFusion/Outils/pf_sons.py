@@ -4,7 +4,7 @@ Projet Fusion — IMPORT des sons des machines (2026-12-23).
 
 Lancer dans l'éditeur : Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_sons.py
 Modeles3D/Sons/wav/<Nom>/SW_<Nom>_<NN>[_<variante>].wav  ->  /ProjetFusion/Sounds/<Nom>/SW_<Nom>_<NN>[_<variante>]
-Les fonds (liste dans wav/fonds.txt) sont mis en boucle. Relançable sans risque : les anciens sont remplacés.
+Les fonds (liste dans wav/fonds.txt) sont mis en boucle. Relançable sans risque : seuls les nouveaux sons et ceux dont le fichier a changé sont importés.
 Tant que les sons d'une machine ne sont pas tous importés, le C++ garde pour elle les anciennes boucles du jeu.
 Rapport : Saved/ProjetFusion_sons.txt
 """
@@ -23,9 +23,23 @@ if os.path.exists(os.path.join(racine, "fonds.txt")):
 else:
     lignes.append("ERREUR  wav/fonds.txt introuvable : les fonds ne seraient pas en boucle")
 
+TOTAL = 307                                                                   # machines 240, train 33, phase 6 34
 fichiers = sorted(glob.glob(os.path.join(racine, "*", "SW_*.wav")))
+contenu = os.path.join(projet, "Mods", "ProjetFusion", "Content", "Sounds")
+
+
+def a_jour(chemin):
+    """Déjà importé, et le fichier n'a pas changé depuis : on ne le refait pas (l'import complet est long)."""
+    u = os.path.join(contenu, os.path.basename(os.path.dirname(chemin)), os.path.splitext(os.path.basename(chemin))[0] + ".uasset")
+    return os.path.exists(u) and os.path.getmtime(u) > os.path.getmtime(chemin)
+
+
 taches = []
+deja = 0
 for chemin in fichiers:
+    if a_jour(chemin):
+        deja += 1
+        continue
     t = unreal.AssetImportTask()
     t.set_editor_property("filename", chemin)
     t.set_editor_property("destination_path", "/ProjetFusion/Sounds/" + os.path.basename(os.path.dirname(chemin)))
@@ -66,9 +80,9 @@ with unreal.ScopedSlowTask(len(taches), "Sons des machines") as barre:
 for machine in sorted(par_machine):
     lignes.append("%-22s %3d sons" % (machine, par_machine[machine]))
 lignes.append("")
-lignes.append("%d sons importés sur %d fichiers (attendu : 240), %d en boucle prévus" % (bons, len(fichiers), len(fonds)))
+lignes.append("%d sons importés, %d déjà à jour, sur %d fichiers (attendu : %d), %d en boucle prévus" % (bons, deja, len(fichiers), TOTAL, len(fonds)))
 lignes += ["ERREUR  " + r for r in rates]
-if not rates and bons == len(fichiers) == 240 and fonds:
+if not rates and bons + deja == len(fichiers) == TOTAL and fonds:
     lignes.append("TOUT EST BON")
 rapport = os.path.join(projet, "Saved", "ProjetFusion_sons.txt")
 with open(rapport, "w", encoding="utf-8") as f:

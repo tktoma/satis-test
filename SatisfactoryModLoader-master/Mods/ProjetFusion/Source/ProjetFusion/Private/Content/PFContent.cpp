@@ -313,7 +313,7 @@ UPFDescB_CentraleFusion::UPFDescB_CentraleFusion() { PFSetup(TEXT("CentraleFusio
 // Train Mk2 (décidé le 2026-12-11, fait le 23/12)
 UPFDescV_LocomotiveMk2::UPFDescV_LocomotiveMk2() { PFSetup(TEXT("LocomotiveMk2"), LOCTEXT("V_LocomotiveMk2", "Locomotive électrique Mk2"), LOCTEXT("V_LocomotiveMk2_D", "Propulsion magnétique : 240 km/h, le double de la première locomotive, et une traction deux fois plus forte. De 60 à 250 MW. Les wagons du jeu suivent. Dans un train mixte, la locomotive la plus lente impose sa vitesse.")); }
 UPFDescB_GareMk2::UPFDescB_GareMk2() { PFSetup(TEXT("GareMk2"), LOCTEXT("B_GareMk2", "Gare Mk2"), LOCTEXT("B_GareMk2_D", "Tous les quais de cette gare, du jeu ou Mk2, chargent et déchargent les trains 2 fois plus vite. 100 MW."), PFCat::Trains()); }
-UPFDescB_QuaiFretMk2::UPFDescB_QuaiFretMk2() { PFSetup(TEXT("QuaiFretMk2"), LOCTEXT("B_QuaiFretMk2", "Quai de fret Mk2"), LOCTEXT("B_QuaiFretMk2_D", "Charge et décharge les wagons de fret, avec 4 entrées et 4 sorties de tapis au lieu de 2. 100 MW."), PFCat::Trains()); }
+UPFDescB_QuaiFretMk2::UPFDescB_QuaiFretMk2() { PFSetup(TEXT("QuaiFretMk2"), LOCTEXT("B_QuaiFretMk2", "Quai de fret Mk2"), LOCTEXT("B_QuaiFretMk2_D", "Charge et décharge les wagons de fret, avec 4 entrées et 4 sorties de tapis au lieu de 2. Chaque sortie peut être réservée à une ressource (dans la fenêtre du quai) ; sinon, ordre de l'inventaire. 100 MW."), PFCat::Trains()); }
 UPFDescB_QuaiFluideMk2::UPFDescB_QuaiFluideMk2() { PFSetup(TEXT("QuaiFluideMk2"), LOCTEXT("B_QuaiFluideMk2", "Quai à fluide Mk2"), LOCTEXT("B_QuaiFluideMk2_D", "Charge et décharge les liquides et les gaz, avec 4 entrées et 4 sorties de tuyau au lieu de 2. 100 MW."), PFCat::Trains()); }
 
 // Réseau thermique

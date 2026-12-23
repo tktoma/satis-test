@@ -6,7 +6,7 @@ Lancer dans l'éditeur, APRÈS le Build de Visual Studio : Tools > Execute Pytho
   1. Modeles3D/Machines/<Nom>/ (corps et pièces mobiles) -> /ProjetFusion/Buildings/<Nom>/mesh, et les 4 icônes -> /ProjetFusion/Icons ;
   2. Blueprints enfants de ceux du jeu : Build_GareMk2, Build_QuaiFretMk2, Build_QuaiFluideMk2, BP_LocomotiveMk2 ;
   3. dans la gare et les quais : le modèle Mk2 à la place de celui du jeu ; dans les quais : 2 entrées et 2 sorties de plus ;
-     dans la locomotive : le carénage.
+     dans la locomotive : le modèle complet, pour l'aperçu avant la pose (en jeu, PFLocoMk2.cpp pose les pièces animées).
 Relançable sans risque : ce qui est déjà fait est gardé, les modèles sont mis à jour. Les fichiers du jeu ne sont jamais modifiés.
 Rapport : Saved/ProjetFusion_trains.txt
 """
@@ -41,7 +41,8 @@ REGLAGES = {"FGFactoryConnectionComponent": ("mDirection", "mConnector", "mConne
 OBLIGATOIRES = ("mDirection", "mForwardPeekAndGrabToBuildable", "mPipeConnectionType")
 MATERIAUX = {"MI_Factory_Base_01": "/Game/FactoryGame/-Shared/Material/MI_Factory_Base_01",
              "DecalColor_Masked": "/Game/FactoryGame/Buildable/-Shared/Material/DecalColor_Masked",
-             "Decal_Normal": "/Game/FactoryGame/Buildable/-Shared/Material/Decal_Normal"}
+             "Decal_Normal": "/Game/FactoryGame/Buildable/-Shared/Material/Decal_Normal",
+             "MI_TrainGlass": "/Game/FactoryGame/Buildable/Vehicle/Train/Locomotive/Material/MI_TrainGlass"}
 
 
 def dit(etat, texte):
@@ -250,16 +251,16 @@ def pose_carenage(bp, asset, mesh):
         o.set_editor_property("static_mesh", mesh)
         o.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
         o.set_collision_profile_name("NoCollision")
-        dit("OK", asset + " : carénage")
+        dit("OK", asset + " : modèle Mk2 (aperçu avant la pose)")
     except Exception as e:
-        dit("NOTE", "%s : carénage pas posé dans le Blueprint (%s) ; il sera ajouté en jeu, seul l'aperçu avant la pose ne le montrera pas" % (asset, e))
+        dit("NOTE", "%s : modèle pas posé dans le Blueprint (%s) ; en jeu la locomotive sera la bonne, seul l'aperçu avant la pose ne la montrera pas" % (asset, e))
 
 
 for nom, asset, parent, raccords in TRAINS:
     lignes.append("")
     lignes.append("--- " + nom)
     corps = None
-    for sous in ("", "anim"):
+    for sous in ("",) if nom == "LocomotiveMk2" else ("", "anim"):           # locomotive v2 : plus de dossier anim (restes de la première version)
         for f in sorted(glob.glob(os.path.join(MODELES, "Machines", nom, sous, "SM_*.fbx"))):
             m = importe_maillage(f, DOSSIER + nom + "/mesh")
             if os.path.basename(f) == "SM_%s.fbx" % nom:

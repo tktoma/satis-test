@@ -16,7 +16,7 @@ LISTE = ["Accumulateur", "CatapulteOrbitale", "CentraleFusion", "MachineTri", "R
          "ModuleForeuse", "ModuleForeuseMk2", "ModuleForeuseMk3", "ModuleExtracteurMk1", "ModuleExtracteurMk2",
          # 22/12 (allègement des polygones) : toutes les machines sont refaites
          "ChambreIrradiation", "Electrolyseur", "TourRefroidissement", "TurbineVapeur", "ForeuseLaser", "ExtracteurLaser",
-         "GareMk2", "QuaiFretMk2", "QuaiFluideMk2", "LocomotiveMk2"]
+         "GareMk2", "QuaiFretMk2", "QuaiFluideMk2"]          # la locomotive Mk2 : pf_trains.py
 AUTRES = [("ConvoyeurMagnetique/SM_ConvoyeurMagnetique.fbx", "ConvoyeurMagnetique"), ("JonctionThermique/SM_JonctionThermique.fbx", "FusionneurThermique"),
           ("Radiateur/v3/SM_Radiateur.fbx", "Radiateur"), ("Radiateur/v3/SM_Radiateur_Ventilateur.fbx", "Radiateur"),
           ("ReservoirFroid/SM_ReservoirFroid.fbx", "ReservoirFroid"), ("PortThermique/SM_PortThermique.fbx", "PortThermique")]

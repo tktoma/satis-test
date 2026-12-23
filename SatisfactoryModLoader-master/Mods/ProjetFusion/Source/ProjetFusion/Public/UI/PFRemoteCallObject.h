@@ -2,9 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "FGRemoteCallObject.h"
+#include "Resources/FGItemDescriptor.h"
 #include "PFRemoteCallObject.generated.h"
 
 class AFGBuildableFactory;
+class AFGBuildableTrainPlatformCargo;
 
 /**
  * Appels client → serveur du mod (multijoueur).
@@ -26,6 +28,10 @@ public:
 	/** Retire un shard de la machine et le rend au joueur. */
 	UFUNCTION(Server, Reliable)
 	void Server_RemoveShard(AFGBuildableFactory* Factory);
+
+	/** Quai de fret Mk2 : ressource d'une sortie (vide = ordre de l'inventaire). */
+	UFUNCTION(Server, Reliable)
+	void Server_SetPortFilter(AFGBuildableTrainPlatformCargo* Platform, int32 Port, TSubclassOf<UFGItemDescriptor> Item);
 
 	/** Inventaire du joueur propriétaire de cet objet (serveur). */
 	class UFGInventoryComponent* GetPlayerInventory() const;
