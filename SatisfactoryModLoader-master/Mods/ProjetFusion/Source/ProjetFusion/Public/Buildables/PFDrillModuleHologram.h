@@ -6,6 +6,7 @@
 #include "PFDrillModuleHologram.generated.h"
 
 class AFGBuildableResourceExtractor;
+class APFDrillModule;
 
 /**
  * Hologramme du module de foreuse : on vise une foreuse Mk3 et le module se colle à un emplacement fixe,
@@ -17,6 +18,10 @@ class PROJETFUSION_API APFDrillModuleHologram : public AFGFactoryHologram
 {
 	GENERATED_BODY()
 public:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	/** Module d'un autre niveau visé (ou foreuse qui en porte un) : on le remplace sur place (23/12). */
+	virtual bool TryUpgrade(const FHitResult& hitResult) override;
+	virtual AActor* GetUpgradedActor() const override;
 	virtual bool IsValidHitResult(const FHitResult& HitResult) const override;
 	virtual bool TrySnapToActor(const FHitResult& HitResult) override;
 	virtual void CheckValidPlacement() override;
@@ -34,6 +39,10 @@ public:
 protected:
 	/** Foreuse visée (nulle si on ne vise pas une foreuse Mk3). */
 	TWeakObjectPtr<AFGBuildableResourceExtractor> SnappedMiner;
+
+	/** Module remplacé. CustomSerialization : envoyé au serveur avec la demande de construction. */
+	UPROPERTY(Replicated, CustomSerialization)
+	TObjectPtr<APFDrillModule> UpgradedModule;
 };
 
 /** Refus : il faut viser une foreuse Mk3. */

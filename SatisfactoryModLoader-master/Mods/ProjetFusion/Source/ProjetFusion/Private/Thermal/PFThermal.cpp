@@ -6,6 +6,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/MeshComponent.h"
+#include "Components/BoxComponent.h"
 #include "Content/PFContentBase.h"
 #include "FGBuildableSubsystem.h"
 #include "FGSplineCollisionComponent.h"
@@ -161,9 +162,11 @@ namespace
 {
 	/**
 	 * Collision à la taille du câble (2026-12-15, tktoma : « les câbles thermiques ont une trop grosse hitbox »).
-	 * La classe de base (tuyau du jeu) pose des boîtes fixes de 80 x 160 x 160 cm (COLLISION_EXTENT de
-	 * FGBuildablePipeBase) : bien trop gros pour un câble de 14 à 23 cm. On coupe sa collision et on pose des
-	 * boîtes de PFBalance::CableCollisionHalfSize le long du tracé, avec le même profil (visée, démontage).
+	 * La classe de base (tuyau du jeu) pose des boîtes fixes de 80 x 160 x 160 cm : bien trop gros pour un câble de 14 à 23 cm.
+	 * 23/12 (tktoma : « je peux toujours pas démanteler les câbles ») : la collision de remplacement était un second
+	 * UFGSplineCollisionComponent créé en jeu, qui ne donnait aucun corps physique (le composant est enregistré avant d'avoir ses
+	 * boîtes) : le pistolet passait à travers. Maintenant, de simples boîtes d'Unreal, vérifiées une par une ; si elles ne
+	 * marchent pas, on garde la grosse collision du jeu, qui permet au moins de démonter.
 	 */
 	void ResizeCableCollision(AFGBuildablePipeBase* Cable, USplineComponent* Spline, UFGSplineCollisionComponent* BaseCollision)
 	{
@@ -171,43 +174,68 @@ namespace
 		const float Length = Spline->GetSplineLength();
 		if (Length <= 1.f) { return; }
 
-		const FName Profile = BaseCollision ? BaseCollision->GetCollisionProfileName() : FName(TEXT("BlockAll"));
-		UFGSplineCollisionComponent* Collision = NewObject<UFGSplineCollisionComponent>(Cable, TEXT("PFCableCollision"));
-		Collision->SetupAttachment(Spline);
-		Collision->SetCollisionProfileName(Profile);
-		if (BaseCollision)
+		constexpr ECollisionChannel BuildGunChannel = ECC_GameTraceChannel5;      // « BuildGun » dans DefaultEngine.ini
+		const float Half = PFBalance::CableCollisionHalfSize;
+		auto PointAt = [Spline](float Distance) { return Spline->GetLocationAtDistanceAlongSpline(Distance, ESplineCoordinateSpace::Local); };
+		// Une boîte par morceau presque droit (écart de 5 cm au plus, 10 m au plus).
+		auto IsStraight = [&PointAt](float From, float To)
 		{
-			// 21/12 (tktoma : « je ne peux pas déconstruire les câbles thermiques ») : le nom du profil ne suffit pas, le tuyau
-			// du jeu règle ses réponses à la main (profil « Custom ») ; sans elles, le rayon du pistolet en mode démontage
-			// traversait le câble. On recopie tout AVANT de couper la collision d'origine.
-			Collision->SetCollisionObjectType(BaseCollision->GetCollisionObjectType());
-			Collision->SetCollisionResponseToChannels(BaseCollision->GetCollisionResponseToChannels());
-			const ECollisionEnabled::Type Enabled = BaseCollision->GetCollisionEnabled();
-			Collision->SetCollisionEnabled(Enabled == ECollisionEnabled::NoCollision ? ECollisionEnabled::QueryAndPhysics : Enabled);
-			static bool bLogged = false;
-			if (!bLogged)
+			const FVector A = PointAt(From), B = PointAt(To);
+			for (float D = From + 25.f; D < To; D += 25.f)
 			{
-				bLogged = true;
-				UE_LOG(LogProjetFusion, Display, TEXT("[Câble] collision recopiée : profil %s, type %d, activée %d"),
-					*Profile.ToString(), (int32)BaseCollision->GetCollisionObjectType(), (int32)Enabled);
+				if (FMath::PointDistToSegment(PointAt(D), A, B) > 5.f) { return false; }
 			}
+			return true;
+		};
+
+		TArray<UBoxComponent*> Boxes;
+		bool bAllSolid = true;
+		float From = 0.f;
+		while (From < Length - 0.5f && Boxes.Num() < 1000)
+		{
+			float To = FMath::Min(From + 50.f, Length);
+			while (To < Length && To - From < 1000.f)
+			{
+				const float Next = FMath::Min(To + 50.f, Length);
+				if (!IsStraight(From, Next)) { break; }
+				To = Next;
+			}
+			const FVector A = PointAt(From), B = PointAt(To);
+			const FVector Along = B - A;
+			From = To;
+			if (Along.SizeSquared() < 1.0) { continue; }
+
+			UBoxComponent* Box = NewObject<UBoxComponent>(Cable);
+			Box->SetMobility(EComponentMobility::Movable);
+			Box->SetupAttachment(Spline);
+			Box->SetRelativeLocationAndRotation((A + B) * 0.5, Along.Rotation());
+			Box->InitBoxExtent(FVector(Along.Size() * 0.5 + 2.0, Half, Half));
+			Box->SetCollisionProfileName(TEXT("ConveyorSpline"));                     // profil des tapis et des tuyaux du jeu
+			Box->SetCollisionObjectType(ECC_WorldStatic);
+			Box->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			Box->SetCollisionResponseToChannel(BuildGunChannel, ECR_Block);          // visée du pistolet : démontage et remplacement
+			Box->SetGenerateOverlapEvents(false);
+			Box->SetCanEverAffectNavigation(false);
+			Box->RegisterComponent();
+			Boxes.Add(Box);
+
+			FHitResult Test;
+			const FVector Center = Box->GetComponentLocation(), Up = Box->GetUpVector() * (Half + 50.f);
+			bAllSolid &= Box->LineTraceComponent(Test, Center + Up, Center - Up, FCollisionQueryParams(TEXT("PFCable"), false));
+		}
+
+		static bool bLogged = false;
+		if (!bLogged || !bAllSolid)
+		{
+			bLogged = true;
+			UE_LOG(LogProjetFusion, Display, TEXT("[Câble] collision de %s : %d boîte(s) pour %.0f m, %s"), *Cable->GetName(), Boxes.Num(), Length / 100.f,
+				bAllSolid ? TEXT("visables par le pistolet") : TEXT("ÉCHEC, collision du jeu gardée"));
+		}
+		if (bAllSolid && Boxes.Num() > 0 && BaseCollision)
+		{
 			BaseCollision->DestroyPhysics();
 			BaseCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
-		Collision->RegisterComponent();
-
-		const float StepLength = 50.f;
-		const int32 Count = FMath::Clamp(FMath::CeilToInt(Length / StepLength), 1, 2000);
-		const float Step = Length / Count;
-		const float Half = PFBalance::CableCollisionHalfSize;
-		for (int32 Index = 0; Index < Count; ++Index)
-		{
-			const float D = Step * (Index + 0.5f);
-			const FVector Location = Spline->GetLocationAtDistanceAlongSpline(D, ESplineCoordinateSpace::Local);
-			const FRotator Rotation = Spline->GetRotationAtDistanceAlongSpline(D, ESplineCoordinateSpace::Local);
-			Collision->AddBox(Location, FVector(Step * 0.5f + 2.f, Half, Half), Rotation);
-		}
-		Collision->CreatePhysics();
 	}
 }
 
@@ -417,4 +445,56 @@ void APFThermalCable::ServerMaintainLinks()
 		}
 		if (Best) { Mine->SetConnection(Best); }
 	}
+}
+
+bool APFThermalCable::IsLinkedTo(int32 Index, const AActor* Building) const
+{
+	if (!Building) { return false; }
+	const UPFThermalConnection* Mine = GetThermalConnection(Index);
+	const UFGPipeConnectionComponentBase* Other = Mine ? Mine->GetConnection() : nullptr;
+	const AActor* Linked = Index == 0 ? LinkedActor0.Get() : LinkedActor1.Get();
+	return (Other && Other->GetOwner() == Building) || Linked == Building;
+}
+
+void APFThermalCable::RelinkTo(int32 Index, AActor* Building)
+{
+	UPFThermalConnection* Mine = GetThermalConnection(Index);
+	if (!Mine || !Building) { return; }
+	const UFGPipeConnectionComponentBase* Other = Mine->GetConnection();
+	if (Other && Other->GetOwner() != Building) { Mine->ClearConnection(); }
+	TObjectPtr<AActor>& Linked = Index == 0 ? LinkedActor0 : LinkedActor1;
+	Linked = Building;      // ServerMaintainLinks le branchera sur le port libre le plus proche
+}
+
+void APFThermalCable::Upgrade_Implementation(AActor* newActor)
+{
+	// Même tracé : le bout 0 reste le bout 0. On prend les branchements avant et après le travail du jeu.
+	AActor* Buildings[2] = { LinkedActor0.Get(), LinkedActor1.Get() };
+	UFGPipeConnectionComponentBase* Ports[2] = { nullptr, nullptr };
+	for (int32 Index = 0; Index < 2; ++Index)
+	{
+		if (const UPFThermalConnection* Mine = GetThermalConnection(Index)) { Ports[Index] = Mine->GetConnection(); }
+		if (Ports[Index]) { Buildings[Index] = Ports[Index]->GetOwner(); }
+	}
+	Super::Upgrade_Implementation(newActor);
+
+	APFThermalCable* New = Cast<APFThermalCable>(newActor);
+	if (!New || !HasAuthority()) { return; }
+	for (int32 Index = 0; Index < 2; ++Index)
+	{
+		UPFThermalConnection* Mine = GetThermalConnection(Index);
+		UPFThermalConnection* Theirs = New->GetThermalConnection(Index);
+		if (!Mine || !Theirs || Theirs->GetConnection()) { continue; }
+		if (Mine->GetConnection()) { Mine->ClearConnection(); }
+		if (Ports[Index] && !Ports[Index]->GetConnection()) { Theirs->SetConnection(Ports[Index]); }
+		if (Index == 0) { New->LinkedActor0 = Buildings[0]; LinkedActor0 = nullptr; }
+		else { New->LinkedActor1 = Buildings[1]; LinkedActor1 = nullptr; }
+		// Câble branché directement sur un autre câble : l'autre bout doit aussi connaître le nouveau.
+		if (APFThermalCable* Neighbour = Cast<APFThermalCable>(Buildings[Index]))
+		{
+			if (Neighbour->LinkedActor0.Get() == this) { Neighbour->LinkedActor0 = New; }
+			if (Neighbour->LinkedActor1.Get() == this) { Neighbour->LinkedActor1 = New; }
+		}
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("[Remplacement] câble thermique : %s à la place de %s"), *New->GetClass()->GetName(), *GetClass()->GetName());
 }

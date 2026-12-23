@@ -3,6 +3,7 @@
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "PFBalance.h"
 #include "EngineUtils.h"
+#include "Net/UnrealNetwork.h"
 
 bool APFDrillModuleHologram::IsMinerMk3(const AActor* Actor)
 {
@@ -34,9 +35,43 @@ FTransform APFDrillModuleHologram::GetAttachTransform(const AFGBuildableResource
 	return Attach * Miner->GetActorTransform();
 }
 
+void APFDrillModuleHologram::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(APFDrillModuleHologram, UpgradedModule);
+}
+
+bool APFDrillModuleHologram::TryUpgrade(const FHitResult& hitResult)
+{
+	UpgradedModule = nullptr;
+	const UClass* Built = GetBuildClass();
+	APFDrillModule* Target = Cast<APFDrillModule>(hitResult.GetActor());
+	if (!Target && CanAttach(hitResult.GetActor()))
+	{
+		// On vise la foreuse : son module.
+		for (TActorIterator<APFDrillModule> It(GetWorld()); It; ++It)
+		{
+			if (It->GetLinkedMiner() == hitResult.GetActor()) { Target = *It; break; }
+		}
+	}
+	if (!Target || !Built || Target->GetClass() == Built || Target->GetIsDismantled()) { return false; }
+	// La foreuse qui le porte doit accepter ce niveau (Mk2 et Mk3 : foreuse laser).
+	AFGBuildableResourceExtractor* Miner = Target->GetLinkedMiner();
+	if (!Miner || !CanAttach(Miner)) { return false; }
+	UpgradedModule = Target;
+	SnappedMiner = Miner;
+	SetActorLocationAndRotation(Target->GetActorLocation(), Target->GetActorRotation());
+	return true;
+}
+
+AActor* APFDrillModuleHologram::GetUpgradedActor() const
+{
+	return UpgradedModule.Get();
+}
+
 bool APFDrillModuleHologram::IsValidHitResult(const FHitResult& HitResult) const
 {
-	return CanAttach(HitResult.GetActor()) || Super::IsValidHitResult(HitResult);
+	return CanAttach(HitResult.GetActor()) || (HitResult.GetActor() && HitResult.GetActor()->IsA<APFDrillModule>()) || Super::IsValidHitResult(HitResult);
 }
 
 bool APFDrillModuleHologram::TrySnapToActor(const FHitResult& HitResult)
@@ -60,10 +95,12 @@ void APFDrillModuleHologram::GetIgnoredClearanceActors(TSet<AActor*>& IgnoredAct
 	{
 		IgnoredActors.Add(Miner);
 	}
+	if (UpgradedModule) { IgnoredActors.Add(UpgradedModule.Get()); }
 }
 
 void APFDrillModuleHologram::CheckValidPlacement()
 {
+	if (UpgradedModule) { return; }      // même place que le module remplacé
 	Super::CheckValidPlacement();
 
 	const AFGBuildableResourceExtractor* Miner = SnappedMiner.Get();

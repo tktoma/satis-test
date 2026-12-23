@@ -1,5 +1,6 @@
 ﻿#include "Buildables/PFDrillModule.h"
 #include "Buildables/PFBuildables.h"
+#include "Buildables/PFUpgrade.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Resources/FGExtractableResourceInterface.h"
 #include "Resources/FGResourceDescriptor.h"
@@ -193,6 +194,25 @@ void APFDrillModule::TryLinkMiner()
 		if (DistSq < BestDistSq) { BestDistSq = DistSq; Best = Extractor; }
 	}
 	LinkedMiner = Best;
+}
+
+void APFDrillModule::RelinkMiner(AFGBuildableResourceExtractor* Miner)
+{
+	LinkedMiner = CanAttachTo(Miner) ? Miner : nullptr;
+	LinkTimer = 0.f;
+}
+
+void APFDrillModule::Upgrade_Implementation(AActor* newActor)
+{
+	Super::Upgrade_Implementation(newActor);
+	APFDrillModule* New = Cast<APFDrillModule>(newActor);
+	if (!New || !HasAuthority()) { return; }
+	New->RelinkMiner(LinkedMiner.Get());
+	LinkedMiner = nullptr;
+	LinkTimer = 1.e6f;                 // l'ancien, en cours de démontage, ne se rattache plus
+	const int32 Lost = FPFUpgrade::TransferConnections(this, New);
+	UE_LOG(LogProjetFusion, Display, TEXT("[Remplacement] module : %s à la place de %s, %d raccord(s) à refaire (sorties à un autre endroit)"),
+		*New->GetClass()->GetName(), *GetClass()->GetName(), Lost);
 }
 
 void APFDrillModule::GameThreadUpdate(float Dt)

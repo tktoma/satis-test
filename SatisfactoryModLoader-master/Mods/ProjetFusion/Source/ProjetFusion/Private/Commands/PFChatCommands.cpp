@@ -8,6 +8,7 @@
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFMachineSounds.h"
+#include "FGDismantleInterface.h"
 #include "FGBuildableSubsystem.h"
 #include "FGPlayerController.h"
 #include "FGInventoryComponent.h"
@@ -350,6 +351,14 @@ EExecutionStatus APFCommand_Viser::ExecuteCommand_Implementation(UCommandSender*
 	FRotator ViewRotation;
 	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
 	FCollisionQueryParams Params(TEXT("PFViser"), true, Pawn);
+	// Ce que voit le pistolet de construction (démontage, remplacement) : son propre canal, « BuildGun » (23/12, câbles thermiques).
+	FHitResult GunHit;
+	Pawn->GetWorld()->LineTraceSingleByChannel(GunHit, ViewLocation, ViewLocation + ViewRotation.Vector() * 5000.f, ECC_GameTraceChannel5, Params);
+	const AActor* GunTarget = GunHit.GetActor();
+	const bool bCanDismantle = GunTarget && GunTarget->Implements<UFGDismantleInterface>() && IFGDismantleInterface::Execute_CanDismantle(GunTarget);
+	const FString GunText = FString::Printf(TEXT("Pistolet : %s (pièce %s), %s"), *GetNameSafe(GunTarget), *GetNameSafe(GunHit.GetComponent()), bCanDismantle ? TEXT("démontable") : TEXT("pas démontable"));
+	Sender->SendChatMessage(GunText);
+	UE_LOG(LogProjetFusion, Display, TEXT("[pf_viser] %s"), *GunText);
 	FHitResult Hit;
 	if (!Pawn->GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, ViewLocation + ViewRotation.Vector() * 5000.f, ECC_Visibility, Params) || !Hit.GetActor())
 	{

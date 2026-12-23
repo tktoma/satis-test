@@ -35,6 +35,11 @@ public:
 	/** Thread de jeu uniquement (appelé par APFHeatSubsystem à chaque image, sur le serveur). */
 	void GameThreadUpdate(float Dt);
 
+	/** Remplacé sur place par un module d'un autre niveau (23/12) : le nouveau reprend la foreuse et les raccords au même endroit. */
+	virtual void Upgrade_Implementation(AActor* newActor) override;
+	/** Serveur : la foreuse a été remplacée sur place par celle-ci. */
+	void RelinkMiner(AFGBuildableResourceExtractor* Miner);
+
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
 	AFGBuildableResourceExtractor* GetLinkedMiner() const { return LinkedMiner.Get(); }
 

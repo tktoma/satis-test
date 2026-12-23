@@ -1,4 +1,5 @@
 ﻿#include "Heat/PFHeatSubsystem.h"
+#include "Buildables/PFUpgrade.h"
 #include "Content/PFContent.h"
 #include "Content/PFItems.h"
 #include "FGInventoryComponent.h"
@@ -264,6 +265,7 @@ void APFHeatSubsystem::Tick(float DeltaSeconds)
 	// Modules de foreuse : à chaque image, pour suivre le débit de la foreuse.
 	if (HasAuthority())
 	{
+		FPFUpgrade::Tick(GetWorld());
 		for (int32 i = DrillModules.Num() - 1; i >= 0; --i)
 		{
 			if (APFDrillModule* Module = DrillModules[i].Get()) { Module->GameThreadUpdate(DeltaSeconds); }

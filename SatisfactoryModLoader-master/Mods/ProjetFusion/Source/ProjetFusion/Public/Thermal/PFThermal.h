@@ -95,6 +95,13 @@ public:
 	/** Serveur : mémorise les bâtiments branchés, et rebranche après un chargement de partie. */
 	void ServerMaintainLinks();
 
+	/** Remplacé sur place par un câble d'un autre niveau (23/12) : le nouveau reprend ses branchements. */
+	virtual void Upgrade_Implementation(AActor* newActor) override;
+	/** Ce bout est-il branché (ou à rebrancher) sur ce bâtiment ? */
+	bool IsLinkedTo(int32 Index, const AActor* Building) const;
+	/** Serveur : ce bout se rebranchera sur ce bâtiment (ancien bâtiment remplacé sur place). */
+	void RelinkTo(int32 Index, AActor* Building);
+
 	/**
 	 * Effet visuel (2026-12-11) : un matériau « overlay » posé par-dessus tous les meshes du câble, quelle que soit leur forme.
 	 * Froid qui circule : bleu, plus fort avec la charge ; près de la limite : orange ; en surcharge : rouge.
