@@ -38,6 +38,10 @@ TRAINS = [
 REGLAGES = {"FGFactoryConnectionComponent": ("mDirection", "mConnector", "mConnectorClearance", "mForwardPeekAndGrabToBuildable"),
             "FGPipeConnectionComponent": ("mPipeConnectionType", "mConnectorClearance"),
             "FGPipeConnectionFactory": ("mPipeConnectionType", "mConnectorClearance")}
+# Niveaux de détail : (part des triangles gardée, taille à l'écran sous laquelle il sert), comme pf_machines.py.
+NIVEAUX = ((1.0, 1.0), (0.5, 0.15), (0.2, 0.05))
+# Caisse de la locomotive : allégée plus tard (vers 260 m au lieu de 100 m), sinon une fente s'ouvre dans l'anneau de queue.
+NIVEAUX_PAR_MODELE = {"SM_LocomotiveMk2_Caisse": ((1.0, 1.0), (0.6, 0.06), (0.3, 0.035))}
 OBLIGATOIRES = ("mDirection", "mForwardPeekAndGrabToBuildable", "mPipeConnectionType")
 MATERIAUX = {"MI_Factory_Base_01": "/Game/FactoryGame/-Shared/Material/MI_Factory_Base_01",
              "DecalColor_Masked": "/Game/FactoryGame/Buildable/-Shared/Material/DecalColor_Masked",
@@ -87,10 +91,11 @@ def importe_maillage(chemin, destination):
             mesh.set_material(k, m)
         else:
             inconnus.append(sn)
-    if mesh.get_num_triangles(0) >= 3000:                                    # niveaux de détail, comme pf_machines.py
+    triangles = mesh.get_num_triangles(0)
+    if triangles >= 3000:
         try:
             reglages = []
-            for part, taille in ((1.0, 1.0), (0.5, 0.15), (0.2, 0.05)):
+            for part, taille in NIVEAUX_PAR_MODELE.get(nom, NIVEAUX):
                 q = unreal.StaticMeshReductionSettings()
                 q.set_editor_property("percent_triangles", part)
                 q.set_editor_property("screen_size", taille)
@@ -104,7 +109,7 @@ def importe_maillage(chemin, destination):
     eal.save_loaded_asset(mesh, False)
     b = mesh.get_bounding_box()
     d = b.max - b.min
-    dit("ERREUR" if inconnus else "OK", "%s  %.0f x %.0f x %.0f%s" % (nom, d.x, d.y, d.z, ("  matériau inconnu : " + ", ".join(inconnus)) if inconnus else ""))
+    dit("ERREUR" if inconnus else "OK", "%s  %.0f x %.0f x %.0f, %d triangles%s" % (nom, d.x, d.y, d.z, triangles, ("  matériau inconnu : " + ", ".join(inconnus)) if inconnus else ""))
     return mesh
 
 
