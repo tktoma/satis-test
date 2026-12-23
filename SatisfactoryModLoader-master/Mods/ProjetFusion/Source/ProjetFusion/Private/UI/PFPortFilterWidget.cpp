@@ -298,7 +298,7 @@ void UPFPortFilterWidget::RefreshCards()
 		else { Card.Icon->SetVisibility(ESlateVisibility::Hidden); }
 		const bool bLinked = Ports[Port] && Ports[Port]->IsConnected();
 		FString State = bLinked ? TEXT("Tapis branché") : TEXT("Rien de branché");
-		if (Item && Inventory) { State += FString::Printf(TEXT(" · %d en stock"), Inventory->GetNumItems(Item)); }
+		if (Item && Inventory && Inventory->GetSizeLinear() > 0) { State += FString::Printf(TEXT(" · %d en stock"), Inventory->GetNumItems(Item)); }
 		Card.State->SetText(FText::FromString(State));
 		Card.Tile->SetBaseColor(Index == Selected ? PFPortUi::TileOn : PFPortUi::Card);
 	}
