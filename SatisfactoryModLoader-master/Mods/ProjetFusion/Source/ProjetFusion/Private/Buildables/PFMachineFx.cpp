@@ -154,6 +154,7 @@ struct FPFFxFactoryHook : public AFGBuildableFactory
 		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFFxFactoryHook::BeginPlay, Sample,
 			[](AFGBuildableFactory* Self)
 			{
+				PFAllowDaisyChaining(Self);                   // câbles de machine à machine (23/12), aussi sur un serveur dédié
 				UPFMachineFxComponent::AttachTo(Self);
 				UPFMachineSoundComponent::AttachTo(Self);     // sons du mod (23/12), après les animations qu'ils suivent
 				UPFMachineSignalsComponent::AttachTo(Self);   // voyant d'état et sons (22/12)

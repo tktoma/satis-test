@@ -14,6 +14,10 @@ PROJETFUSION_API void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory,
  * connexions électriques sans info électrique, et écrit l'état électrique dans le log si bLog (trace [Courant]).
  */
 PROJETFUSION_API void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog);
+
+/** Câbles électriques de machine à machine (jeu 1.2, recherche du M.A.M. « Upgraded Power Connectors », arbre du caterium) : marque les
+ *  prises d'une machine du mod comme celles du jeu. Le jeu y accepte alors 2 câbles dès que la recherche est faite, 1 avant (2026-12-23). */
+void PFAllowDaisyChaining(AFGBuildableFactory* Factory);
 /** Consommation = valeur d'origine de la classe + ExtraMW (modules de foreuse), demande au réseau recalculée. Serveur. */
 PROJETFUSION_API void PFSetFactoryExtraPower(AFGBuildableFactory* Factory, float ExtraMW);
 /** Consommation totale imposée à 100 % (foreuse et extracteur laser), demande au réseau recalculée. Serveur, sans trace. */

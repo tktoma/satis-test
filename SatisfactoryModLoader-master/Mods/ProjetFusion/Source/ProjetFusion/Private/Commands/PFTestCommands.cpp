@@ -41,6 +41,7 @@
 #include "FGFactoryConnectionComponent.h"
 #include "FGPipeConnectionComponent.h"
 #include "FGPowerConnectionComponent.h"
+#include "FGUnlockSubsystem.h"
 #include "Buildables/FGBuildableManufacturerVariablePower.h"
 #include "Buildables/FGBuildableRailroadStation.h"
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
@@ -871,6 +872,19 @@ namespace
 		if (BeltAny > 0) { Check.Warnings.Add(FString::Printf(TEXT("%d connexion(s) tapis en « Any » : mettre Input ou Output"), BeltAny)); }
 		if (PFNeedsPower(Check.Name) && Power == 0) { Check.Errors.Add(TEXT("pas de prise électrique (FGPowerConnectionComponent)")); }
 		if (!PFNeedsPower(Check.Name) && Power > 0) { Check.Warnings.Add(TEXT("prise électrique inutile (ce bâtiment ne consomme rien)")); }
+		// Câbles de machine à machine (recherche « Upgraded Power Connectors » du M.A.M.) : seulement sur un bâtiment posé.
+		if (const UFGPowerConnectionComponent* Plug = bFromWorld ? Cast<UFGPowerConnectionComponent>(PowerComponent) : nullptr)
+		{
+			const AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(Context->GetWorld());
+			const bool bChain = Unlocks && Unlocks->IsCircuitDaisyChainingUnlocked();
+			const int32 MaxWires = Plug->GetMaxNumConnections();
+			if (!Plug->IsHidden())
+			{
+				Check.Info.Add(FString::Printf(TEXT("câbles électriques : %d sur %d (recherche « Upgraded Power Connectors » %s)"),
+					Plug->GetNumConnections(), MaxWires, bChain ? TEXT("faite") : TEXT("pas encore faite")));
+				if (bChain && MaxWires < 2) { Check.Errors.Add(TEXT("un seul câble électrique possible alors que la recherche du M.A.M. est faite")); }
+			}
+		}
 		// Mesh : composant Static Mesh, ou instances légères du jeu (supports, poteaux : Instance Data).
 		const AFGBuildable* BuildCDO = Build->GetDefaultObject<AFGBuildable>();
 		// Support au sol (poteau de tuyau du jeu) : ses meshes sont créés à la pose, selon la hauteur ; rien à lire dans le Blueprint.

@@ -17,6 +17,25 @@ void PFSetFactoryPowerConsumption(AFGBuildableFactory* Factory, float MW)
 	}
 }
 
+void PFAllowDaisyChaining(AFGBuildableFactory* Factory)
+{
+	if (!Factory || !Factory->GetClass()->GetPathName().StartsWith(TEXT("/ProjetFusion/"))) { return; }
+	// Décoché par défaut dans le jeu, coché dans le Blueprint de chacune de ses machines ; protégé, donc par réflexion.
+	static FBoolProperty* Prop = FindFProperty<FBoolProperty>(UFGCircuitConnectionComponent::StaticClass(), TEXT("mAllowDaisyChaining"));
+	if (!Prop)
+	{
+		static bool bWarned = false;
+		if (!bWarned) { UE_LOG(LogProjetFusion, Warning, TEXT("[Courant] mAllowDaisyChaining introuvable : un seul câble par machine du mod")); }
+		bWarned = true;
+		return;
+	}
+	TInlineComponentArray<UFGPowerConnectionComponent*> Connections(Factory);
+	for (UFGPowerConnectionComponent* Connection : Connections)
+	{
+		if (Connection) { Prop->SetPropertyValue_InContainer(Connection, true); }
+	}
+}
+
 void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog)
 {
 	if (!Factory) { return; }
