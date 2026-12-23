@@ -2,7 +2,7 @@
 import sys, os, json, wave
 from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from machines_jeu import *; import pf_sons_jeu as P
+from machines_jeu2 import *; import pf_sons_jeu as P
 BANDES = np.array([50, 110, 220, 450, 900, 1800, 3600, 8000.])
 def mesure(x):
     m = x.mean(1); S = np.zeros(4097)
@@ -10,7 +10,7 @@ def mesure(x):
     f = np.fft.rfftfreq(8192, 1 / FE); B = np.array([S[(f >= c / 1.41) & (f < c * 1.41)].sum() for c in BANDES]); e = 10 * np.log10(np.array([np.mean(m[j:j + 2400] ** 2) for j in range(0, len(m) - 2399, 2400)]) + 1e-12)
     return [round(float(v)) for v in 10 * np.log10(B / B.sum() + 1e-7)], round(float(np.percentile(e, 95) - np.percentile(e, 20)))
 def un(a):
-    d, nom, i, k = a; s = dict((m[0], m[2]) for m in MACHINES)[nom][i]; P.UTILISES.clear(); bo = s["genre"] == "boucle"
+    d, nom, i, k = a; s = dict((m[0], m[2]) for m in MACHINES)[nom][i]; P.UTILISES.clear(); bo = s["genre"] == "boucle" or s.get("fond")
     x = s["f"](k) if s.get("var") else s["f"](); x = eq(x, ("h", 28)) if bo else sosfilt(butter(2, 28, "high", fs=FE, output="sos"), x, axis=0)
     if not bo: e = np.abs(x).max(1); x = coupe(x, 0, (np.nonzero(e > e.max() * .0015)[0][-1] + 1) / FE, .001, .12)      # silence de fin retiré
     x = niveau(x, s["vol"], not bo); p = os.path.join(d, nom); os.makedirs(p, exist_ok=True); r = np.random.default_rng(0)
