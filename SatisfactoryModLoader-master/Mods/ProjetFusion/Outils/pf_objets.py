@@ -152,6 +152,12 @@ em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -160
 mel.connect_material_expressions(em0, "", em, "A")
 mel.connect_material_expressions(unplus, "", em, "B")
 mel.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+# Les tapis dessinent les objets en instances : sans cette case, le jeu compilé les affiche avec le matériau gris par défaut (23/12).
+for u in ("used_with_instanced_static_meshes", "used_with_nanite"):
+    try:
+        mat.set_editor_property(u, True)
+    except Exception as ex:
+        lignes.append("ATTENTION  M_PFObjetJeu : %s impossible (%s)" % (u, ex))
 mel.recompile_material(mat)
 eal.save_loaded_asset(mat, False)
 lignes.append("OK     M_PFObjetJeu")

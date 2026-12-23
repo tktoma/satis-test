@@ -35,6 +35,9 @@ struct PROJETFUSION_API FPFContent
 	 */
 	static void EnsureConveyorItemIndices();
 
+	/** Fait connaître les objets solides du mod au rendu des tapis du jeu (appelé au chargement du module, jeu seulement). */
+	static void InstallHooks();
+
 	/** Table de points du puits AWESOME pour les objets solides du mod (créée en C++, gardée en vie). */
 	static class UDataTable* GetSinkPointsTable();
 

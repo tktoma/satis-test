@@ -5,7 +5,9 @@
 #include "Content/PFResearch.h"
 #include "Content/PFRecipes.h"
 #include "PFBalance.h"
+#include "FGConveyorChainSubsystem.h"
 #include "FGResourceSinkSettings.h"
+#include "Patching/NativeHookManager.h"
 #include "Engine/DataTable.h"
 #include "Buildables/PFBuildables.h"
 #include "FGCategory.h"
@@ -68,6 +70,41 @@ UDataTable* FPFContent::GetSinkPointsTable()
 static TSet<UClass*> GPFOwnMeshItems;
 static TSet<UClass*> GPFOwnMeshBorrowed;
 
+/** Ajoute les objets solides du mod à la liste des objets qui peuvent passer sur un tapis. */
+static void AddModConveyorItems(TArray<TSubclassOf<UFGItemDescriptor>>& Items)
+{
+	TArray<UClass*> Mine;
+	for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+	{
+		TArray<UClass*> Classes;
+		GetDerivedClasses(Base, Classes);
+		for (UClass* Class : Classes)
+		{
+			if (Class->HasAnyClassFlags(CLASS_Abstract)) { continue; }
+			if (Class->GetDefaultObject<UFGItemDescriptor>()->Form() == EResourceForm::RF_SOLID) { Mine.AddUnique(Class); }
+		}
+	}
+	// Ordre fixe d'une partie à l'autre (la place dans la liste sert aussi de numéro d'objet en multijoueur).
+	Mine.Sort([](const UClass& A, const UClass& B) { return A.GetName() < B.GetName(); });
+	int32 Added = 0;
+	for (UClass* Class : Mine)
+	{
+		const int32 Before = Items.Num();
+		Items.AddUnique(TSubclassOf<UFGItemDescriptor>(Class));
+		if (Items.Num() > Before) { ++Added; }
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("[Objets] liste des tapis du jeu : %d objet(s) du mod ajouté(s), %d en tout"), Added, Items.Num());
+}
+
+void FPFContent::InstallHooks()
+{
+	// Le jeu dresse cette liste avec le registre des assets, donc seulement les objets en Blueprint : les nôtres, écrits en C++,
+	// n'y étaient jamais (tktoma, 2026-12-23 : nos objets avaient l'apparence d'un objet du jeu sur les tapis). Elle sert à l'affichage
+	// (AFGConveyorItemSubsystem::InitializeConveyorItems) et aux numéros d'objets envoyés aux autres joueurs (BuildItemDescriptorRepArray).
+	SUBSCRIBE_METHOD_AFTER(AFGConveyorChainSubsystem::GatherAllItemDescriptorsThatCanAppearOnConveyorBelts,
+		[](UWorld* /*World*/, TArray<TSubclassOf<UFGItemDescriptor>>& OutItems) { AddModConveyorItems(OutItems); });
+}
+
 void FPFContent::EnsureConveyorItemIndices()
 {
 	int32 OwnShown = 0, OwnBorrowed = 0;
@@ -83,6 +120,10 @@ void FPFContent::EnsureConveyorItemIndices()
 			{
 				Mine->mItemIndex = Ref->mItemIndex;
 				GPFOwnMeshBorrowed.Add(Look.Key);
+			}
+			else if (Mine->mItemIndex != Ref->mItemIndex)
+			{
+				GPFOwnMeshBorrowed.Remove(Look.Key);   // le jeu lui a donné son numéro entre-temps
 			}
 			if (GPFOwnMeshBorrowed.Contains(Look.Key)) { ++OwnBorrowed; } else { ++OwnShown; }
 			continue;
