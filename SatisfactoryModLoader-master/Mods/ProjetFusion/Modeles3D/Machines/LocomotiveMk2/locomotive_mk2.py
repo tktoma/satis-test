@@ -50,13 +50,25 @@ def point(x, b, t, off=0.0):
     q = a + d * t + n * off; return q
 
 
-def surf(bande, xa, xb, cell, t0=0.0, t1=1.0, off=0.0, ep=0.0, cotes=(-1, 1), pas=45, group=None, matiere=None, biais=(0, 0), nt=1):
-    """Morceau de coque entre xa et xb sur une bande du profil. ep > 0 : panneau en relief à bords inclinés. biais : décalage en X du bord haut."""
-    b = BANDES[bande]; faits = []; n = max(1, int(math.ceil((xb - xa) / pas)))
+GRILLE = sorted(set([-797 + 45 * i for i in range(36)] + [-797, -652, -262, -196, -92, -68, 102, 126, 296, 340, 372, 700, 797]))
+
+
+def decoupe(xa, xb, coque):
+    """Points en X communs à toute la coque : deux bandes voisines ont les mêmes sommets sur leur arête commune, donc pas de fente entre elles."""
+    m = 0 if coque else 4
+    return [xa] + [x for x in GRILLE if xa + m < x < xb - m] + [xb]
+
+
+def surf(bande, xa, xb, cell, t0=0.0, t1=1.0, off=0.0, ep=0.0, cotes=(-1, 1), pas=45, group=None, matiere=None, biais=(0, 0), nt=1, bout=None):
+    """Morceau de coque entre xa et xb sur une bande du profil. ep > 0 : panneau en relief à bords inclinés. biais : décalage en X du bord haut.
+    bout : (t0, t1) à l'extrémité xb, pour une bande qui s'élargit régulièrement."""
+    b = BANDES[bande]; faits = []; n = max(1, int(math.ceil((xb - xa) / pas))); us = [i / n for i in range(n + 1)]
+    if biais == (0, 0): us = [(x - xa) / (xb - xa) for x in decoupe(xa, xb, off == 0 and ep == 0)]; n = len(us) - 1
+    ta, tb = (t0, t1), bout or (t0, t1)
     for s in cotes:
         bm = bmesh.new(); G = []
         for i in range(n + 1):
-            u = i / n; L = []
+            u = us[i]; L = []; t0, t1 = ta[0] + (tb[0] - ta[0]) * u, ta[1] + (tb[1] - ta[1]) * u
             for k in range(nt + 1):
                 w = k / nt; x = xa + (xb - xa) * u + (biais[0] * (1 - u) + biais[1] * u) * w
                 q = point(x, b, t0 + (t1 - t0) * w, off + ep); L.append(bm.verts.new((x, s * q[0], q[1])))
@@ -76,10 +88,8 @@ def surf(bande, xa, xb, cell, t0=0.0, t1=1.0, off=0.0, ep=0.0, cotes=(-1, 1), pa
             m = len(bord)
             for i in range(m):
                 j = (i + 1) % m; bm.faces.new((bord[i], bord[j], pied[j], pied[i]) if s > 0 else (bord[j], bord[i], pied[i], pied[j]))
+        if ep > 0: bmesh.ops.recalc_face_normals(bm, faces=bm.faces)                                                  # dessus et flancs du relief dans le même sens
         bm.normal_update()
-        # sens des faces : vers l'extérieur
-        for f in bm.faces:
-            f.normal_update()
         me = bpy.data.meshes.new("surf"); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap")
         o = bpy.data.objects.new("surf", me); C.sc.collection.objects.link(o)
         dehors = Vector((0, s, 0)) if bande in ("bas", "ch_c", "flanc", "ch_d", "epaule", "ch_e") else (Vector((0, 0, -1)) if bande in ("dessous", "ch_b") else Vector((0, 0, 1)))
@@ -117,6 +127,10 @@ CAB = 372                                                     # arrière de la v
 # ================================================================= CAISSE
 # --- coque de base : bas gris, flancs sombres, dos couleur principale
 tour(-797, 797, "caoutchouc", ("dessous", "ch_b"))
+nx = decoupe(-797, 797, True); pv = [profil(x)[0] for x in nx]                                                       # ventre : ferme la coque entre ses 2 moitiés
+me = bpy.data.meshes.new("ventre"); me.from_pydata([(x, s * q[0], q[1]) for x, q in zip(nx, pv) for s in (-1, 1)], [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(nx) - 1)]); me.update(); me.uv_layers.new(name="UVMap")
+if me.polygons[0].normal.z > 0: me.flip_normals()
+o = bpy.data.objects.new("ventre", me); C.sc.collection.objects.link(o); C.finish(o, "caoutchouc", 0, P)
 tour(-797, 797, "gris", ("bas", "ch_c"))
 surf("flanc", -797, BAIE[0], "secondaire"); surf("flanc", BAIE[1], 797, "secondaire")
 surf("flanc", *BAIE, "secondaire", 0, .05); surf("flanc", *BAIE, "secondaire", .95, 1)
@@ -133,7 +147,7 @@ section(-797, "secondaire", sens=-1); section(797, "primaire", sens=1)
 
 # --- verrière : une seule vitre noire, du toit au nez, sur un cockpit sombre ; montants fins
 surf("epaule", 340, 700, "gris", .34, 1, matiere=VITRE); tour(CAB, 700, "gris", ("toit", "ch_f", "crete"), matiere=VITRE)
-surf("ch_e", 340, 700, "gris", matiere=VITRE); surf("toit", 340, CAB, "primaire")
+surf("ch_e", 340, 700, "gris", matiere=VITRE)
 surf("epaule", 340, 700, "caoutchouc", .30, 1, off=-7); tour(340, 700, "caoutchouc", ("ch_e", "toit", "ch_f", "crete"), off=-7)
 surf("toit", CAB - 16, CAB + 6, "acier", off=1.2, ep=2); surf("crete", CAB - 16, CAB + 6, "acier", off=1.2, ep=2)   # arceau arrière
 surf("epaule", 336, 352, "acier", .34, 1, off=0.5, ep=2); surf("epaule", 340, 706, "acier", .30, .36, off=.6, ep=1.6)   # cadre
@@ -144,7 +158,7 @@ for s in (-1, 1): surf("crete", 440, 690, "lumiere_vive", .92, 1, off=-5.5, cote
 
 # --- ligne de lumière : tout le long de l'arête, du nez à la queue, et regard au bout du nez
 surf("ch_d", -770, 797, "lumiere_vive", .24, .76, off=1.0)
-surf("flanc", 742, 797, "lumiere_vive", .20, .62, off=1.2); surf("flanc", 700, 742, "lumiere_vive", .28, .55, off=1.2)
+surf("flanc", 733, 797, "lumiere_vive", .30, .54, off=1.2, biais=(-10, 0), pas=16, bout=(.20, .62))
 box((9, 58, 13), (799, 0, 333), "lumiere_vive", 0.5); box((7, 72, 25), (797, 0, 333), "acier", 0.5)
 surf("ch_c", -770, 640, "acier", .1, .9, off=1.2)
 
@@ -177,6 +191,13 @@ for a, b in VOLETS:
     surf("toit", a, b, "caoutchouc", off=-15); surf("toit", a + 8, b - 8, "lumiere_vive", .40, .47, off=-13); surf("toit", a + 8, b - 8, "lumiere_vive", .56, .63, off=-13)
     for k in range(7): surf("toit", a + 14 + 21 * k, a + 22 + 21 * k, "gris", .08, .92, off=-14, ep=7)
     for s in (-1, 1):
+        for t in (0, 1):                       # parois le long des 2 grands côtés
+            nx = decoupe(a, b, False); L = [[point(x, 8, t, 0) for x in nx], [point(x, 8, t, -15) for x in nx]]; m = len(nx)
+            me = bpy.data.meshes.new("paroi"); me.from_pydata([(x, s * q[0], q[1]) for l in L for x, q in zip(nx, l)], [], [(i, i + 1, m + i + 1, m + i) for i in range(m - 1)]); me.update(); me.uv_layers.new()
+            c = point((a + b) / 2, 8, .5, -7)
+            f0 = me.polygons[0]
+            if f0.normal.y * (s * c[0] - f0.center.y) + f0.normal.z * (c[1] - f0.center.z) < 0: me.flip_normals()
+            o = bpy.data.objects.new("paroi", me); C.sc.collection.objects.link(o); C.finish(o, "acier", 0, P)
         for x, d in ((a, 1), (b, -1)):
             q = [point(x, 8, t, o) for t, o in ((0, 0), (1, 0), (1, -15), (0, -15))]
             me = bpy.data.meshes.new("joue"); me.from_pydata([(x, s * w[0], w[1]) for w in q], [], [(0, 1, 2, 3)]); me.update(); me.uv_layers.new()
@@ -233,13 +254,20 @@ for s in (-1, 1):
 # --- étrave : carénage en V sous le nez, de part et d'autre de l'attelage, fermé en dessous (rien entre z 205 et 270 devant x 676) ; bavettes de queue
 def lame(pts0, pts1, cell, cotes=(-1, 1)):
     for s in cotes: prisme([(x, s * y, z) for x, y, z in pts0], [(x, s * y, z) for x, y, z in pts1], cell, 2.5)
-lame([(652, 204, 268), (652, 186, 268), (664, 180, 126), (664, 164, 126)], [(768, 108, 298), (768, 90, 298), (736, 104, 134), (736, 88, 134)], "secondaire")
-lame([(768, 108, 298), (768, 62, 298), (736, 104, 134), (736, 62, 134)], [(796, 56, 304), (796, 48, 304), (762, 60, 146), (762, 44, 146)], "secondaire")
+E1, E2, E4 = Vector((652, 204, 268)), Vector((664, 180, 126)), Vector((768, 108, 298)); NE = (E2 - E1).cross(E4 - E1).normalized(); NE *= math.copysign(1, NE.y)
+def etr(x, z, d=0.0): y = E1.y - (NE.x * (x - E1.x) + NE.z * (z - E1.z)) / NE.y; return (x + NE.x * d, y + NE.y * d, z + NE.z * d)   # point du flanc de l'étrave (plan)
+y3 = etr(736, 134)[1]
+lame([tuple(E1), (652, 186, 268), tuple(E2), (664, 164, 126)], [tuple(E4), (768, 90, 298), (736, y3, 134), (736, y3 - 16, 134)], "secondaire")
+lame([tuple(E4), (768, 62, 298), (736, y3, 134), (736, 62, 134)], [(796, 56, 304), (796, 48, 304), (762, 60, 146), (762, 44, 146)], "secondaire")
+def plaque(contour, cell, ep):                                # plaque à plat sur le flanc de l'étrave, bords inclinés
+    cx, cz = sum(p[0] for p in contour) / len(contour), sum(p[1] for p in contour) / len(contour)
+    lame([etr(x, z, -2) for x, z in contour], [etr(x + math.copysign(2, cx - x), z + math.copysign(2, cz - z), ep) for x, z in contour], cell)
+plaque([(676, 158), (672, 214), (741, 224), (733, 164)], "primaire", 4); plaque([(668, 236), (669.5, 246), (754, 268), (752, 258)], "lumiere_vive", 3.5)
+# cloison noire derrière l'attelage : on ne voit plus au travers du train
+prisme([(652, s * y, z) for s in (-1, 1) for y, z in ((184, 262), (168, 122))], [(660, s * y, z) for s in (-1, 1) for y, z in ((184, 262), (168, 122))], "caoutchouc")
 prisme([(676, s * 180, z) for s in (-1, 1) for z in (118, 150)] + [(676, s * 150, 188) for s in (-1, 1)], [(738, s * 100, z) for s in (-1, 1) for z in (126, 150)] + [(746, s * 80, 188) for s in (-1, 1)], "gris", 2.5)
 prisme([(738, s * 96, z) for s in (-1, 1) for z in (128, 188)], [(764, s * 56, 140) for s in (-1, 1)] + [(776, s * 52, 192) for s in (-1, 1)], "acier", 2.5); box((5, 84, 7), (770.5, 0, 166), "lumiere_vive", 0.5, rot=(0, .23, 0))
 for s in (-1, 1):
-    poutre((668, s * 194, 238), (768, s * 105, 262), 7, "lumiere_vive", 0.5)
-    prisme([(684, s * 170, 160), (680, s * 182, 212), (684, s * 156, 160), (680, s * 160, 212)], [(738, s * 109, 164), (748, s * 111, 220), (738, s * 94, 164), (748, s * 94, 220)], "primaire")
     prisme([(-668, s * y, z) for y, z in ((244, 246), (200, 246), (226, 150), (196, 150))], [(-788, s * y, z) for y, z in ((214, 262), (180, 262), (196, 168), (170, 168))], "secondaire", 3)
     poutre((-676, s * 236, 200), (-782, s * 206, 214), 7, "lumiere_vive", 0.5)
 box((150, 118, 34), (622, 0, 244), "acier", 4); box((150, 118, 34), (-650, 0, 244), "acier", 4)
@@ -366,8 +394,8 @@ for b_, x0 in (("av", 389), ("ar", -389)):
 # --- attelage magnétique (origine x = 681, sort vers +X)
 g = []
 box((96, 44, 34), (48, 0, 238), "acier", 3, group=g); box((60, 56, 22), (40, 0, 238), "secondaire", 3, group=g); cyl(24, 12, (102, 0, 238), "primaire", 2.5, rot=RX, verts=24, group=g)
-cyl(28, 16, (116, 0, 238), "chrome", 2, rot=RX, verts=28, group=g); lathe([(124, 24), (132, 22), (132, 12), (124, 10)], 28, "acier", g, axe="X"); cyl(11, 6, (124, 0, 238), "lumiere_vive", 0.5, rot=RX, verts=18, group=g)
-g[-2].data.transform(Matrix.Translation((0, 0, 238)))
+cyl(28, 16, (116, 0, 238), "chrome", 2, rot=RX, verts=28, group=g); lathe([(124, 24), (132, 22), (132, 12)], 28, "acier", g, axe="X"); lathe([(132, 12), (124, 10)], 28, "acier", g, interieur=True, axe="X"); cyl(11, 6, (124, 0, 238), "lumiere_vive", 0.5, rot=RX, verts=18, group=g)
+for o in g[-3:-1]: o.data.transform(Matrix.Translation((0, 0, 238)))
 for s in (-1, 1): tube((4, s * 26, 226), (92, s * 26, 226), 5, "caoutchouc", verts=10, group=g)
 piece("Attelage", g)
 pose_("Attelage", "connector_front", "Os", (681, 0, 0)); pose_("Attelage", "connector_back", "Os", (-681, 0, 0), x=(-1, 0, 0))
@@ -391,8 +419,7 @@ corps = join(P, "SM_" + NOM); corps.data.transform(corps.matrix_world); corps.ma
 objs = {}
 for n, g in PIECES_.items():
     o = join(g, "SM_%s_%s" % (NOM, n)); o.data.transform(o.matrix_world); o.matrix_world = Matrix.Identity(4); objs[n] = o
-try: pf_allege.retire_cachees(corps)
-except Exception as e: print("retire_cachees", e)
+# pas de pf_allege.retire_cachees ici : il enlevait le fond d'une baie de moteurs (trou visible en jeu)
 OUV = float(os.environ.get("PF_OUVERT", 0)); copies = []
 for p in POSES:
     c = objs[p["piece"]].copy(); C.sc.collection.objects.link(c); c.matrix_world = matrice(p, OUV if p["role"] != "Os" else 0); copies.append(c)
@@ -412,8 +439,35 @@ if not os.environ.get("PF_SANS_EXPORT"):
     json.dump([dict(piece=p["piece"], os=p["os"], role=p["role"], pos=ue(p["pos"]), x=ue(p["x"]), z=ue(p["z"]), k=p["k"]) for p in POSES], open(os.path.join(OUT, "pieces.json"), "w"), indent=0)
 for o in objs.values(): o.hide_render = True
 bilan(corps)
+if os.environ.get("PF_ENVERS"):                               # contrôle : rayons tirés de partout ; une face vue de dos est invisible en jeu, donc un trou
+    from mathutils.bvhtree import BVHTree
+    import random
+    V, F, NO = [], [], []
+    for o in [corps] + copies:
+        n0 = len(V); V += [o.matrix_world @ v.co for v in o.data.vertices]; F += [tuple(n0 + i for i in q.vertices) for q in o.data.polygons]; NO += [o.name.replace("SM_LocomotiveMk2", "") + " " + str(tuple(round(c, 1) for c in (o.matrix_world.to_3x3() @ q.normal))) for q in o.data.polygons]
+    T = BVHTree.FromPolygons(V, F); random.seed(1); vus = {}; tot = 0
+    for _ in range(400000):
+        a = random.uniform(0, 2 * math.pi); h = random.uniform(-.35, .97); q = math.sqrt(max(0, 1 - h * h)); d0 = Vector((q * math.cos(a), q * math.sin(a), h))
+        c = Vector((random.uniform(-800, 800), random.uniform(-280, 280), random.uniform(20, 640))); w = c + d0 * 2500
+        l, nn, i, _d = T.ray_cast(w, -d0)
+        if l is None: continue
+        tot += 1
+        if nn.dot(-d0) > 0.02: k = (NO[i], round(l.x / 60) * 60, round(l.y / 60) * 60, round(l.z / 60) * 60); vus[k] = vus.get(k, 0) + 1
+    print("ENVERS", sum(vus.values()), "sur", tot)
+    for k, v in sorted(vus.items(), key=lambda e: -e[1])[:40]: print("  ", k, v)
+if os.environ.get("PF_JEU"):                                  # rendu comme en jeu : les faces vues de dos disparaissent (2 : elles sont en magenta)
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        nt_ = m.node_tree; so = next((n for n in nt_.nodes if n.type == "OUTPUT_MATERIAL"), None)
+        if not so or not so.inputs[0].links: continue
+        src = so.inputs[0].links[0].from_socket; g_ = nt_.nodes.new("ShaderNodeNewGeometry"); t_ = nt_.nodes.new("ShaderNodeEmission" if os.environ["PF_JEU"] == "2" else "ShaderNodeBsdfTransparent")
+        if os.environ["PF_JEU"] == "2": t_.inputs[0].default_value = (1, 0, 1, 1); t_.inputs[1].default_value = 4
+        x_ = nt_.nodes.new("ShaderNodeMixShader")
+        nt_.links.new(g_.outputs["Backfacing"], x_.inputs[0]); nt_.links.new(src, x_.inputs[1]); nt_.links.new(t_.outputs[0], x_.inputs[2]); nt_.links.new(x_.outputs[0], so.inputs[0])
 if not os.environ.get("PF_SANS_RENDU") and not os.environ.get("PF_ICONE"):
     if os.environ.get("PF_RAIL"):
         for s in (-1, 1): box((4000, 60, 46), (0, s * 130, 23), "acier", 3, group=[])
         box((4000, 200, 30), (0, 0, 15), "gris", 3, group=[])
-    C.rendus(OUT, [("avant", (1500, -1250, 720)), ("arriere", (-1700, -1150, 900)), ("cote", (0, -2150, 420)), ("conducteur", (-1450, 0, 1250)), ("nez", (1250, -380, 480)), ("moteurs", (-760, -900, 480)), ("bogie", (640, -820, 160)), ("dessus", (200, -500, 1700))], target=(0, 0, 330), res=(1200, 750))
+    V_ = [("avant", (1500, -1250, 720)), ("arriere", (-1700, -1150, 900)), ("cote", (0, -2150, 420)), ("conducteur", (-1450, 0, 1250)), ("nez", (1250, -380, 480)), ("face", (1040, 0, 330)), ("dessous", (1300, -260, 90)), ("moteurs", (-760, -900, 480)), ("bogie", (640, -820, 160)), ("dessus", (200, -500, 1700))]
+    if os.environ.get("PF_VUES"): V_ = [v for v in V_ if v[0] in os.environ["PF_VUES"].split(",")]
+    C.rendus(OUT, V_, target=(0, 0, 330), res=(1200, 750))
