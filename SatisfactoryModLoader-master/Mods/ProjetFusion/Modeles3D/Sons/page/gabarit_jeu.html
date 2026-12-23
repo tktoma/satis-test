@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Sons des machines, écoute et tri</title>
+<meta name="claude:search" content="Page d'écoute des sons de trois machines d'un mod Satisfactory (accumulateur, refroidisseur, foreuse laser), fabriqués à partir des sons du jeu. Le modèle 3D bouge en même temps que les sons, chaque son indique la pièce qui le produit. On marque garder, retravailler ou jeter et on copie le résultat.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3f1,#1b1a1d);--ink:light-dark(#1d1b1f,#f1eeea);--doux:light-dark(#625d66,#b1abb3);--pan:light-dark(#fff,#28262b);--trait:light-dark(#d5d1cc,#434047);--or:#f0832e;--vio:light-dark(#4540b5,#a5a1ff);--survio:light-dark(#fff,#17151a);--vert:light-dark(#1c7340,#63cf8b);--rouge:light-dark(#b3261e,#ff8a80);--sc:light-dark(#dcdde3,#2f2e36)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Barlow",sans-serif;font-weight:700;line-height:1.05;margin:0}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:1px solid var(--trait);background:var(--pan);border-radius:6px;padding:0 14px}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--vio);outline-offset:2px}.w{max-width:1320px;margin:auto;padding-inline:16px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head><body>
+<style>
+header{background:var(--or);color:#1d1b1f;padding-block:18px 0}header .w{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,4.6vw,44px)}header p{max-width:58ch;font-weight:500;padding-bottom:14px}
+#liste{display:flex;gap:4px;align-self:end}#liste button{border:0;border-radius:8px 8px 0 0;background:color-mix(in srgb,#1d1b1f 14%,var(--or));color:#1d1b1f;font-weight:600;min-height:52px;line-height:1.15}
+#liste button[aria-current=true]{background:var(--bg);color:var(--ink)}#liste span{display:block;font-size:13px;font-weight:500}
+#corps{display:grid;grid-template-columns:minmax(360px,5fr) 7fr;gap:0 32px;align-items:start;padding-block:20px 48px}
+#gauche{position:sticky;top:12px}#scene{position:relative;background:var(--sc);border-radius:10px;overflow:hidden;height:min(58vh,560px);touch-action:pan-y;cursor:grab}#scene canvas{display:block;width:100%;height:100%}
+#etat{position:absolute;inset:12px auto auto 14px;font-weight:600;pointer-events:none}#joue{font-size:15px;line-height:1.35;min-height:1.35em;margin-top:8px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cmd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}#marche{background:var(--vio);color:var(--survio);border-color:var(--vio);font-weight:600;flex:1 1 170px}
+#cmd label{display:flex;align-items:center;gap:8px;min-height:44px}input[type=range]{width:110px;accent-color:var(--vio)}
+#note{color:var(--doux);font-size:15px;margin-top:8px}
+@media(max-width:900px){#corps{grid-template-columns:1fr;padding-top:0}#gauche{top:0;z-index:4;background:var(--bg);margin-inline:-16px;padding:0 16px 8px;border-bottom:1px solid var(--trait)}#scene{height:34vh;border-radius:0 0 10px 10px;margin-inline:-16px}#note{display:none}#liste{width:100%}#liste button{flex:1;padding:0 6px;font-size:15px}#cmd label{display:none}#cmd{gap:6px 8px;margin-top:4px}}
+</style>
+<header><div class="w"><div><h1>Sons des machines</h1><p>Démarre la machine et écoute-la en entier, ou joue un son seul : la pièce qui le produit s’éclaire. Trie, puis copie tes choix dans la conversation.</p></div><nav id="liste" aria-label="Machines"></nav></div></header>
+<style>
+h3{font-size:23px;margin:26px 0 8px}h3:first-child{margin-top:4px}
+.son{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(90px,170px);gap:6px 14px;padding:12px 0;border-top:1px solid var(--trait);align-items:start}
+.jouer{width:52px;height:52px;border-radius:50%;padding:0;background:var(--vio);border-color:var(--vio);display:grid;place-items:center}.jouer svg{width:20px;height:20px;fill:var(--survio)}.jouer[aria-pressed=true]{background:var(--or);border-color:var(--or)}.jouer[aria-pressed=true] svg{fill:#1d1b1f}
+.son b{font-weight:600;font-size:18px;line-height:1.25;display:block}.son .d{font-size:15px;line-height:1.4;margin-top:2px}.son .d span{color:var(--doux)}
+.onde{height:44px;width:100%;display:block}.onde rect{fill:var(--trait)}.onde rect.lu{fill:var(--or)}
+.bas{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px 12px}.bas input{flex:1 1 180px}.seg{display:flex}.seg button{border-radius:0;padding:0 11px;margin-inline-start:-1px;font-size:15px}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.choix [aria-pressed=true]{color:var(--survio);font-weight:600}.choix .g[aria-pressed=true]{background:var(--vert)}.choix .r[aria-pressed=true]{background:var(--vio)}.choix .j[aria-pressed=true]{background:var(--rouge)}
+.var button{min-width:40px;padding:0}.var [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+input[type=text],textarea{width:100%;min-height:44px;border:1px solid var(--trait);border-radius:6px;background:var(--pan);padding:8px 10px;font-size:16px}
+#fin{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}#copie{background:var(--vio);color:var(--survio);border-color:var(--vio);font-weight:600}#txt{height:220px;margin-top:14px}#msg{color:var(--doux);margin-top:10px;min-height:1.5em}
+@media(max-width:600px){.son{grid-template-columns:52px 1fr}.onde{grid-column:1/-1;height:32px}.bas{grid-column:1/-1}.choix{width:100%}.choix button{flex:1}}
+</style>
+<main class="w" id="corps"><div id="gauche"><div id="scene" aria-label="Modèle 3D de la machine, à faire tourner en glissant"><p id="etat" role="status"></p></div><p id="joue"></p>
+<div id="cmd"><button id="marche">Démarrer la machine</button><button id="stop">Tout couper</button><label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label></div><p id="note"></p></div>
+<div><div id="sons"></div><h3>Remarque sur toute la machine</h3><input type="text" id="gen" aria-label="Remarque sur toute la machine" placeholder="Trop grave, trop fort, il manque un bruit pour…"><div id="fin"><button id="copie">Copier mes choix</button></div><p id="msg" role="status"></p><textarea id="txt" hidden readonly aria-label="Résultat à copier"></textarea></div></main>
+<script>{
+const D=/*DATA*/,MOD=/*MODELES*/;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),CLE='pf-sons-2',NOMS={g:'Garder',r:'Retravailler',j:'Jeter'};
+const GR=[['boucle','Fonds'],['demarrage','Démarrage'],['mouvement','Sons des mouvements'],['arret','Arrêt'],['detail','Petits bruits au hasard']];
+let S={v:{},t:{},m:{}},cur=0,ctx,gain;const bufs={};
+const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE))}catch{return null}},sauve=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch{}};
+const M=()=>D[cur],son=n=>M().sons[n-1],id=(m,s)=>m.nom+'/'+s.n,nb=m=>m.sons.filter(s=>S.v[id(m,s)]).length,dit=t=>{$('msg').textContent=t};
+const alea=(a,b)=>a+Math.random()*(b-a),lisse=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+const lecture='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2l14 8-14 8z"/></svg>',carre='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v14H3z"/></svg>';
+// ---------------------------------------------------------------- audio
+function audio(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();const l=ctx.createDynamicsCompressor();l.threshold.value=-3;l.knee.value=0;l.ratio.value=20;l.attack.value=.002;l.release.value=.1;gain.connect(l);l.connect(ctx.destination);volume()}ctx.resume?.()}
+function volume(){if(gain)gain.gain.value=2.2*($('vol').value/70)**1.6}
+function charge(m){if(!bufs[m])bufs[m]=(async()=>{const r=await fetch('sons/'+m+'.mp3');if(!r.ok)throw Error('fichier introuvable');return ctx.decodeAudioData(await r.arrayBuffer())})(),bufs[m].catch(()=>delete bufs[m]);return bufs[m]}
+let voix=[],buf=null;
+function joue(n,o={}){const s=son(n),v=o.v??Math.floor(Math.random()*s.fichiers.length),f=s.fichiers[v],b=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime,bo=s.genre==='boucle';b.buffer=buf;b.connect(g);g.connect(gain);g.gain.value=o.g??1;b.playbackRate.value=o.r??1;
+if(bo){b.loop=true;b.loopStart=f.d;b.loopEnd=f.d+f.duree;b.start(t,f.d+(o.solo?0:Math.random()*f.duree*.5))}else b.start(t,f.d,f.duree+.05);const x={b,g,t,s,v,f,bo,solo:o.solo};voix.push(x);b.onended=()=>{voix=voix.filter(y=>y!==x);if(x.solo&&solo===x){solo=null}etatBoutons()};etatBoutons();return x}
+function coupe(x,d=.15){if(!x||x.fin)return;x.fin=1;const t=ctx.currentTime;x.g.gain.cancelScheduledValues(t);x.g.gain.setValueAtTime(x.g.gain.value,t);x.g.gain.linearRampToValueAtTime(0,t+d);x.b.stop(t+d+.02)}
+const regle=(x,g,r)=>{if(!x||x.fin)return;x.g.gain.value=g;if(r)x.b.playbackRate.value=r};
+// ---------------------------------------------------------------- mouvement : mêmes règles que PFMachineFx.cpp dans le jeu
+let A,solo=null,run=null;
+const neuf=()=>({t:0,tige:0,veut:false,tourne:false,part:0,gy:[.2,.35,.6].map(v=>({v:v*360,a:0,s:0,r:-1,d:0})),spin:0,cible:0,rayon:0,repos:true});A=neuf();
+function cardans(dt){let rest=true;for(const g of A.gy){if(A.tourne){g.r=-1;const c=g.v*A.part;g.s+=(c-g.s)*Math.min(1,(c<g.s?6:1.2)*dt);g.a=(g.a+g.s*dt)%360}else if(g.s>0||g.a>0){const br=Math.max(g.v/2.5,1);if(g.r<0){g.r=360-g.a;while(g.r<g.s*g.s/(2*br))g.r+=360}const cr=Math.max(g.v*.35,45);g.s+=(cr-g.s)*Math.min(1,1.5*dt);g.s=Math.min(g.s,Math.sqrt(2*br*g.r));const p=Math.min(Math.max(g.s,2)*dt,g.r);g.r-=p;g.a=(g.a+p)%360;if(g.r<=.05){g.a=0;g.s=0;g.r=-1}}if(g.a>0||g.s>0)rest=false}A.repos=rest}
+function bouge(dt){A.t+=dt;if(M().nom==='Accumulateur'){cardans(dt);const c=A.veut?1:A.repos?0:A.tige;A.tige+=Math.max(-dt/3,Math.min(dt/3,c-A.tige))}A.spin+=(A.cible-A.spin)*Math.min(1,(A.cible>A.spin?.8:.35)*dt)}
+// ---------------------------------------------------------------- déroulé complet de la machine
+const DEROULE={
+Accumulateur:{note:'Cycle de 20 s (charge de neutrons). Les anneaux accélèrent pendant le cycle, puis ralentissent d’un coup.',
+ debut(r){r.b1=joue(1,{g:0});r.f1=0;r.dem=joue(3);A.veut=true;r.arc=2;r.p=0},
+ pas(r,dt){r.f1=Math.min(1,r.f1+dt*2);regle(r.b1,r.f1);r.arc-=dt;if(r.arc<0){r.arc=alea(2,6);const k=Math.floor(Math.random()*12);eclair(k);joue(8,{g:alea(.6,1)})}
+  if(!r.stop&&A.tige>=1&&!A.tourne){A.tourne=true;r.p=0;joue(4);r.b2=joue(2,{g:0})}
+  if(A.tourne){r.p+=dt/20;if(r.p>=1){r.p-=1;joue(6)}A.part=.15+.85*r.p}
+  const v=A.gy.reduce((a,g)=>a+g.s/g.v,0)/3;if(r.b2)regle(r.b2,.25*Math.min(1,v*6)+.75*v,.84+.16*v);
+  A.gy.slice(0,2).forEach((g,i)=>{const p=g.s/g.v,reste=(180-g.a%180)/Math.max(g.s,1);if(p>.3&&!g.d&&reste<1.1){g.d=1;joue(5,{g:.25+.75*p*p,r:.85+.15*p,v:i?alea(0,2)|0:2+(alea(0,2)|0)})}if(reste>1.3)g.d=0});
+  if(r.stop&&A.repos&&!r.pose){r.pose=1;if(r.b2)coupe(r.b2,.5);if(A.tige>.05)joue(7)}
+  return r.stop?(A.tige<=0?'Au repos, sous tension':A.repos?'Arrêt : les tiges se reposent':'Arrêt : les anneaux finissent leur tour'):A.tige<1?'Démarrage : les tiges se relèvent':'En marche, puissance '+Math.round(100*A.part)+' %'},
+ fin(r){A.veut=false;A.tourne=false;if(r.dem)coupe(r.dem,.4)}},
+Refroidisseur:{note:'Cycle de 12 s. La pompe tourne à 4 tours par seconde, les ventilateurs à 2.',
+ debut(r){r.dem=joue(4);r.L=[1,2,3].map(n=>joue(n,{g:0}));A.cible=1;r.c=9;r.g=20;r.b=4},
+ pas(r,dt){const t=A.t-r.t0;if(!r.stop){const k=lisse((t-4.8)/2.2);r.L.forEach(x=>regle(x,k));r.c-=dt;r.g-=dt;r.b-=dt;if(r.c<0){r.c=12;r.g=alea(4,9);joue(6)}if(r.g<0){r.g=99;joue(6,{g:.6})}if(r.b<0){r.b=alea(5,12);joue(7)}return t<5?'Démarrage : la pompe s’amorce':'En marche'}return A.spin>.04?'Arrêt : les pales finissent sur leur élan':'Arrêté'},
+ fin(r){r.L.forEach(x=>coupe(x,.4));if(r.dem)coupe(r.dem,.4);joue(5);A.cible=0}},
+ForeuseLaser:{note:'Les lentilles tournent à 1,2 tour par seconde. Les rayons partent 1,2 s après la mise en route, le temps de la charge.',
+ debut(r){r.dem=joue(4);r.L=[1,2,3].map(n=>joue(n,{g:0}));A.cible=1;r.e=8;r.m=9},
+ pas(r,dt){const t=A.t-r.t0;if(!r.stop){A.rayon=t>1.2?1:0;const k=lisse((t-5.3)/2.2);r.L.forEach(x=>regle(x,k));r.e-=dt;r.m-=dt;if(r.e<0){r.e=alea(4,10);joue(7)}if(r.m<0){r.m=alea(2.5,5);joue(5)}return t<1.2?'Charge des condensateurs':'En marche'}return A.spin>.04?'Arrêt : les lentilles ralentissent, la roche refroidit':'Arrêté'},
+ fin(r){r.L.forEach(x=>coupe(x,.15));if(r.dem)coupe(r.dem,.2);joue(6);A.cible=0;A.rayon=0}}};
+const SOLO={Accumulateur:{2(){A.veut=true;A.tige=1;A.tourne=true;A.part=1;A.gy.forEach(g=>g.s=g.v)},3(){A.veut=true},4(){A.veut=true;A.tige=1;A.tourne=true;A.part=.6},5(){A.veut=true;A.tige=1;A.tourne=true;A.part=1;A.gy.forEach(g=>{g.s=g.v;g.a=180-Math.min(170,1.1*g.v)})},6(){A.veut=true;A.tige=1;A.tourne=true;A.part=.15;A.gy.forEach(g=>g.s=g.v)},7(){A.tige=1},8(){eclair(Math.floor(Math.random()*12))}},
+Refroidisseur:{1(){A.cible=1},3(){A.cible=1},4(){A.cible=1},5(){A.spin=1}},ForeuseLaser:{1(){A.cible=1},2(){A.cible=1;A.rayon=1},3(){A.cible=1;A.rayon=1},4(){A.cible=1;A.allume=1.2},5(){A.cible=1;A.rayon=1},6(){A.spin=1},7(){A.cible=1;A.rayon=1}}};
+function toutCoupe(){voix.forEach(x=>coupe(x,.12));run=null;solo=null;A=neuf();etat('');etatBoutons()}
+let jeton=0;async function pret(){audio();const j=++jeton,m=M().nom;if(!bufs[m])etat('Chargement…');try{const b=await charge(m);if(j!==jeton)return false;buf=b;return true}catch(e){etat('');dit('Les sons ne se sont pas chargés ('+e.message+'). Réessaie.');return false}}
+async function marche(){if(run&&!run.stop){run.stop=true;DEROULE[M().nom].fin(run);etatBoutons();return}if(!await pret())return;toutCoupe();run={t0:0};DEROULE[M().nom].debut(run);etatBoutons()}
+async function clic(n,v){if(solo&&solo.s.n===n&&(v===undefined||v===solo.v)){jeton++;return toutCoupe()}if(!await pret())return;toutCoupe();SOLO[M().nom][n]?.();solo=joue(n,{solo:true,v:v??0});etat('Son seul');etatBoutons()}
+// ---------------------------------------------------------------- 3D
+const T=window.THREE;let R3,sc,cam,grp,pieces={},halos=[],rayons=[],ecl=[],dist=30,az=-.7,el=.38,cz=0;const eclat=[];
+const P={Accumulateur:{d:42,z:6.6,az:-.62,el:.3,tension:[[560,560,1381],[-560,560,1381],[560,-560,1381],[-560,-560,1381],[485,201,700],[485,-201,700],[-485,201,700],[-485,-201,700],[201,485,700],[201,-485,700],[-201,485,700],[-201,-485,700]],anneaux:[[0,0,980,430]],boule:[[0,0,980,300]],tiges:[...Array(8)].map((_,i)=>{const a=(22.5+45*i)*Math.PI/180;return[480*Math.cos(a),480*Math.sin(a),800,110]})},
+Refroidisseur:{d:22,z:2.7,az:-.9,el:.5,pompe:[[250,-220,350,90]],echangeur:[[0,0,450,200]],ventilateurs:[[-190,-240,330,100],[70,-240,330,100]],tremie:[[-250,250,520,130]],brume:[[-250,250,600,90],[150,-135,300,90]]},
+ForeuseLaser:{d:43,z:9.2,az:-.75,el:.2,tour:[[0,0,1050,150],[0,0,1250,150],[0,0,1450,150]],rayons:[[104,104,349,60],[-104,104,349,60],[104,-104,349,60],[-104,-104,349,60]],sol:[[0,0,30,130]],sortie:[[0,-950,130,110]]}};
+function ptsDe(q){const p=P[M().nom];return q.split('+').flatMap(x=>p[x]||[])}
+function couleurs(){const c=getComputedStyle($('scene')).backgroundColor;return c}
+function init3D(){try{R3=new T.WebGLRenderer({antialias:true,alpha:true})}catch{$('note').textContent='La 3D ne marche pas sur cet appareil : les sons restent écoutables.';R3=null;return}
+R3.outputEncoding=T.sRGBEncoding;R3.setPixelRatio(Math.min(2,devicePixelRatio));$('scene').prepend(R3.domElement);sc=new T.Scene();cam=new T.PerspectiveCamera(32,1,.5,200);cam.up.set(0,0,1);sc.add(new T.HemisphereLight(0xffffff,0x77727c,.85));const l=new T.DirectionalLight(0xfff4e6,.8);l.position.set(12,-9,20);sc.add(l);const l2=new T.DirectionalLight(0xc8d4ff,.25);l2.position.set(-14,8,6);sc.add(l2);
+const taille=()=>{const b=$('scene').getBoundingClientRect();R3.setSize(b.width,b.height,false);cam.aspect=b.width/b.height;cam.updateProjectionMatrix()};new ResizeObserver(taille).observe($('scene'));taille();
+let g=null;const s=$('scene');s.onpointerdown=e=>{g=[e.clientX,e.clientY,az,el];s.setPointerCapture(e.pointerId)};s.onpointermove=e=>{if(!g)return;az=g[2]-(e.clientX-g[0])*.008;if(e.pointerType!=='touch')el=Math.max(-.05,Math.min(1.3,g[3]+(e.clientY-g[1])*.006))};s.onpointerup=s.onpointercancel=()=>g=null;s.onwheel=e=>{if(!e.ctrlKey)return;e.preventDefault();dist=Math.max(8,Math.min(60,dist*(1+e.deltaY*.002)))}}
+const cache={};async function modele(m){if(!cache[m])cache[m]=(async()=>{const r=await fetch('modeles/'+m+'.bin');if(!r.ok)throw 0;const b=await r.arrayBuffer(),o={};for(const p of MOD[m]){let q=p.o;const al=n=>n+(4-n%4)%4,g=new T.BufferGeometry(),a=new Int16Array(b,q,p.v*3),f=new Float32Array(p.v*3);for(let i=0;i<f.length;i++)f[i]=a[i]/1600;q=al(q+p.v*6);g.setAttribute('position',new T.BufferAttribute(f,3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(new Int8Array(b,q,p.v*3),x=>x/100),3));q=al(q+p.v*3);g.setAttribute('color',new T.BufferAttribute(Float32Array.from(new Uint8Array(b,q,p.v*3),x=>(x/255)**2.2),3));q=al(q+p.v*3);g.setIndex(new T.BufferAttribute(new Uint32Array(b,q,p.i),1));o[p.nom]=g}return o})(),cache[m].catch(()=>delete cache[m]);return cache[m]}
+const MAT=T&&new T.MeshLambertMaterial({vertexColors:true}),v3=(x,y,z)=>new T.Vector3(x/100,y/100,z/100);
+function pose(nom,x,y,z,parent){const m=new T.Mesh(pieces.geo[nom],MAT);m.position.copy(v3(x,y,z));(parent||grp).add(m);return m}
+let tex;function halo(){if(!tex){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),d=g.createRadialGradient(64,64,0,64,64,64);d.addColorStop(0,'rgba(255,220,150,.55)');d.addColorStop(.6,'rgba(255,170,70,.35)');d.addColorStop(1,'rgba(240,131,46,0)');g.fillStyle=d;g.fillRect(0,0,128,128);g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(64,64,48,0,7);g.stroke();g.lineWidth=3;g.strokeStyle='#c2185b';g.beginPath();g.arc(64,64,48,0,7);g.stroke();tex=new T.CanvasTexture(c)}return new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,opacity:0}))}
+async function montre3D(){if(!R3)return;const m=M().nom,p=P[m];let geo;try{geo=await modele(m)}catch{return dit('Le modèle 3D ne s’est pas chargé.')}if(M().nom!==m)return;if(grp)sc.remove(grp);grp=new T.Group();sc.add(grp);pieces={geo};dist=p.d;az=p.az;el=p.el;cz=p.z;halos=[];rayons=[];ecl=[];pose(m,0,0,0);
+const sol=new T.Mesh(new T.CircleGeometry(p.d*.36,64),new T.MeshLambertMaterial({color:0x8d8a92,transparent:true,opacity:.35}));sol.position.z=-.02;grp.add(sol);
+if(m==='Accumulateur'){pieces.h=[[pose('Helice1',0,620,630),2]];pieces.a2=pose('Anneau2',0,0,980);pieces.a1=pose('Anneau1',0,0,0,pieces.a2);pieces.sp=pose('Sphere',0,0,0,pieces.a1);pieces.ti=[...Array(8)].map((_,i)=>{const x=[485,201,-201,-485,-485,-201,201,485][i],y=[201,485,485,201,-201,-485,-485,-201][i],f=pose('TigeFourreau',x,y,720),c=pose('TigeCoulisse',0,0,0,f);return{f,c,az:Math.atan2(-y,-x)}})}
+if(m==='Refroidisseur')pieces.h=[[pose('Helice1',250,-220,394),4],[pose('Helice2',-190,-240,315),2],[pose('Helice3',70,-240,315),2]];
+if(m==='ForeuseLaser'){pieces.h=[];for(const [x,y] of [[-1,-1],[-1,1],[1,1],[1,-1]]){const h=new T.Group();h.position.copy(v3(x*104,y*104,349));h.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(-x*.304,-y*.304,-.903).normalize());grp.add(h);const q=new T.Mesh(geo.Helice1,MAT);h.add(q);pieces.h.push([q,1.2]);
+const a=v3(x*101,y*101,340),b=v3(0,0,20),c=new T.Mesh(new T.CylinderGeometry(.08,.08,a.distanceTo(b),8,1,true),new T.MeshBasicMaterial({color:0x4fc3ff,transparent:true,opacity:.95}));c.position.copy(a.clone().add(b).multiplyScalar(.5));c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());c.visible=false;grp.add(c);rayons.push(c)}
+const l=new T.Mesh(new T.CircleGeometry(.7,24),new T.MeshBasicMaterial({color:0xff8a3c,transparent:true,opacity:.9}));l.position.z=.03;l.visible=false;grp.add(l);rayons.push(l)}}
+function eclair(k){if(!R3||!grp)return;const p=P.Accumulateur.tension[k%12],a=v3(p[0],p[1],p[2]),pts=[a];for(let i=1;i<8;i++)pts.push(new T.Vector3(a.x+(Math.random()-.5)*.7,a.y+(Math.random()-.5)*.7,a.z-i*.18));const l=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xbfe4ff,transparent:true}));grp.add(l);ecl.push({l,t:.5,k:k%12})}
+const X=T&&new T.Vector3(1,0,0),Z=T&&new T.Vector3(0,0,1),DIA=T&&new T.Vector3(-1,1,0).normalize();
+function dessine(dt){if(!R3||!grp)return;const rad=Math.PI/180;
+if(pieces.a2){pieces.a2.quaternion.setFromAxisAngle(DIA,-A.gy[0].a*rad);pieces.a1.quaternion.setFromAxisAngle(Z,-A.gy[1].a*rad);pieces.sp.quaternion.setFromAxisAngle(X,-A.gy[2].a*rad);
+const i=lisse(2*A.tige),u=lisse(2*A.tige-1),e0=Math.asin(.708),e=e0+(84*rad-e0)*u;for(const q of pieces.ti){const d=new T.Vector3(Math.cos(q.az)*Math.cos(e),Math.sin(q.az)*Math.cos(e),Math.sin(e)),y=new T.Vector3(-Math.sin(q.az),Math.cos(q.az),0),z=d.clone().cross(y);q.f.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(d,y,z));q.c.position.x=-.93*i}}
+const v=pieces.a2?(A.tourne||!A.repos?1:0):A.spin;if(pieces.a2)A.vent=(A.vent||0)+(v-(A.vent||0))*Math.min(1,.8*dt);for(const [h,n] of pieces.h||[])h.rotation.z-=n*2*Math.PI*(pieces.a2?A.vent:v)*dt;
+const on=A.allume!==undefined?A.t>A.allume:A.rayon>0;rayons.forEach((c,i)=>{c.visible=on;c.material.opacity=.7+.3*Math.random()});
+ecl=ecl.filter(q=>{q.t-=dt;q.l.material.opacity=Math.random()<.7?1:.2;if(q.t<0){grp.remove(q.l);return false}return true});
+// halos sur les pièces qui sonnent
+const act={};const L=solo?[solo]:voix.filter(x=>!x.bo&&!x.fin);for(const x of L){let e=1;if(!x.bo){const u=(ctx.currentTime-x.t)/x.f.duree*x.f.onde.length;e=(x.f.onde[Math.floor(u)]||0)/100}if(x.s.montre==='tension'&&ecl.length)for(const q of ecl){const p=P.Accumulateur.tension[q.k];act[p.slice(0,3).join()+',60']=1}else for(const p of ptsDe(x.s.montre)){const k=[p[0],p[1],p[2],p[3]||60].join();act[k]=Math.max(act[k]||0,e)}}
+const K=Object.entries(act);while(halos.length<K.length){const h=halo();grp.add(h);halos.push(h)}halos.forEach((h,i)=>{const k=K[i],o=k?.45+.55*k[1]:0;h.material.opacity+=(o-h.material.opacity)*Math.min(1,10*dt);if(k){const p=k[0].split(',').map(Number);h.position.copy(v3(p[0],p[1],p[2]));const r=p[3]/100*2.6*(1+.12*k[1]);h.scale.set(r,r,1)}});
+cam.position.set(dist*Math.cos(el)*Math.cos(az),dist*Math.cos(el)*Math.sin(az),cz+dist*Math.sin(el));cam.lookAt(0,0,cz);const b=cam.aspect<.9?1.25*.9/cam.aspect:1;cam.zoom=1/b;cam.updateProjectionMatrix();R3.render(sc,cam)}
+// ---------------------------------------------------------------- boucle d'image
+const etat=t=>{if($('etat').textContent!==t)$('etat').textContent=t};let av=0;
+function pas(dt){bouge(dt);if(run)etat(DEROULE[M().nom].pas(run,dt))}
+function image(h){const dt=Math.min(.1,(h-av)/1000||0);av=h;pas(dt);dessine(dt);if(ctx){const n=[...new Set(voix.filter(x=>!x.fin&&x.g.gain.value>.05).map(x=>x.s.titre))].join(' · ');if($('joue').textContent!==n)$('joue').textContent=n;ondes()}requestAnimationFrame(image)}
+setInterval(()=>{if(document.hidden&&run){const h=performance.now();for(let r=Math.min(1.5,(h-av)/1000);r>0;r-=.05)pas(Math.min(.05,r));av=h}},400);
+function ondes(){for(const s of M().sons){const x=voix.filter(y=>y.s===s&&!y.fin).pop(),el=document.querySelector(`.son[data-n="${s.n}"] .onde`);if(!el)continue;const R=el.children;let n=-1;if(x&&(x.solo||!x.bo)){let u=(ctx.currentTime-x.t)/x.f.duree;if(x.bo)u%=1;n=Math.floor(u*R.length)}if(el._n!==n){el._n=n;for(let i=0;i<R.length;i++)R[i].classList.toggle('lu',i<=n)}}}
+function etatBoutons(){const on=run&&!run.stop;$('marche').textContent=on?'Arrêter la machine':'Démarrer la machine';document.querySelectorAll('.son').forEach(r=>{const b=r.querySelector('.jouer'),j=!!(solo&&solo.s.n==r.dataset.n);if((b.getAttribute('aria-pressed')==='true')!==j){b.setAttribute('aria-pressed',j);b.innerHTML=j?carre:lecture}r.querySelectorAll('.var button').forEach(x=>x.setAttribute('aria-pressed',j&&solo.v==x.dataset.v))})}
+// ---------------------------------------------------------------- liste
+function onde(o){const w=100/o.length;return '<svg class="onde" viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true">'+o.map((v,i)=>{const h=Math.max(1.5,v*.42);return `<rect x="${(i*w).toFixed(2)}" y="${(22-h/2).toFixed(1)}" width="${(w*.68).toFixed(2)}" height="${h.toFixed(1)}"/>`}).join('')+'</svg>'}
+function rail(){$('liste').innerHTML=D.map((m,i)=>`<button data-i="${i}" aria-current="${i===cur}">${esc(m.titre)}<span>${nb(m)} sur ${m.sons.length} triés</span></button>`).join('')}
+function vue(){const m=M();$('note').textContent=DEROULE[m.nom].note+' Glisse sur le modèle pour tourner autour.';
+$('sons').innerHTML=GR.map(([g,t])=>{const L=m.sons.filter(s=>s.genre===g);return L.length?`<h3>${t}</h3>`+L.map(s=>{const k=id(m,s),n=s.fichiers.length;return `<div class="son" data-n="${s.n}"><button class="jouer" aria-pressed="false" aria-label="Écouter ${esc(s.titre)}">${lecture}</button><div><b>${s.n}. ${esc(s.titre)}</b><p class="d"><span>Pièce :</span> ${esc(s.piece)}</p><p class="d"><span>Quand :</span> ${esc(s.quand)}</p><p class="d"><span>Sons pris sur :</span> ${esc(s.jeu)}</p></div>${onde(s.fichiers[0].onde)}<div class="bas">${n>1?`<div class="seg var" role="group" aria-label="Variantes">${s.fichiers.map((_,v)=>`<button data-v="${v}" aria-pressed="false" aria-label="Variante ${v+1}">${v+1}</button>`).join('')}</div>`:''}<div class="seg choix" role="group" aria-label="Choix pour ${esc(s.titre)}">${Object.entries(NOMS).map(([c,x])=>`<button class="${c}" data-c="${c}" aria-pressed="${S.v[k]===c}">${x}</button>`).join('')}</div><input type="text" class="rem" placeholder="Remarque" aria-label="Remarque sur ${esc(s.titre)}" value="${esc(S.t[k]||'')}"></div></div>`}).join(''):''}).join('');$('gen').value=S.m[m.nom]||''}
+function va(i,h){jeton++;if(ctx)toutCoupe();else A=neuf();cur=Math.max(0,Math.min(D.length-1,i));rail();vue();montre3D();if(h)try{history.replaceState(null,'','#'+M().nom)}catch{}}
+function texte(){const L=['Sons des machines : mes choix'];for(const m of D){const r=m.sons.filter(s=>S.v[id(m,s)]||S.t[id(m,s)]);if(!r.length&&!S.m[m.nom])continue;L.push('','## '+m.titre);for(const s of r)L.push(`${s.n}. ${s.titre} : ${NOMS[S.v[id(m,s)]]||'sans choix'}${S.t[id(m,s)]?' ; '+S.t[id(m,s)]:''}`);if(S.m[m.nom])L.push('Remarque machine : '+S.m[m.nom])}return L.join('\n')}
+$('liste').onclick=e=>{const b=e.target.closest('button');if(b&&+b.dataset.i!==cur)va(+b.dataset.i,true)};
+$('sons').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.closest('.son').dataset.n;if(b.classList.contains('jouer'))return clic(n);if(b.dataset.v)return clic(n,+b.dataset.v);const k=id(M(),son(n)),c=b.dataset.c;if(S.v[k]===c)delete S.v[k];else S.v[k]=c;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.v[k]===x.dataset.c));sauve();rail()};
+$('sons').oninput=e=>{if(e.target.classList.contains('rem')){const k=id(M(),son(+e.target.closest('.son').dataset.n));if(e.target.value.trim())S.t[k]=e.target.value;else delete S.t[k];sauve()}};
+$('gen').oninput=e=>{const n=M().nom;if(e.target.value.trim())S.m[n]=e.target.value;else delete S.m[n];sauve()};
+$('vol').oninput=volume;$('stop').onclick=()=>{jeton++;if(ctx)toutCoupe()};$('marche').onclick=marche;
+$('copie').onclick=async()=>{const t=texte(),z=$('txt');if(!t.includes('##'))return dit('Rien à copier pour l’instant : marque au moins un son.');z.value=t;try{await navigator.clipboard.writeText(t);dit('Copié. Colle-le dans la conversation.')}catch{z.hidden=false;z.focus();z.select();dit('La copie automatique est bloquée ici : le texte est sélectionné, fais Ctrl+C.')}};
+const place=()=>{const i=D.findIndex(m=>m.nom===location.hash.slice(1));return i<0?0:i};
+addEventListener('hashchange',()=>{const i=place();if(i!==cur)va(i)});
+if(T)init3D();else $('note').textContent='La 3D ne s’est pas chargée : les sons restent écoutables.';
+function debut(d){const a=d?.S||lire();if(a)S={v:a.v||{},t:a.t||{},m:a.m||{}};va(d?.cur??place());requestAnimationFrame(h=>{av=h;image(h)})}
+window.PF={A:()=>A,voix:()=>voix,run:()=>run,pas};
+window.claude?.hot?.snapshot(()=>({S,cur}));window.claude?.hot?.ready?window.claude.hot.ready(debut):debut(window.claude?.hot?.data);
+}</script></body></html>
