@@ -12,7 +12,7 @@ for m in L:
             P += [q, Z]; n += len(q) + G; [f.pop(c, None) for c in ("bandes", "vie", "crete", "couture", "sources")]
         for c in ("vol", "var", "cale"): s.pop(c, None)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "-", "-c:a", "libmp3lame", "-b:a", "128k", O + "/machines/%s.mp3" % m["nom"]], input=np.concatenate(P).tobytes(), check=True)
-V = ("Accumulateur", "Refroidisseur", "ForeuseLaser")                                    # validées par tktoma le 23/12 à 14:52 : à la fin de la liste
+V = [m["nom"] for m in L if m["nom"] != "TourRefroidissement"]        # validées par tktoma le 23/12 (14:52 et 15:46) ; il reste l'eau de la tour
 L.sort(key=lambda m: m["nom"] in V); [m.update(valide=1) for m in L if m["nom"] in V]
 J = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 h = open(ICI + "/gabarit_jeu.html", encoding="utf-8").read().replace("/*DATA*/", J(L)).replace("/*MODELES*/", J(json.load(open(O + "/modeles/modeles.json")))).replace("/*ANIM*/", J(json.load(open(O + "/modeles/anim.json")))); open(O + "/index.html", "w", encoding="utf-8").write(h)
