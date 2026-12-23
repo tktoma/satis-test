@@ -1,5 +1,8 @@
 ﻿#include "World/PFMagneticBeltSubsystem.h"
 #include "PFBalance.h"
+#include "Buildables/PFMachineSounds.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/AudioComponent.h"
 #include "Buildables/FGBuildableConveyorBelt.h"
 #include "FGBuildableSubsystem.h"
 #include "FGCharacterPlayer.h"
@@ -32,6 +35,7 @@ void APFMagneticBeltSubsystem::EndPlay(const EEndPlayReason::Type Reason)
 		if (IsValid(Arc)) { Arc->DestroyComponent(); }
 	}
 	Arcs.Reset();
+	StopSounds();
 	Super::EndPlay(Reason);
 }
 
@@ -58,8 +62,10 @@ void APFMagneticBeltSubsystem::Tick(float DeltaSeconds)
 	if (Belts.IsEmpty())
 	{
 		HideArcs();
+		StopSounds();
 		return;
 	}
+	if (GetNetMode() != NM_DedicatedServer) { UpdateSounds(DeltaSeconds); }   // avant UpdateContacts, qui projette le joueur
 	if (GetNetMode() != NM_Client) { UpdateContacts(); }
 	ArcTimer -= DeltaSeconds;
 	if (ArcTimer <= 0.f)
@@ -113,8 +119,69 @@ void APFMagneticBeltSubsystem::UpdateContacts()
 	}
 }
 
+void APFMagneticBeltSubsystem::StopSounds()
+{
+	FPFSoundBank::Release(BedVoice, 0.3f);
+	BedVoice = nullptr;
+	BedLevel = 0.f;
+	ArcPoints.Reset();
+}
+
+void APFMagneticBeltSubsystem::UpdateSounds(float DeltaSeconds)
+{
+	// 1 lit magnétique (fond), 2 décharge sur un joueur, 3 arc entre les rails.
+	static const TCHAR* const Name = TEXT("ConvoyeurMagnetique");
+	UWorld* World = GetWorld();
+	const APlayerController* Local = World ? World->GetFirstPlayerController() : nullptr;
+	if (!Local || !Local->IsLocalController() || !Local->PlayerCameraManager || !FPFSoundBank::HasSounds(Name)) { StopSounds(); return; }
+	const FVector Listener = Local->PlayerCameraManager->GetCameraLocation();
+
+	// Un seul fond, au point le plus proche : un long convoyeur s'entend tout du long sans empiler les sons.
+	constexpr double BedRange = 2000.0;
+	double Best = BedRange * BedRange;
+	FVector BestPoint = FVector::ZeroVector;
+	bool bNear = false;
+	for (const TWeakObjectPtr<AFGBuildableConveyorBelt>& Weak : Belts)
+	{
+		const AFGBuildableConveyorBelt* Belt = Weak.Get();
+		if (!Belt || FVector::DistSquared(Belt->GetActorLocation(), Listener) > FMath::Square(Belt->GetLength() + BedRange)) { continue; }
+		FVector Point, Direction;
+		Belt->GetLocationAndDirectionAtOffset(Belt->FindOffsetClosestToLocation(Listener), Point, Direction);
+		const double Squared = FVector::DistSquared(Point, Listener);
+		if (Squared < Best) { Best = Squared; BestPoint = Point; bNear = true; }
+	}
+	BedLevel = FMath::FInterpConstantTo(BedLevel, bNear ? 1.f : 0.f, DeltaSeconds, 2.f);
+	if (BedVoice && !BedVoice->IsPlaying()) { FPFSoundBank::Release(BedVoice, 0.f); BedVoice = nullptr; }
+	if (bNear && !BedVoice) { BedVoice = FPFSoundBank::PlayAt(World, Name, 1, BestPoint, 0.05f); }
+	if (BedVoice)
+	{
+		if (bNear) { BedVoice->SetWorldLocation(BestPoint); }
+		BedVoice->SetVolumeMultiplier(FMath::Max(BedLevel * FPFSoundBank::GetVolume(), 0.001f));
+		if (!bNear && BedLevel <= 0.f) { FPFSoundBank::Release(BedVoice, 0.05f); BedVoice = nullptr; }
+	}
+
+	ArcSoundTimer -= DeltaSeconds;
+	if (ArcSoundTimer <= 0.f)
+	{
+		ArcSoundTimer = FMath::FRandRange(0.8f, 3.f);
+		if (ArcPoints.Num() > 0) { FPFSoundBank::PlayAt(World, Name, 3, ArcPoints[FMath::RandRange(0, ArcPoints.Num() - 1)], FMath::FRandRange(0.6f, 1.f), FMath::FRandRange(0.95f, 1.05f)); }
+	}
+
+	// Décharge : même test que les dégâts, pour le joueur local.
+	const AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(Local->GetPawn());
+	const double Now = World->GetTimeSeconds();
+	if (Player && Player->IsAliveAndWell() && Now - LastShock >= PFBalance::MagBeltHitInterval)
+	{
+		const UCapsuleComponent* Capsule = Player->GetCapsuleComponent();
+		const FVector Feet = Player->GetActorLocation() - FVector(0.f, 0.f, Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 90.f);
+		FVector Point, Side;
+		if (FindContact(Feet, Point, Side)) { LastShock = Now; FPFSoundBank::PlayAt(World, Name, 2, Point); }
+	}
+}
+
 void APFMagneticBeltSubsystem::HideArcs()
 {
+	ArcPoints.Reset();
 	for (UNiagaraComponent* Arc : Arcs)
 	{
 		if (IsValid(Arc) && Arc->IsActive()) { Arc->Deactivate(); }
@@ -154,6 +221,8 @@ void APFMagneticBeltSubsystem::UpdateArcs()
 		}
 	}
 	const int32 Wanted = FMath::Min(Spots.Num(), PFBalance::MagBeltArcs);
+	ArcPoints.Reset();
+	for (const FSpot& Spot : Spots) { ArcPoints.Add(Spot.Point); }
 	while (Arcs.Num() < Wanted)
 	{
 		UNiagaraComponent* Arc = UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, ArcSystem, Here, FRotator::ZeroRotator, FVector(1.f), false, false);

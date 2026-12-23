@@ -1,5 +1,7 @@
 ﻿#include "World/PFSpaceSubsystem.h"
 #include "Buildables/PFSpaceBuildables.h"
+#include "Buildables/PFMachineSounds.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Buildables/PFDrillModule.h"
 #include "Buildables/PFBuildables.h"
 #include "Content/PFItems.h"
@@ -224,7 +226,12 @@ void APFSpaceSubsystem::UpdateTraps(float Dt)
 		if (Unpowered < PFBalance::MagneticTrapGraceSeconds) { continue; }
 		Unpowered = 0.f;
 		Trap->DestroyAntimatter();
-		TriggerAntimatterExplosion(FString::Printf(TEXT("un piège magnétique a perdu son courant avec %d antimatière(s)"), Stored));
+		// Joueur assez près : le piège joue déjà sa « perte du confinement » depuis la coupure. Sinon on joue le son de l'explosion sur lui.
+		const APlayerController* Local = World->GetFirstPlayerController();
+		const FPFMachineSoundSetDef* Sounds = FPFSoundBank::FindSet(TEXT("PiegeMagnetique"));
+		const bool bHeard = Local && Local->PlayerCameraManager && Sounds && Sounds->NumSounds >= 7
+			&& FVector::Dist(Local->PlayerCameraManager->GetCameraLocation(), Trap->GetActorLocation()) < 0.9 * Sounds->Sounds[6].Range;
+		TriggerAntimatterExplosion(FString::Printf(TEXT("un piège magnétique a perdu son courant avec %d antimatière(s)"), Stored), bHeard);
 	}
 }
 
@@ -288,7 +295,7 @@ void APFSpaceSubsystem::ScanAntimatter()
 	if (!Cause.IsEmpty()) { TriggerAntimatterExplosion(Cause); }
 }
 
-bool APFSpaceSubsystem::TriggerAntimatterExplosion(const FString& Cause)
+bool APFSpaceSubsystem::TriggerAntimatterExplosion(const FString& Cause, bool bSoundAlreadyPlaying)
 {
 	UWorld* World = GetWorld();
 	const double Now = World->GetTimeSeconds();
@@ -299,6 +306,11 @@ bool APFSpaceSubsystem::TriggerAntimatterExplosion(const FString& Cause)
 	}
 	LastExplosionTime = Now;
 
+	// Son de l'explosion (23/12) pour le joueur local : la fin du son du piège, qui explose à MagneticTrapGraceSeconds.
+	if (const APlayerController* Local = World->GetFirstPlayerController(); Local && Local->PlayerCameraManager && !bSoundAlreadyPlaying && GetNetMode() != NM_DedicatedServer)
+	{
+		FPFSoundBank::PlayAt(World, TEXT("PiegeMagnetique"), 7, Local->PlayerCameraManager->GetCameraLocation(), 1.f, 1.f, PFBalance::MagneticTrapGraceSeconds);
+	}
 	// Flash blanc sur tous les écrans.
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{

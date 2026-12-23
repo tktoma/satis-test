@@ -1,6 +1,6 @@
 """Les 18 autres machines (23/12 après-midi, tktoma : « c'est nickel, fais la même chose pour les autres »). Mêmes règles que machines_jeu.py.
 « quoi » = ce qui lance le son (page d'écoute et, plus tard, jeu) :
-  hasard(a, b) toutes les a à b s en marche ; cycle(T, a) toutes les T s, première fois à a s ; piston(coups/s, phases, avance) quand la pièce est en bout
+  hasard(a, b) toutes les a à b s en marche ; cycle(T, a) toutes les T s, première fois à a s ; cycle(T, a, True) : en jeu, T - a s avant la fin du vrai cycle ; piston(coups/s, phases, avance) quand la pièce est en bout
   de course ; lanceur(moment) = catapulte ; allumage(moment) = centrale ; seul = sur évènement (alarme, joueur, quench).
 « suit » d'un fond : ce qui règle son volume et sa hauteur (vitesse d'un chariot, charge de la catapulte…)."""
 from machines_jeu import *
@@ -31,7 +31,7 @@ def lance(fond, T, d=0.0, p=1.3):
     s = monte(T, d); return vitesse(fond, V(s)) * (s ** p)[:, None]
 def ralentit(fond, T, p=1.4, k=.35): s = np.exp(-k * temps(T)); return vitesse(fond, V(s)) * (s ** p)[:, None]
 FIN = lambda T, d=2.0: courbe(T, (0, 1), (T - d, 1), (T, 0))
-hasard = lambda a, b: dict(type="hasard", a=a, b=b); cycle = lambda T, a: dict(type="cycle", T=T, a=a); seul = lambda t="": dict(type="seul", t=t)
+hasard = lambda a, b: dict(type="hasard", a=a, b=b); cycle = lambda T, a, vrai=False: dict(type="cycle", T=T, a=a, avant=round(T - a, 2) if vrai else -1); seul = lambda t="": dict(type="seul", t=t)
 piston = lambda f, ph, av=0.0: dict(type="piston", f=f, ph=ph, av=av); lanceur = lambda m: dict(type="lanceur", m=m); allumage = lambda m: dict(type="allumage", m=m)
 def s_(titre, genre, f, vol, piece, quand, jeu, montre, portee, var=None, **k):
     d = dict(titre=titre, genre=genre, f=f, vol=vol, piece=piece, quand=quand, jeu=jeu, montre=montre, portee=portee, **k)
@@ -145,9 +145,9 @@ CHA = [
  s_("Mise en route", "demarrage", ci_demarre, -22, "Ventilateurs, puis la pompe", "Au démarrage", "Conditionneur, convertisseur", "ventilation+pompe", 80),
  s_("Barre dans la piscine", "mouvement", ci_barre, -28, "Les 2 barres qui plongent dans l’eau lumineuse", "À chaque descente (1 toutes les 1,4 s)", "Conditionneur (éclaboussures), amplificateur (bras)", "piscine", 40, 4, quoi=piston(.35, [0, .5], .5)),
  s_("Un panier passe", "mouvement", ci_panier, -31, "Convoyeur suspendu, 12 chariots", "Toutes les 4,2 s, au passage d’un chariot", "Rails de train, pompe à pétrole (grincement)", "galerie", 40, 4, quoi=cycle(1 / (.02 * 12), 2)),
- s_("Un fût de déchets sort", "mouvement", ci_fut, -26, "Convoyeur à rouleaux et trappe de sortie", "À la fin de chaque cycle", "Convoyeur, gare de camions, centrale nucléaire", "sortie", 50, 3, quoi=cycle(12, 9)),
+ s_("Un fût de déchets sort", "mouvement", ci_fut, -26, "Convoyeur à rouleaux et trappe de sortie", "À la fin de chaque cycle", "Convoyeur, gare de camions, centrale nucléaire", "sortie", 50, 3, quoi=cycle(12, 9, True)),
  s_("Arrêt", "arret", ci_arret, -23, "Pompe, puis ventilateurs", "La pompe s’arrête avant, les pales finissent sur leur élan", "Conditionneur, fonderie", "ventilation+pompe", 80),
- s_("Contrôle de radioactivité", "detail", ci_radio, -30, "Le portique au-dessus des fûts", "Quand un fût passe dessous, juste avant la sortie", "Clics du lanceur du jeu, plus aigus", "sortie", 30, 4, quoi=cycle(12, 6.8))]
+ s_("Contrôle de radioactivité", "detail", ci_radio, -30, "Le portique au-dessus des fûts", "Quand un fût passe dessous, juste avant la sortie", "Clics du lanceur du jeu, plus aigus", "sortie", 30, 4, quoi=cycle(12, 6.8, True))]
 
 # ---------------------------------------------------------------- Cheminée de dégazage : torchère de 24 m
 def ch_flamme(T=30): return fd("B_Pump_Oil_GasFire_Small", T, 0, -6, 0, (5, 2.5)) + fd("F_Generator_Biomass_LavaFire_Downmixed", T, -2, -3, 0, (4, 3)) + fd("B_Generator_Coal_Furnace", T, -4, -2, 0, (3, 5))
@@ -285,6 +285,7 @@ PIE = [
  s_("Frémissement du champ", "detail", pm_fremit, -30, "L’enceinte", "Au hasard, toutes les 6 à 16 s", "Convertisseur (voix et grondements), portail", "bobines", 40, 4, quoi=hasard(6, 16))]
 
 # ---------------------------------------------------------------- Tour de refroidissement : eau qui tombe, tirage d'air, station de pompage
+def tr_fond(T=40): return fd("Water_Pump_Rework_PumpStartUpLoop", T, 0, -1, 4) + fd("_F_FrackingDebris_NodeWaterLoopPure", T, -9, -5, 0, (3, 6), [("b", 3500)]) + fd("Pipeline_Loop_Water_V2_4", T, -6, -5) + fd("_F_FrackingDebris_NodeWaterLoopImPure", T, -13, -8, 0, (3, 5), [("b", 2500)])   # tktoma (15:46) : « le bruit de l’eau est trop présent après le démarrage »
 def tr_pluie(T=40): return fd("_F_FrackingDebris_NodeWaterLoopPure", T, 0, -4, 0, (2, 6)) + fd("_F_FrackingDebris_NodeWaterLoopImPure", T, -3, -7, 0, (3, 5)) + fd("Water_Pump_Rework_PumpStartUpLoop", T, -1, -1, 4) + fd("Pipeline_Loop_Water_V2_4", T, -4, -5)
 def tr_tirage(T=40): return fd("B_Generator_Coal_Exhaust", T, 0, -3, 0, (3, 5)) + fd("Foundry_ExhaustLoop", T, -2, -6, 0, (3, 6)) + fd("_F_TempHyperTube_TubeTravelSpeedWindLow", T, -1, -2) + fd("F_HyperTube_TurbineClothesWindLoop", T, -7, -5, 0, (4, 4))
 def tr_demarre(T=8):
@@ -297,7 +298,7 @@ def tr_arret(T=9):
     return y * FIN(T, 1)
 def tr_paquet(k): y = vide(3.2); pose(y, pt("_F_FrackingDebris_NodeWaterExplosion0%d" % (k + 1), 0, -4 - k, 0, 3, .08, 1.6, [("b", 3500)], cale=.35), 0); pose(y, pt("_F_Packager_ResidueSplashLiquid0%d" % (k + 1), -3, -7, cale="debut"), .3); return y
 TOU = [
- s_("Eau qui tombe", "boucle", tr_pluie, -24, "Rampes d’arrosage, bassin et pompe", "Pendant le refroidissement", "Extracteur de puits (eau), extracteur d’eau (pompe)", "bassin", 80),
+ s_("Eau qui tombe", "boucle", tr_fond, -31, "Rampes d’arrosage, bassin et pompe", "Pendant le refroidissement", "Extracteur de puits (eau), extracteur d’eau (pompe)", "bassin", 80),
  s_("Tirage et panache", "boucle", tr_tirage, -26, "L’air qui monte et la vapeur au sommet", "Pendant le refroidissement", "Générateur à charbon (échappement), fonderie, hyper tube", "sommet", 120),
  s_("Mise en eau", "demarrage", tr_demarre, -21, "Pompe, puis les rampes et le bassin", "La pompe démarre, l’eau tombe à 1,8 s, l’air se met à monter", "Extracteur d’eau, extracteur de puits", "bassin", 100),
  s_("Arrêt", "arret", tr_arret, -23, "Pompe, rampes, bassin", "La pluie s’arrête, la tour s’égoutte", "Conditionneur, extracteur d’eau", "bassin", 100),
@@ -394,7 +395,19 @@ CON = [
  s_("Décharge sur un joueur", "evenement", cm_choc, -20, "Le champ au-dessus du lit", "Quand quelqu’un monte dessus : choc et projection", "Amplificateur (tir sur le joueur), lanceur du jeu", "lit", 40, 3, quoi=seul("joueur dessus")),
  s_("Arc entre les rails", "detail", cm_arc, -32, "Les arcs bleus sur le lit", "Au hasard, toutes les 0,8 à 3 s, près du joueur", "Accélérateur (éclairs), overclock (étincelle)", "arcs", 20, 6, quoi=hasard(.8, 3))]
 
+# Présence (23/12 15:49, tktoma : « que le gain soit similaire aux machines du jeu et à la présence de la machine »). Niveau d'ensemble visé en marche
+# (somme des fonds, volume perçu), d'après les fichiers du jeu mesurés de la même façon : conditionneur -25, pompe à eau -23, constructeur -21,
+# mixeur -20, stockage d'énergie -19, fabricant -18, géothermie -17, accélérateur -15, foreuses et fonderie -14, nucléaire -13, charbon et extracteur
+# de puits -12, raffinerie -10. Tous les sons d'une machine montent ensemble : le mélange validé ne change pas.
+PRESENCE = dict(CentraleFusion=-11, CatapulteOrbitale=-18, Accumulateur=-15, MachineTri=-15, TurbineVapeur=-14, Cheminee=-15, ForeuseLaser=-14, ExtracteurLaser=-14,
+ Electrolyseur=-17, CollecteurGaz=-17, TourRefroidissement=-19, ChambreIrradiation=-19, PiegeMagnetique=-18, Refroidisseur=-19, Radiateur=-23,
+ ModuleForeuse=-22, ModuleForeuseMk2=-20.5, ModuleForeuseMk3=-19.5, ModuleExtracteurMk1=-22, ModuleExtracteurMk2=-20.5, ConvoyeurMagnetique=-30)
 MACHINES += [("CentraleFusion", "Centrale à fusion", CEN), ("CatapulteOrbitale", "Catapulte orbitale", CAT), ("ChambreIrradiation", "Chambre d’irradiation", CHA), ("MachineTri", "Machine de tri", TRI),
  ("PiegeMagnetique", "Piège magnétique", PIE), ("Electrolyseur", "Électrolyseur", ELE), ("CollecteurGaz", "Collecteur de gaz", COL), ("ExtracteurLaser", "Extracteur laser", EXL), ("TurbineVapeur", "Turbine à vapeur", TUR),
  ("TourRefroidissement", "Tour de refroidissement", TOU), ("Cheminee", "Cheminée de dégazage", CHE), ("Radiateur", "Radiateur", RAD), ("ModuleForeuse", "Module de foreuse Mk1", MF1), ("ModuleForeuseMk2", "Module de foreuse Mk2", MF2),
  ("ModuleForeuseMk3", "Module de foreuse Mk3", MF3), ("ModuleExtracteurMk1", "Module d’extracteur Mk1", modx(0, False)), ("ModuleExtracteurMk2", "Module d’extracteur Mk2", modx(-3, True)), ("ConvoyeurMagnetique", "Convoyeur magnétique", CON)]
+
+def gain_presence(nom):
+    """dB à ajouter à tous les sons de la machine ; fonds qui ne jouent pas en marche normale (montée, charge, parachute…) non comptés"""
+    S = dict((m[0], m[2]) for m in MACHINES)[nom]
+    return PRESENCE[nom] - 10 * np.log10(sum(10 ** (s["vol"] / 10) for s in S if s["genre"] == "boucle" and s.get("suit") not in ("allumage", "lanceur", "parachute")))

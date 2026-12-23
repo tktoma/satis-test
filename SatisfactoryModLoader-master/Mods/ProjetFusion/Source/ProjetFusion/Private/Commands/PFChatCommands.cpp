@@ -7,6 +7,7 @@
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Buildables/PFBuildables.h"
+#include "Buildables/PFMachineSounds.h"
 #include "FGBuildableSubsystem.h"
 #include "FGPlayerController.h"
 #include "FGInventoryComponent.h"
@@ -370,6 +371,31 @@ EExecutionStatus APFCommand_Viser::ExecuteCommand_Implementation(UCommandSender*
 	Sender->SendChatMessage(FString::Printf(TEXT("Monde : (%.0f, %.0f, %.0f)"), Hit.ImpactPoint.X, Hit.ImpactPoint.Y, Hit.ImpactPoint.Z));
 	UE_LOG(LogProjetFusion, Display, TEXT("[pf_viser] %s %s : local (%.1f, %.1f, %.1f), normale locale (%.2f, %.2f, %.2f), monde %s"),
 		*Target->GetName(), *GetNameSafe(Hit.GetComponent()), Local.X, Local.Y, Local.Z, Normal.X, Normal.Y, Normal.Z, *Hit.ImpactPoint.ToString());
+	return EExecutionStatus::COMPLETED;
+}
+
+// ---------------------------------------------------------------- /pf_son
+APFCommand_Son::APFCommand_Son()
+{
+	CommandName = TEXT("pf_son");
+	Usage = LOCTEXT("Usage_Son", "/pf_son [0-400] : volume des sons des machines du mod en % (100 = normal)");
+	MinNumberOfArguments = 0;
+	bOnlyUsableByPlayer = true;
+}
+
+EExecutionStatus APFCommand_Son::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+{
+	if (!Sender) { return EExecutionStatus::UNCOMPLETED; }
+	if (Arguments.Num() > 0)
+	{
+		if (!Arguments[0].IsNumeric())
+		{
+			Sender->SendChatMessage(TEXT("Donne un nombre : /pf_son 100 = normal, 50 = moitié, 0 = coupé."), FLinearColor::Yellow);
+			return EExecutionStatus::BAD_ARGUMENTS;
+		}
+		FPFSoundBank::SetUserPercent(FCString::Atof(*Arguments[0]));
+	}
+	Sender->SendChatMessage(FString::Printf(TEXT("Sons des machines du mod : %.0f %%"), FPFSoundBank::GetUserPercent()));
 	return EExecutionStatus::COMPLETED;
 }
 

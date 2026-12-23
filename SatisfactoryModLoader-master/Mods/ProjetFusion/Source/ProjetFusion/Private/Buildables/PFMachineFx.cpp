@@ -1,5 +1,6 @@
 ﻿#include "Buildables/PFMachineFx.h"
 #include "Buildables/PFMachineSignals.h"
+#include "Buildables/PFMachineSounds.h"
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturerVariablePower.h"
@@ -134,6 +135,7 @@ struct FPFFxFactoryHook : public AFGBuildableFactory
 			[](AFGBuildableFactory* Self)
 			{
 				UPFMachineFxComponent::AttachTo(Self);
+				UPFMachineSoundComponent::AttachTo(Self);     // sons du mod (23/12), après les animations qu'ils suivent
 				UPFMachineSignalsComponent::AttachTo(Self);   // voyant d'état et sons (22/12)
 			});
 	}
@@ -162,9 +164,35 @@ void UPFMachineFxComponent::AttachTo(AFGBuildableFactory* Machine)
 	Fx->RegisterComponent();
 }
 
+bool UPFMachineFxComponent::IsRunning(const AFGBuildableFactory* Machine) { return Machine && IsMachineRunning(Machine); }
+
+float UPFMachineFxComponent::GetGyroShare(int32 Index) const
+{
+	if (!GyroDefs.IsValidIndex(Index) || !GyroSpeed.IsValidIndex(Index)) { return 0.f; }
+	return FMath::Clamp(GyroSpeed[Index] / FMath::Max(FMath::Abs(GyroDefs[Index].TurnsPerSecond) * 360.f, 1.f), 0.f, 1.f);
+}
+
+bool UPFMachineFxComponent::GetCapsuleLocation(FVector& OutLocation) const
+{
+	if (!Ball) { return false; }
+	OutLocation = Ball->GetComponentLocation();
+	return true;
+}
+
+bool UPFMachineFxComponent::GetPistonLocation(int32 Index, FVector& OutLocation) const
+{
+	if (!Pistons.IsValidIndex(Index) || !Pistons[Index]) { return false; }
+	OutLocation = Pistons[Index]->GetComponentLocation();
+	return true;
+}
+
 void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachineDef& Def)
 {
 	Owner = Machine;
+	// Rayons et flamme : ils partent après le son de charge (23/12, sons validés par tktoma).
+	const FString DefName(Def.Name);
+	if (DefName == TEXT("ForeuseLaser") || DefName == TEXT("ExtracteurLaser")) { EffectDelay = 1.2f; }
+	else if (DefName == TEXT("Cheminee")) { EffectDelay = 0.75f; }
 	USceneComponent* Root = Machine->GetRootComponent();
 	if (!Root) { return; }
 
@@ -745,6 +773,17 @@ void UPFMachineFxComponent::TickLauncher(const AFGBuildableFactory* Machine, boo
 		if (BallPos.Z > L.MouthZ + 150.f) { bBallVisible = false; Iris = 0.f; }
 	}
 
+	// Pour les sons : où en est le tir.
+	LaunchState.Phase = !bHasRecipe ? EPFLaunchPhase::None
+		: T < TLaunch ? EPFLaunchPhase::Rise
+		: T < TLaunch + TFlight ? EPFLaunchPhase::Flight
+		: (!bReturn || T < TReturn) ? EPFLaunchPhase::Away
+		: T < TReturn + TDescent ? EPFLaunchPhase::Descent : EPFLaunchPhase::Slide;
+	LaunchState.Share = LaunchState.Phase == EPFLaunchPhase::Rise ? T / TLaunch : 0.f;
+	LaunchState.RiseTime = TLaunch;
+	LaunchState.CapsuleZ = static_cast<float>(BallPos.Z);
+	LaunchState.TimeToReturn = bReturn ? TReturn - T : 0.f;
+
 	if (Ball)
 	{
 		Ball->SetVisibility(bBallVisible);
@@ -804,7 +843,8 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 
 	const bool bRunning = IsMachineRunning(Machine);
 	IdleTime = bRunning ? 0.f : IdleTime + DeltaTime;
-	if (bRunning) { SetEffectsActive(true); }
+	EffectClock = bRunning || IdleTime < 1.f ? EffectClock + DeltaTime : 0.f;
+	if (bRunning) { if (EffectClock >= EffectDelay) { SetEffectsActive(true); } }
 	else if (IdleTime >= 1.f) { SetEffectsActive(false); }   // pas d'extinction sur un raté d'une image
 	// Certains effets du jeu ne jouent qu'une fois (ex. NS_FrackerCoolingSmoke : « completed naturally » dans le log
 	// du 2026-12-15 12:54, brume visible moins d'une seconde) : on les relance tant que la machine tourne.
@@ -832,6 +872,7 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		}
 	}
 
+	if (bTrackProgress && GyroDefs.IsEmpty() && !LauncherDef) { UpdateProgress(Machine, bRunning, DeltaTime); }
 	if (!GyroDefs.IsEmpty() || !ArmDefs.IsEmpty()) { TickGyrosAndArms(Machine, bRunning, DeltaTime); }
 	if (LauncherDef) { TickLauncher(Machine, bRunning, DeltaTime); }
 	if (ChaseDef) { TickChase(bRunning, DeltaTime); }

@@ -5,6 +5,7 @@
 #include "PFMagneticBeltSubsystem.generated.h"
 
 class AFGBuildableConveyorBelt;
+class UAudioComponent;
 class UNiagaraComponent;
 class UNiagaraSystem;
 
@@ -37,6 +38,9 @@ private:
 	void UpdateContacts();
 	void UpdateArcs();
 	void HideArcs();
+	/** Sons du convoyeur (23/12), joueur local : lit magnétique le plus proche, arcs au hasard, décharge quand il monte dessus. */
+	void UpdateSounds(float DeltaSeconds);
+	void StopSounds();
 
 	TArray<TWeakObjectPtr<AFGBuildableConveyorBelt>> Belts;
 	TMap<TWeakObjectPtr<AActor>, double> LastHit;
@@ -44,6 +48,12 @@ private:
 	TArray<TObjectPtr<UNiagaraComponent>> Arcs;
 	UPROPERTY()
 	TObjectPtr<UNiagaraSystem> ArcSystem;
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> BedVoice;
+	TArray<FVector> ArcPoints;       // arcs visibles du moment
+	float BedLevel = 0.f;
+	float ArcSoundTimer = 1.f;
+	double LastShock = -10.0;
 	float RefreshTimer = 0.f;
 	float ArcTimer = 0.f;
 };

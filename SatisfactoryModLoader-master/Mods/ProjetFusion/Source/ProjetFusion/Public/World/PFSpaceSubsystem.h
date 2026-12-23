@@ -44,7 +44,7 @@ public:
 	static bool GetLaserInfo(const AFGBuildableFactory* Factory, FPFLaserInfo& OutInfo);
 
 	/** Explosion d'antimatière : flash blanc, tous les joueurs meurent. Faux si une explosion vient d'avoir lieu. */
-	bool TriggerAntimatterExplosion(const FString& Cause);
+	bool TriggerAntimatterExplosion(const FString& Cause, bool bSoundAlreadyPlaying = false);
 	/** Une capsule orbitale retombe : caisse de butin au hasard sur la carte. Renvoie sa position. */
 	FVector LandCapsule();
 

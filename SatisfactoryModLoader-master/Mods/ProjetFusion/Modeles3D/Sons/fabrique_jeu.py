@@ -13,7 +13,7 @@ def un(a):
     d, nom, i, k = a; s = dict((m[0], m[2]) for m in MACHINES)[nom][i]; P.UTILISES.clear(); bo = s["genre"] == "boucle" or s.get("fond")
     x = s["f"](k) if s.get("var") else s["f"](); x = eq(x, ("h", 28)) if bo else sosfilt(butter(2, 28, "high", fs=FE, output="sos"), x, axis=0)
     if not bo: e = np.abs(x).max(1); x = coupe(x, 0, (np.nonzero(e > e.max() * .0015)[0][-1] + 1) / FE, .001, .12)      # silence de fin retiré
-    x = niveau(x, s["vol"], not bo); p = os.path.join(d, nom); os.makedirs(p, exist_ok=True); r = np.random.default_rng(0)
+    x = niveau(x, s["vol"] + gain_presence(nom), not bo, .89, bo); p = os.path.join(d, nom); os.makedirs(p, exist_ok=True); r = np.random.default_rng(0)
     with wave.open(os.path.join(p, "%02d%s.wav" % (i + 1, "_%d" % (k + 1) if s.get("var") else "")), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(FE); w.writeframes((x * 32767 + r.triangular(-1, 0, 1, x.shape)).round().clip(-32768, 32767).astype("<i2").tobytes())
     e = np.abs(x).max(1); n = 90; q = [float(e[j * len(e) // n:(j + 1) * len(e) // n].max()) for j in range(n)]; B, dy = mesure(x)
     sau = float(np.abs(x[0] - x[-1]).max() / (np.abs(np.diff(x, axis=0)).max() + 1e-9)) if bo else 0

@@ -123,6 +123,17 @@ struct FPFFxChaseDef
 	float TailDeg;
 };
 
+/** Où en est le lanceur de la catapulte (lu par les sons, PFMachineSounds). */
+enum class EPFLaunchPhase : uint8 { None, Rise, Flight, Away, Descent, Slide };
+struct FPFLaunchState
+{
+	EPFLaunchPhase Phase = EPFLaunchPhase::None;
+	float Share = 0.f;          // avancement de la montée (0 à 1)
+	float RiseTime = 1.f;       // durée de la montée (s)
+	float CapsuleZ = 0.f;       // cm, repère du bâtiment
+	float TimeToReturn = 0.f;   // secondes avant le retour (missions)
+};
+
 struct FPFFxMachineDef
 {
 	const TCHAR* Name;      // <Nom> : classe Build_<Nom>_C
@@ -158,6 +169,26 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	// ---- État des pièces, lu par les sons (PFMachineSounds, 2026-12-23) : chaque son suit la pièce qui le fait.
+	/** « En marche » au sens des animations (cheminée : relâche du gaz ; piège : alimenté ; modules : leur machine tourne). */
+	static bool IsRunning(const AFGBuildableFactory* Machine);
+	/** Suivre l'avancement du cycle même sans pièce qui en dépend. */
+	void TrackProgress() { bTrackProgress = true; SetComponentTickEnabled(true); }
+	float GetCycleProgress() const { return LocalProgress; }
+	bool IsPowered() const { return bPoweredOn; }
+	bool HasPistons() const { return Pistons.Num() > 0; }
+	float GetPumpPhase() const { return PumpPhase; }
+	float GetArmPosition() const { return ArmPos; }
+	float GetGyroAngle(int32 Index) const { return GyroAngle.IsValidIndex(Index) ? GyroAngle[Index] : 0.f; }
+	float GetGyroSpeed(int32 Index) const { return GyroSpeed.IsValidIndex(Index) ? GyroSpeed[Index] : 0.f; }
+	/** Part de la vitesse maximale (0 à 1). */
+	float GetGyroShare(int32 Index) const;
+	const FPFLaunchState& GetLaunchState() const { return LaunchState; }
+	float GetChaseHead() const { return ChaseHead; }
+	float GetChaseTurnsPerSecond() const { return ChaseDef ? ChaseDef->TurnsPerSecond : 0.f; }
+	bool GetCapsuleLocation(FVector& OutLocation) const;
+	bool GetPistonLocation(int32 Index, FVector& OutLocation) const;
 
 private:
 	void Build(AFGBuildableFactory* Machine, const FPFFxMachineDef& Def);
@@ -237,6 +268,11 @@ private:
 	TArray<float> ChaseLevel;   // intensité affichée (0 à 1)
 	float ChaseHead = 0.f;      // degrés, tête de la vague
 	float ChaseIdle = 10.f;
+
+	FPFLaunchState LaunchState;
+	bool bTrackProgress = false;
+	float EffectDelay = 0.f;    // secondes entre la mise en route et les rayons / la flamme : le temps du son de charge (23/12)
+	float EffectClock = 0.f;
 
 	TWeakObjectPtr<AFGBuildableFactory> Owner;
 	float Spin = 0.f;           // 0 à 2,5 : part de la vitesse nominale des hélices

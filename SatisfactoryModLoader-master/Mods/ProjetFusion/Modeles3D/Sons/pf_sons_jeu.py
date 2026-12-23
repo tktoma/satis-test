@@ -59,6 +59,12 @@ def sonie(x, ponctuel=False):
     if ponctuel: c = np.cumsum(np.concatenate([[0], e, np.zeros(n)])); e = ((c[n:] - c[:-n]) / n).max()
     else: e = e.mean()
     return -.7 + 10 * np.log10(2 * e + 1e-12)
-def niveau(x, but, ponctuel=False, crete=.89):
-    x = x * db(but - sonie(x, ponctuel)); a = np.abs(x); s = crete * .8
-    return np.where(a > s, np.sign(x) * (s + (crete - s) * np.tanh((a - s) / (crete - s))), x)
+def niveau(x, but, ponctuel=False, crete=.89, boucle=False):
+    """met x au volume perçu voulu ; limiteur doux (anticipe de 12 ms, relâche lentement) pour les crêtes, sans saturer, sans couture sur un fond"""
+    from scipy.ndimage import minimum_filter1d, gaussian_filter1d
+    m = "wrap" if boucle else "nearest"
+    for _ in range(3):
+        x = x * db(but - sonie(x, ponctuel)); a = np.abs(x).max(1)
+        if a.max() <= crete: break
+        g = gaussian_filter1d(minimum_filter1d(np.minimum(1, crete / np.maximum(a, 1e-9)), ech(.06), mode=m), ech(.008), mode=m); x = x * g[:, None]
+    return np.clip(x, -crete, crete)

@@ -1,4 +1,5 @@
 ﻿#include "Buildables/PFMachineSignals.h"
+#include "Buildables/PFMachineSounds.h"
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/PFBuildables.h"
@@ -99,9 +100,12 @@ void UPFMachineSignalsComponent::Build(AFGBuildableFactory* Machine, const FPFMa
 		}
 	}
 
+	// Sons du mod importés (PFMachineSounds, 23/12) : ils remplacent les boucles du jeu et l'alarme.
+	const bool bOwnSounds = FPFSoundBank::HasSounds(Def.Name);
+	if (bOwnSounds) { AlarmEvent = nullptr; }
 	for (const TCHAR* Name : Def.Loops)
 	{
-		if (!Name) { continue; }
+		if (!Name || bOwnSounds) { continue; }
 		const FString Path = FString(SoundRoot) + Name;
 		const FString Full = Path + TEXT(".") + FPaths::GetCleanFilename(Path);
 		if (UAkAudioEvent* Event = LoadObject<UAkAudioEvent>(nullptr, *Full, nullptr, LOAD_NoWarn | LOAD_Quiet)) { Loops.Add(Event); }

@@ -92,6 +92,16 @@ public:
 	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
 };
 
+/** /pf_son [0-400] (23/12) : volume des sons des machines du mod, en % (100 = calé sur les machines du jeu) ; mémorisé dans GameUserSettings.ini. */
+UCLASS()
+class PROJETFUSION_API APFCommand_Son : public AChatCommandInstance
+{
+	GENERATED_BODY()
+public:
+	APFCommand_Son();
+	virtual EExecutionStatus ExecuteCommand_Implementation(class UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label) override;
+};
+
 /** /pf_retirer [tout] : retire le site ajouté avec /pf_ajouter le plus proche (30 m), ou tous. */
 UCLASS()
 class PROJETFUSION_API APFCommand_Retirer : public AChatCommandInstance
