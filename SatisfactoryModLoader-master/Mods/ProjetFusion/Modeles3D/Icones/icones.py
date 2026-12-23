@@ -312,6 +312,11 @@ for chemin in sorted(glob.glob(os.path.join(MOD3D, "Machines", "*", "SM_*.fbx"))
             o = copie(importe(os.path.relpath(fbx, MOD3D))); o.matrix_world = Matrix.Translation((v["pos"][0], -v["pos"][1], v["pos"][2])) @ Matrix.Rotation(math.radians(-v["yaw"]), 4, "Z")
             m_ = bpy.data.materials.new("Chen"); m_.use_nodes = True; p_ = m_.node_tree.nodes["Principled BSDF"]; p_.inputs["Base Color"].default_value = (*v["couleur"], 1); p_.inputs["Emission Color"].default_value = (*v["couleur"], 1); p_.inputs["Emission Strength"].default_value = 3
             o.data.materials.clear(); o.data.materials.append(m_); objets.append(o)
+    # Train Mk2 (23/12) : la locomotive du jeu sous son carénage, la grue du jeu sur les quais (pièces du jeu non exportées)
+    if nom in ("LocomotiveMk2", "QuaiFretMk2", "QuaiFluideMk2"):
+        from pf_trains3d import loco_jeu, squelette_jeu
+        for o in (loco_jeu() if nom == "LocomotiveMk2" else squelette_jeu("sk_quai")):
+            o.hide_render = False; objets.append(o)
     rendu(nom, objets)
 # ------------------------------------------------------------ pièces du mod sur une machine du jeu (21/12 : foreuse laser,
 # extracteur laser) : fiche <Nom>_bp.json avec « jeu » (maillage du jeu + décalage), pièces dans anim/, faisceaux = arcs

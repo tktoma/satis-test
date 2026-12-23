@@ -5,6 +5,7 @@
 #include "Content/PFContent.h"
 #include "Buildables/PFMachineFx.h"
 #include "Buildables/PFUpgrade.h"
+#include "Buildables/PFTrains.h"
 
 DEFINE_LOG_CATEGORY(LogProjetFusion);
 
@@ -19,6 +20,7 @@ void FProjetFusionModule::StartupModule()
 	FPFContent::InstallHooks();
 	UPFMachineFxComponent::InstallHooks();
 	FPFUpgrade::InstallHooks();
+	FPFTrains::InstallHooks();
 #endif
 }
 

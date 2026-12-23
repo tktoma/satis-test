@@ -4,6 +4,8 @@
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturerVariablePower.h"
+#include "Buildables/FGBuildableTrainPlatform.h"
+#include "Buildables/FGBuildableTrainPlatformCargo.h"
 #include "FGPowerInfoComponent.h"
 #include "Curves/CurveFloat.h"
 #include "FGRecipe.h"
@@ -95,7 +97,25 @@ namespace
 		if (const APFMagneticTrap* Trap = Cast<APFMagneticTrap>(Machine)) { return Trap->IsTrapPowered(); }
 		// Modules de foreuse et d'extracteur (22/12) : tamis, laser et pompes bougent quand la machine à laquelle ils sont fixés tourne.
 		if (const APFDrillModule* Module = Cast<APFDrillModule>(Machine)) { return Module->GetLinkedMiner() && Module->IsMinerProducing(); }
+		// Gare et quais Mk2 (23/12) : volants, turbines et cardans tournent dès qu'il y a du courant.
+		if (Machine->IsA<AFGBuildableTrainPlatform>()) { return Machine->HasPower(); }
 		return Machine->IsProducing();
+	}
+
+	/** Quai Mk2 : un train est à quai et le chargement est en route (répliqué). */
+	bool IsPlatformWorking(const AFGBuildableFactory* Machine)
+	{
+		const AFGBuildableTrainPlatform* Platform = Cast<AFGBuildableTrainPlatform>(Machine);
+		if (!Platform) { return false; }
+		const ETrainPlatformDockingStatus Status = Platform->GetDockingStatus();
+		return Status == ETrainPlatformDockingStatus::ETPDS_Loading || Status == ETrainPlatformDockingStatus::ETPDS_Unloading
+			|| Status == ETrainPlatformDockingStatus::ETPDS_WaitingForTransfer;
+	}
+
+	/** Éclairs : toujours en marche, sauf sur les quais Mk2 (seulement pendant un chargement). */
+	bool WantsEffects(const AFGBuildableFactory* Machine)
+	{
+		return !Machine->IsA<AFGBuildableTrainPlatformCargo>() || IsPlatformWorking(Machine);
 	}
 
 	const FPFFxMachineDef* FindDef(const UClass* Class)
@@ -186,6 +206,50 @@ bool UPFMachineFxComponent::GetPistonLocation(int32 Index, FVector& OutLocation)
 	return true;
 }
 
+const FPFFxMachineDef* UPFMachineFxComponent::FindDefByName(const FString& Name)
+{
+	for (const FPFFxMachineDef& Def : GPFMachineFx) { if (Name == Def.Name) { return &Def; } }
+	return nullptr;
+}
+
+UFXSystemComponent* UPFMachineFxComponent::SpawnEffect(USceneComponent* Root, const FPFFxEffectDef& E)
+{
+	const TCHAR* Path = EffectPath(E.Kind);
+	UObject* Asset = Path ? LoadObject<UObject>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	const bool bArc = IsArcKind(E.Kind);
+	// Arc : effet non tourné ni agrandi (ses points sont donnés dans son repère, qui suit celui du bâtiment).
+	const FRotator Rot = bArc ? FRotator::ZeroRotator : FRotationMatrix::MakeFromZ(E.Axis).Rotator();
+	const FVector Scale(bArc ? 1.f : E.Scale);
+	UFXSystemComponent* Comp = nullptr;
+	if (UNiagaraSystem* System = Cast<UNiagaraSystem>(Asset))
+	{
+		Comp = UNiagaraFunctionLibrary::SpawnSystemAttached(System, Root, NAME_None, E.Location, Rot, Scale,
+			EAttachLocation::KeepRelativeOffset, false, ENCPoolMethod::None, false, false);
+		if (UNiagaraComponent* Niagara = Cast<UNiagaraComponent>(Comp); Niagara && bArc)
+		{
+			Niagara->SetVariablePosition(TEXT("User.BeamStartLocation"), FVector::ZeroVector);
+			Niagara->SetVariablePosition(TEXT("User.BeamEndLocation"), E.Axis);
+			Niagara->SetVariableFloat(TEXT("User.SizeMin"), 2.f * E.Scale);   // jeu : 4 à 8 (faisceau de l'accélérateur)
+			Niagara->SetVariableFloat(TEXT("User.SizeMax"), 4.f * E.Scale);
+			Niagara->SetVariableLinearColor(TEXT("User.Color"), FLinearColor(0.35f, 0.6f, 1.f, 1.f));
+			// L'anneau lumineux autour du tube de l'accélérateur (maillage SM_VFX_Torus_01) n'a rien à faire ici.
+			Niagara->SetEmitterEnable(TEXT("Electric_Cylinder_Mesh"), false);
+		}
+	}
+	else if (UParticleSystem* Particles = Cast<UParticleSystem>(Asset))
+	{
+		Comp = UGameplayStatics::SpawnEmitterAttached(Particles, Root, NAME_None, E.Location, Rot, Scale,
+			EAttachLocation::KeepRelativeOffset, false, EPSCPoolMethod::None, false);
+	}
+	if (!Comp)
+	{
+		UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] effet introuvable : %s (%s)"), E.Kind, Path ? Path : TEXT("genre inconnu"));
+		return nullptr;
+	}
+	Comp->Deactivate();
+	return Comp;
+}
+
 void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachineDef& Def)
 {
 	Owner = Machine;
@@ -246,39 +310,8 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 	for (int32 i = 0; i < Def.NumEffects; ++i)
 	{
 		const FPFFxEffectDef& E = Def.Effects[i];
-		const TCHAR* Path = EffectPath(E.Kind);
-		UObject* Asset = Path ? LoadObject<UObject>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
-		const bool bArc = IsArcKind(E.Kind);
-		// Arc : effet non tourné ni agrandi (ses points sont donnés dans son repère, qui suit celui du bâtiment).
-		const FRotator Rot = bArc ? FRotator::ZeroRotator : FRotationMatrix::MakeFromZ(E.Axis).Rotator();
-		const FVector Scale(bArc ? 1.f : E.Scale);
-		UFXSystemComponent* Comp = nullptr;
-		if (UNiagaraSystem* System = Cast<UNiagaraSystem>(Asset))
-		{
-			Comp = UNiagaraFunctionLibrary::SpawnSystemAttached(System, Root, NAME_None, E.Location, Rot, Scale,
-				EAttachLocation::KeepRelativeOffset, false, ENCPoolMethod::None, false, false);
-			if (UNiagaraComponent* Niagara = Cast<UNiagaraComponent>(Comp); Niagara && bArc)
-			{
-				Niagara->SetVariablePosition(TEXT("User.BeamStartLocation"), FVector::ZeroVector);
-				Niagara->SetVariablePosition(TEXT("User.BeamEndLocation"), E.Axis);
-				Niagara->SetVariableFloat(TEXT("User.SizeMin"), 2.f * E.Scale);   // jeu : 4 à 8 (faisceau de l'accélérateur)
-				Niagara->SetVariableFloat(TEXT("User.SizeMax"), 4.f * E.Scale);
-				Niagara->SetVariableLinearColor(TEXT("User.Color"), FLinearColor(0.35f, 0.6f, 1.f, 1.f));
-				// L'anneau lumineux autour du tube de l'accélérateur (maillage SM_VFX_Torus_01) n'a rien à faire ici.
-				Niagara->SetEmitterEnable(TEXT("Electric_Cylinder_Mesh"), false);
-			}
-		}
-		else if (UParticleSystem* Particles = Cast<UParticleSystem>(Asset))
-		{
-			Comp = UGameplayStatics::SpawnEmitterAttached(Particles, Root, NAME_None, E.Location, Rot, Scale,
-				EAttachLocation::KeepRelativeOffset, false, EPSCPoolMethod::None, false);
-		}
-		if (!Comp)
-		{
-			UE_LOG(LogProjetFusion, Warning, TEXT("[Animations] effet introuvable : %s (%s)"), E.Kind, Path ? Path : TEXT("genre inconnu"));
-			continue;
-		}
-		Comp->Deactivate();
+		UFXSystemComponent* Comp = SpawnEffect(Root, E);
+		if (!Comp) { continue; }
 		if (IsPoweredKind(E.Kind)) { PoweredEffects.Add(Comp); }
 		else if (IsChargeKind(E.Kind)) { ChargeEffects.Add(Comp); }
 		else { Effects.Add(Comp); }
@@ -608,6 +641,8 @@ void UPFMachineFxComponent::TickGyrosAndArms(const AFGBuildableFactory* Machine,
 			const float Progress = UpdateProgress(Machine, bRunning, DeltaTime);
 			const float F = PowerCurve ? FMath::Clamp((PowerCurve->GetFloatValue(Progress) - CurveMin) / (CurveMax - CurveMin), 0.f, 1.f) : Progress;
 			Share = GyroMinShare + (1.f - GyroMinShare) * F;
+			// Train Mk2 : pas de cycle de production. Gare : vitesse constante ; quai : au ralenti, plein régime pendant un chargement.
+			if (Machine->IsA<AFGBuildableTrainPlatform>()) { Share = !Machine->IsA<AFGBuildableTrainPlatformCargo>() || IsPlatformWorking(Machine) ? 1.f : 0.3f; }
 		}
 		else
 		{
@@ -844,7 +879,8 @@ void UPFMachineFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	const bool bRunning = IsMachineRunning(Machine);
 	IdleTime = bRunning ? 0.f : IdleTime + DeltaTime;
 	EffectClock = bRunning || IdleTime < 1.f ? EffectClock + DeltaTime : 0.f;
-	if (bRunning) { if (EffectClock >= EffectDelay) { SetEffectsActive(true); } }
+	if (bRunning && !WantsEffects(Machine)) { SetEffectsActive(false); }
+	else if (bRunning) { if (EffectClock >= EffectDelay) { SetEffectsActive(true); } }
 	else if (IdleTime >= 1.f) { SetEffectsActive(false); }   // pas d'extinction sur un raté d'une image
 	// Certains effets du jeu ne jouent qu'une fois (ex. NS_FrackerCoolingSmoke : « completed naturally » dans le log
 	// du 2026-12-15 12:54, brume visible moins d'une seconde) : on les relance tant que la machine tourne.

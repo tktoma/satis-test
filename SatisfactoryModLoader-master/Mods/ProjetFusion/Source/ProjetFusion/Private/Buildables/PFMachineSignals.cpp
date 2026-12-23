@@ -2,6 +2,7 @@
 #include "Buildables/PFMachineSounds.h"
 #include "PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
+#include "Buildables/FGBuildableTrainPlatform.h"
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFDrillModule.h"
 #include "Buildables/PFSpaceBuildables.h"
@@ -230,6 +231,10 @@ EProductionStatus UPFMachineSignalsComponent::ComputeStatus(const AFGBuildableFa
 	if (const APFRadiator* Radiator = Cast<APFRadiator>(Machine))
 	{
 		return Radiator->GetFanSpeed() > 1.f ? EProductionStatus::IS_PRODUCING : EProductionStatus::IS_ERROR;
+	}
+	if (Machine->IsA<AFGBuildableTrainPlatform>())             // gare et quais Mk2 : leurs volants tournent dès qu'il y a du courant
+	{
+		return Machine->HasPower() ? EProductionStatus::IS_PRODUCING : EProductionStatus::IS_ERROR;
 	}
 	return Machine->GetProductionIndicatorStatus();
 }

@@ -5,6 +5,7 @@
 #include "FGSchematic.h"
 #include "Unlocks/FGUnlockRecipe.h"
 #include "Resources/FGBuildingDescriptor.h"
+#include "Resources/FGVehicleDescriptor.h"
 #include "FGItemCategory.h"
 #include "AvailabilityDependencies/FGSchematicPurchasedDependency.h"
 #include "AvailabilityDependencies/FGActorsBuiltDependency.h"
@@ -151,6 +152,22 @@ public:
 
 	/** Même idée que UPFUnlockRecipe::PFCreate, avec BP_UnlockInfoOnly. */
 	static UFGUnlockInfoOnly* PFCreate(UObject* Outer, const FText& Name, const FText& Desc, UTexture2D* Icon);
+};
+
+/** Descripteur de véhicule (2026-12-23, locomotive Mk2). Le jeu affiche le nom et la description du véhicule lui-même. */
+UCLASS(Abstract)
+class PROJETFUSION_API UPFVehicleDescBase : public UFGVehicleDescriptor
+{
+	GENERATED_BODY()
+public:
+	/** Icône T_<AssetName>. */
+	FString AssetName;
+
+	void PFSetup(const FString& InAssetName, const FText& Name, const FText& Desc);
+	/** Véhicule construit ; reçoit le nom et la description du descripteur. */
+	void PFSetVehicle(UClass* VehicleClass);
+	/** Catégorie, rang (+0,5) et changement rapide du véhicule du jeu à côté duquel il se range ; son icône à défaut. */
+	void PFPlaceNextTo(TSubclassOf<UFGItemDescriptor> GameDescriptor, TSubclassOf<UFGCategory> Category, TSubclassOf<UFGCategory> SubCategory);
 };
 
 /** Descripteur de bâtiment. Le Blueprint du bâtiment (Build_X) est chargé au démarrage. */

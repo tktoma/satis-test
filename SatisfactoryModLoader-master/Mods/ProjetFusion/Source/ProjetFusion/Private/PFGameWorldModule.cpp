@@ -21,6 +21,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mSchematics.Add(UPFSchematic_Gaz::StaticClass());
 	mSchematics.Add(UPFSchematic_NucleaireAvance::StaticClass());
 	mSchematics.Add(UPFSchematic_ThermoAvancee::StaticClass());
+	mSchematics.Add(UPFSchematic_TransportRapide::StaticClass());
 	mSchematics.Add(UPFSchematic_Fusion::StaticClass());
 	mSchematics.Add(UPFSchematic_HautesEnergies::StaticClass());
 	mSchematics.Add(UPFSchematic_MatiereDegeneree::StaticClass());

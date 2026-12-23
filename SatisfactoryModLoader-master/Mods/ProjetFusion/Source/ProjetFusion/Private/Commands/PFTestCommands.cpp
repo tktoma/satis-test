@@ -42,6 +42,10 @@
 #include "FGPipeConnectionComponent.h"
 #include "FGPowerConnectionComponent.h"
 #include "Buildables/FGBuildableManufacturerVariablePower.h"
+#include "Buildables/FGBuildableRailroadStation.h"
+#include "Buildables/FGBuildableTrainPlatformCargo.h"
+#include "Buildables/PFTrains.h"
+#include "FGLocomotive.h"
 #include "Buildables/FGBuildablePipeline.h"
 #include "Buildables/PFFusionReactor.h"
 #include "Buildables/PFSpaceBuildables.h"
@@ -697,6 +701,8 @@ namespace
 		if (Name == TEXT("CatapulteOrbitale")) { return APFOrbitalCatapult::StaticClass(); }
 		if (Name == TEXT("ConvoyeurMagnetique")) { return AFGBuildableConveyorBase::StaticClass(); }
 		if (Name == TEXT("CentraleFusion")) { return APFFusionReactor::StaticClass(); }
+		if (Name == TEXT("GareMk2")) { return AFGBuildableRailroadStation::StaticClass(); }
+		if (Name == TEXT("QuaiFretMk2") || Name == TEXT("QuaiFluideMk2")) { return AFGBuildableTrainPlatformCargo::StaticClass(); }
 		if (Name == TEXT("Accumulateur")) { return AFGBuildableManufacturerVariablePower::StaticClass(); }
 		if (Name == TEXT("MachineTri") || Name == TEXT("Electrolyseur")) { return AFGBuildableManufacturer::StaticClass(); }
 		if (Name == TEXT("CableThermiqueMk1")) { return APFThermalCableMk1::StaticClass(); }
@@ -714,7 +720,8 @@ namespace
 	{
 		static const TArray<FString> Powered = { TEXT("Radiateur"), TEXT("Refroidisseur"), TEXT("TourRefroidissement"), TEXT("TurbineVapeur"),
 			TEXT("CollecteurGaz"), TEXT("Cheminee"), TEXT("MachineTri"), TEXT("Electrolyseur"), TEXT("ChambreIrradiation"), TEXT("CentraleFusion"), TEXT("Accumulateur"),
-			TEXT("ForeuseLaser"), TEXT("ExtracteurLaser"), TEXT("PiegeMagnetique"), TEXT("CatapulteOrbitale") };
+			TEXT("ForeuseLaser"), TEXT("ExtracteurLaser"), TEXT("PiegeMagnetique"), TEXT("CatapulteOrbitale"),
+			TEXT("GareMk2"), TEXT("QuaiFretMk2"), TEXT("QuaiFluideMk2") };
 		return Powered.Contains(Name);
 	}
 
@@ -793,10 +800,33 @@ namespace
 			const FString Super = GetNameSafe(Build->GetSuperClass());
 			const TCHAR* Wanted = Check.Name == TEXT("ForeuseLaser") ? TEXT("Build_MinerMk3")
 				: Check.Name == TEXT("ExtracteurLaser") ? TEXT("Build_OilPump")
-				: Check.Name == TEXT("ConvoyeurMagnetique") ? TEXT("Build_ConveyorBeltMk1") : nullptr;
+				: Check.Name == TEXT("ConvoyeurMagnetique") ? TEXT("Build_ConveyorBeltMk1")
+				: Check.Name == TEXT("GareMk2") ? TEXT("Build_TrainStation")
+				: Check.Name == TEXT("QuaiFretMk2") ? TEXT("Build_TrainDockingStation_C")
+				: Check.Name == TEXT("QuaiFluideMk2") ? TEXT("Build_TrainDockingStationLiquid") : nullptr;
 			if (Wanted)
 			{
 				if (!Super.StartsWith(Wanted)) { Check.Errors.Add(FString::Printf(TEXT("parent : %s, attendu %s"), *Super, Wanted)); }
+				// Quais Mk2 (23/12) : les 4 raccords en plus, faits par Outils/pf_trains.py.
+				if (Check.Name.StartsWith(TEXT("Quai")))
+				{
+					bool bPlaced = false;
+					FTransform Place;
+					int32 Inputs = 0, Outputs = 0;
+					for (const UActorComponent* Component : PFBlueprintComponents(Context->GetWorld(), Build, bPlaced, Place))
+					{
+						if (const UFGFactoryConnectionComponent* Belt = Cast<UFGFactoryConnectionComponent>(Component))
+						{
+							(Belt->GetDirection() == EFactoryConnectionDirection::FCD_INPUT ? Inputs : Outputs)++;
+						}
+						else if (const UFGPipeConnectionComponent* Pipe = Cast<UFGPipeConnectionComponent>(Component))
+						{
+							(Pipe->GetPipeConnectionType() == EPipeConnectionType::PCT_CONSUMER ? Inputs : Outputs)++;
+						}
+					}
+					Check.Info.Add(FString::Printf(TEXT("%d entrée(s), %d sortie(s)"), Inputs, Outputs));
+					if (Inputs != 4 || Outputs != 4) { Check.Errors.Add(FString::Printf(TEXT("%d entrée(s) et %d sortie(s), attendu 4 et 4 (lancer Outils/pf_trains.py dans l'éditeur)"), Inputs, Outputs)); }
+				}
 				return Check;
 			}
 		}
@@ -981,6 +1011,16 @@ namespace
 	{
 		TArray<FPFBlueprintCheck> Checks;
 		for (UClass* Class : ModClasses(UPFBuildingDescBase::StaticClass())) { Checks.Add(PFCheckBlueprint(Context, Class)); }
+		// Locomotive Mk2 (23/12) : un véhicule, pas un bâtiment.
+		{
+			FPFBlueprintCheck Check;
+			Check.Name = TEXT("LocomotiveMk2");
+			const UClass* Locomotive = TSoftClassPtr<AFGLocomotive>(FSoftObjectPath(FPFTrains::LocomotiveClassPath)).LoadSynchronous();
+			Check.bExists = Locomotive != nullptr;
+			if (!Locomotive) { Check.Errors.Add(TEXT("Blueprint manquant (Buildings/LocomotiveMk2/BP_LocomotiveMk2) : lancer Outils/pf_trains.py dans l'éditeur")); }
+			else if (!GetNameSafe(Locomotive->GetSuperClass()).StartsWith(TEXT("BP_Locomotive"))) { Check.Errors.Add(TEXT("parent attendu : BP_Locomotive")); }
+			Checks.Add(Check);
+		}
 		return Checks;
 	}
 }

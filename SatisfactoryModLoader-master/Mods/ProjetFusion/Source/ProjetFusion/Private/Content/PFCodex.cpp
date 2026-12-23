@@ -170,6 +170,15 @@ void PFCodex::CreateMessages()
 			"• Thorium et bore : cellules au thorium, carbure de bore pour les barres de contrôle et la centrale nucléaire.\n"
 			"Ce jalon est requis pour « Énergie nucléaire »."));
 
+	AddMessage(TEXT("PFCodex_TransportRapide"), UPFSchematic_TransportRapide::StaticClass(),
+		LOCTEXT("Codex_Transport", "Projet Fusion : transport rapide"),
+		LOCTEXT("Codex_Transport_T", "FICSIT a retiré la limite de vitesse. Restez loin des voies.\n\n"
+			"• Locomotive Mk2 : 240 km/h au lieu de 120, deux fois plus de traction, de 60 à 250 MW. Vos wagons actuels conviennent.\n"
+			"• Train mixte : la locomotive la plus lente impose sa vitesse. Pour rouler à 240 km/h, toutes doivent être des Mk2.\n"
+			"• Quais Mk2 (fret et fluide) : 4 entrées et 4 sorties au lieu de 2.\n"
+			"• Gare Mk2 : tous ses quais, anciens ou Mk2, chargent et déchargent les trains deux fois plus vite.\n"
+			"• Un train rapide freine de loin : espacez vos signaux."));
+
 	AddMessage(TEXT("PFCodex_Fusion"), UPFSchematic_Fusion::StaticClass(),
 		LOCTEXT("Codex_Fusion", "Projet Fusion : la fusion"),
 		LOCTEXT("Codex_Fusion_T", "La centrale à fusion produit 7 500 MW.\n\n"

@@ -10,6 +10,8 @@
 #include "Patching/NativeHookManager.h"
 #include "Engine/DataTable.h"
 #include "Buildables/PFBuildables.h"
+#include "Buildables/PFTrains.h"
+#include "FGLocomotive.h"
 #include "FGCategory.h"
 #include "Buildables/FGBuildable.h"
 #include "Buildables/FGBuildableGeneratorFuel.h"
@@ -288,6 +290,8 @@ namespace PFCat
 	static FString Logistics() { return FString(PFPaths::BuildMenu) + TEXT("BC_Logistics.BC_Logistics_C"); }
 	static FString Pipes() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_Pipes.SC_Pipes_C"); }
 	static FString Belts() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_ConveyorBelts.SC_ConveyorBelts_C"); }
+	static FString Vehicles() { return FString(PFPaths::BuildMenu) + TEXT("BC_Vehicles.BC_Vehicles_C"); }
+	static FString Trains() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_Trains.SC_Trains_C"); }
 	static FString PipeSupports() { return FString(PFPaths::BuildMenu) + TEXT("Sub_Transport/SC_PipeSupport.SC_PipeSupport_C"); }
 }
 
@@ -305,6 +309,12 @@ UPFDescB_ModuleForeuse::UPFDescB_ModuleForeuse() { PFSetup(TEXT("ModuleForeuse")
 UPFDescB_ChambreIrradiation::UPFDescB_ChambreIrradiation() { PFSetup(TEXT("ChambreIrradiation"), LOCTEXT("B_Irr", "Chambre d'irradiation"), LOCTEXT("B_Irr_D", "Irradie le lithium avec des déchets nucléaires pour produire du tritium. Les déchets sont rendus intacts."), PFCat::Manufacturers()); }
 UPFDescB_CentraleFusion::UPFDescB_CentraleFusion() { PFSetup(TEXT("CentraleFusion"), LOCTEXT("B_Fusion", "Centrale à fusion"), LOCTEXT("B_Fusion_D", "2 500 MW. Brûle des pastilles D-T, refroidit ses aimants à l'hélium. Allumage : 60 s à 1 500 MW."), PFCat::Generators()); }
 
+
+// Train Mk2 (décidé le 2026-12-11, fait le 23/12)
+UPFDescV_LocomotiveMk2::UPFDescV_LocomotiveMk2() { PFSetup(TEXT("LocomotiveMk2"), LOCTEXT("V_LocomotiveMk2", "Locomotive électrique Mk2"), LOCTEXT("V_LocomotiveMk2_D", "Propulsion magnétique : 240 km/h, le double de la première locomotive, et une traction deux fois plus forte. De 60 à 250 MW. Les wagons du jeu suivent. Dans un train mixte, la locomotive la plus lente impose sa vitesse.")); }
+UPFDescB_GareMk2::UPFDescB_GareMk2() { PFSetup(TEXT("GareMk2"), LOCTEXT("B_GareMk2", "Gare Mk2"), LOCTEXT("B_GareMk2_D", "Tous les quais de cette gare, du jeu ou Mk2, chargent et déchargent les trains 2 fois plus vite. 100 MW."), PFCat::Trains()); }
+UPFDescB_QuaiFretMk2::UPFDescB_QuaiFretMk2() { PFSetup(TEXT("QuaiFretMk2"), LOCTEXT("B_QuaiFretMk2", "Quai de fret Mk2"), LOCTEXT("B_QuaiFretMk2_D", "Charge et décharge les wagons de fret, avec 4 entrées et 4 sorties de tapis au lieu de 2. 100 MW."), PFCat::Trains()); }
+UPFDescB_QuaiFluideMk2::UPFDescB_QuaiFluideMk2() { PFSetup(TEXT("QuaiFluideMk2"), LOCTEXT("B_QuaiFluideMk2", "Quai à fluide Mk2"), LOCTEXT("B_QuaiFluideMk2_D", "Charge et décharge les liquides et les gaz, avec 4 entrées et 4 sorties de tuyau au lieu de 2. 100 MW."), PFCat::Trains()); }
 
 // Réseau thermique
 UPFDescB_CableThermiqueMk1::UPFDescB_CableThermiqueMk1() { PFSetup(TEXT("CableThermiqueMk1"), LOCTEXT("B_CabMk1", "Câble thermique Mk1"), LOCTEXT("B_CabMk1_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 100 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
@@ -960,6 +970,10 @@ void FPFContent::Apply()
 		{ CDO<UPFDescB_SupportCableMural>(), CDO<UPFBuild_SupportCableMural>(), { Amt(TigeCu, 2), Amt(Concrete, 1) } },
 		{ CDO<UPFDescB_SupportCablePlafond>(), CDO<UPFBuild_SupportCablePlafond>(), { Amt(TigeCu, 2), Amt(Concrete, 1) } },
 		{ CDO<UPFDescB_FusionneurThermique>(), CDO<UPFBuild_FusionneurThermique>(), { Amt(TigeCu, 4), Amt(Rotor, 1), Amt(Concrete, 1) } },
+		// Train Mk2 (PLAN_CONTENU section 9) : la locomotive, un véhicule, est plus bas
+		{ CDO<UPFDescB_GareMk2>(), CDO<UPFBuild_GareMk2>(), { Amt(HeavyFrame, 20), Amt(Computer, 20), Amt(Concrete, 50), Amt(Aimant, 20) } },
+		{ CDO<UPFDescB_QuaiFretMk2>(), CDO<UPFBuild_QuaiFretMk2>(), { Amt(HeavyFrame, 20), Amt(Computer, 20), Amt(Concrete, 50), Amt(Aimant, 20) } },
+		{ CDO<UPFDescB_QuaiFluideMk2>(), CDO<UPFBuild_QuaiFluideMk2>(), { Amt(HeavyFrame, 20), Amt(Computer, 20), Amt(Concrete, 50), Amt(Aimant, 20) } },
 		// Paliers 10 et 11 (2026-12-12, PLAN_CONTENU section 9)
 		{ CDO<UPFDescB_ForeuseLaser>(), CDO<UPFBuild_ForeuseLaser>(), { Amt(TrouNoirEncapsule, 2), Amt(EmetteurLaser, 4), Amt(FusedFrame, 20), Amt(TemporalProcessor, 10), Amt(CoolingSystem, 50) } },
 		{ CDO<UPFDescB_ExtracteurLaser>(), CDO<UPFBuild_ExtracteurLaser>(), { Amt(TrouNoirEncapsule, 1), Amt(EmetteurLaser, 2), Amt(FusedFrame, 10), Amt(TemporalProcessor, 5), Amt(CoolingSystem, 30) } },
@@ -1016,7 +1030,7 @@ void FPFContent::Apply()
 			}
 			// Bâtiments enfants d'un Blueprint du jeu (2026-12-12) : nom du descripteur ; réglages des lasers.
 			const bool bLaser = Desc->AssetName == TEXT("ForeuseLaser") || Desc->AssetName == TEXT("ExtracteurLaser");
-			if (bLaser || Desc->AssetName == TEXT("ConvoyeurMagnetique"))
+			if (bLaser || Desc->AssetName == TEXT("ConvoyeurMagnetique") || FPFTrains::IsTrainBuilding(Desc->AssetName))
 			{
 				AFGBuildable* Child = BuildClass->GetDefaultObject<AFGBuildable>();
 				if (FTextProperty* NameProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDisplayName")))
@@ -1067,7 +1081,8 @@ void FPFContent::Apply()
 		const bool bPower = Desc->SubCategoryPath.Contains(TEXT("Sub_Power"));
 		const bool bStorage = Desc->SubCategoryPath.Contains(TEXT("Sub_Organisation"));
 		const bool bLogistics = Desc->SubCategoryPath.Contains(TEXT("Sub_Transport"));
-		const FString CatPath = bPower ? PFCat::Power() : (bStorage ? PFCat::Organisation() : (bLogistics ? PFCat::Logistics() : PFCat::Production()));
+		const bool bTrains = Desc->SubCategoryPath.Contains(TEXT("SC_Trains"));
+		const FString CatPath = bTrains ? PFCat::Vehicles() : bPower ? PFCat::Power() : (bStorage ? PFCat::Organisation() : (bLogistics ? PFCat::Logistics() : PFCat::Production()));
 		UClass* Cat = TSoftClassPtr<UFGCategory>(FSoftObjectPath(CatPath)).LoadSynchronous();
 		UClass* SubCat = TSoftClassPtr<UFGCategory>(FSoftObjectPath(Desc->SubCategoryPath)).LoadSynchronous();
 		Desc->PFSetCategories(Cat, SubCat);
@@ -1119,6 +1134,9 @@ void FPFContent::Apply()
 			if (Desc->AssetName == TEXT("ForeuseLaser")) { Folder = TEXT("MinerMK3"); GameDesc = TEXT("Desc_MinerMk3"); }
 			else if (Desc->AssetName == TEXT("ExtracteurLaser")) { Folder = TEXT("OilPump"); GameDesc = TEXT("Desc_OilPump"); }
 			else if (Desc->AssetName == TEXT("ConvoyeurMagnetique")) { Folder = TEXT("ConveyorBeltMk1"); GameDesc = TEXT("Desc_ConveyorBeltMk1"); }
+			else if (Desc->AssetName == TEXT("GareMk2")) { Folder = TEXT("Train/Station"); GameDesc = TEXT("Desc_TrainStation"); }
+			else if (Desc->AssetName == TEXT("QuaiFretMk2")) { Folder = TEXT("Train/Station"); GameDesc = TEXT("Desc_TrainDockingStation"); }
+			else if (Desc->AssetName == TEXT("QuaiFluideMk2")) { Folder = TEXT("Train/Station"); GameDesc = TEXT("Desc_TrainDockingStationLiquid"); }
 			const TSubclassOf<UFGItemDescriptor> Parent = Folder.IsEmpty() ? nullptr : LoadItem(Building(Folder, GameDesc));
 			if (Parent)
 			{
@@ -1133,6 +1151,31 @@ void FPFContent::Apply()
 		}
 
 		Def.Recipe->PFSet(FText::GetEmpty(), Def.Cost, { FItemAmount(Desc->GetClass(), 1) }, 1.f, M_BuildGun);
+	}
+
+	// ============================================================ Véhicules : locomotive Mk2 (2026-12-23)
+	{
+		UPFDescV_LocomotiveMk2* Desc = CDO<UPFDescV_LocomotiveMk2>();
+		UClass* VehicleClass = TSoftClassPtr<AFGVehicle>(FSoftObjectPath(FPFTrains::LocomotiveClassPath)).LoadSynchronous();
+		if (VehicleClass && VehicleClass->IsChildOf(AFGLocomotive::StaticClass()))
+		{
+			Desc->PFSetVehicle(VehicleClass);
+			FPFTrains::ApplyPower(VehicleClass->GetDefaultObject<AFGLocomotive>());
+		}
+		else
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("Blueprint manquant : %s (lancer Outils/pf_trains.py dans l'éditeur ; la locomotive Mk2 ne sera pas constructible)"), FPFTrains::LocomotiveClassPath);
+		}
+		if (UTexture2D* Icon = LoadIcon(Desc->AssetName))
+		{
+			UFGItemDescriptor::SetSmallIcon(Desc->GetClass(), Icon);
+			UFGItemDescriptor::SetBigIcon(Desc->GetClass(), Icon);
+		}
+		UClass* Cat = TSoftClassPtr<UFGCategory>(FSoftObjectPath(PFCat::Vehicles())).LoadSynchronous();
+		UClass* SubCat = TSoftClassPtr<UFGCategory>(FSoftObjectPath(PFCat::Trains())).LoadSynchronous();
+		Desc->PFPlaceNextTo(LoadItem(TEXT("/Game/FactoryGame/Buildable/Vehicle/Train/Locomotive/Desc_Locomotive.Desc_Locomotive_C")), Cat, SubCat);
+		CDO<UPFBuild_LocomotiveMk2>()->PFSet(FText::GetEmpty(), { Amt(HeavyFrame, 10), Amt(Motor, 10), Amt(Computer, 10), Amt(Aimant, 20) },
+			{ FItemAmount(Desc->GetClass(), 1) }, 1.f, M_BuildGun);
 	}
 
 	// ============================================================ Jalons
@@ -1228,6 +1271,20 @@ void FPFContent::Apply()
 		{ Amt(HeatSink, 100), Amt(Computer, 50), Amt(CoolingSystem, 50) },
 		{ UPFBuild_CableThermiqueMk3::StaticClass(), UPFRecipe_NitrureBore::StaticClass(), UPFBuild_TuyauMk3::StaticClass(), UPFBuild_TuyauMk3SansIndicateur::StaticClass(), UPFRecipe_AltSupercalculateurRefroidi::StaticClass(), UPFRecipe_AltRefroidissementIsole::StaticClass() },
 		300.f);
+
+	// Train Mk2 (décidé le 2026-12-11 ; oublié jusqu'au 23/12) : palier 8, les aimants permanents viennent de « Chimie ».
+	{
+		TArray<TSubclassOf<UFGRecipe>> Recipes = { UPFBuild_GareMk2::StaticClass(), UPFBuild_QuaiFretMk2::StaticClass(), UPFBuild_QuaiFluideMk2::StaticClass() };
+		if (CDO<UPFDescV_LocomotiveMk2>()->mVehicleClass) { Recipes.Insert(TSubclassOf<UFGRecipe>(UPFBuild_LocomotiveMk2::StaticClass()), 0); }
+		CDO<UPFSchematic_TransportRapide>()->PFSet(
+			LOCTEXT("S_TransportRapide", "Projet Fusion : Transport rapide"),
+			LOCTEXT("S_TransportRapide_D", "Le train Mk2 : une locomotive à propulsion magnétique à 240 km/h, des quais avec deux fois plus d'entrées et de sorties, et une gare qui charge les trains deux fois plus vite."),
+			8,
+			{ Amt(HeavyFrame, 100), Amt(Computer, 100), Amt(Aimant, 100) },
+			Recipes,
+			600.f);
+		CDO<UPFSchematic_TransportRapide>()->PFSetDependencies({ UPFSchematic_Chimie::StaticClass() });
+	}
 
 	CDO<UPFSchematic_Fusion>()->PFSet(
 		LOCTEXT("S_Fusion", "Projet Fusion III : Fusion"),
@@ -1378,7 +1435,7 @@ void FPFContent::Apply()
 
 		SchematicsWithModRecipes = {
 			UPFSchematic_Refroidissement::StaticClass(), UPFSchematic_Thermodynamique::StaticClass(), UPFSchematic_Chimie::StaticClass(), UPFSchematic_Gaz::StaticClass(),
-			UPFSchematic_NucleaireAvance::StaticClass(), UPFSchematic_ThermoAvancee::StaticClass(), UPFSchematic_Fusion::StaticClass(),
+			UPFSchematic_NucleaireAvance::StaticClass(), UPFSchematic_ThermoAvancee::StaticClass(), UPFSchematic_TransportRapide::StaticClass(), UPFSchematic_Fusion::StaticClass(),
 			UPFSchematic_HautesEnergies::StaticClass(), UPFSchematic_MatiereDegeneree::StaticClass(), UPFSchematic_Magnetisme::StaticClass(),
 			UPFSchematic_MateriauxSpatiaux::StaticClass(), UPFSchematic_Arche::StaticClass(), UPFSchematic_ExtractionLaser1::StaticClass(),
 			UPFSchematic_Antimatiere::StaticClass(), UPFSchematic_ExtractionLaser2::StaticClass(), UPFSchematic_Catapulte::StaticClass(), UPFSchematic_Prospection::StaticClass() };
@@ -1402,6 +1459,7 @@ void FPFContent::Apply()
 			{ CDO<UPFSchematic_Gaz>(), TEXT("Schematic_Gaz"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_NucleaireAvance>(), TEXT("Schematic_NucleaireAvance"), TEXT("Schematic_8-1") },
 			{ CDO<UPFSchematic_ThermoAvancee>(), TEXT("Schematic_ThermoAvancee"), TEXT("Schematic_5-1") },
+			{ CDO<UPFSchematic_TransportRapide>(), TEXT("Schematic_TransportRapide"), TEXT("Schematic_6-3") },
 			{ CDO<UPFSchematic_Fusion>(), TEXT("Schematic_Fusion"), TEXT("Schematic_5-1") },
 			{ CDO<UPFSchematic_HautesEnergies>(), TEXT("Schematic_HautesEnergies"), TEXT("Schematic_9-5") },
 			{ CDO<UPFSchematic_MatiereDegeneree>(), TEXT("Schematic_MatiereDegeneree"), TEXT("Schematic_9-5") },

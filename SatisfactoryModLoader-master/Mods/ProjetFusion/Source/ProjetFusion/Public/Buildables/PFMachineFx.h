@@ -6,6 +6,7 @@
 
 class AFGBuildableFactory;
 class UStaticMeshComponent;
+class USceneComponent;
 class UFXSystemComponent;
 class UCurveFloat;
 class UMaterialInstanceDynamic;
@@ -173,6 +174,11 @@ public:
 	// ---- État des pièces, lu par les sons (PFMachineSounds, 2026-12-23) : chaque son suit la pièce qui le fait.
 	/** « En marche » au sens des animations (cheminée : relâche du gaz ; piège : alimenté ; modules : leur machine tourne). */
 	static bool IsRunning(const AFGBuildableFactory* Machine);
+
+	/** Ligne <Nom> de la table générée (locomotive Mk2 : elle n'est pas une machine, PFTrains l'anime). */
+	static const FPFFxMachineDef* FindDefByName(const FString& Name);
+	/** Effet du jeu accroché à Root, créé éteint ; nullptr (et un avertissement) s'il est introuvable. */
+	static UFXSystemComponent* SpawnEffect(USceneComponent* Root, const FPFFxEffectDef& E);
 	/** Suivre l'avancement du cycle même sans pièce qui en dépend. */
 	void TrackProgress() { bTrackProgress = true; SetComponentTickEnabled(true); }
 	float GetCycleProgress() const { return LocalProgress; }

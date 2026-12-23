@@ -1,5 +1,7 @@
 ﻿#include "Content/PFContentBase.h"
 #include "FGCategory.h"
+#include "FGVehicle.h"
+#include "UObject/UnrealType.h"
 #include "FGSchematicCategory.h"
 #include "Engine/Texture2D.h"
 #include "PFBalance.h" // LogProjetFusion
@@ -201,6 +203,45 @@ void UPFBuildingDescBase::PFSetCategories(TSubclassOf<UFGCategory> Category, TSu
 	if (Category) { mCategory = Category; }
 	mSubCategories.Reset();
 	if (SubCategory) { mSubCategories.Add(SubCategory); }
+}
+
+// ============================================================ Véhicules
+void UPFVehicleDescBase::PFSetup(const FString& InAssetName, const FText& Name, const FText& Desc)
+{
+	AssetName = InAssetName;
+	mUseDisplayNameAndDescription = true;
+	mDisplayName = Name;
+	mDescription = Desc;
+	mStackSize = EStackSize::SS_ONE;
+}
+
+void UPFVehicleDescBase::PFSetVehicle(UClass* VehicleClass)
+{
+	if (!VehicleClass || !VehicleClass->IsChildOf(AFGVehicle::StaticClass())) { return; }
+	PFKeepAlive(VehicleClass);
+	mVehicleClass = VehicleClass;
+	AFGVehicle* Vehicle = VehicleClass->GetDefaultObject<AFGVehicle>();
+	if (FTextProperty* NameProp = FindFProperty<FTextProperty>(AFGVehicle::StaticClass(), TEXT("mDisplayName"))) { NameProp->SetPropertyValue_InContainer(Vehicle, mDisplayName); }
+	if (FTextProperty* DescProp = FindFProperty<FTextProperty>(AFGVehicle::StaticClass(), TEXT("mDescription"))) { DescProp->SetPropertyValue_InContainer(Vehicle, mDescription); }
+}
+
+void UPFVehicleDescBase::PFPlaceNextTo(TSubclassOf<UFGItemDescriptor> GameDescriptor, TSubclassOf<UFGCategory> Category, TSubclassOf<UFGCategory> SubCategory)
+{
+	PFKeepAlive(Category);
+	PFKeepAlive(SubCategory);
+	if (Category) { mCategory = Category; }
+	mSubCategories.Reset();
+	if (SubCategory) { mSubCategories.Add(SubCategory); }
+	if (!GameDescriptor) { return; }
+	mMenuPriority = UFGItemDescriptor::GetMenuPriority(GameDescriptor) + 0.5f;
+	const TSubclassOf<UFGQuickSwitchGroup> Group = UFGItemDescriptor::GetQuickSwitchGroup(GameDescriptor);
+	PFKeepAlive(Group);
+	mQuickSwitchGroup = Group;
+	if (!UFGItemDescriptor::GetSmallIcon(GetClass()))
+	{
+		UFGItemDescriptor::SetSmallIcon(GetClass(), UFGItemDescriptor::GetSmallIcon(GameDescriptor));
+		UFGItemDescriptor::SetBigIcon(GetClass(), UFGItemDescriptor::GetBigIcon(GameDescriptor));
+	}
 }
 
 // ============================================================ Catégories d'objets

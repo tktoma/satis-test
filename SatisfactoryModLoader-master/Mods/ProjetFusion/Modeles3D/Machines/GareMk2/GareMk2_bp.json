@@ -1,0 +1,120 @@
+{
+ "nom": "GareMk2",
+ "garder": "FGColoredInstanceMeshProxy (Static Mesh = SM_GareMk2)",
+ "supprimer": [],
+ "clearance": null,
+ "port": null,
+ "raccords": {},
+ "echelles": [],
+ "animations": {
+  "helices": [
+   {
+    "mesh": "SM_GareMk2_Helice1",
+    "pos": [
+     -180,
+     960,
+     2103
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": -0.4
+   },
+   {
+    "mesh": "SM_GareMk2_Helice2",
+    "pos": [
+     -180,
+     -960,
+     2103
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.4
+   }
+  ],
+  "pistons": [],
+  "effets": [
+   {
+    "genre": "arc",
+    "pos": [
+     -500,
+     330,
+     1555
+    ],
+    "axe": [
+     950,
+     0,
+     0
+    ],
+    "echelle": 1.6
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     -500,
+     -330,
+     1555
+    ],
+    "axe": [
+     950,
+     0,
+     0
+    ],
+    "echelle": 1.6
+   }
+  ],
+  "gyros": [
+   {
+    "mesh": "SM_GareMk2_AnneauA",
+    "parent": null,
+    "pos": [
+     330,
+     0,
+     2375
+    ],
+    "axe": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "vitesse": 0.12
+   },
+   {
+    "mesh": "SM_GareMk2_AnneauB",
+    "parent": "AnneauA",
+    "pos": [
+     330,
+     0,
+     2375
+    ],
+    "axe": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "vitesse": 0.2
+   },
+   {
+    "mesh": "SM_GareMk2_AnneauC",
+    "parent": "AnneauB",
+    "pos": [
+     330,
+     0,
+     2375
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "vitesse": 0.35
+   }
+  ],
+  "bras": []
+ }
+}

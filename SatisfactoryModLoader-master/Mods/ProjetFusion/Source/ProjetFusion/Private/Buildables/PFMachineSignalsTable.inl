@@ -9,6 +9,7 @@ static const FPFMachineSignalsDef GPFMachineSignals[] = {
 	{ TEXT("Electrolyseur"), true, FVector(645, -245, 615), 90.0f, FVector(0, 0, 350), { TEXT("Blender/Play_Blender_Residue"), TEXT("Converter/Play_Converter_Idle_Powered") } },
 	{ TEXT("ExtracteurLaser"), true, FVector(4, -455, 1580), 0.0f, FVector(0, 0, 600), { nullptr, nullptr } },
 	{ TEXT("ForeuseLaser"), true, FVector(142, -298, 1610), 90.0f, FVector(0, 0, 600), { nullptr, nullptr } },
+	{ TEXT("GareMk2"), false, FVector::ZeroVector, 0.0f, FVector(330, 0, 2375), { TEXT("HadronCollider/Play_HadronCollider_Ring02"), nullptr } },
 	{ TEXT("MachineTri"), true, FVector(262, -445, 1110), 0.0f, FVector(-300, 0, 500), { TEXT("Blender/Play_Blender_Ambience"), TEXT("Blender/Play_Blender_Rattle") } },
 	{ TEXT("ModuleExtracteurMk1"), true, FVector(-250, -145, 240), -90.0f, FVector(0, 0, 200), { TEXT("Pipeline/Play_PipelinePumpMk2_Engine"), nullptr } },
 	{ TEXT("ModuleExtracteurMk2"), true, FVector(-250, -125, 240), -90.0f, FVector(0, 0, 200), { TEXT("Pipeline/Play_PipelinePumpMk2_Engine"), TEXT("Pump/Pump_Oil/Play_F_Pump_Oil_Pump_Engine") } },

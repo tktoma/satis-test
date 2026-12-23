@@ -225,6 +225,30 @@ static const FPFFxEffectDef GPFEffects_ForeuseLaser[] = {
 	{ TEXT("arc"), FVector(101, 101, 340), FVector(-101, -101, -300), 1.00f },
 	{ TEXT("arc"), FVector(101, -101, 340), FVector(-101, 101, -300), 1.00f },
 };
+static const FPFFxRotorDef GPFRotors_GareMk2[] = {
+	{ TEXT("SM_GareMk2_Helice1"), FVector(-180, 960, 2103), FVector(0.000, 0.000, 1.000), -0.40f },
+	{ TEXT("SM_GareMk2_Helice2"), FVector(-180, -960, 2103), FVector(0.000, 0.000, 1.000), 0.40f },
+};
+static const FPFFxEffectDef GPFEffects_GareMk2[] = {
+	{ TEXT("arc"), FVector(-500, 330, 1555), FVector(950, 0, 0), 1.60f },
+	{ TEXT("arc"), FVector(-500, -330, 1555), FVector(950, 0, 0), 1.60f },
+};
+static const FPFFxGyroDef GPFGyros_GareMk2[] = {
+	{ TEXT("SM_GareMk2_AnneauA"), -1, FVector(330, 0, 2375), FVector(0.000, -1.000, 0.000), 0.120f },
+	{ TEXT("SM_GareMk2_AnneauB"), 0, FVector(330, 0, 2375), FVector(0.000, 0.000, 1.000), 0.200f },
+	{ TEXT("SM_GareMk2_AnneauC"), 1, FVector(330, 0, 2375), FVector(1.000, 0.000, 0.000), 0.350f },
+};
+static const FPFFxRotorDef GPFRotors_LocomotiveMk2[] = {
+	{ TEXT("SM_LocomotiveMk2_Helice1"), FVector(272, 262, 574), FVector(1.000, 0.000, 0.000), -5.00f },
+	{ TEXT("SM_LocomotiveMk2_Helice2"), FVector(272, -262, 574), FVector(1.000, 0.000, 0.000), 5.00f },
+	{ TEXT("SM_LocomotiveMk2_Helice3"), FVector(-766, 0, 470), FVector(1.000, 0.000, 0.000), 3.00f },
+};
+static const FPFFxEffectDef GPFEffects_LocomotiveMk2[] = {
+	{ TEXT("arc"), FVector(-629, 100, 748), FVector(141, 0, 0), 0.80f },
+	{ TEXT("arc"), FVector(-629, -100, 748), FVector(141, 0, 0), 0.80f },
+	{ TEXT("arc"), FVector(-436, 100, 748), FVector(160, 0, 0), 0.80f },
+	{ TEXT("arc"), FVector(-436, -100, 748), FVector(160, 0, 0), 0.80f },
+};
 static const FPFFxRotorDef GPFRotors_MachineTri[] = {
 	{ TEXT("SM_MachineTri_Helice1"), FVector(-620, 260, 597), FVector(0.000, 0.000, 1.000), 1.50f },
 	{ TEXT("SM_MachineTri_Helice1"), FVector(-620, 0, 597), FVector(0.000, 0.000, 1.000), 1.50f },
@@ -287,6 +311,34 @@ static const FPFFxChaseLightDef GPFChaseLights_PiegeMagnetique[] = {
 	{ TEXT("SM_PiegeMagnetique_Halo"), FVector(160.0, 0.0, 500.0), 0.00f, 288.00f, FLinearColor(0.080f, 0.350f, 1.000f), 0.45f },
 };
 static const FPFFxChaseDef GPFChase_PiegeMagnetique = { GPFChaseLights_PiegeMagnetique, 5, 0.400f, 200.0f };
+static const FPFFxRotorDef GPFRotors_QuaiFluideMk2[] = {
+	{ TEXT("SM_QuaiFluideMk2_Helice1"), FVector(-672, 1600, 700), FVector(0.000, 1.000, 0.000), -1.60f },
+	{ TEXT("SM_QuaiFluideMk2_Helice2"), FVector(672, 1600, 700), FVector(0.000, 1.000, 0.000), 1.60f },
+};
+static const FPFFxEffectDef GPFEffects_QuaiFluideMk2[] = {
+	{ TEXT("arc"), FVector(-60, 1046, 2040), FVector(0, -442, 0), 1.00f },
+	{ TEXT("arc"), FVector(-60, -604, 2040), FVector(0, -402, 0), 1.00f },
+};
+static const FPFFxGyroDef GPFGyros_QuaiFluideMk2[] = {
+	{ TEXT("SM_QuaiFluideMk2_Volant1A"), -1, FVector(4, 1330, 2222), FVector(1.000, 0.000, 0.000), -0.450f },
+	{ TEXT("SM_QuaiFluideMk2_Volant1B"), 0, FVector(4, 1330, 2222), FVector(0.000, -1.000, 0.000), -0.720f },
+	{ TEXT("SM_QuaiFluideMk2_Volant2A"), -1, FVector(4, -1290, 2222), FVector(1.000, 0.000, 0.000), 0.450f },
+	{ TEXT("SM_QuaiFluideMk2_Volant2B"), 2, FVector(4, -1290, 2222), FVector(0.000, -1.000, 0.000), 0.720f },
+};
+static const FPFFxRotorDef GPFRotors_QuaiFretMk2[] = {
+	{ TEXT("SM_QuaiFretMk2_Helice1"), FVector(-672, 1479, 846), FVector(0.000, 0.000, 1.000), -2.20f },
+	{ TEXT("SM_QuaiFretMk2_Helice2"), FVector(672, 1479, 846), FVector(0.000, 0.000, 1.000), 2.20f },
+};
+static const FPFFxEffectDef GPFEffects_QuaiFretMk2[] = {
+	{ TEXT("arc"), FVector(-60, 1046, 2052), FVector(0, -442, 0), 1.00f },
+	{ TEXT("arc"), FVector(-60, -604, 2052), FVector(0, -402, 0), 1.00f },
+};
+static const FPFFxGyroDef GPFGyros_QuaiFretMk2[] = {
+	{ TEXT("SM_QuaiFretMk2_Volant1A"), -1, FVector(4, 1330, 2234), FVector(1.000, 0.000, 0.000), -0.450f },
+	{ TEXT("SM_QuaiFretMk2_Volant1B"), 0, FVector(4, 1330, 2234), FVector(0.000, -1.000, 0.000), -0.720f },
+	{ TEXT("SM_QuaiFretMk2_Volant2A"), -1, FVector(4, -1290, 2234), FVector(1.000, 0.000, 0.000), 0.450f },
+	{ TEXT("SM_QuaiFretMk2_Volant2B"), 2, FVector(4, -1290, 2234), FVector(0.000, -1.000, 0.000), 0.720f },
+};
 static const FPFFxRotorDef GPFRotors_Refroidisseur[] = {
 	{ TEXT("SM_Refroidisseur_Helice1"), FVector(250, 220, 394), FVector(0.000, 0.000, 1.000), 4.00f },
 	{ TEXT("SM_Refroidisseur_Helice2"), FVector(-190, 240, 315), FVector(0.000, 0.000, 1.000), 2.00f },
@@ -318,6 +370,8 @@ static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("Electrolyseur"), GPFRotors_Electrolyseur, 1, GPFEffects_Electrolyseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ExtracteurLaser"), GPFRotors_ExtracteurLaser, 2, GPFEffects_ExtracteurLaser, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ForeuseLaser"), GPFRotors_ForeuseLaser, 4, GPFEffects_ForeuseLaser, 4, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
+	{ TEXT("GareMk2"), GPFRotors_GareMk2, 2, GPFEffects_GareMk2, 2, nullptr, 0, GPFGyros_GareMk2, 3, nullptr, 0, nullptr, nullptr },
+	{ TEXT("LocomotiveMk2"), GPFRotors_LocomotiveMk2, 3, GPFEffects_LocomotiveMk2, 4, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("MachineTri"), GPFRotors_MachineTri, 15, nullptr, 0, GPFPistons_MachineTri, 1, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ModuleExtracteurMk1"), GPFRotors_ModuleExtracteurMk1, 1, nullptr, 0, GPFPistons_ModuleExtracteurMk1, 2, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ModuleExtracteurMk2"), GPFRotors_ModuleExtracteurMk2, 1, nullptr, 0, GPFPistons_ModuleExtracteurMk2, 4, nullptr, 0, nullptr, 0, nullptr, nullptr },
@@ -325,6 +379,8 @@ static const FPFFxMachineDef GPFMachineFx[] = {
 	{ TEXT("ModuleForeuseMk2"), nullptr, 0, nullptr, 0, GPFPistons_ModuleForeuseMk2, 3, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("ModuleForeuseMk3"), GPFRotors_ModuleForeuseMk3, 1, nullptr, 0, GPFPistons_ModuleForeuseMk3, 2, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("PiegeMagnetique"), GPFRotors_PiegeMagnetique, 1, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, &GPFChase_PiegeMagnetique },
+	{ TEXT("QuaiFluideMk2"), GPFRotors_QuaiFluideMk2, 2, GPFEffects_QuaiFluideMk2, 2, nullptr, 0, GPFGyros_QuaiFluideMk2, 4, nullptr, 0, nullptr, nullptr },
+	{ TEXT("QuaiFretMk2"), GPFRotors_QuaiFretMk2, 2, GPFEffects_QuaiFretMk2, 2, nullptr, 0, GPFGyros_QuaiFretMk2, 4, nullptr, 0, nullptr, nullptr },
 	{ TEXT("Refroidisseur"), GPFRotors_Refroidisseur, 3, GPFEffects_Refroidisseur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("TourRefroidissement"), nullptr, 0, GPFEffects_TourRefroidissement, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },
 	{ TEXT("TurbineVapeur"), GPFRotors_TurbineVapeur, 1, GPFEffects_TurbineVapeur, 2, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr },

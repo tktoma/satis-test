@@ -183,6 +183,17 @@ namespace PFBalance
 	/** Hauteur du port ajouté sur le côté des machines du jeu (cm au-dessus du bas de la machine). */
 	constexpr float AutoPortHeight = 150.f;
 
+	// ---------------------------------------------------------- Train Mk2 (décidé le 2026-12-11, fait le 23/12)
+	/** Vitesse de la locomotive Mk2 : le double du jeu (120 km/h). Les wagons du jeu l'acceptent aussi. */
+	constexpr float TrainMk2MaxSpeedKmH = 240.f;
+	constexpr float TrainMk2SpeedFactor = 2.f;      // courbes de traction et de frein étirées d'autant
+	constexpr float TrainMk2TractionFactor = 2.f;
+	constexpr float TrainMk2BrakeFactor = 2.5f;     // il faut s'arrêter depuis une vitesse double
+	constexpr float TrainMk2IdleMW = 60.f;          // jeu : 25
+	constexpr float TrainMk2MaxMW = 250.f;          // jeu : 110
+	/** Gare Mk2 : ses quais chargent et déchargent tant de fois plus vite (13,5 s au lieu de 27 s). */
+	constexpr float StationMk2LoadSpeed = 2.f;
+
 	// ---------------------------------------------------------- Consommation électrique
 	/**
 	 * Consommation (MW à 100 %) de chaque bâtiment du mod, imposée par le code au chargement
@@ -203,6 +214,9 @@ namespace PFBalance
 			{ TEXT("ChambreIrradiation"), 50.f },
 			{ TEXT("Cheminee"), 5.f },          // s'arrête sans électricité
 			{ TEXT("PiegeMagnetique"), 500.f },  // = MagneticTrapPowerMW (déclaré plus bas) ; coupure avec de l'antimatière = explosion
+			{ TEXT("GareMk2"), 100.f },          // gare et quais du jeu : 50 MW
+			{ TEXT("QuaiFretMk2"), 100.f },
+			{ TEXT("QuaiFluideMk2"), 100.f },
 			{ TEXT("ModuleForeuseMk2"), 0.f },  // leur électricité passe par la foreuse
 			{ TEXT("ModuleForeuseMk3"), 0.f },
 			{ TEXT("ModuleExtracteurMk1"), 0.f },

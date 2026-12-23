@@ -147,6 +147,8 @@ SONS.update({
     "TurbineVapeur": (["Generator/Generator_Coal/MixDown/Play_B_Generator_Coal_MixDown_TurbineLoop"], (0, 0, 400)),
     # Foreuse et extracteur laser : sons hérités de la foreuse Mk3 / de l'extracteur du jeu, on ne pose que l'antenne.
     "ForeuseLaser": ([], (0, 0, 600)),
+    # Gare Mk2 (23/12) : ronflement du grand cardan du toit ; les quais gardent les bruits de grue du jeu.
+    "GareMk2": (["HadronCollider/Play_HadronCollider_Ring02"], (330, 0, 2375)),
     "ExtracteurLaser": ([], (0, 0, 600)),
 })
 L = ["// Généré par Modeles3D/Machines/genere_fx.py (voyants des fiches <Nom>_bp.json, sons choisis dans ce script) : ne pas modifier à la main.",

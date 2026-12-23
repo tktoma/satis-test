@@ -1,0 +1,116 @@
+{
+ "nom": "LocomotiveMk2",
+ "garder": "locomotive du jeu + carénage posé par le C++",
+ "supprimer": [],
+ "clearance": null,
+ "port": null,
+ "raccords": {},
+ "echelles": [],
+ "animations": {
+  "helices": [
+   {
+    "mesh": "SM_LocomotiveMk2_Helice1",
+    "pos": [
+     272,
+     262,
+     574
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "vitesse": -5.0
+   },
+   {
+    "mesh": "SM_LocomotiveMk2_Helice2",
+    "pos": [
+     272,
+     -262,
+     574
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "vitesse": 5.0
+   },
+   {
+    "mesh": "SM_LocomotiveMk2_Helice3",
+    "pos": [
+     -766,
+     0,
+     470
+    ],
+    "axe": [
+     1.0,
+     -0.0,
+     -0.0
+    ],
+    "vitesse": 3.0
+   }
+  ],
+  "pistons": [],
+  "effets": [
+   {
+    "genre": "arc",
+    "pos": [
+     -629,
+     100,
+     748
+    ],
+    "axe": [
+     141,
+     0,
+     0
+    ],
+    "echelle": 0.8
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     -629,
+     -100,
+     748
+    ],
+    "axe": [
+     141,
+     0,
+     0
+    ],
+    "echelle": 0.8
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     -436,
+     100,
+     748
+    ],
+    "axe": [
+     160,
+     0,
+     0
+    ],
+    "echelle": 0.8
+   },
+   {
+    "genre": "arc",
+    "pos": [
+     -436,
+     -100,
+     748
+    ],
+    "axe": [
+     160,
+     0,
+     0
+    ],
+    "echelle": 0.8
+   }
+  ],
+  "gyros": [],
+  "bras": []
+ }
+}

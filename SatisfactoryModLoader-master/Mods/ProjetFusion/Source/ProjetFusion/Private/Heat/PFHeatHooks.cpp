@@ -4,6 +4,7 @@
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Buildables/FGBuildableFrackingExtractor.h"
+#include "Buildables/FGBuildableTrainPlatform.h"
 #include "Patching/NativeHookManager.h"
 #include "Hologram/FGPipelineHologram.h"
 #include "Buildables/FGBuildablePipeline.h"
@@ -45,6 +46,7 @@ namespace
 	 */
 	bool IsModMachineUnpowered(const AFGBuildableFactory* Factory)
 	{
+		if (Factory->IsA<AFGBuildableTrainPlatform>()) { return false; }   // gare et quais Mk2 : le jeu gère leur courant (23/12)
 		static FCriticalSection Lock;
 		static TMap<const UClass*, bool> NeedsPower;
 		const UClass* Class = Factory->GetClass();

@@ -1278,3 +1278,58 @@ class PROJETFUSION_API UPFDescB_CatapulteOrbitale : public UPFBuildingDescBase
 public:
 	UPFDescB_CatapulteOrbitale();
 };
+
+// ------------------------------------------------------------------ Train Mk2 (2026-12-23) : palier 8, demande « Chimie » (aimants permanents)
+UCLASS()
+class PROJETFUSION_API UPFSchematic_TransportRapide : public UPFSchematicBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_LocomotiveMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescV_LocomotiveMk2 : public UPFVehicleDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescV_LocomotiveMk2();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_GareMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_GareMk2 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_GareMk2();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_QuaiFretMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_QuaiFretMk2 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_QuaiFretMk2();
+};
+UCLASS()
+class PROJETFUSION_API UPFBuild_QuaiFluideMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescB_QuaiFluideMk2 : public UPFBuildingDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescB_QuaiFluideMk2();
+};
