@@ -27,6 +27,7 @@ public:
 	/** <Nom> : icône T_<Nom>, modèle SM_<Nom> (tapis, sol), pièces SM_<Nom>_* (main, bombe lancée), sons <Nom>. */
 	FString AssetName;
 	void PFFinish(TSubclassOf<UFGAmmoTypeProjectile> Model, float MenuPriority);
+	virtual void PostInitProperties() override;
 
 protected:
 	void PFSetup(const FString& InAssetName, const FText& Name, const FText& Desc, TSubclassOf<AFGProjectile> Bomb);
@@ -179,6 +180,8 @@ public:
 	UPFNobeliskModel();
 	void Build(const FString& AssetName);
 	void SetShown(bool bShow);
+	/** Vue à la première personne : matériau du jeu qui suit la même déformation que les bras. */
+	void SetFirstPerson(bool bFirst);
 	/** 0 = en sécurité, 1 = armée (pétales ouverts, anneaux rapides). */
 	float Armed = 0.f;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
@@ -190,6 +193,9 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Petals;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Core;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Glow;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> HandGlow;
+	FString Asset;
+	bool bFirstPerson = false;
 	float Open = 0.f;
 	float Angle = 0.f;
 	float Time = 0.f;

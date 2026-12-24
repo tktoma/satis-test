@@ -7,7 +7,7 @@ Lancer dans l'éditeur, APRÈS le Build de Visual Studio et après pf_objets.py 
 Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_equipements.py
   1. textures et modèles de Modeles3D/Equipements -> /ProjetFusion/Equipment/Textures et /Mesh, icônes -> /ProjetFusion/Icons ;
   2. matériaux : une instance de M_PFObjetJeu par équipement, et les effets M_PFBouclier (dôme), M_PFRayonLaser, M_PFJetHover,
-     M_PFHorizon, M_PFDisqueAccretion, M_PFOndeNeutron, M_PFBrumeNeutron, M_PFJetGaz ;
+     M_PFHorizon, M_PFDisqueAccretion, M_PFOndeNeutron, M_PFBrumeNeutron, M_PFJetGaz, et la traînée du laser M_PFBrulureLaser (décalque) ;
   3. Blueprint Equip_HoverPackMk2, enfant de celui du hover pack du jeu (ses réglages sont posés par le C++).
 Relançable sans risque. Les fichiers du jeu ne sont jamais modifiés. Rapport : Saved/ProjetFusion_equipements.txt
 """
@@ -237,6 +237,67 @@ float m = 0.5 + 0.5 * sin(v * 27.0 - T * 38.0 + a * 3.0 + sin(a * 2.0 + T * 3.0)
 float fin = pow(1.0 - v, 1.35) * smoothstep(0.0, 0.03, v);
 return lerp(float3(0.95, 1.0, 0.55), Couleur.rgb, saturate(v * 3.5)) * fin * pow(saturate(F), 1.2) * (0.25 + 0.75 * n) * (0.5 + 0.5 * m) * 0.9;
 """, (), (("Couleur", (0.42, 0.62, 0.10, 1.0)),))
+
+
+def brulure(nom):
+    """Décalque d'un morceau de la traînée du laser (PFLaserTrail.cpp). Demi, Largeur, Marge et Depart en cm ; Age en secondes.
+    Deux morceaux voisins se recouvrent de Marge de chaque côté du joint : leurs poids s'y additionnent à 1, aucun joint ne se voit."""
+    chemin = MAT + "/" + nom
+    m = unreal.load_asset(chemin) if eal.does_asset_exist(chemin) else None
+    if m is None:
+        m = outils.create_asset(nom, MAT, unreal.Material, unreal.MaterialFactoryNew())
+    else:
+        mel.delete_all_material_expressions(m)
+    m.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    n = noeud(m, "Custom", -500, 0)
+    n.set_editor_property("code", BRULURE.strip() + "\n")
+    n.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    scalaires = (("Demi", 9.0), ("Largeur", 9.0), ("Marge", 4.0), ("Rond", 1.0), ("Depart", 0.0), ("Age", 0.0), ("Fondu", 1.0))
+    entrees = []
+    for e in ["UV", "T"] + [k for k, _ in scalaires]:
+        c = unreal.CustomInput()
+        c.set_editor_property("input_name", e)
+        entrees.append(c)
+    n.set_editor_property("inputs", entrees)
+    lie(noeud(m, "TextureCoordinate", -900, -200), "", n, "UV")
+    lie(noeud(m, "Time", -900, -100), "", n, "T")
+    for i, (k, v) in enumerate(scalaires):
+        lie(noeud(m, "ScalarParameter", -900, i * 80, parameter_name=k, default_value=v), "", n, k)
+    lueur = noeud(m, "ComponentMask", -200, 0, r=True, g=True, b=True, a=False)
+    cache = noeud(m, "ComponentMask", -200, 150, r=False, g=False, b=False, a=True)
+    lie(n, "", lueur, "")
+    lie(n, "", cache, "")
+    noir = noeud(m, "Constant3Vector", -200, -200, constant=unreal.LinearColor(0.012, 0.010, 0.009, 1.0))
+    mat_ = noeud(m, "Constant", -200, 300, r=0.8)
+    for x, p in ((noir, "MP_BASE_COLOR"), (lueur, "MP_EMISSIVE_COLOR"), (cache, "MP_OPACITY"), (mat_, "MP_ROUGHNESS")):
+        if not mel.connect_material_property(x, "", getattr(unreal.MaterialProperty, p)):
+            dit("ERREUR", "%s : %s pas relié" % (nom, p))
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    dit("OK", nom)
+
+
+BRULURE = """
+float t = (UV.x - 0.5) * 2.0 * Demi;
+float s = (UV.y - 0.5) * 2.0 * Largeur;
+float L = Demi - Marge;
+float poids = saturate((t + L + Marge) / (2.0 * Marge)) * saturate((L + Marge - t) / (2.0 * Marge));
+poids = lerp(poids, 1.0, Rond);
+float r = lerp(abs(s), length(float2(t, s)), Rond) / Largeur;
+float x = t + Depart;
+float grain = sin(x * 0.83 + s * 1.9) * sin(x * 0.31 - s * 0.7 + 1.3) + 0.6 * sin(x * 2.1 + s * 3.7) * sin(s * 2.9 - x * 1.7);
+float bord = r + 0.09 * grain;
+float noir = (1.0 - smoothstep(0.42, 0.95, bord)) * (0.86 + 0.08 * grain);
+float chaleur = exp(-r * r * (7.0 + Age * 9.0)) * exp(-Age * 0.6);
+chaleur *= 1.0 - 0.16 * saturate(Age) * (0.5 + 0.5 * grain);
+chaleur *= 0.94 + 0.06 * sin(T * 17.0 + x * 0.9);
+float3 lueur = float3(1.0, 0.16, 0.02) * pow(chaleur, 1.6) * 11.0 + float3(1.0, 0.62, 0.25) * pow(chaleur, 4.5) * 16.0;
+float cache = max(noir * Fondu, saturate(chaleur * 1.6));
+cache = 1.0 - pow(max(1.0 - cache, 0.001), poids);
+return float4(lueur * poids / max(cache, 0.05), cache);
+"""
+brulure("M_PFBrulureLaser")
 SPECIAUX = {"SM_PF_Sphere": onde, "SM_PF_Disque": accretion, "SM_PF_Geyser": jetgaz, "SM_PF_Dome": dome, "SM_PF_Rayon": rayon, "SM_PF_Jet": jet}
 
 # ---------------------------------------------------------------- 3. modèles

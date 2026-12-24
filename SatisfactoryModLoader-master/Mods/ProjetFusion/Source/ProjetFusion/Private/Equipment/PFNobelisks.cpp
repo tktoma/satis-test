@@ -38,6 +38,7 @@ namespace PFEquip
 {
 	UStaticMesh* Mesh(const FString& Name);
 	UMaterialInterface* Material(const TCHAR* Name);
+	UTexture2D* Texture(const TCHAR* Name);
 	UStaticMeshComponent* AddMesh(AActor* Owner, USceneComponent* Parent, FName Socket, UStaticMesh* InMesh, const FTransform& Relative);
 }
 
@@ -66,6 +67,20 @@ namespace PFNobeliskFx
 		if (!Class) { UE_LOG(LogProjetFusion, Warning, TEXT("[Nobélisques] introuvable dans le jeu : %s"), Path); }
 		return Class;
 	}
+
+	/** Lancer, prise en main, modèle dans la main, animations, sons et bruit de la munition From ; sa bombe et ses dégâts d'explosion ne sont pas repris. */
+	void CopyAmmo(UFGAmmoTypeProjectile* To, const UFGAmmoTypeProjectile* From)
+	{
+		static const TSet<FName> Skipped = { TEXT("mWeapon"), TEXT("mInstigator"), TEXT("mFiringTransform"), TEXT("mFiringDirection"), TEXT("mHasBeenInitialized"), TEXT("mAmmoTarget"),
+			TEXT("mWeaponDamageMultiplier"), TEXT("mAmmoTickFunction"), TEXT("mAudioEventsCache"), TEXT("mProjectileClass"), TEXT("mDamageTypesAtEndOfLife") };
+		for (const UClass* Level = UFGAmmoTypeProjectile::StaticClass(); Level && Level != UFGItemDescriptor::StaticClass(); Level = Level->GetSuperClass())
+		{
+			for (TFieldIterator<FProperty> It(Level, EFieldIteratorFlags::ExcludeSuper); It; ++It)
+			{
+				if (!Skipped.Contains(It->GetFName())) { It->CopyCompleteValue_InContainer(To, From); }
+			}
+		}
+	}
 }
 
 // ================================================================ Objets
@@ -90,16 +105,7 @@ void UPFNobeliskDescBase::PFFinish(TSubclassOf<UFGAmmoTypeProjectile> Model, flo
 {
 	if (const UFGAmmoTypeProjectile* Source = Model ? Model.GetDefaultObject() : nullptr)
 	{
-		// Lancer, prise en main, animations, sons et bruit du modèle ; sa bombe et ses dégâts d'explosion ne sont pas repris.
-		static const TSet<FName> Skipped = { TEXT("mWeapon"), TEXT("mInstigator"), TEXT("mFiringTransform"), TEXT("mFiringDirection"), TEXT("mHasBeenInitialized"), TEXT("mAmmoTarget"),
-			TEXT("mWeaponDamageMultiplier"), TEXT("mAmmoTickFunction"), TEXT("mAudioEventsCache"), TEXT("mProjectileClass"), TEXT("mDamageTypesAtEndOfLife") };
-		for (const UClass* Level = UFGAmmoTypeProjectile::StaticClass(); Level && Level != UFGItemDescriptor::StaticClass(); Level = Level->GetSuperClass())
-		{
-			for (TFieldIterator<FProperty> It(Level, EFieldIteratorFlags::ExcludeSuper); It; ++It)
-			{
-				if (!Skipped.Contains(It->GetFName())) { It->CopyCompleteValue_InContainer(this, Source); }
-			}
-		}
+		PFNobeliskFx::CopyAmmo(this, Source);
 		for (const TCHAR* Name : { TEXT("mCategory"), TEXT("mCompatibleItemDescriptors"), TEXT("mDescriptorStatBars") })
 		{
 			if (const FProperty* Prop = FindFProperty<FProperty>(UFGItemDescriptor::StaticClass(), Name)) { Prop->CopyCompleteValue_InContainer(this, Source); }
@@ -120,6 +126,14 @@ void UPFNobeliskDescBase::PFFinish(TSubclassOf<UFGAmmoTypeProjectile> Model, flo
 		PFKeepAlive(Whole);
 		mConveyorMesh = Whole;
 	}
+}
+
+void UPFNobeliskDescBase::PostInitProperties()
+{
+	Super::PostInitProperties();
+	// L'arme crée un objet de cette classe à chaque chargement. Unreal n'y recopie pas ce que PFFinish a écrit dans les valeurs par défaut
+	// d'une classe C++ : sans cette copie, la munition n'avait ni modèle ni animations dans la main.
+	if (!HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject)) { PFNobeliskFx::CopyAmmo(this, GetClass()->GetDefaultObject<UPFNobeliskDescBase>()); }
 }
 
 UPFDesc_NobeliskTrouNoir::UPFDesc_NobeliskTrouNoir()
@@ -518,6 +532,7 @@ UPFNobeliskModel::UPFNobeliskModel()
 
 void UPFNobeliskModel::Build(const FString& AssetName)
 {
+	Asset = AssetName;
 	auto Put = [this, &AssetName](const TCHAR* Piece, const FTransform& Place)
 	{
 		return PFEquip::AddMesh(GetOwner(), this, NAME_None, PFEquip::Mesh(FString::Printf(TEXT("SM_%s_%s"), *AssetName, Piece)), Place);
@@ -535,6 +550,39 @@ void UPFNobeliskModel::Build(const FString& AssetName)
 		}
 	}
 	if (Core && Glow) { Core->SetMaterial(0, Glow); }
+}
+
+void UPFNobeliskModel::SetFirstPerson(bool bFirst)
+{
+	if (bFirstPerson == bFirst) { return; }
+	bFirstPerson = bFirst;
+	if (bFirst && !HandGlow)
+	{
+		const TCHAR* const Path = TEXT("/Game/FactoryGame/Equipment/NobeliskDetonator/Material/MI_NobelsikShockWave_01_1p.MI_NobelsikShockWave_01_1p");
+		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UTexture2D* Color = PFEquip::Texture(*FString::Printf(TEXT("T_%s_BC"), *Asset));
+		UTexture2D* Refl = PFEquip::Texture(*FString::Printf(TEXT("T_%s_MRE"), *Asset));
+		UTexture2D* Masks = PFEquip::Texture(TEXT("T_PF_Masques"));
+		UTexture2D* Flat = LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineMaterials/DefaultNormal.DefaultNormal"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (Base && Color && Refl)
+		{
+			HandGlow = UMaterialInstanceDynamic::Create(Base, this);
+			HandGlow->SetTextureParameterValue(TEXT("Albedo"), Color);
+			HandGlow->SetTextureParameterValue(TEXT("ReflectionMap"), Refl);
+			if (Masks) { HandGlow->SetTextureParameterValue(TEXT("AOMasks"), Masks); }
+			if (Flat) { HandGlow->SetTextureParameterValue(TEXT("Normal"), Flat); }
+			HandGlow->SetVectorParameterValue(TEXT("Emissive Color"), Asset == TEXT("NobeliskNeutrons") ? FLinearColor(0.12f, 0.5f, 1.f) : FLinearColor(1.f, 0.36f, 0.06f));
+		}
+	}
+	UMaterialInstanceDynamic* Wanted = bFirst && HandGlow ? HandGlow.Get() : Glow.Get();
+	TArray<UStaticMeshComponent*> All = { Core };
+	for (const TArray<TObjectPtr<UStaticMeshComponent>>* List : { &Fixed, &Rings, &Petals }) { for (UStaticMeshComponent* Part : *List) { All.Add(Part); } }
+	for (UStaticMeshComponent* Part : All)
+	{
+		if (!Part) { continue; }
+		if (Wanted) { Part->SetMaterial(0, Wanted); }
+		Part->SetCastShadow(!bFirst);
+	}
 }
 
 void UPFNobeliskModel::SetShown(bool bShow)
@@ -584,6 +632,7 @@ void UPFNobeliskModel::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	{
 		const float Blink = Open > 0.5f ? 0.55f + 0.45f * FMath::Sin(Time * 13.f) : 0.75f + 0.25f * FMath::Sin(Time * 2.4f);
 		Glow->SetScalarParameterValue(TEXT("Lumiere"), (3.f + 6.f * Open) * Blink);
+		if (HandGlow) { HandGlow->SetScalarParameterValue(TEXT("Emissive Strenght"), (3.f + 6.f * Open) * Blink); }
 	}
 }
 
@@ -638,7 +687,11 @@ void UPFNobeliskHandFx::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 		Model->Build(Shown);
 	}
 	if (!Current->bHiddenInGame) { Current->SetHiddenInGame(true, false); }
-	Model->SetShown(Current->GetVisibleFlag() && Weapon->GetCurrentAmmo() > 0 && !Weapon->IsHidden());
+	const AFGCharacterPlayer* Holder = Weapon->GetInstigatorCharacter();
+	Model->SetFirstPerson(Holder && Holder->IsLocallyControlled() && Holder->IsFirstPerson());
+	// Chargée, ou en train d'être prise dans le sac.
+	const bool bInHand = Weapon->GetCurrentAmmo() > 0 || Weapon->GetWeaponState() == EWeaponState::EWS_Reloading;
+	Model->SetShown(Current->GetVisibleFlag() && bInHand && !Weapon->IsHidden());
 	Model->Armed = 0.f;
 }
 

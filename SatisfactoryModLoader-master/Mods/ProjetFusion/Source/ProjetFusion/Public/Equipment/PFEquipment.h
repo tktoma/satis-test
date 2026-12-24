@@ -9,6 +9,7 @@
 #include "Resources/FGEquipmentDescriptor.h"
 #include "PFEquipment.generated.h"
 
+class APFLaserTrail;
 class APFPlayerBattery;
 class UAudioComponent;
 class UMaterialInstanceDynamic;
@@ -108,6 +109,7 @@ class PROJETFUSION_API APFLaserPistol : public AFGEquipment
 public:
 	APFLaserPistol();
 
+	virtual void PostInitProperties() override;
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void UnEquip() override;
@@ -120,7 +122,10 @@ protected:
 	virtual void HandleDefaultEquipmentActionEvent(EDefaultEquipmentAction action, EDefaultEquipmentActionEvent actionEvent) override;
 
 private:
-	bool TraceBeam(AFGCharacterPlayer* Shooter, FVector& OutEnd, FHitResult& OutHit) const;
+	/** Through : point par lequel faire passer le rayon, au lieu du centre de l'écran. */
+	bool TraceBeam(AFGCharacterPlayer* Shooter, FVector& OutEnd, FHitResult& OutHit, const FVector* Through = nullptr) const;
+	/** Traînée brûlée derrière le point d'impact. */
+	void Burn(AFGCharacterPlayer* Shooter, bool bHit, const FHitResult& Hit, float DeltaSeconds);
 	void ServerFire(AFGCharacterPlayer* Shooter, float DeltaSeconds);
 	/** Outil de près : plantes, arbres et rochers (serveur). */
 	void ServerCut(AFGCharacterPlayer* Shooter, const FHitResult& Hit, const FVector& End, float DeltaSeconds);
@@ -147,6 +152,10 @@ private:
 	/** Arbre ou rocher en cours de découpe, et depuis combien de temps le rayon le touche. */
 	TWeakObjectPtr<UObject> CutTarget;
 	int32 CutInstance = INDEX_NONE;
+	TWeakObjectPtr<APFLaserTrail> Trail;
+	FVector LastBurn = FVector::ZeroVector;
+	bool bBurning = false;
+	bool bPosesCopied = false;
 	float CutTime = 0.f;
 	bool bTrigger = false;
 	bool bWasOn = false;

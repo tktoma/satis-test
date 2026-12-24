@@ -37,6 +37,23 @@ def revol(points, mat, M=None, n=40):
     o = fin(profil_revolution(points, n), mat); aretes_vives(o, 35)
     if M is not None: o.data.transform(M)
     return o
+# Modèle tenu devant les yeux (pistolet, 2026-12-24, tktoma : « lisse le modèle ») : rondes deux fois plus fines, arêtes toutes arrondies,
+# normales pondérées par la surface (les faces plates restent plates, seuls les arrondis dégradent la lumière).
+LISSE = False
+BMIN = 0.35                  # arrondi donné aux arêtes qui n'en avaient pas (dessin 4 fois plus grand : moins de 1 mm)
+_seg, _fin, _tube = seg_, fin, tube_courbe
+def seg_(n, mini=6): return _seg(n, mini) if not LISSE or n <= 6 else max(16, int(round(n * 1.8)))
+def fin(o, mat, lisse=True, bevel=0.0, seg=2): return _fin(o, mat, lisse, bevel * 1.35 if bevel > 0 else BMIN, 3 if bevel > 0 else 1) if LISSE else _fin(o, mat, lisse, bevel, seg)
+def tube_courbe(points, r, mat, r_fin=None, res=12, bev=3): return _tube(points, r, mat, r_fin, res * 2 if LISSE else res, bev + 1 if LISSE else bev)
+def normales(o):
+    if LISSE: m = o.modifiers.new("n", "WEIGHTED_NORMAL"); m.keep_sharp = True; m.weight = 60
+def ovale(a, b, n=40, e=2.7):
+    """Contour ovale un peu carré (section de poignée)."""
+    return [(a * math.copysign(abs(math.cos(t)) ** (2 / e), math.cos(t)), b * math.copysign(abs(math.sin(t)) ** (2 / e), math.sin(t))) for t in [2 * PI * i / n for i in range(n)]]
+def arrondi(pts, tours=2):
+    """Contour adouci : chaque angle est coupé deux fois (Chaikin)."""
+    for _ in range(tours): pts = [tuple(a * (1 - t) + b * t for a, b in zip(p, q)) for p, q in zip(pts, pts[1:] + pts[:1]) for t in (0.25, 0.75)]
+    return pts
 AXE_Y = Matrix.Rotation(PI / 2, 4, "X")        # Z -> -Y
 def plaque(pts, ep, mat, M, bevel=0.4):
     o = prisme(pts, ep, mat=mat, bevel=bevel); o.data.transform(M); return o
@@ -246,17 +263,17 @@ def PistoletLaser():
     # poignée : mêmes place et inclinaison que celle du pistolet à clous (la main tombe dessus)
     G = Matrix.Translation(k(0, 2.3, -0.6)) @ Matrix.Rotation(math.radians(17), 4, "X")
     for i in range(6):
-        o = prisme([(-1.35 * K, -1.9 * K), (1.35 * K, -1.9 * K), (1.7 * K, 0), (1.35 * K, 1.9 * K), (-1.35 * K, 1.9 * K), (-1.7 * K, 0)], 1.72 * K, mat=CAOUTCHOUC if i % 2 else NOIR, bevel=0.0)
+        o = prisme(ovale(1.62 * K, 1.95 * K), 1.72 * K, mat=CAOUTCHOUC if i % 2 else NOIR, bevel=0.9 if i % 2 else 0.3)
         o.data.transform(G @ Matrix.Translation((0, 0, (-1.4 - i * 1.75) * K)) @ Matrix.Diagonal((1.0 if i % 2 else 0.94, 1.0 if i % 2 else 0.94, 1, 1)))
     o = boite(3.7 * K, 4.3 * K, 1.5 * K, mat=ORANGE, bevel=1.0); o.data.transform(G @ Matrix.Translation((0, 0, -12.2 * K)))
     o = boite(1.0 * K, 0.7 * K, 9.5 * K, mat=ORANGE, bevel=0.5); o.data.transform(G @ Matrix.Translation((0, 2.0 * K, -6.0 * K)))
     # pontet et détente
     tube_courbe([k(0, -4.4, 0.6), k(0, -5.0, -3.6), k(0, -2.6, -5.6), k(0, 1.6, -5.2)], 0.42 * K, SOMBRE, res=8, bev=2)
-    o = prisme([(-0.6 * K, 0.6 * K), (0.5 * K, 0.6 * K), (0.2 * K, -2.4 * K), (-0.7 * K, -3.0 * K), (-0.2 * K, -1.4 * K)], 1.1 * K, mat=ORANGE, bevel=0.4)
+    o = prisme(arrondi([(-0.6 * K, 0.6 * K), (0.5 * K, 0.6 * K), (0.35 * K, -1.0 * K), (0.2 * K, -2.4 * K), (-0.75 * K, -3.1 * K), (-0.15 * K, -1.4 * K)]), 1.1 * K, mat=ORANGE, bevel=0.4)
     o.data.transform(Matrix.Translation(k(0, -1.4, 0.2)) @ Matrix.Rotation(PI / 2, 4, "Z") @ Matrix.Rotation(PI / 2, 4, "X"))
     # boîtier : octogone allongé, capots
     oct_ = [(-4.4, -2.8), (-2.8, -4.4), (2.8, -4.4), (4.4, -2.8), (4.4, 2.8), (2.8, 4.4), (-2.8, 4.4), (-4.4, 2.8)]
-    o = prisme([(a * K, b * K) for a, b in oct_], 10.6 * K, mat=GRIS, bevel=1.2); o.data.transform(axe(-0.2))
+    o = prisme([(a * K, b * K) for a, b in oct_], 10.6 * K, mat=GRIS, bevel=2.6); o.data.transform(axe(-0.2))
     boite(6.4 * K, 8.8 * K, 1.4 * K, loc=k(0, -0.4, ZA + 4.7), mat=ORANGE, bevel=1.0); boite(5.0 * K, 9.4 * K, 1.8 * K, loc=k(0, 0, ZA - 4.7), mat=SOMBRE, bevel=0.8)
     for x in (-1, 1):
         boite(0.9 * K, 8.2 * K, 5.0 * K, loc=k(x * 4.7, -0.6, ZA), mat=BLANC, bevel=1.0)
@@ -299,10 +316,10 @@ def PistoletLaser():
     # griffe : pivot sur le bord de la buse, trois exemplaires
     Pv = k(0, Yb - 10.3, ZA + 3.0)
     piece("Griffe", Pv)
-    o = prisme([(-0.9, -0.5), (1.0, -0.9), (4.2, -1.3), (5.8, -2.4), (5.4, -0.9), (4.0, 0.3), (1.2, 0.7), (-0.9, 0.5)], 1.3 * K, mat=ORANGE, bevel=0.0)
+    o = prisme(arrondi([(-0.9, -0.5), (1.0, -0.9), (4.2, -1.3), (6.1, -2.7), (5.6, -0.8), (4.1, 0.5), (1.2, 0.8), (-0.9, 0.5)]), 1.3 * K, mat=ORANGE, bevel=1e-5)
     for v in o.data.vertices: v.co.x *= K; v.co.y *= K
     fin_b(o, 0.8); o.data.transform(Matrix.Translation(Pv) @ Matrix(((0, 0, 1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
-    o = prisme([(1.4, -1.25), (4.0, -1.62), (5.2, -2.3), (4.1, -1.2), (1.4, -0.85)], 0.7 * K, mat=rouge)
+    o = prisme([(1.4, -1.25), (4.0, -1.62), (5.2, -2.3), (4.1, -1.2), (1.4, -0.85)], 0.7 * K, mat=rouge, bevel=1e-5)
     for v in o.data.vertices: v.co.x *= K; v.co.y *= K
     o.data.transform(Matrix.Translation(Pv) @ Matrix(((0, 0, 1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
     cyl(0.62 * K, 2.0 * K, loc=Pv, rot=(0, PI / 2, 0), mat=ACIER, n=14)
@@ -325,7 +342,7 @@ EQUIPEMENTS = {"HoverMk2": (HoverMk2, monte_hover, 1.0, 0.72, (1.0, 1.35, 0.45))
 def assemble(nom, P, montage, mat):
     objs = []
     for pn, pos, ech, R in montage(P):
-        o = bpy.data.objects.new("m_" + pn, P[pn].data); SC.collection.objects.link(o); o.matrix_world = Matrix.Translation(pos) @ R @ Matrix.Scale(ech, 4); objs.append(o)
+        o = bpy.data.objects.new("m_" + pn, P[pn].data); SC.collection.objects.link(o); o.matrix_world = Matrix.Translation(pos) @ R @ Matrix.Scale(ech, 4); normales(o); objs.append(o)
     bpy.context.view_layer.update(); return objs
 
 def rend(objs, direction, fichier, taille, echant, haut=(0, 0, 1)):
@@ -344,7 +361,7 @@ def ecrit_fbx(o, chemin, mat):
     for p in me.polygons: p.material_index = 0
     for c_ in [u for u in me.uv_layers if u.name != "UVMap"]: me.uv_layers.remove(c_)
     me.materials.clear(); me.materials.append(bpy.data.materials.get(mat) or bpy.data.materials.new(mat))
-    bpy.ops.object.select_all(action="DESELECT"); c.select_set(True); bpy.context.view_layer.objects.active = c; c.name = os.path.basename(chemin)[:-4]
+    bpy.ops.object.select_all(action="DESELECT"); c.select_set(True); bpy.context.view_layer.objects.active = c; c.name = os.path.basename(chemin)[:-4]; c.modifiers.clear(); normales(c)
     bpy.ops.export_scene.fbx(filepath=chemin, use_selection=True, apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", axis_forward="-Z", axis_up="Y", mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False)
     bpy.data.objects.remove(c, do_unlink=True)
 
@@ -387,7 +404,7 @@ def envers(objs, n=60000):
 import time
 for nom, (dessin, montage, ech, detail, vue) in EQUIPEMENTS.items():
     if SEULS and nom not in SEULS: continue
-    t0 = time.time()
+    t0 = time.time(); LISSE = nom == "PistoletLaser"
     prepare(1.0 if APERCU else detail, "modele"); PIVOTS.clear(); PIVOTS["Base"] = Vector((0, 0, 0)); COURANTE[0] = "Base"
     dessin(); _marque()
     noms = list(dict.fromkeys(o["piece"] for o in OBJS))
@@ -435,6 +452,9 @@ for nom, (dessin, montage, ech, detail, vue) in EQUIPEMENTS.items():
         if nom == "PistoletLaser": c.data.transform(Matrix.Rotation(PI / 2, 4, "Y"))        # couché sur le côté
         c.data.transform(Matrix.Scale({"HoverMk2": 0.45, "Bouclier": 0.6}.get(nom, 1.4), 4))                # à la taille des objets sur les tapis
         vs = [v.co for v in c.data.vertices]; c.data.transform(Matrix.Translation(-Vector(((min(v.x for v in vs) + max(v.x for v in vs)) / 2, (min(v.y for v in vs) + max(v.y for v in vs)) / 2, min(v.z for v in vs)))))
+        if LISSE:                                      # au sol ou sur un tapis, il y en a parfois beaucoup : version allégée
+            n_ = sum(len(p.vertices) - 2 for p in c.data.polygons); c.modifiers.clear(); m_ = c.modifiers.new("d", "DECIMATE"); m_.ratio = min(1.0, 9000 / n_)
+            bpy.context.view_layer.objects.active = c; bpy.ops.object.modifier_apply(modifier="d")
         ecrit_fbx(c, os.path.join(EQ, "SM_%s.fbx" % nom), "PF_%s_0" % nom); bpy.data.objects.remove(c, do_unlink=True)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TMP, nom + ".blend"))
     print("EQUIPEMENT", nom, tris, "monté", total, "%.0f s" % (time.time() - t0), flush=True)

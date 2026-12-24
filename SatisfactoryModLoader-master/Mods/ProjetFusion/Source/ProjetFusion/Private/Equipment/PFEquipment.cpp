@@ -22,6 +22,7 @@
 #include "FactoryGame.h"
 #include "FGCategory.h"
 #include "FGCharacterPlayer.h"
+#include "Equipment/PFLaserTrail.h"
 #include "FGHealthComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -510,6 +511,14 @@ void APFLaserPistol::PFCopyPosesFrom(const AFGEquipment* GameGun)
 	}
 	// Un CDO natif ne protège pas ce qu'il référence du ramasse-miettes : on garde la classe du jeu, qui tient toutes ces animations.
 	PFKeepAlive(GameGun->GetClass());
+	bPosesCopied = true;
+}
+
+void APFLaserPistol::PostInitProperties()
+{
+	Super::PostInitProperties();
+	// Unreal ne recopie pas dans une instance ce qui a été changé en jeu dans les valeurs par défaut d'une classe C++ : on le fait nous-mêmes.
+	if (!HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) && GetDefault<APFLaserPistol>()->bPosesCopied) { PFCopyPosesFrom(GetDefault<APFLaserPistol>()); }
 }
 
 void APFLaserPistol::BeginPlay()
@@ -535,16 +544,17 @@ void APFLaserPistol::UnEquip()
 void APFLaserPistol::EndPlay(const EEndPlayReason::Type Reason)
 {
 	StopBeam();
+	if (Trail.IsValid()) { Trail->Finish(); }
 	Super::EndPlay(Reason);
 }
 
-bool APFLaserPistol::TraceBeam(AFGCharacterPlayer* Shooter, FVector& OutEnd, FHitResult& OutHit) const
+bool APFLaserPistol::TraceBeam(AFGCharacterPlayer* Shooter, FVector& OutEnd, FHitResult& OutHit, const FVector* Through) const
 {
 	FVector From;
 	FRotator Aim;
 	if (const APlayerController* Controller = Cast<APlayerController>(Shooter->GetController())) { Controller->GetPlayerViewPoint(From, Aim); }
 	else { From = Shooter->GetPawnViewLocation(); Aim = Shooter->GetBaseAimRotation(); }
-	const FVector Direction = Aim.Vector();
+	const FVector Direction = Through ? (*Through - From).GetSafeNormal(UE_SMALL_NUMBER, Aim.Vector()) : Aim.Vector();
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(PFLaserPistol), true, Shooter);
 	Params.AddIgnoredActor(this);
 	TArray<AActor*> Worn;
@@ -706,6 +716,48 @@ void APFLaserPistol::BuildVisual()
 	};
 	MuzzleLight = Light(250.f);
 	ImpactLight = Light(500.f);
+	// Pas de reflet de lampe sur le sol : ce sont les brûlures qui brillent, pas la lumière.
+	ImpactLight->SpecularScale = 0.f;
+	ImpactLight->MarkRenderStateDirty();
+}
+
+void APFLaserPistol::Burn(AFGCharacterPlayer* Shooter, bool bHit, const FHitResult& Hit, float DeltaSeconds)
+{
+	// Rien sur ce qui bouge (créatures, joueurs, véhicules) : la brûlure resterait en l'air.
+	const AActor* Touched = bHit ? Hit.GetActor() : nullptr;
+	if (!bHit || (Touched && Touched->IsA<APawn>()))
+	{
+		if (Trail.IsValid()) { Trail->Lift(); }
+		bBurning = false;
+		return;
+	}
+	if (!Trail.IsValid())
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Params.ObjectFlags |= RF_Transient;
+		Trail = GetWorld()->SpawnActor<APFLaserTrail>(APFLaserTrail::StaticClass(), FTransform::Identity, Params);
+		if (!Trail.IsValid()) { return; }
+	}
+	const FVector Here = Hit.ImpactPoint;
+	// Balayage rapide : points intermédiaires cherchés par des rayons, pour que la traînée épouse le relief.
+	const float Gap = bBurning ? static_cast<float>(FVector::Dist(Here, LastBurn)) : 0.f;
+	if (Gap > 50.f && Gap < 2500.f)
+	{
+		const int32 Count = FMath::Clamp(FMath::CeilToInt(Gap / 50.f), 2, 16);
+		const FVector Before = LastBurn;
+		for (int32 i = 1; i < Count; ++i)
+		{
+			const FVector Between = FMath::Lerp(Before, Here, static_cast<double>(i) / Count);
+			FVector End;
+			FHitResult Mid;
+			if (TraceBeam(Shooter, End, Mid, &Between) && !(Mid.GetActor() && Mid.GetActor()->IsA<APawn>())) { Trail->Follow(FVector(Mid.ImpactPoint), FVector(Mid.ImpactNormal), 0.f); }
+			else { Trail->Lift(); }
+		}
+	}
+	Trail->Follow(Here, FVector(Hit.ImpactNormal), DeltaSeconds);
+	LastBurn = Here;
+	bBurning = true;
 }
 
 void APFLaserPistol::StopBeam()
@@ -715,6 +767,8 @@ void APFLaserPistol::StopBeam()
 	if (ImpactLight) { ImpactLight->SetIntensity(0.f); }
 	if (BeamVoice) { FPFSoundBank::Release(BeamVoice, 0.1f); BeamVoice = nullptr; }
 	if (ImpactVoice) { FPFSoundBank::Release(ImpactVoice, 0.1f); ImpactVoice = nullptr; }
+	if (Trail.IsValid()) { Trail->Lift(); }
+	bBurning = false;
 	bWasOn = false;
 }
 
@@ -801,15 +855,17 @@ void APFLaserPistol::UpdateVisual(AFGCharacterPlayer* Shooter, float DeltaSecond
 	if (MuzzleLight) { MuzzleLight->SetWorldLocation(Muzzle); MuzzleLight->SetIntensity(1500.f * Beat); }
 	if (ImpactLight)
 	{
-		ImpactLight->SetWorldLocation(End + (bHit ? FVector(Hit.ImpactNormal) * 15.0 : FVector::ZeroVector));
+		ImpactLight->SetWorldLocation(End + (bHit ? FVector(Hit.ImpactNormal) * 40.0 : FVector::ZeroVector));
 		ImpactLight->SetIntensity(bHit ? 5000.f * Beat : 0.f);
 	}
+	Burn(Shooter, bHit, Hit, DeltaSeconds);
 	SparkTimer -= DeltaSeconds;
 	if (bHit && SparkTimer <= 0.f)
 	{
 		SparkTimer = 0.14f;
+		// NS_WeldSparks_01 pose une petite lampe au sol à chaque gerbe : vue de près, une tache blanche par gerbe. Le 02 a les étincelles et la fumée sans lampe.
 		static TWeakObjectPtr<UNiagaraSystem> Sparks;
-		if (!Sparks.IsValid()) { Sparks = PFEquip::Effect(TEXT("/Game/FactoryGame/VFX/Factory/Assembler/NS_WeldSparks_01.NS_WeldSparks_01")); PFKeepAlive(Sparks.Get()); }
+		if (!Sparks.IsValid()) { Sparks = PFEquip::Effect(TEXT("/Game/FactoryGame/VFX/Factory/Assembler/NS_WeldSparks_02.NS_WeldSparks_02")); PFKeepAlive(Sparks.Get()); }
 		if (Sparks.IsValid()) { UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, Sparks.Get(), End, Hit.ImpactNormal.Rotation(), FVector(0.8), true, true, ENCPoolMethod::AutoRelease); }
 	}
 	PFEquip::Loop(World, BeamVoice, PFEquip::SoundPistol, PFEquip::PistolBeam, Muzzle, 0.9f, 0.98f + 0.02f * Beat);
