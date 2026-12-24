@@ -23,6 +23,7 @@
 #include "FGPowerInfoComponent.h"
 #include "HAL/PlatformTime.h"
 #include "Equipment/FGObjectScanner.h"
+#include "FGOutlineComponent.h"
 #include "World/PFZoneBeacon.h"
 
 namespace
@@ -440,8 +441,26 @@ struct FPFPipelineHook : public AFGBuildablePipeline
 	}
 };
 
+/**
+ * Surlignage des câbles thermiques (2026-12-25, capture de tktoma : bouts droits qui dépassent au démontage). Pour tout tuyau, le jeu ajoute
+ * ses « instances légères », des tronçons droits que seul son propre matériau courbe. Le câble a déjà ses vrais maillages, que le jeu
+ * surligne aussi : on demande le surlignage sans ces copies. Vaut pour le démontage, le démontage en masse, la peinture et la pose.
+ */
+struct FPFCableOutlineHook
+{
+	static void Install()
+	{
+		SUBSCRIBE_METHOD(UFGOutlineComponent::ShowOutline,
+			[](auto& Scope, UFGOutlineComponent* Self, AActor* Actor, EOutlineColor Color, bool bCreateDefaultProxies, bool bOnlyHighlightProxies)
+			{
+				if (bCreateDefaultProxies && Cast<APFThermalCable>(Actor)) { Scope(Self, Actor, Color, false, false); }
+			});
+	}
+};
+
 void PFHeatHooks::Install()
 {
+	FPFCableOutlineHook::Install();
 	FPFPipelineHook::Install();
 	FPFObjectScannerHook::Install();
 	FPFManufacturerHook::Install();
