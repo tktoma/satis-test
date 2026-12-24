@@ -1,9 +1,9 @@
 ﻿#include "UI/PFThermalWindow.h"
-#include "PFText.h"
-#include "PFBalance.h"
-#include "Heat/PFHeatSubsystem.h"
-#include "Heat/PFHeatLibrary.h"
-#include "Buildables/PFBuildables.h"
+#include "Core/PFText.h"
+#include "Core/PFBalance.h"
+#include "Thermal/PFHeatSubsystem.h"
+#include "Thermal/PFHeatLibrary.h"
+#include "Machines/PFBuildables.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "FGPowerInfoComponent.h"
 #include "Blueprint/WidgetTree.h"
@@ -27,10 +27,10 @@
 #include "Resources/FGItemDescriptor.h"
 #include "Resources/FGResourceDescriptor.h"
 #include "Resources/FGExtractableResourceInterface.h"
-#include "Buildables/PFDrillModule.h"
+#include "Machines/PFDrillModule.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "FGFactoryConnectionComponent.h"
-#include "World/PFSpaceSubsystem.h"
+#include "Space/PFSpaceSubsystem.h"
 
 namespace
 {

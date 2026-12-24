@@ -1,4 +1,4 @@
-"""python3 genere_loco.py : pieces.json (écrit par locomotive_mk2.py) → Source/ProjetFusion/Private/Buildables/PFLocoMk2Table.inl.
+"""python3 genere_loco.py : pieces.json (écrit par locomotive_mk2.py) → Source/ProjetFusion/Private/Trains/PFLocoMk2Table.inl.
 Chaque aérofreins, bloc moteur et turbine est relié à l'os du jeu le plus proche, dont il suit l'animation."""
 import json, os
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -15,4 +15,4 @@ for p in json.load(open(os.path.join(ICI, "pieces.json"))):
     elif os_ == "caisse": os_ = "body"
     L.append('\t{ TEXT("SM_LocomotiveMk2_%s"), TEXT("%s"), EPFLocoRole::%s, %s, %s, %s, %.3ff },' % (p["piece"], os_, p["role"], f(q), f(p["x"]), f(p["z"]), p["k"]))
 L += ["};", ""]
-open(os.path.join(ICI, "..", "..", "..", "Source", "ProjetFusion", "Private", "Buildables", "PFLocoMk2Table.inl"), "w", encoding="utf-8").write("\n".join(L)); print(len(L) - 5, "pièces")
+open(os.path.join(ICI, "..", "..", "..", "Source", "ProjetFusion", "Private", "Trains", "PFLocoMk2Table.inl"), "w", encoding="utf-8").write("\n".join(L)); print(len(L) - 5, "pièces")

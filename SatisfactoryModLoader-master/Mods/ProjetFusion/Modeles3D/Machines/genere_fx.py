@@ -1,11 +1,11 @@
-"""Génère Source/ProjetFusion/Private/Buildables/PFMachineFxTable.inl depuis les fiches Machines/<Nom>/<Nom>_bp.json
+"""Génère Source/ProjetFusion/Private/MachineEffects/PFMachineFxTable.inl depuis les fiches Machines/<Nom>/<Nom>_bp.json
 (champ « animations » écrit par pf_machines.fiche_bp : hélices animées et effets du jeu).
 Lancer après avoir régénéré les machines : python3 genere_fx.py
 """
 import glob, json, os
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-SORTIE = os.path.join(ICI, "..", "..", "Source", "ProjetFusion", "Private", "Buildables", "PFMachineFxTable.inl")
+SORTIE = os.path.join(ICI, "..", "..", "Source", "ProjetFusion", "Private", "MachineEffects", "PFMachineFxTable.inl")
 
 
 def vec(v):

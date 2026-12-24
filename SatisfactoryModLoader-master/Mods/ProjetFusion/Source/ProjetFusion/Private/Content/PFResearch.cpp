@@ -5,7 +5,7 @@
 #include "UObject/UnrealType.h"
 #include "FGSchematicManager.h"
 #include "Resources/FGItemDescriptor.h"
-#include "PFBalance.h"
+#include "Core/PFBalance.h"
 #include "Engine/Texture2D.h"
 #include "Equipment/PFEquipment.h"
 #include "Equipment/PFNobelisks.h"

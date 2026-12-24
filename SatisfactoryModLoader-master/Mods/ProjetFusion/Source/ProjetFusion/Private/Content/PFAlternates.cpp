@@ -1,5 +1,5 @@
 #include "Content/PFAlternates.h"
-#include "PFBalance.h"
+#include "Core/PFBalance.h"
 #include "Content/PFRecipes.h"
 #include "Content/PFResearch.h"
 #include "FGRecipe.h"

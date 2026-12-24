@@ -3,7 +3,7 @@
 
 Le code est écrit en français (LOCTEXT / NSLOCTEXT, espace de noms « ProjetFusion »). Ce script lit toutes les phrases du code,
 prend leur version anglaise dans Outils/textes_anglais.txt (une ligne « clé|texte », \\n pour un retour à la ligne) et écrit
-Source/ProjetFusion/Private/PFEnglish.inl, donné à Unreal au démarrage par PFText::RegisterEnglish.
+Source/ProjetFusion/Private/Core/PFEnglish.inl, donné à Unreal au démarrage par PFText::RegisterEnglish.
 À relancer après chaque changement de texte (python3 Outils/pf_textes.py) : Unreal compare la phrase française mot à mot, une phrase
 modifiée sans relance s'affiche en français. Les commandes de test (/pf_…) restent en français.
 Contrôles : phrase sans anglais, anglais en trop, clé utilisée deux fois avec deux textes, variables {0} différentes.
@@ -15,7 +15,7 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(os.path.dirname(ICI), "Source", "ProjetFusion")
-SORTIE = os.path.join(SRC, "Private", "PFEnglish.inl")
+SORTIE = os.path.join(SRC, "Private", "Core", "PFEnglish.inl")
 
 
 def litteraux(s, i):

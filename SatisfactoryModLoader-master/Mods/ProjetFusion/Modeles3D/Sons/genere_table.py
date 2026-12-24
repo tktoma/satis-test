@@ -1,4 +1,4 @@
-"""python3 genere_table.py : écrit Source/ProjetFusion/Private/Buildables/PFMachineSoundsTable.inl (sons de chaque machine : genre, variantes,
+"""python3 genere_table.py : écrit Source/ProjetFusion/Private/MachineEffects/PFMachineSoundsTable.inl (sons de chaque machine : genre, variantes,
 déclencheur, place, portée) d'après machines_jeu.py, machines_jeu2.py et train_jeu.py (là, la place est donnée : « pos »). Places : repères P de page/gabarit_jeu.html (repère Blender, Y inversé)."""
 import os, sys, json, subprocess, re
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
@@ -32,4 +32,4 @@ for nom, titre, S_ in MACHINES:
             GENRE[s["genre"]], s.get("var", 1), "true" if s["genre"] == "boucle" or s.get("fond") else "false", dec, f(a), f(b), f(ph[0]), f(ph[1]), suit, f(s.get("f_", 0)), place, round(c[0]), round(-c[1]), round(c[2]), f(s["portee"] * 100), n, s["titre"]))
     L += ["};"]; D.append("\t{ TEXT(\"%s\"), GPFSounds_%s, %d }," % (nom, nom, len(S_)))
 L += ["", "static const FPFMachineSoundSetDef GPFMachineSounds[] = {"] + D + ["};", ""]
-open(os.path.join(ICI, "..", "..", "Source", "ProjetFusion", "Private", "Buildables", "PFMachineSoundsTable.inl"), "w", encoding="utf-8-sig").write("\n".join(L)); print(len(MACHINES), "machines,", sum(len(m[2]) for m in MACHINES), "sons")
+open(os.path.join(ICI, "..", "..", "Source", "ProjetFusion", "Private", "MachineEffects", "PFMachineSoundsTable.inl"), "w", encoding="utf-8-sig").write("\n".join(L)); print(len(MACHINES), "machines,", sum(len(m[2]) for m in MACHINES), "sons")

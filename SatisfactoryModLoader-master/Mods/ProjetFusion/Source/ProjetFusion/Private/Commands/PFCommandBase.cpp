@@ -2,8 +2,8 @@
 #include "Command/CommandSender.h"
 #include "FGPlayerController.h"
 #include "FGPlayerState.h"
-#include "PFBalance.h"
-#include "PFSettings.h"
+#include "Core/PFBalance.h"
+#include "Core/PFSettings.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 

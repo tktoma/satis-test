@@ -1,5 +1,5 @@
 ﻿#include "UI/PFFusionPanelWidget.h"
-#include "Buildables/PFFusionReactor.h"
+#include "Machines/PFFusionReactor.h"
 #include "UI/FGInteractWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
@@ -11,7 +11,7 @@
 #include "Components/Image.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
-#include "PFBalance.h"
+#include "Core/PFBalance.h"
 #include "Blueprint/WidgetTree.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"

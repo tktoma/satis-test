@@ -1,5 +1,5 @@
 #include "Equipment/PFLaserTrail.h"
-#include "PFBalance.h"
+#include "Core/PFBalance.h"
 #include "Components/DecalComponent.h"
 #include "Components/SceneComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"

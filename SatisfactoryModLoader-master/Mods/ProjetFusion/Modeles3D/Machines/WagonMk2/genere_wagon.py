@@ -1,4 +1,4 @@
-"""python3 genere_wagon.py : pieces.json (écrit par wagon_mk2.py) → Source/ProjetFusion/Private/Buildables/PFWagonMk2Table.inl."""
+"""python3 genere_wagon.py : pieces.json (écrit par wagon_mk2.py) → Source/ProjetFusion/Private/Trains/PFWagonMk2Table.inl."""
 import json, os
 ICI = os.path.dirname(os.path.abspath(__file__))
 OS = json.load(open(os.path.join(ICI, "os_jeu.json")))                      # {nom de l'os : position dans le maillage SK_Freight_Wagon}
@@ -13,4 +13,4 @@ for p in json.load(open(os.path.join(ICI, "pieces.json"))):
     m = ("LocomotiveMk2/mesh/SM_LocomotiveMk2_" if p["piece"] in ("Bogie", "Roue", "Attelage") else "WagonMk2/mesh/SM_WagonMk2_") + p["piece"]
     L.append('\t{ TEXT("%s"), TEXT("%s"), EPFWagonRole::%s, %s, %s, %s, %.3ff },' % (m, os_, p["role"], f(p["pos"]), f(p["x"]), f(p["z"]), p["k"]))
 L += ["};", ""]
-open(os.path.join(ICI, "..", "..", "..", "Source", "ProjetFusion", "Private", "Buildables", "PFWagonMk2Table.inl"), "w", encoding="utf-8").write("\n".join(L)); print(len(L) - 5, "pièces")
+open(os.path.join(ICI, "..", "..", "..", "Source", "ProjetFusion", "Private", "Trains", "PFWagonMk2Table.inl"), "w", encoding="utf-8").write("\n".join(L)); print(len(L) - 5, "pièces")

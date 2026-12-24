@@ -19,7 +19,7 @@ def piece(p):
 def table():
     """pièces animées et effets de PFMachineFxTable.inl, en repère Blender (Y inversé)"""
     import re
-    t = open(os.path.join(ICI, "..", "..", "..", "Source", "ProjetFusion", "Private", "Buildables", "PFMachineFxTable.inl"), encoding="utf-8").read(); R = {}
+    t = open(os.path.join(ICI, "..", "..", "..", "Source", "ProjetFusion", "Private", "MachineEffects", "PFMachineFxTable.inl"), encoding="utf-8").read(); R = {}
     nb = lambda x: [float(q) for q in re.findall(r"-?\d+\.?\d*", x)]; fl = lambda v: [v[0], -v[1], v[2]]
     for genre, nom, corps in re.findall(r"GPF(\w+?)_(\w+)\[\] = \{\n(.*?)\n\};", t, re.S):
         for li in corps.split("\n"):

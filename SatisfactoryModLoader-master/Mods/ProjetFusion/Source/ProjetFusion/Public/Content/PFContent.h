@@ -6,6 +6,14 @@
 class UFGItemDescriptor;
 class UFGResourceDescriptor;
 
+// Étapes qui remplissent les listes de FPFContent (voir Private/Content/PFContentData.h).
+namespace PFData
+{
+	void ApplyMilestones();
+	void ApplyLooks();
+	void ApplyFuelsAndByproducts();
+}
+
 /** Sous-produit d'un minerai pour le module de foreuse. */
 struct FPFByproduct
 {
@@ -48,6 +56,10 @@ struct PROJETFUSION_API FPFContent
 	static const TArray<TSubclassOf<class UFGSchematic>>& GetSchematicsWithModRecipes() { return SchematicsWithModRecipes; }
 
 private:
+	friend void PFData::ApplyMilestones();
+	friend void PFData::ApplyLooks();
+	friend void PFData::ApplyFuelsAndByproducts();
+
 	static TArray<TSubclassOf<class UFGSchematic>> SchematicsWithModRecipes;
 	/** Objet du mod -> objet du jeu dont il emprunte l'apparence sur les tapis. */
 	static TMap<UClass*, UClass*> ConveyorLooks;

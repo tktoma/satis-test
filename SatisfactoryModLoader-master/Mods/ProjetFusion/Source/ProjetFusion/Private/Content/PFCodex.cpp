@@ -3,7 +3,7 @@
 #include "Content/PFContent.h"
 #include "Buildables/FGBuildable.h"
 #include "Content/PFRecipes.h"
-#include "PFBalance.h"
+#include "Core/PFBalance.h"
 #include "Narrative/FGMessage.h"
 #include "UI/Message/FGAudioMessage.h"
 #include "UI/Message/FGMessageSender.h"

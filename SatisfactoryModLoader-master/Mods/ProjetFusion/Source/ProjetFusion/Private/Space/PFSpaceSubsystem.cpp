@@ -1,0 +1,431 @@
+﻿#include "Space/PFSpaceSubsystem.h"
+#include "Core/PFText.h"
+#include "Space/PFSpaceBuildables.h"
+#include "MachineEffects/PFMachineSounds.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Machines/PFDrillModule.h"
+#include "Machines/PFBuildables.h"
+#include "Content/PFItems.h"
+#include "Content/PFRecipes.h"
+#include "Core/PFBalance.h"
+#include "FGBuildableSubsystem.h"
+#include "Buildables/FGBuildableResourceExtractor.h"
+#include "Buildables/FGBuildableManufacturer.h"
+#include "Buildables/FGBuildableStorage.h"
+#include "Buildables/FGBuildableConveyorAttachment.h"
+#include "Buildables/FGBuildableConveyorBase.h"
+#include "Resources/FGExtractableResourceInterface.h"
+#include "Resources/FGResourceDescriptor.h"
+#include "Resources/FGResourceNode.h"
+#include "FGCharacterPlayer.h"
+#include "FGHealthComponent.h"
+#include "FGInventoryComponent.h"
+#include "FGFactoryConnectionComponent.h"
+#include "FGChatManager.h"
+#include "FGRecipeManager.h"
+#include "FGCrate.h"
+#include "EngineUtils.h"
+#include "TimerManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Subsystem/SubsystemActorManager.h"
+
+TMap<TWeakObjectPtr<const AFGBuildableFactory>, FPFLaserInfo> APFSpaceSubsystem::LaserInfos;
+
+namespace
+{
+	/** Accès à la fonction protégée qui recalcule la durée d'un cycle d'extraction (après un changement de mExtractCycleTime). */
+	struct FPFExtractorAccess : public AFGBuildableResourceExtractor
+	{
+		static void Recalculate(AFGBuildableResourceExtractor* Extractor)
+		{
+			(Extractor->*(&FPFExtractorAccess::OnRep_CurrentPotential))();
+		}
+	};
+
+	constexpr float UpdateInterval = 0.5f;
+
+	bool IsMagneticBelt(const AActor* Actor)
+	{
+		return Actor && Actor->IsA<AFGBuildableConveyorBase>() && Actor->GetClass()->GetName().Contains(TEXT("ConvoyeurMagnetique"));
+	}
+
+	/** Ce qui peut recevoir de l'antimatière sans exploser : convoyeur magnétique, piège, machine. */
+	bool IsSafeAntimatterReceiver(const AActor* Actor)
+	{
+		return IsMagneticBelt(Actor) || (Actor && (Actor->IsA<APFMagneticTrap>() || Actor->IsA<AFGBuildableManufacturer>()));
+	}
+
+	/** Vrai si une sortie tapis de ce bâtiment donne sur autre chose qu'un récepteur sûr. */
+	bool HasUnsafeOutput(const AActor* Building)
+	{
+		TArray<UFGFactoryConnectionComponent*> Connections;
+		Building->GetComponents<UFGFactoryConnectionComponent>(Connections);
+		for (const UFGFactoryConnectionComponent* Connection : Connections)
+		{
+			if (!Connection || Connection->GetDirection() != EFactoryConnectionDirection::FCD_OUTPUT || !Connection->IsConnected()) { continue; }
+			const UFGFactoryConnectionComponent* Other = Connection->GetConnection();
+			if (Other && !IsSafeAntimatterReceiver(Other->GetOwner())) { return true; }
+		}
+		return false;
+	}
+
+	/** Retire toute l'antimatière d'un inventaire ; renvoie la quantité retirée. */
+	int32 RemoveAntimatter(UFGInventoryComponent* Inventory)
+	{
+		if (!Inventory || Inventory->GetSizeLinear() <= 0) { return 0; }   // inventaire pas encore créé (voir PFSitesSubsystem)
+		const TSubclassOf<UFGItemDescriptor> Antimatter = UPFDesc_Antimatiere::StaticClass();
+		const int32 Count = Inventory->GetNumItems(Antimatter);
+		if (Count > 0) { Inventory->Remove(Antimatter, Count); }
+		return Count;
+	}
+
+	TSubclassOf<UFGItemDescriptor> LoadGameItem(const TCHAR* Path)
+	{
+		return LoadClass<UFGItemDescriptor>(nullptr, Path);
+	}
+}
+
+APFSpaceSubsystem::APFSpaceSubsystem()
+{
+	ReplicationPolicy = ESubsystemReplicationPolicy::SpawnOnServer;
+}
+
+APFSpaceSubsystem* APFSpaceSubsystem::Get(const UObject* WorldContext)
+{
+	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
+	return Manager ? Manager->GetSubsystemActor<APFSpaceSubsystem>() : nullptr;
+}
+
+void APFSpaceSubsystem::BeginPlay()
+{
+	Super::BeginPlay();
+	LaserInfos.Reset();
+	if (!HasAuthority()) { return; }
+	StartTime = GetWorld()->GetTimeSeconds();
+	GetWorldTimerManager().SetTimer(Timer, this, &APFSpaceSubsystem::Update, UpdateInterval, true);
+}
+
+void APFSpaceSubsystem::EndPlay(const EEndPlayReason::Type Reason)
+{
+	GetWorldTimerManager().ClearTimer(Timer);
+	LaserInfos.Reset();
+	Super::EndPlay(Reason);
+}
+
+float APFSpaceSubsystem::GetLaserHeatLoad(const AFGBuildableFactory* Factory)
+{
+	const FPFLaserInfo* Info = LaserInfos.Find(TWeakObjectPtr<const AFGBuildableFactory>(Factory));
+	if (!Info) { return -1.f; }
+	// Sous-cadencé : moins de débit, moins de charge.
+	return Info->Load * FMath::Clamp(Factory->GetCurrentPotential(), 0.f, 1.f);
+}
+
+bool APFSpaceSubsystem::GetLaserInfo(const AFGBuildableFactory* Factory, FPFLaserInfo& OutInfo)
+{
+	const FPFLaserInfo* Info = LaserInfos.Find(TWeakObjectPtr<const AFGBuildableFactory>(Factory));
+	if (!Info) { return false; }
+	OutInfo = *Info;
+	return true;
+}
+
+void APFSpaceSubsystem::Update()
+{
+	UpdateLasers();
+	UpdateTraps(UpdateInterval);
+	UpdateCatapults();
+	ScanAccumulator += UpdateInterval;
+	if (ScanAccumulator >= PFBalance::AntimatterScanInterval)
+	{
+		ScanAccumulator = 0.f;
+		ScanAntimatter();
+	}
+}
+
+// ------------------------------------------------------------------ Lasers
+void APFSpaceSubsystem::UpdateLasers()
+{
+	UWorld* World = GetWorld();
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World);
+	static FFloatProperty* CycleProp = FindFProperty<FFloatProperty>(AFGBuildableResourceExtractor::StaticClass(), TEXT("mExtractCycleTime"));
+	if (!Buildables || !CycleProp) { return; }
+
+	TArray<AFGBuildableResourceExtractor*> Extractors;
+	Buildables->GetTypedBuildable<AFGBuildableResourceExtractor>(Extractors);
+
+	// Modules rattachés : sorties et électricité en plus.
+	TMap<const AFGBuildableFactory*, TPair<int32, float>> Modules;
+	for (TActorIterator<APFDrillModule> It(World); It; ++It)
+	{
+		if (const AFGBuildableFactory* Miner = It->GetLinkedMiner())
+		{
+			TPair<int32, float>& Pair = Modules.FindOrAdd(static_cast<const AFGBuildableFactory*>(Miner), TPair<int32, float>(0, 0.f));
+			Pair.Key += It->GetExtraOutputs();
+			Pair.Value += It->GetModulePowerMW();
+		}
+	}
+
+	TMap<TWeakObjectPtr<const AFGBuildableFactory>, FPFLaserInfo> NewInfos;
+	for (AFGBuildableResourceExtractor* Extractor : Extractors)
+	{
+		const bool bDrill = APFDrillModule::IsLaserDrill(Extractor);
+		const bool bPump = APFDrillModule::IsLaserPump(Extractor);
+		if (!bDrill && !bPump) { continue; }
+
+		const TScriptInterface<IFGExtractableResourceInterface> Resource = Extractor->GetExtractableResource();
+		const TSubclassOf<UFGResourceDescriptor> ResourceClass = Resource.GetInterface() ? Resource->GetResourceClass() : nullptr;
+		const float CurrentCycle = CycleProp->GetPropertyValue_InContainer(Extractor);
+		const float RealCycle = Extractor->GetProductionCycleTime();
+		const float Potential = FMath::Max(Extractor->GetCurrentPotential(), 0.01f);
+		if (!ResourceClass || CurrentCycle <= 0.f || RealCycle <= 0.f) { continue; }
+
+		FPFLaserInfo Info;
+		const TPair<int32, float>* Extra = Modules.Find(static_cast<const AFGBuildableFactory*>(Extractor));
+		Info.Outputs = 1 + (Extra ? Extra->Key : 0);
+		Info.TargetRate = Info.Outputs * (bPump ? PFBalance::LaserPipeRate : PFBalance::LaserBeltRate);
+		Info.bUranium = bDrill && GetNameSafe(ResourceClass).Contains(TEXT("OreUranium"));
+
+		// Le jeu calcule : cycle réel = cycle de base / (pureté × potentiel). On en déduit la pureté (× Somersloop éventuel).
+		const float Multiplier = CurrentCycle / (RealCycle * Potential);
+		const float UnitsPerItem = bPump ? 1000.f : 1.f;
+		const float ItemsPerCycle = Extractor->GetNumExtractedItemsPerCycle() / UnitsPerItem;
+
+		float WantedCycle = 1.0e6f; // uranium : arrêtée
+		if (!Info.bUranium)
+		{
+			// Débit à 100 % = TargetRate, quel que soit le gisement : 60 × objets × pureté / cycle de base.
+			WantedCycle = 60.f * ItemsPerCycle * Multiplier / FMath::Max(Info.TargetRate, 1.f);
+			const float Reference = (bPump ? PFBalance::LaserPumpRefRate : PFBalance::LaserDrillRefRate) * Multiplier;
+			Info.Load = Info.TargetRate / FMath::Max(Reference, 1.f);
+			Info.PowerMW = PFBalance::LaserBaseMW * FMath::Pow(Info.Load, PFBalance::LaserPowerExponent) + (Extra ? Extra->Value : 0.f);
+		}
+		if (FMath::Abs(WantedCycle - CurrentCycle) > 0.01f * CurrentCycle)
+		{
+			CycleProp->SetPropertyValue_InContainer(Extractor, WantedCycle);
+			FPFExtractorAccess::Recalculate(Extractor);
+			UE_LOG(LogProjetFusion, Display, TEXT("[Laser] %s : %d sortie(s), %.0f /min à 100 %%, charge %.2f, %.0f MW%s"),
+				*Extractor->GetName(), Info.Outputs, Info.TargetRate, Info.Load, Info.PowerMW, Info.bUranium ? TEXT(" — URANIUM : arrêtée") : TEXT(""));
+		}
+		PFSetFactoryTotalPower(Extractor, Info.PowerMW);
+		NewInfos.Add(TWeakObjectPtr<const AFGBuildableFactory>(Extractor), Info);
+	}
+	LaserInfos = MoveTemp(NewInfos);
+}
+
+// ---------------------------------------------------------- Antimatière
+void APFSpaceSubsystem::UpdateTraps(float Dt)
+{
+	UWorld* World = GetWorld();
+	const bool bLoading = World->GetTimeSeconds() - StartTime < 15.0;
+	for (TActorIterator<APFMagneticTrap> It(World); It; ++It)
+	{
+		APFMagneticTrap* Trap = *It;
+		const int32 Stored = Trap->GameThreadUpdate();
+		float& Unpowered = UnpoweredSeconds.FindOrAdd(TWeakObjectPtr<APFMagneticTrap>(Trap));
+		// IsTrapPowered : mis à jour juste au-dessus par GameThreadUpdate (câble relié ET circuit alimenté, pas seulement HasPower).
+		if (Stored <= 0 || Trap->IsTrapPowered() || bLoading) { Unpowered = 0.f; continue; }
+		Unpowered += Dt;
+		if (Unpowered < PFBalance::MagneticTrapGraceSeconds) { continue; }
+		Unpowered = 0.f;
+		Trap->DestroyAntimatter();
+		// Joueur assez près : le piège joue déjà sa « perte du confinement » depuis la coupure. Sinon on joue le son de l'explosion sur lui.
+		const APlayerController* Local = World->GetFirstPlayerController();
+		const FPFMachineSoundSetDef* Sounds = FPFSoundBank::FindSet(TEXT("PiegeMagnetique"));
+		const bool bHeard = Local && Local->PlayerCameraManager && Sounds && Sounds->NumSounds >= 7
+			&& FVector::Dist(Local->PlayerCameraManager->GetCameraLocation(), Trap->GetActorLocation()) < 0.9 * Sounds->Sounds[6].Range;
+		TriggerAntimatterExplosion(PF_PRINTF(TEXT("un piège magnétique a perdu son courant avec %d antimatière(s)"), TEXT("a magnetic trap lost power while holding %d antimatter"), Stored), bHeard);
+	}
+}
+
+void APFSpaceSubsystem::ScanAntimatter()
+{
+	UWorld* World = GetWorld();
+	if (World->GetTimeSeconds() - StartTime < 15.0) { return; }
+	const TSubclassOf<UFGItemDescriptor> Antimatter = UPFDesc_Antimatiere::StaticClass();
+	FString Cause;
+
+	// Inventaires des joueurs : toujours (objet donné par une commande).
+	for (TActorIterator<AFGCharacterPlayer> It(World); It; ++It)
+	{
+		if (RemoveAntimatter(It->GetInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("un joueur a pris de l'antimatière sur lui"), TEXT("a player picked up antimatter")); }
+	}
+	// Le reste parcourt tous les conteneurs, répartiteurs et tapis de la carte : seulement quand l'antimatière peut exister.
+	const AFGRecipeManager* Recipes = AFGRecipeManager::Get(World);
+	if (!Recipes || !Recipes->IsRecipeAvailable(UPFRecipe_Antimatiere::StaticClass()))
+	{
+		if (!Cause.IsEmpty()) { TriggerAntimatterExplosion(Cause); }
+		return;
+	}
+
+	// Conteneurs, répartiteurs et fusionneurs, caisses.
+	for (TActorIterator<AFGBuildableStorage> It(World); It; ++It)
+	{
+		if (RemoveAntimatter(It->GetStorageInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est entrée dans un conteneur"), TEXT("antimatter entered a container")); }
+	}
+	for (TActorIterator<AFGBuildableConveyorAttachment> It(World); It; ++It)
+	{
+		if (RemoveAntimatter(It->GetBufferInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est passée dans un répartiteur ou un fusionneur"), TEXT("antimatter went through a splitter or a merger")); }
+	}
+	for (TActorIterator<AFGCrate> It(World); It; ++It)
+	{
+		if (RemoveAntimatter(It->GetInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est tombée dans une caisse"), TEXT("antimatter fell into a crate")); }
+	}
+
+	// Sorties : accumulateur qui fabrique de l'antimatière, piège plein, convoyeur magnétique chargé.
+	for (TActorIterator<AFGBuildableManufacturer> It(World); It; ++It)
+	{
+		const TSubclassOf<UFGRecipe> Recipe = It->GetCurrentRecipe();
+		if (!Recipe || !Recipe->IsChildOf(UPFRecipe_Antimatiere::StaticClass())) { continue; }
+		const bool bHolding = It->GetOutputInventory() && It->GetOutputInventory()->GetNumItems(Antimatter) > 0;
+		if ((It->IsProducing() || bHolding) && HasUnsafeOutput(*It))
+		{
+			RemoveAntimatter(It->GetOutputInventory());
+			if (Cause.IsEmpty()) { Cause = PF_TR(TEXT("l'antimatière d'un accumulateur part sur un tapis non magnétique"), TEXT("antimatter from an accumulator goes onto a non-magnetic belt")); }
+		}
+	}
+	for (TActorIterator<APFMagneticTrap> It(World); It; ++It)
+	{
+		if (It->GameThreadUpdate() > 0 && HasUnsafeOutput(*It))
+		{
+			It->DestroyAntimatter();
+			if (Cause.IsEmpty()) { Cause = PF_TR(TEXT("la sortie d'un piège magnétique donne sur un tapis non magnétique"), TEXT("a magnetic trap outputs onto a non-magnetic belt")); }
+		}
+	}
+	for (TActorIterator<AFGBuildableConveyorBase> It(World); It; ++It)
+	{
+		if (!IsMagneticBelt(*It)) { continue; }
+		const UFGFactoryConnectionComponent* Out = It->GetConnection1();
+		const UFGFactoryConnectionComponent* Next = (Out && Out->IsConnected()) ? Out->GetConnection() : nullptr;
+		if (!Next || IsSafeAntimatterReceiver(Next->GetOwner())) { continue; }
+		TArray<FConveyorBeltItem*> Items;
+		It->GetConveyorBeltItems(Items);
+		const bool bCarrying = Items.ContainsByPredicate([&Antimatter](const FConveyorBeltItem* Item) { return Item && Item->Item.GetItemClass() == Antimatter; });
+		if (bCarrying && Cause.IsEmpty()) { Cause = PF_TR(TEXT("un convoyeur magnétique chargé d'antimatière se termine sur un tapis normal ou un répartiteur"), TEXT("a magnetic conveyor carrying antimatter ends on a normal belt or a splitter")); }
+	}
+
+	if (!Cause.IsEmpty()) { TriggerAntimatterExplosion(Cause); }
+}
+
+bool APFSpaceSubsystem::TriggerAntimatterExplosion(const FString& Cause, bool bSoundAlreadyPlaying)
+{
+	UWorld* World = GetWorld();
+	const double Now = World->GetTimeSeconds();
+	if (Now - LastExplosionTime < PFBalance::AntimatterExplosionCooldown)
+	{
+		UE_LOG(LogProjetFusion, Display, TEXT("[Antimatière] %s (explosion récente : pas de nouvelle explosion)"), *Cause);
+		return false;
+	}
+	LastExplosionTime = Now;
+
+	// Son de l'explosion (23/12) pour le joueur local : la fin du son du piège, qui explose à MagneticTrapGraceSeconds.
+	if (const APlayerController* Local = World->GetFirstPlayerController(); Local && Local->PlayerCameraManager && !bSoundAlreadyPlaying && GetNetMode() != NM_DedicatedServer)
+	{
+		FPFSoundBank::PlayAt(World, TEXT("PiegeMagnetique"), 7, Local->PlayerCameraManager->GetCameraLocation(), 1.f, 1.f, PFBalance::MagneticTrapGraceSeconds);
+	}
+	// Flash blanc sur tous les écrans.
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (APlayerController* Controller = It->Get())
+		{
+			Controller->ClientSetCameraFade(true, FColor::White, FVector2D(1.f, 0.f), 5.f, false, false);
+		}
+	}
+	// Tous les joueurs connectés meurent (à pied ou en véhicule). Aucun bâtiment n'est détruit.
+	int32 Killed = 0;
+	for (TActorIterator<AFGCharacterPlayer> It(World); It; ++It)
+	{
+		AFGCharacterPlayer* Player = *It;
+		if (!Player->GetPlayerState() && !Player->IsDrivingVehicle()) { continue; }
+		UFGHealthComponent* Health = Player->GetHealthComponent();
+		if (Health && !Health->IsDead()) { Health->Kill(); ++Killed; }
+	}
+	Announce(PF_PRINTF(TEXT("EXPLOSION D'ANTIMATIÈRE : %s. Tous les pionniers sont morts, l'antimatière a disparu."), TEXT("ANTIMATTER EXPLOSION: %s. All pioneers are dead, the antimatter is gone."), *Cause), FLinearColor(1.f, 1.f, 1.f));
+	UE_LOG(LogProjetFusion, Warning, TEXT("[Antimatière] explosion : %s (%d joueur(s) tué(s))"), *Cause, Killed);
+	return true;
+}
+
+// ------------------------------------------------------------ Catapulte
+void APFSpaceSubsystem::UpdateCatapults()
+{
+	for (TActorIterator<APFOrbitalCatapult> It(GetWorld()); It; ++It)
+	{
+		const int32 Launches = It->TakePendingLaunches();
+		for (int32 i = 0; i < Launches; ++i) { LandCapsule(); }
+	}
+}
+
+FVector APFSpaceSubsystem::LandCapsule()
+{
+	UWorld* World = GetWorld();
+	// Un gisement au hasard : toujours sur la terre ferme, partout sur la carte.
+	TArray<FVector> Nodes;
+	for (TActorIterator<AFGResourceNode> It(World); It; ++It) { Nodes.Add(It->GetActorLocation()); }
+	FVector Where = Nodes.Num() > 0 ? Nodes[FMath::RandRange(0, Nodes.Num() - 1)] : FVector::ZeroVector;
+	const float Angle = FMath::FRandRange(0.f, 2.f * PI);
+	const float Distance = FMath::FRandRange(PFBalance::CapsuleLandingOffsetMin, PFBalance::CapsuleLandingOffsetMax);
+	Where += FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
+
+	FHitResult Hit;
+	const FCollisionObjectQueryParams Objects(ECC_WorldStatic);
+	if (World->LineTraceSingleByObjectType(Hit, Where + FVector(0.f, 0.f, 50000.f), Where - FVector(0.f, 0.f, 50000.f), Objects))
+	{
+		Where = Hit.ImpactPoint + FVector(0.f, 0.f, 50.f);
+	}
+	else
+	{
+		Where.Z += 300.f; // terrain pas chargé : hauteur du gisement
+	}
+
+	UClass* CrateClass = LoadClass<AFGCrate>(nullptr, TEXT("/Game/FactoryGame/-Shared/Crate/BP_Crate.BP_Crate_C"));
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AFGCrate* Crate = CrateClass ? World->SpawnActor<AFGCrate>(CrateClass, FTransform(Where), Params) : nullptr;
+	if (!Crate)
+	{
+		UE_LOG(LogProjetFusion, Error, TEXT("[Capsule] caisse du jeu introuvable (BP_Crate)"));
+		return Where;
+	}
+	Crate->SetCrateType(EFGCrateType::CT_DismantleCrate);
+	Crate->SetAllowAddingItems(true);
+
+	// Butin extraterrestre.
+	struct FLoot { const TCHAR* Path; int32 Min; int32 Max; };
+	static const FLoot Loot[] = {
+		{ TEXT("/Game/FactoryGame/Prototype/WAT/Desc_WAT1.Desc_WAT1_C"), 1, 2 },                          // Somersloop
+		{ TEXT("/Game/FactoryGame/Prototype/WAT/Desc_WAT2.Desc_WAT2_C"), 2, 5 },                          // sphère de Mercer
+		{ TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_Crystal_mk3.Desc_Crystal_mk3_C"), 3, 6 }, // limace violette
+		{ TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_Crystal_mk2.Desc_Crystal_mk2_C"), 5, 10 },// limace jaune
+		{ TEXT("/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C"), 1, 1 },  // disque dur
+	};
+	UFGInventoryComponent* Inventory = Crate->GetInventory();
+	if (Inventory)
+	{
+		Inventory->Resize(static_cast<int32>(UE_ARRAY_COUNT(Loot)));
+		for (const FLoot& Entry : Loot)
+		{
+			if (const TSubclassOf<UFGItemDescriptor> Item = LoadGameItem(Entry.Path))
+			{
+				Inventory->AddStack(FInventoryStack(FMath::RandRange(Entry.Min, Entry.Max), Item), true);
+			}
+			else
+			{
+				UE_LOG(LogProjetFusion, Warning, TEXT("[Capsule] objet introuvable : %s"), Entry.Path);
+			}
+		}
+	}
+	Announce(PF_PRINTF(TEXT("Capsule orbitale retombée en X %.0f, Y %.0f (m) : caisse sur la boussole et la carte."), TEXT("Orbital capsule landed at X %.0f, Y %.0f (m): the crate is on the compass and the map."), Where.X / 100.f, Where.Y / 100.f), FLinearColor(0.4f, 0.8f, 1.f));
+	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] caisse posée en %s"), *Where.ToString());
+	return Where;
+}
+
+void APFSpaceSubsystem::Announce(const FString& Text, const FLinearColor& Color) const
+{
+	AFGChatManager* Chat = AFGChatManager::Get(GetWorld());
+	if (!Chat) { return; }
+	FChatMessageStruct Message;
+	Message.MessageType = EFGChatMessageType::CMT_CustomMessage;
+	Message.MessageText = FText::FromString(Text);
+	Message.MessageSender = FText::FromString(TEXT("Projet Fusion"));
+	Message.MessageSenderColor = Color;
+	Chat->BroadcastChatMessage(Message);
+}

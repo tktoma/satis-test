@@ -1,6 +1,6 @@
 #include "World/PFGasLeak.h"
-#include "PFBalance.h"
-#include "Buildables/PFMachineSounds.h"
+#include "Core/PFBalance.h"
+#include "MachineEffects/PFMachineSounds.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"

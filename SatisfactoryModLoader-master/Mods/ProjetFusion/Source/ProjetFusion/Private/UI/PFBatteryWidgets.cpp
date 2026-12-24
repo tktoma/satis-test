@@ -1,6 +1,6 @@
 #include "UI/PFBatteryWidgets.h"
-#include "PFText.h"
-#include "PFBalance.h"
+#include "Core/PFText.h"
+#include "Core/PFBalance.h"
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"

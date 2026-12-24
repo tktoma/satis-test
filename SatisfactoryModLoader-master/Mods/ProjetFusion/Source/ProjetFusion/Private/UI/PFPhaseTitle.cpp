@@ -3,7 +3,7 @@
 #include "Components/Image.h"
 #include "Components/Spacer.h"
 #include "Components/TextBlock.h"
-#include "Content/PFArche.h"
+#include "Space/PFArche.h"
 #include "Engine/Texture2D.h"
 #include "FGGamePhase.h"
 #include "FGGamePhaseManager.h"

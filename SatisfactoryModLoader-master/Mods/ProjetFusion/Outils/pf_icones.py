@@ -4,7 +4,7 @@ Projet Fusion — IMPORT de toutes les icônes des bâtiments (2026-12-21).
 
 Lancer dans l'éditeur : Tools > Execute Python Script... > choisir ce fichier (Mods/ProjetFusion/Outils/pf_icones.py).
 Importe chaque Modeles3D/Icones/T_<Nom>.png dans /ProjetFusion/Icons/ (Content/Icons du mod) sous le nom T_<Nom>,
-en remplaçant celles qui existent déjà, avec les réglages des icônes du jeu : Compression UserInterface2D (RGBA),
+en remplaçant celles qui existent déjà, avec les réglages des icônes du jeu : Compression BC7,
 Mip Gen Settings NoMipmaps, Texture Group UI, sRGB. Puis enregistre les textures.
 Rien à brancher ensuite : le C++ charge tout seul /ProjetFusion/Icons/T_<Nom> pour le bâtiment du même nom.
 Rapport : Saved/ProjetFusion_icones.txt (et le journal Output Log, catégorie LogPython).
@@ -44,7 +44,7 @@ for tache in taches:
     if not isinstance(texture, unreal.Texture2D):
         lignes.append("ÉCHEC  " + nom + " (pas une texture : " + str(type(texture)) + ")")
         continue
-    texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+    texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
     texture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
     texture.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
     texture.set_editor_property("srgb", True)

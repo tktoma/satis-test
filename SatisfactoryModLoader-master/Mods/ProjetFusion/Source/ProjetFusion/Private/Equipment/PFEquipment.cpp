@@ -1,6 +1,6 @@
 #include "Equipment/PFEquipment.h"
-#include "PFBalance.h"
-#include "Buildables/PFMachineSounds.h"
+#include "Core/PFBalance.h"
+#include "MachineEffects/PFMachineSounds.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"

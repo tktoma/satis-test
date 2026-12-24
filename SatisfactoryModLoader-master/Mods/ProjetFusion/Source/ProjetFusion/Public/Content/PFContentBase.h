@@ -81,8 +81,6 @@ class PROJETFUSION_API UPFUnlockRecipe : public UFGUnlockRecipe
 {
 	GENERATED_BODY()
 public:
-	void PFSetRecipes(const TArray<TSubclassOf<UFGRecipe>>& Recipes) { mRecipes = Recipes; }
-
 	/** Déblocage de recettes pour un jalon : de la classe Blueprint du jeu (BP_UnlockRecipe), sinon de cette classe.
 	 *  2026-12-12 : le HUB lit les récompenses par des fonctions écrites en Blueprint dans BP_UnlockRecipe ; avec la
 	 *  classe C++ seule, la liste des récompenses restait vide et le coût ne s'affichait pas avant la 1re sélection. */

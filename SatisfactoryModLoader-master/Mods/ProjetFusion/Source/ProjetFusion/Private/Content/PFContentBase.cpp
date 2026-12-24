@@ -4,7 +4,7 @@
 #include "UObject/UnrealType.h"
 #include "FGSchematicCategory.h"
 #include "Engine/Texture2D.h"
-#include "PFBalance.h" // LogProjetFusion
+#include "Core/PFBalance.h" // LogProjetFusion
 
 namespace
 {

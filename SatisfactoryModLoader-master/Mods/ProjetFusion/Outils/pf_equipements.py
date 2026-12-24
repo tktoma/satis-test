@@ -71,7 +71,7 @@ for nom in ICONES:
     if not isinstance(x, unreal.Texture2D):
         dit("ERREUR", "icône pas importée : T_" + nom)
         continue
-    for k, v in (("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON), ("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS),
+    for k, v in (("compression_settings", unreal.TextureCompressionSettings.TC_BC7), ("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS),
                  ("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI), ("srgb", True)):
         x.set_editor_property(k, v)
     eal.save_loaded_asset(x, False)

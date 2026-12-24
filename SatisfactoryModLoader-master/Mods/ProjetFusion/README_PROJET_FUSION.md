@@ -311,7 +311,7 @@ Les neuf commandes d'information (`/pf_aide`, `/pf_info`, `/pf_chaleur`, `/pf_re
 4. **Le refroidissement** : pose un radiateur à côté, puis relance `/pf_chaleur`.
 5. **Le module de foreuse** : pose-le près d'une foreuse Mk3 sur du fer, et vérifie qu'il sort du laitier.
 6. **Les Power Shards renforcés** : achète « Thermodynamique avancée », chaque emplacement doit afficher « x/2 » ; avec 6 shards l'overclock monte jusqu'à 400 %.
-7. **Le gaz du marais** (2026-12-11) : sans masque à gaz, le joueur perd 2 PV toutes les 2 s dans le marais (pas en véhicule). Avec le masque : rien (ses filtres ne s'usent pas, version simple). Réglage : `PFBalance::SwampGasDamage` (0 = désactivé). Log : « [Marais] gaz du marais actif ».
+7. **Le gaz du marais** (2026-12-11) : sans masque à gaz, le joueur perd 2 PV toutes les 2 s dans le marais (pas en véhicule). Avec le masque : rien, mais son filtre s'use (4 min). Réglage : `PFBalance::SwampGasDamage` (0 = désactivé). Log : « [Marais] gaz du marais actif ».
 8. **Nucléaire** : log « Barre d'uranium : 600000 MJ (x 0.80) » ; une barre dure 4 min au lieu de 5.
 9. **Codex** (2026-12-11) : à l'achat de chaque jalon du mod, un message d'ADA (texte seul, sans voix) explique le système, puis il doit rester dans le codex du jeu. Log : « Codex : 13 entrée(s) du mod » puis « Codex : 13 message(s) du mod ajouté(s) à la partie » (7 jalons + 6 « premier bâtiment » : radiateur, réservoir de froid, collecteur, chambre d'irradiation, centrale à fusion, accumulateur ; un Blueprint manquant = « Codex : Blueprint Build_X introuvable »). Les jalons déjà achetés avant cette version ne rejouent pas leur message.
 10. **M.A.M.** (2026-12-11) : après « Projet Fusion I : Thermodynamique », un arbre « Projet Fusion : thermique » apparaît dans le M.A.M. (Dissipation I à IV, Seuil thermique I à IV). Log : « [M.A.M.] arbre « thermique » : 8 nœud(s), 8 rempli(s) » et « [M.A.M.] chaleur -x %, seuil de charge +y % ». Les nœuds ne sont pas reliés par des traits (pas de « routes »).
@@ -333,8 +333,35 @@ Les neuf commandes d'information (`/pf_aide`, `/pf_info`, `/pf_chaleur`, `/pf_re
    - après la livraison de l'Arche : la fin normale du jeu.
    Envoie le log quoi qu'il arrive (lignes « [Arche] »).
 
+## 7. Où se trouve quoi (24/12)
+
+### Code (`Source/ProjetFusion`, mêmes dossiers dans `Public` et `Private`)
+
+| Dossier | Contenu |
+|---|---|
+| `Core` | réglages (`PFBalance.h`), options de partie, textes anglais, démarrage du mod |
+| `Content` | objets, recettes, jalons, alternatives, recherches, codex. `PFContent.cpp` appelle dans l'ordre `PFContentData` (liste des objets), `Recipes`, `Buildings`, `Milestones`, `Looks` (maillages et icônes) |
+| `Machines` | bâtiments du mod, centrale à fusion, modules de foreuse, remplacement sur place |
+| `MachineEffects` | pièces animées, voyants, sons des machines ; `PFAnimBudget` règle leur cadence selon la distance |
+| `Thermal` | chaleur des machines, réseau thermique, câbles, ports, Power Shards |
+| `Trains` | locomotive, wagon, gare et quais Mk2 |
+| `Space` | piège, convoyeur magnétique, catapulte, antimatière, l'Arche |
+| `World` | gisements, zones de gaz, fuites, trous noirs |
+| `Equipment` | batterie du joueur, hover, bouclier, pistolet laser, nobélisques |
+| `UI` | fenêtres et panneaux |
+| `Commands` | commandes du chat |
+
+### Scripts de l'éditeur (`Outils`)
+
+**`pf_tout.py` fait tout** : il importe objets, gisements, machines, icônes, équipements, trains et sons, puis optimise. Rapport : `Saved/ProjetFusion_tout.txt`.
+Les autres se lancent encore seuls. Après un import fait seul, relancer `pf_optimise.py`. Réglages communs : `pf_reglages.py`.
+
+### Modèles (`Modeles3D/commun`)
+
+Après un changement de modèle : `allege_fbx.py` (moins de triangles), `soude_normales.py` (moins de sommets), `collision_simple.py` (collision légère des 9 machines).
+
 ## Textes en anglais (24/12)
 
 Le code est écrit en français. `Outils/textes_anglais.txt` contient la version anglaise de chaque phrase, et `python3 Outils/pf_textes.py`
-écrit `Source/ProjetFusion/Private/PFEnglish.inl`. Le jeu affiche l'anglais dans toutes les langues sauf le français. Les réponses des
+écrit `Source/ProjetFusion/Private/Core/PFEnglish.inl`. Le jeu affiche l'anglais dans toutes les langues sauf le français. Les réponses des
 commandes `/pf_…` restent en français. À relancer après chaque changement de texte.

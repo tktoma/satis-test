@@ -1,11 +1,11 @@
 ﻿// Réseaux thermiques : ports automatiques, graphe, partage du refroidissement, débit des câbles.
-#include "Heat/PFHeatSubsystem.h"
+#include "Thermal/PFHeatSubsystem.h"
 #include "Thermal/PFThermal.h"
-#include "Buildables/PFBuildables.h"
-#include "Buildables/PFFusionReactor.h"
+#include "Machines/PFBuildables.h"
+#include "Machines/PFFusionReactor.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "FGBuildableSubsystem.h"
-#include "PFBalance.h"
+#include "Core/PFBalance.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -339,11 +339,6 @@ bool APFHeatSubsystem::ClearPortSpotOverride(const FString& ClassName)
 	const bool bRemoved = PortOverrides().Remove(ClassName) > 0;
 	if (bRemoved) { SavePortOverrides(); }
 	return bRemoved;
-}
-
-bool APFHeatSubsystem::FindPortSpot(const UClass* Class, FVector& OutLocation, FRotator& OutRotation)
-{
-	return FindGamePortSpot(Class, OutLocation, OutRotation);
 }
 
 const APFHeatSubsystem::FPortList& APFHeatSubsystem::PortsOf(const AActor* Actor)

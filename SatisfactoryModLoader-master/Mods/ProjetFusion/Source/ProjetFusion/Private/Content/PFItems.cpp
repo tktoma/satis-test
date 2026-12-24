@@ -1,5 +1,5 @@
 ﻿#include "Content/PFItems.h"
-#include "PFBalance.h"
+#include "Core/PFBalance.h"
 
 #include "Engine/StaticMesh.h"
 

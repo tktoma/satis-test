@@ -1,12 +1,12 @@
 #include "UI/PFRemoteCallObject.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Net/UnrealNetwork.h"
-#include "Heat/PFShardUtils.h"
+#include "Thermal/PFShardUtils.h"
 #include "FGPlayerController.h"
 #include "FGCharacterPlayer.h"
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
 #include "Resources/FGItemDescriptor.h"
-#include "World/PFPortFilterSubsystem.h"
+#include "Trains/PFPortFilterSubsystem.h"
 
 void UPFRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
