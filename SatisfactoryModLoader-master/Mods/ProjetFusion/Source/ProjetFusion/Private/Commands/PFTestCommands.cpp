@@ -9,6 +9,7 @@
 #include "World/PFSitesSubsystem.h"
 #include "Machines/PFBuildables.h"
 #include "Buildables/FGBuildableFactory.h"
+#include "Buildables/FGBuildableGeneratorFuel.h"
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Resources/FGBuildingDescriptor.h"
@@ -171,7 +172,7 @@ namespace
 			{ TEXT("/pf_jalon alternatives"), TEXT("toutes les recettes alternatives (disques durs)"), TEXT("every alternate recipe (hard drives), game and mod") },
 			{ TEXT("/pf_kit liste | <nom> [n]"), TEXT("ingrédients pour fabriquer n fois un bâtiment, équipement ou objet (mod ou jeu)"), TEXT("ingredients to make a building, equipment or item n times (mod or game)") },
 			{ TEXT("/pf_donner <objet> [n]"), TEXT("donner un objet solide (mod ou jeu)"), TEXT("give a solid item (mod or game)") },
-			{ TEXT("/pf_remplir [cycles]"), TEXT("remplir l'entrée de la machine la plus proche (fluides compris) ou le réservoir de froid"), TEXT("fill the input of the nearest machine (fluids included) or the cold reservoir") },
+			{ TEXT("/pf_remplir [cycles|carburant]"), TEXT("remplir l'entrée de la machine la plus proche (fluides compris), la centrale électrique (carburant, eau, hélium, aimants) ou le réservoir de froid"), TEXT("fill the input of the nearest machine (fluids included), the power plant (fuel, water, helium, magnets) or the cold reservoir") },
 			{ TEXT("/pf_vider"), TEXT("vider la sortie de la machine la plus proche"), TEXT("empty the output of the nearest machine") },
 			{ TEXT("/pf_temperature <°C>"), TEXT("imposer la température de la machine qui chauffe la plus proche"), TEXT("set the temperature of the nearest machine producing heat") },
 			{ TEXT("/pf_chaleur"), TEXT("chaleur, refroidissement, rendement et réservoir de froid à côté de toi"), TEXT("heat, cooling, efficiency and cold reservoir near you") },
@@ -557,9 +558,81 @@ EExecutionStatus APFCommand_Kit::PFRun(UCommandSender* Sender, const TArray<FStr
 APFCommand_Remplir::APFCommand_Remplir()
 {
 	CommandName = TEXT("pf_remplir");
-	Usage = LOCTEXT("Usage_Remplir", "/pf_remplir [cycles] : remplit l'entrée de la machine la plus proche (5 cycles par défaut) ; à côté d'un réservoir de froid : /pf_remplir [pourcent]");
+	Usage = LOCTEXT("Usage_Remplir", "/pf_remplir [cycles] : remplit l'entrée de la machine la plus proche (5 cycles par défaut) ; centrale électrique : /pf_remplir [carburant] ; réservoir de froid : /pf_remplir [pourcent]");
 	MinNumberOfArguments = 0;
 	bOnlyUsableByPlayer = true;
+}
+
+namespace
+{
+	/** Remplit une case à ras bord et l'annonce. Faux si la centrale refuse l'objet. */
+	bool FillSlot(UCommandSender* Sender, UFGInventoryComponent* Inventory, int32 Index, TSubclassOf<UFGItemDescriptor> Item)
+	{
+		if (!Item || !Inventory->IsValidIndex(Index)) { return false; }
+		FInventoryStack Current;
+		const int32 Before = Inventory->GetStackFromIndex(Index, Current) ? Current.NumItems : 0;
+		const int32 Room = Inventory->GetSlotSize(Index, Item) - Before;
+		const int32 Added = Room > 0 ? Inventory->AddStackToIndex(Index, FInventoryStack(Room, Item), true) : 0;
+		if (Room > 0 && Added <= 0) { return false; }
+		Sender->SendChatMessage(Added > 0 ? FString::Printf(TEXT("+%s %s"), *AmountText(Item, Added), *ItemName(Item)) : FString::Printf(TEXT("%s : déjà plein"), *ItemName(Item)));
+		return true;
+	}
+
+	/** Centrale à carburant, du jeu ou du mod (2026-12-25, demande de tktoma) : carburant, eau ou hélium, aimants de la fusion. */
+	bool FillGenerator(UCommandSender* Sender, AFGBuildableGeneratorFuel* Generator, const FString& FuelName)
+	{
+		UFGInventoryComponent* Inventory = Generator->GetFuelInventory();
+		if (!Inventory || Inventory->GetSizeLinear() <= 0) { Sender->SendChatMessage(TEXT("Cette centrale n'est pas encore prête, réessayez.")); return false; }
+		const int32 FuelIndex = Generator->GetFuelInventoryIndex();
+		FInventoryStack InSlot;
+		const bool bHasFuel = Inventory->IsValidIndex(FuelIndex) && Inventory->GetStackFromIndex(FuelIndex, InSlot) && InSlot.HasItems();
+
+		// Carburant demandé, sinon celui de la case, sinon le dernier brûlé, sinon le premier que la centrale accepte.
+		TSubclassOf<UFGItemDescriptor> Fuel;
+		if (!FuelName.IsEmpty() && !FuelName.IsNumeric())
+		{
+			TArray<FString> Names;
+			for (const TSoftClassPtr<UFGItemDescriptor>& Accepted : Generator->GetDefaultFuelClasses())
+			{
+				FString Name = Accepted.GetAssetName();
+				Name.RemoveFromEnd(TEXT("_C"));
+				Name.RemoveFromStart(TEXT("PFDesc_"));
+				Name.RemoveFromStart(TEXT("Desc_"));
+				if (Name.Equals(FuelName, ESearchCase::IgnoreCase)) { Fuel = Accepted.LoadSynchronous(); break; }
+				Names.Add(Name);
+			}
+			if (!Fuel)
+			{
+				Sender->SendChatMessage(FString::Printf(TEXT("Carburant inconnu ici : %s. Acceptés : %s"), *FuelName, *FString::Join(Names, TEXT(", "))));
+				return false;
+			}
+		}
+		else if (bHasFuel) { Fuel = InSlot.Item.GetItemClass(); }
+		else { Fuel = Generator->GetCurrentFuelClass(); }
+		if (!Fuel)
+		{
+			for (const TSoftClassPtr<UFGItemDescriptor>& Accepted : Generator->GetDefaultFuelClasses())
+			{
+				Fuel = Accepted.LoadSynchronous();
+				if (Fuel) { break; }
+			}
+		}
+		if (bHasFuel && InSlot.Item.GetItemClass() != Fuel) { Inventory->RemoveAllFromIndex(FuelIndex); }
+
+		bool bOk = FillSlot(Sender, Inventory, FuelIndex, Fuel);
+		if (!bOk) { Sender->SendChatMessage(FString::Printf(TEXT("%s : carburant refusé par la centrale (pas encore débloqué ?)"), *ItemName(Fuel))); }
+		if (Generator->GetRequiresSupplementalResource() && !FillSlot(Sender, Inventory, Generator->GetSupplementalResourceInventoryIndex(), Generator->GetSupplementalResourceClass()))
+		{
+			Sender->SendChatMessage(FString::Printf(TEXT("%s : refusé par la centrale"), *ItemName(Generator->GetSupplementalResourceClass())));
+			bOk = false;
+		}
+		if (APFFusionReactor* Fusion = Cast<APFFusionReactor>(Generator))
+		{
+			const int32 Magnets = Fusion->DebugFillMagnets();
+			Sender->SendChatMessage(FString::Printf(TEXT("+%d aimant(s) supraconducteur(s), %d en réserve"), Magnets, Fusion->GetMagnetCount()));
+		}
+		return bOk;
+	}
 }
 
 EExecutionStatus APFCommand_Remplir::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
@@ -567,7 +640,7 @@ EExecutionStatus APFCommand_Remplir::PFRun(UCommandSender* Sender, const TArray<
 	APawn* Pawn = SenderPawn(Sender);
 	AFGBuildableFactory* Target = NearestFactory(Pawn, [](const AFGBuildableFactory* Factory)
 	{
-		return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<APFColdReservoir>();
+		return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableGeneratorFuel>() || Factory->IsA<APFColdReservoir>();
 	});
 	if (!Target) { Sender->SendChatMessage(TEXT("Aucune machine à moins de 30 m.")); return EExecutionStatus::UNCOMPLETED; }
 
@@ -577,6 +650,10 @@ EExecutionStatus APFCommand_Remplir::PFRun(UCommandSender* Sender, const TArray<
 		Reservoir->DebugSetFill(Percent / 100.f);
 		Sender->SendChatMessage(FString::Printf(TEXT("Réservoir de froid rempli à %.0f %%"), Reservoir->GetFillRatio() * 100.f));
 		return EExecutionStatus::COMPLETED;
+	}
+	if (AFGBuildableGeneratorFuel* Generator = Cast<AFGBuildableGeneratorFuel>(Target))
+	{
+		return FillGenerator(Sender, Generator, Arguments.IsValidIndex(0) ? Arguments[0] : FString()) ? EExecutionStatus::COMPLETED : EExecutionStatus::UNCOMPLETED;
 	}
 	AFGBuildableManufacturer* Machine = CastChecked<AFGBuildableManufacturer>(Target);
 	const TSubclassOf<UFGRecipe> Recipe = Machine->GetCurrentRecipe();

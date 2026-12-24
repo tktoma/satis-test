@@ -68,6 +68,9 @@ public:
 	/** Vrai pendant l'allumage et tant que le plasma est allumé : les aimants chauffent. */
 	bool AreMagnetsEnergized() const { return bPlasmaLit || IgnitionTime > 0.f; }
 
+	/** Test (/pf_remplir) : réserve d'aimants au complet. Renvoie le nombre d'aimants ajoutés. */
+	int32 DebugFillMagnets();
+
 	/** Appelé par le sous-système de chaleur (thread de jeu, toutes les 0,5 s). Lu ensuite par Factory_Tick. */
 	void SetThermalState(float InFreeCooling, float InRequiredCooling, bool bInOverheated, float InTemperature);
 

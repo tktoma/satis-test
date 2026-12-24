@@ -274,7 +274,7 @@ dans la sauvegarde. `/pf_difficulte` seul l'affiche ; avec un mode, il la change
 | `/pf_jalon liste` / `tous` / `<nom>` | Liste ou débloque des jalons sans les payer : jalons et recherches M.A.M. du mod (`/pf_jalon fusion`), ou du jeu par numéro (`/pf_jalon 9-5`) |
 | `/pf_kit liste` / `<bâtiment> [n]` | Donne les matériaux pour construire n bâtiments du mod (`/pf_kit Accumulateur 2`) |
 | `/pf_donner <objet> [n]` | Donne un objet solide (`/pf_donner TrouNoirEncapsule 5`) |
-| `/pf_remplir [cycles]` | Remplit l'entrée de la machine la plus proche (30 m) pour n cycles de sa recette, **fluides compris** ; à côté d'un réservoir de froid : `/pf_remplir 50` le met à 50 % |
+| `/pf_remplir [cycles]` | Remplit l'entrée de la machine la plus proche (30 m) pour n cycles de sa recette, **fluides compris** ; centrale électrique : carburant, eau ou hélium à ras bord (et les aimants de la fusion), avec un autre carburant si on le nomme (`/pf_remplir CompactedCoal`) ; à côté d'un réservoir de froid : `/pf_remplir 50` le met à 50 % |
 | `/pf_vider` | Vide la sortie de la machine ou de la foreuse la plus proche |
 | `/pf_temperature <°C>` | Impose la température de la machine qui chauffe la plus proche : 125 → rendement 55 % ; 151 → arrêt d'urgence et alerte dans le chat |
 | `/pf_aspirer [carte\|dehors]` | Simule l'aspiration par un trou noir (au hasard, sur la carte, ou hors de la carte = mort) |

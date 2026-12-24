@@ -97,6 +97,13 @@ bool APFFusionReactor::IsOverheated() const
 	return bThermalStateValid ? bCachedOverheated : APFHeatSubsystem::GetSpeedMultiplier(this) <= 0.001f;
 }
 
+int32 APFFusionReactor::DebugFillMagnets()
+{
+	const int32 Added = FMath::Max(PFBalance::FusionMagnetStock - MagnetCount, 0);
+	MagnetCount += Added;
+	return Added;
+}
+
 void APFFusionReactor::Quench(const TCHAR* Reason, int32 MagnetsLost)
 {
 	bPlasmaLit = false;
