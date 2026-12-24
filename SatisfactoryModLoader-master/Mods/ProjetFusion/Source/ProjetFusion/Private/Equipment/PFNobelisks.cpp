@@ -56,7 +56,7 @@ namespace PFNobeliskFx
 	{
 		const FString Path = FString::Printf(TEXT("/Game/WwiseAudio/Events/Equipment/Nobelisk/%s.%s"), Name, Name);
 		UAkAudioEvent* Event = LoadObject<UAkAudioEvent>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (Event && From) { UAkGameplayStatics::PostEventAtLocation(Event, From->GetActorLocation(), FRotator::ZeroRotator, From->GetWorld()); }
+		if (Event && From) { UAkGameplayStatics::PostAkEventAtLocation(From->GetWorld(), Event, From->GetActorLocation(), FRotator::ZeroRotator); }
 	}
 
 	UClass* LoadKept(const TCHAR* Path)
