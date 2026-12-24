@@ -735,7 +735,7 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 	for (AFGBuildableFactory* Machine : Machines)
 	{
 		if (!(KindOf(Machine) & KindWell)) { continue; }
-		AFGResourceNodeFrackingSatellite* Satellite = Cast<AFGResourceNodeFrackingSatellite>(static_cast<AFGBuildableFrackingExtractor*>(Machine)->GetExtractableResourceActor());
+		AFGResourceNodeFrackingSatellite* Satellite = Cast<AFGResourceNodeFrackingSatellite>(static_cast<AFGBuildableFrackingExtractor*>(Machine)->GetExtractableResource().GetObject());
 		AFGResourceNodeFrackingCore* Core = Satellite ? Satellite->GetCore().Get() : nullptr;
 		AFGBuildableFrackingActivator* Activator = Core ? Core->GetActivator().Get() : nullptr;
 		const float* Found = Activator ? NewSpeeds.Find(Activator) : nullptr;

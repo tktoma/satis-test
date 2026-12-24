@@ -5,6 +5,7 @@
 #include "FGProjectAssembly.h"
 #include "FGGamePhase.h"
 #include "FGGamePhaseManager.h"
+#include "FGSchematicManager.h"
 #include "Patching/NativeHookManager.h"
 #include "UObject/UnrealType.h"
 
@@ -224,8 +225,30 @@ namespace PFArche
 		return Lines;
 	}
 
+	/**
+	 * Paliers 10 et 11 (2026-12-24, tktoma : « les jalons créés ne se débloquent pas, ils n'ont pas de prix »).
+	 * Le gestionnaire de jalons du jeu a un palier maximum (mMaxAllowedTechTier, 9 dans BP_SchematicManager). Au-dessus, il refuse en silence
+	 * de choisir le jalon (CanSetAsActiveSchematic : le HUB reste donc sans prix) et de le donner une fois payé. On monte la limite, chez
+	 * l'hôte comme chez les autres joueurs ; elle n'est pas sauvegardée, donc c'est refait à chaque chargement.
+	 */
+	static void RaiseTechTierLimit(AFGSchematicManager* Manager)
+	{
+		static FIntProperty* Property = FindFProperty<FIntProperty>(AFGSchematicManager::StaticClass(), TEXT("mMaxAllowedTechTier"));
+		if (!Property || !Manager)
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("[Jalons] mMaxAllowedTechTier introuvable : les paliers 10 et 11 ne pourront pas être achetés"));
+			return;
+		}
+		const int32 Before = Property->GetPropertyValue_InContainer(Manager);
+		if (Before < PFBalance::ArcheLastTier) { Property->SetPropertyValue_InContainer(Manager, PFBalance::ArcheLastTier); }
+		UE_LOG(LogProjetFusion, Display, TEXT("[Jalons] palier maximum du HUB : %d -> %d"), Before, Property->GetPropertyValue_InContainer(Manager));
+	}
+
 	void InstallHooks()
 	{
+		AFGSchematicManager* SchematicSample = GetMutableDefault<AFGSchematicManager>();
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGSchematicManager::PreInitializeComponents, SchematicSample,
+			[](AFGSchematicManager* Self) { RaiseTechTierLimit(Self); });
 		AFGGamePhaseManager* Sample = GetMutableDefault<AFGGamePhaseManager>();
 		SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGGamePhaseManager::PostInitializeComponents, Sample,
 			[](AFGGamePhaseManager* Self) { InjectInto(Self, TEXT("création")); });
