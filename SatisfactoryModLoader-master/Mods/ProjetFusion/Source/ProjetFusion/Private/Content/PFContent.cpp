@@ -112,9 +112,10 @@ void PFData::ApplyFuelsAndByproducts()
 	}
 
 	// --------------------------------------------- Sous-produits du module de foreuse
-	auto AddByproduct = [](TSubclassOf<UFGItemDescriptor> Resource, TSubclassOf<UFGItemDescriptor> Item, bool bGas)
+	TMap<FString, FPFByproduct>& Byproducts = FPFContent::DrillByproducts;
+	auto AddByproduct = [&Byproducts](TSubclassOf<UFGItemDescriptor> Resource, TSubclassOf<UFGItemDescriptor> Item, bool bGas)
 	{
-		if (Resource && Item) { DrillByproducts.Add(Resource->GetPathName(), FPFByproduct{ Item, bGas }); }
+		if (Resource && Item) { Byproducts.Add(Resource->GetPathName(), FPFByproduct{ Item, bGas }); }
 	};
 	AddByproduct(OreIron, Laitier, false);
 	AddByproduct(OreCopper, OreGold, false);

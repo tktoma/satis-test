@@ -3,6 +3,7 @@
 #include "Space/PFArche.h"
 #include "Content/PFResearch.h"
 #include "FGSchematic.h"
+#include "FGVehicle.h"
 #include "Engine/Texture2D.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
