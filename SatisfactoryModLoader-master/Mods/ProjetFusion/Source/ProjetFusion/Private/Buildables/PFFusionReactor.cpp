@@ -1,4 +1,5 @@
 ﻿#include "Buildables/PFFusionReactor.h"
+#include "PFText.h"
 #include "Content/PFItems.h"
 #include "PFBalance.h"
 #include "Heat/PFHeatSubsystem.h"
@@ -16,13 +17,19 @@ namespace
 		bool& bRequiresSupplemental, TSubclassOf<UFGItemDescriptor>& Supplemental, float& SupplementalRatio, int32& SupplementalLoad)
 	{
 		PowerProduction = PFBalance::FusionPowerMW;
-		FuelClasses = { TSoftClassPtr<UFGItemDescriptor>(UPFDesc_PastilleFusion::StaticClass()) };
+		// 2026-12-24 (tktoma) : la pastille D-³He des sondes entre aussi (2 fois l'énergie, aimants usés 2 fois moins vite).
+		FuelClasses = { TSoftClassPtr<UFGItemDescriptor>(UPFDesc_PastilleFusion::StaticClass()), TSoftClassPtr<UFGItemDescriptor>(UPFDesc_PastilleDHe3::StaticClass()) };
 		bRequiresSupplemental = true;
 		Supplemental = UPFDesc_Helium::StaticClass();
 		// Litres par MW et par seconde : 30 m³/min à 2 500 MW = 30000 / 60 / 2500 = 0,2.
 		SupplementalRatio = PFBalance::FusionHeliumPerMinute * 1000.f / 60.f / PFBalance::FusionPowerMW;
 		SupplementalLoad = 1000; // 1 m³ chargé à la fois
 	}
+}
+
+bool APFFusionReactor::IsFusionPellet(TSubclassOf<UFGItemDescriptor> Item)
+{
+	return Item == UPFDesc_PastilleFusion::StaticClass() || Item == UPFDesc_PastilleDHe3::StaticClass();
 }
 
 APFFusionReactor::APFFusionReactor()
@@ -172,14 +179,14 @@ void APFFusionReactor::Factory_Tick(float dt)
 	// mieux vaut un tapis pour les pastilles et un autre pour les aimants.
 	if (mFuelInventory && mFuelInventory->IsValidIndex(mFuelInventoryIndex))
 	{
-		const TSubclassOf<UFGItemDescriptor> Pellet = UPFDesc_PastilleFusion::StaticClass();
 		const TSubclassOf<UFGItemDescriptor> Magnet = UPFDesc_AimantSupra::StaticClass();
-		const int32 SlotSize = FMath::Max(mFuelInventory->GetSlotSize(mFuelInventoryIndex, Pellet), 1);
 		FInventoryStack Stack;
 		int32 Have = 0;
+		TSubclassOf<UFGItemDescriptor> InSlot;             // une seule sorte de pastille à la fois : l'autre attend que la case soit vide
 		if (mFuelInventory->GetStackFromIndex(mFuelInventoryIndex, Stack) && Stack.HasItems())
 		{
-			Have = Stack.Item.GetItemClass() == Pellet ? Stack.NumItems : SlotSize;
+			Have = Stack.NumItems;
+			InSlot = Stack.Item.GetItemClass();
 		}
 		for (UFGFactoryConnectionComponent* Connection : mCachedInputConnections)
 		{
@@ -187,14 +194,18 @@ void APFFusionReactor::Factory_Tick(float dt)
 			TArray<FInventoryItem> Peeked;
 			if (!Connection->Factory_PeekOutput(Peeked, nullptr) || Peeked.Num() == 0) { continue; }
 			const TSubclassOf<UFGItemDescriptor> Front = Peeked[0].GetItemClass();
-			const bool bTakePellet = Front == Pellet && Have < SlotSize;
+			const bool bTakePellet = IsFusionPellet(Front) && (!InSlot || InSlot == Front) && Have < FMath::Max(mFuelInventory->GetSlotSize(mFuelInventoryIndex, Front), 1);
 			const bool bTakeMagnet = Front == Magnet && MagnetCount < PFBalance::FusionMagnetStock;
 			if (!bTakePellet && !bTakeMagnet) { continue; }
 			FInventoryItem Grabbed;
 			float OffsetBeyond = 0.f;
 			if (!Connection->Factory_GrabOutput(Grabbed, OffsetBeyond, nullptr)) { continue; }
 			if (bTakeMagnet) { ++MagnetCount; }
-			else { Have += mFuelInventory->AddStackToIndex(mFuelInventoryIndex, FInventoryStack(1, Grabbed.GetItemClass()), true); }
+			else
+			{
+				Have += mFuelInventory->AddStackToIndex(mFuelInventoryIndex, FInventoryStack(1, Grabbed.GetItemClass()), true);
+				InSlot = Grabbed.GetItemClass();
+			}
 		}
 	}
 
@@ -253,11 +264,13 @@ void APFFusionReactor::Factory_Tick(float dt)
 	if (bPlasmaLit)
 	{
 		// Surchauffe (150 °C) : quench, l'aimant en service est détruit.
-		if (IsOverheated()) { Quench(TEXT("surchauffe des aimants"), PFBalance::FusionQuenchMagnetLoss); return; }
-		if (MagnetCount <= 0) { Quench(TEXT("plus d'aimant supraconducteur"), 0); return; }
+		if (IsOverheated()) { Quench(PF_TR(TEXT("surchauffe des aimants"), TEXT("magnets overheated")), PFBalance::FusionQuenchMagnetLoss); return; }
+		if (MagnetCount <= 0) { Quench(PF_TR(TEXT("plus d'aimant supraconducteur"), TEXT("no superconducting magnet left")), 0); return; }
 		// Usure : 1 aimant par FusionMagnetLifeMinutes, plus vite entre 100 et 150 °C.
 		const float Alpha = FMath::Clamp((GetMagnetTemperature() - PFBalance::PenaltyStartTemp) / (PFBalance::ShutdownTemp - PFBalance::PenaltyStartTemp), 0.f, 1.f);
-		MagnetWear += dt / (PFBalance::FusionMagnetLifeMinutes * 60.f) * FMath::Lerp(1.f, PFBalance::FusionOverheatWearFactor, Alpha);
+		// Le plasma D-³He donne très peu de neutrons : aimants usés moins vite.
+		const float FuelWear = GetCurrentFuelClass() == UPFDesc_PastilleDHe3::StaticClass() ? PFBalance::FusionDHe3WearFactor : 1.f;
+		MagnetWear += dt / (PFBalance::FusionMagnetLifeMinutes * 60.f) * FuelWear * FMath::Lerp(1.f, PFBalance::FusionOverheatWearFactor, Alpha);
 		while (MagnetWear >= 1.f && MagnetCount > 0)
 		{
 			MagnetWear -= 1.f;

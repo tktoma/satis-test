@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "HAL/CriticalSection.h"
 #include "Subsystem/ModSubsystem.h"
+#include "FGSaveInterface.h"
 #include "PFHeatSubsystem.generated.h"
 
 class AFGBuildableFactory;
@@ -14,7 +15,18 @@ enum class EPFHeatDifficulty : uint8
 {
 	Off        UMETA(DisplayName = "Désactivé"),
 	Easy       UMETA(DisplayName = "Facile"),
-	Realistic  UMETA(DisplayName = "Réaliste")
+	Realistic  UMETA(DisplayName = "Difficile"),
+	Extreme    UMETA(DisplayName = "Extrême")
+};
+
+/** Température d'une machine dans la sauvegarde (2026-12-24 : tout repartait à 25 °C au chargement). */
+USTRUCT()
+struct FPFSavedHeat
+{
+	GENERATED_BODY()
+	UPROPERTY(SaveGame) TObjectPtr<AFGBuildableFactory> Machine = nullptr;
+	UPROPERTY(SaveGame) float Temperature = 25.f;
+	UPROPERTY(SaveGame) bool bShutdown = false;
 };
 
 /** État thermique d'une machine. */
@@ -99,7 +111,7 @@ struct FPFThermalNetwork
  *  - passe à 2 shards par emplacement d'overclock après « Thermodynamique avancée ».
  */
 UCLASS()
-class PROJETFUSION_API APFHeatSubsystem : public AModSubsystem
+class PROJETFUSION_API APFHeatSubsystem : public AModSubsystem, public IFGSaveInterface
 {
 	GENERATED_BODY()
 public:
@@ -111,6 +123,35 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	static APFHeatSubsystem* Get(const UObject* WorldContext);
+
+	// IFGSaveInterface : difficulté de la partie et températures
+	virtual void PreSaveGame_Implementation(int32 saveVersion, int32 gameVersion) override;
+	virtual void PostSaveGame_Implementation(int32 saveVersion, int32 gameVersion) override {}
+	virtual void PreLoadGame_Implementation(int32 saveVersion, int32 gameVersion) override {}
+	virtual void PostLoadGame_Implementation(int32 saveVersion, int32 gameVersion) override {}
+	virtual void GatherDependencies_Implementation(TArray<UObject*>& out_dependentObjects) override {}
+	virtual bool ShouldSave_Implementation() const override { return true; }
+	virtual bool NeedTransform_Implementation() override { return false; }
+
+	/** Rôles d'une classe de bâtiment pour la chaleur (calculés une fois par classe). */
+	enum EKind : uint16
+	{
+		KindLoad = 1 << 0,        // chauffe et se branche au réseau thermique
+		KindHeated = 1 << 1,      // machine à overclock étendu (fabricant, extracteur)
+		KindGenerator = 1 << 2,   // centrale du jeu (charbon, carburant, nucléaire)
+		KindFusion = 1 << 3,
+		KindCooler = 1 << 4,
+		KindReservoir = 1 << 5,
+		KindDrillModule = 1 << 6,
+		KindCollector = 1 << 7,
+		KindMod = 1 << 8,         // autre bâtiment du mod (électricité à surveiller)
+		KindWell = 1 << 9,        // extracteur de puits : suit aussi son pressuriseur
+	};
+	static uint16 KindOf(const AFGBuildableFactory* Factory);
+	/** °C par unité de charge pour une difficulté. */
+	static float GetHeatPerLoad(EPFHeatDifficulty Level);
+	/** Part de la chaleur normale (1 = machine) : l'eau des centrales au charbon et nucléaires en emporte déjà. */
+	static float GetHeatFactor(const AFGBuildableFactory* Factory);
 
 	/**
 	 * Multiplicateur de vitesse d'une machine. Appelé par les hooks depuis les threads de production :
@@ -124,7 +165,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Chaleur")
 	EPFHeatDifficulty GetDifficulty() const { return Difficulty; }
 
-	/** Change la difficulté (serveur uniquement) et la mémorise dans la config. */
+	/** Change la difficulté de la partie (serveur uniquement, gardée dans la sauvegarde). */
 	void SetDifficulty(EPFHeatDifficulty NewDifficulty);
 
 	/** Vrai si la machine est soumise à la chaleur (fabricant ou extracteur overclockable, hors appareils du mod). */
@@ -207,6 +248,15 @@ protected:
 	UPROPERTY(Replicated)
 	EPFHeatDifficulty Difficulty = EPFHeatDifficulty::Realistic;
 
+	/** Difficulté enregistrée dans la partie (-1 : partie d'avant le 2026-12-24, ou neuve). */
+	UPROPERTY(SaveGame)
+	int32 SavedDifficulty = -1;
+	UPROPERTY(SaveGame)
+	TArray<FPFSavedHeat> SavedHeat;
+
+	UFUNCTION()
+	void OnBuildableListChanged(class AFGBuildable* Buildable);
+
 	UPROPERTY(Replicated) TArray<FPFReplicatedHeat> ReplicatedHeat;
 	UPROPERTY(Replicated) TArray<FPFReplicatedCooler> ReplicatedCoolers;
 	UPROPERTY(Replicated) TArray<FPFReplicatedNetwork> ReplicatedNetworks;
@@ -217,6 +267,24 @@ private:
 	/** Table lue par les hooks. Écrite uniquement sur le thread de jeu. */
 	static FRWLock SpeedLock;
 	static TMap<const AFGBuildableFactory*, float> SpeedMap;
+
+	/**
+	 * Bâtiments utiles, gardés en mémoire (2026-12-24, point 25) : le jeu prévient quand un bâtiment est posé ou démonté, et on relit tout
+	 * toutes les 10 s par sécurité. Avant, tous les bâtiments de la partie étaient parcourus quatre fois à chaque calcul.
+	 */
+	void RefreshLists();
+	bool bListsDirty = true;
+	bool bListsBound = false;
+	double LastListRefresh = -1000.0;
+	TArray<TWeakObjectPtr<AFGBuildableFactory>> KnownFactories;
+	TArray<TWeakObjectPtr<class APFThermalCable>> KnownCables;
+	TArray<TWeakObjectPtr<class APFThermalJunction>> KnownJunctions;
+	/** Ports thermiques de chaque bâtiment. Une machine neuve est vue tout de suite, les autres à tour de rôle (toutes en 5 s). */
+	using FPortList = TArray<TWeakObjectPtr<class UPFThermalConnection>, TInlineAllocator<4>>;
+	TMap<TWeakObjectPtr<const AActor>, FPortList> PortCache;
+	const FPortList& PortsOf(const AActor* Actor);
+	uint32 PortPass = 0;
+	uint32 SnapPass = 0;
 
 	float HeatAccumulator = 0.f;
 	float SiteAccumulator = 0.f;

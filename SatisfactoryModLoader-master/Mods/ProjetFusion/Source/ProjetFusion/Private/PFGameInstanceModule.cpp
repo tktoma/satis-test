@@ -1,6 +1,8 @@
 #include "PFGameInstanceModule.h"
 #include "PFBalance.h"
 #include "Content/PFContent.h"
+#include "PFSettings.h"
+#include "SessionSettings/SessionSetting.h"
 #include "UI/PFRemoteCallObject.h"
 #include "UI/PFOverclockWidget.h"
 #include "UI/PFPortFilterWidget.h"
@@ -40,6 +42,9 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 		// voyait alors nos recettes sans machine et les effaçait (« Clearing the recipe » sur le refroidisseur
 		// et la raffinerie à chaque chargement). Rien ici ne dépend du monde.
 		FPFContent::Apply();
+
+		// Réglages de partie (difficulté de la chaleur, commandes de test) : enregistrés par SML juste après.
+		if (SessionSettings.Num() == 0) { SessionSettings.Append(PFSettings::Create(this)); }
 
 		// Panneau d'overclock 400 % : hook créé ici (plus besoin de WBH_Overclock ni de BPW_Overclock).
 		// Inséré dans l'Overlay « mOverClockPanel » du jeu, à l'index 3 : au-dessus du fond, mais SOUS le

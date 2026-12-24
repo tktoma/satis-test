@@ -44,7 +44,7 @@ class PROJETFUSION_API UPFDamageType_Laser : public UFGPointDamageType
 // ---------------------------------------------------------------- Bouclier électrique
 /**
  * Bouclier électrique (emplacement corps, à la place de la combinaison) : absorbe ShieldMax points de dégâts, se recharge après
- * ShieldRechargeDelay secondes sans coup, sur la batterie du joueur. Ne protège ni des radiations ni du gaz.
+ * ShieldRechargeDelay secondes sans coup, sur la batterie du joueur. Arrête la moitié des radiations contre de la batterie, jamais le gaz.
  * Posé sur le corps du joueur (harnais, couronnes qui tournent) ; un dôme de cellules électriques s'allume à l'impact.
  */
 UCLASS()
@@ -122,6 +122,8 @@ protected:
 private:
 	bool TraceBeam(AFGCharacterPlayer* Shooter, FVector& OutEnd, FHitResult& OutHit) const;
 	void ServerFire(AFGCharacterPlayer* Shooter, float DeltaSeconds);
+	/** Outil de près : plantes, arbres et rochers (serveur). */
+	void ServerCut(AFGCharacterPlayer* Shooter, const FHitResult& Hit, const FVector& End, float DeltaSeconds);
 	void BuildVisual();
 	void UpdateVisual(AFGCharacterPlayer* Shooter, float DeltaSeconds);
 	void StopBeam();
@@ -142,6 +144,10 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> ImpactLight;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> BeamVoice;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> ImpactVoice;
+	/** Arbre ou rocher en cours de découpe, et depuis combien de temps le rayon le touche. */
+	TWeakObjectPtr<UObject> CutTarget;
+	int32 CutInstance = INDEX_NONE;
+	float CutTime = 0.f;
 	bool bTrigger = false;
 	bool bWasOn = false;
 	bool bVisualTried = false;

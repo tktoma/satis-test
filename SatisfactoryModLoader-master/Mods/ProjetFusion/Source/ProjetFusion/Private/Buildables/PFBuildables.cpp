@@ -1,6 +1,7 @@
 ﻿#include "Buildables/PFBuildables.h"
 #include "Content/PFContentBase.h"
 #include "PFBalance.h"
+#include "Content/PFResearch.h"
 #include "Content/PFRecipes.h"
 #include "FGPipeConnectionComponent.h"
 #include "FGPowerInfoComponent.h"
@@ -59,7 +60,8 @@ void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bLog)
 	// Consommation imposée sur le bâtiment posé (pas seulement sur le Blueprint).
 	static FFloatProperty* Prop = FindFProperty<FFloatProperty>(AFGBuildableFactory::StaticClass(), TEXT("mPowerConsumption"));
 	const float Before = Prop ? Prop->GetPropertyValue_InContainer(Factory) : -1.f;
-	if (*Found >= 0.f && Prop && !FMath::IsNearlyEqual(Before, *Found))
+	const bool bThermostat = Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>();   // leur consommation suit PFSetThermostat
+	if (*Found >= 0.f && Prop && !bThermostat && !FMath::IsNearlyEqual(Before, *Found))
 	{
 		Prop->SetPropertyValue_InContainer(Factory, *Found);
 	}
@@ -169,6 +171,26 @@ void PFSetFactoryTotalPower(AFGBuildableFactory* Factory, float MW)
 	}
 }
 
+// ================================================================= Thermostat
+void PFSetThermostat(AFGBuildableFactory* Cooler, float Share)
+{
+	if (!Cooler || !Cooler->HasAuthority()) { return; }
+	// Arrondi au centième : pas de réplication ni de demande électrique recalculée pour un frémissement.
+	const float Rounded = FMath::RoundToFloat(FMath::Clamp(Share, 0.f, 1.f) * 100.f) / 100.f;
+	float BaseMW = 0.f;
+	if (APFRadiator* Radiator = Cast<APFRadiator>(Cooler)) { Radiator->ThermostatShare = Rounded; BaseMW = PFBalance::RadiatorPowerMW; }
+	else if (APFFluidCooler* Fluid = Cast<APFFluidCooler>(Cooler)) { Fluid->ThermostatShare = Rounded; BaseMW = PFBalance::FluidCoolerPowerMW; }
+	else { return; }
+	PFSetFactoryTotalPower(Cooler, BaseMW * FMath::Max(Rounded, PFBalance::ThermostatIdlePower));
+}
+
+float PFGetThermostat(const AFGBuildableFactory* Cooler)
+{
+	if (const APFRadiator* Radiator = Cast<APFRadiator>(Cooler)) { return Radiator->ThermostatShare; }
+	if (const APFFluidCooler* Fluid = Cast<APFFluidCooler>(Cooler)) { return Fluid->ThermostatShare; }
+	return 1.f;
+}
+
 // ================================================================= Radiateur
 namespace
 {
@@ -183,6 +205,12 @@ namespace
 		const UFGPowerInfoComponent* Info = Radiator->GetPowerInfo();
 		return !Info || (Info->IsConnected() && Info->HasPower());
 	}
+}
+
+void APFRadiator::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(APFRadiator, ThermostatShare);
 }
 
 APFRadiator::APFRadiator()
@@ -226,7 +254,8 @@ void APFRadiator::Tick(float DeltaSeconds)
 	if (!Mesh) { return; }
 	// Alimenté et en marche : vitesse proportionnelle au curseur (0 à 250 %) ; sinon il ralentit jusqu'à l'arrêt.
 	const bool bRunning = IsProducing() && IsRadiatorPowered(this);
-	const float Target = bRunning ? PFBalance::RadiatorFanDegPerSec * FMath::Clamp(GetCurrentPotential(), 0.f, 2.5f) : 0.f;
+	// Le thermostat le ralentit quand rien n'est chaud, sans jamais l'arrêter tout à fait.
+	const float Target = bRunning ? PFBalance::RadiatorFanDegPerSec * FMath::Clamp(GetCurrentPotential(), 0.f, 2.5f) * FMath::Lerp(0.15f, 1.f, ThermostatShare) : 0.f;
 	const float Rate = Target > FanSpeed ? PFBalance::RadiatorFanSpinUp : PFBalance::RadiatorFanSpinDown;
 	FanSpeed += (Target - FanSpeed) * FMath::Min(1.f, Rate * DeltaSeconds);
 	if (FanSpeed < 1.f && Target <= 0.f) { FanSpeed = 0.f; return; }
@@ -324,6 +353,17 @@ void APFColdReservoir::ApplyExchange(float Exchange, float Dt, bool bAuthority)
 }
 
 // ===================================================== Refroidisseur à fluide
+void APFFluidCooler::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(APFFluidCooler, ThermostatShare);
+}
+
+void APFFluidCooler::Factory_TickProducing(float dt)
+{
+	Super::Factory_TickProducing(dt * ThermostatShare);
+}
+
 APFFluidCooler::APFFluidCooler()
 {
 	PFSetFactoryPowerConsumption(this, PFBalance::FluidCoolerPowerMW);
@@ -387,7 +427,8 @@ void APFGasCollector::PostInitializeComponents()
 TSubclassOf<UFGRecipe> APFGasCollector::GetSiteRecipe() const
 {
 	if (bNearHeliumSite) { return UPFRecipe_GazHelium::StaticClass(); }
-	if (bNearToxicSite) { return UPFRecipe_GazToxique::StaticClass(); }
+	// Recherche « Gaz toxique » du M.A.M. (2026-12-24). Un collecteur qui en captait déjà (partie commencée avant) continue.
+	if (bNearToxicSite && (GetCurrentRecipe() == UPFRecipe_GazToxique::StaticClass() || PFResearch::HasToxicGas(GetWorld()))) { return UPFRecipe_GazToxique::StaticClass(); }
 	return UPFRecipe_AirAmbiant::StaticClass();
 }
 
@@ -441,19 +482,6 @@ bool APFGasCollector::AssignOutputAccessIndices(TSubclassOf<UFGRecipe> Recipe)
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : collecteur %s, sorties pour %s -> %s (tuyaux de sortie : %d)"),
 		*GetName(), *GetNameSafe(Recipe), bOk ? TEXT("OK") : TEXT("REFUSÉ"), mPipeOutputConnections.Num());
 	return bOk;
-}
-
-// ===================================================== Chambre d'irradiation
-void APFIrradiationChamber::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
-{
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME(APFIrradiationChamber, bNearReactor);
-}
-
-bool APFIrradiationChamber::CanProduce_Implementation() const
-{
-	// Plus de condition de zone : la source de neutrons est un ingrédient (déchets nucléaires, rendus 1 pour 1).
-	return Super::CanProduce_Implementation();
 }
 
 // =========================================================== Cheminée de dégazage

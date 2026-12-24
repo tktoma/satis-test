@@ -894,3 +894,78 @@ def ArcheCoeur():
     for x in (-21, 21): boite(5, 2, 5, loc=(x, -22, 12), mat=ORANGE, bevel=0.5); boite(5, 2, 5, loc=(x, -22, 54), mat=ORANGE, bevel=0.5)
     etiquette("FICSIT", 14, 4.4, (0, -22.1, 5), fond=(42, 44, 50), encre=(250, 149, 73)); etiquette("t − 1", 9, 4, (0, -22.1, 61), fond=(18, 20, 22), encre=(255, 170, 60), lum=2.5, sale=0)
     for s in (-1, 1): cable([(s * 12, -21, 9), (s * 19, -24, 14), (s * 23, -23, 24), (s * 24, -20, 30)], 1.2, NOIR)
+
+# ================================================================== pièces communes et bidon (2026-12-24, versatilité)
+ECHELLE.update(ElectrodeGraphite=1.35, PlaqueComposite=1.4, BobineAimants=1.5, BidonCarburantOxygene=1.4)
+
+@design
+def ElectrodeGraphite():
+    """Électrode de four à arc montée : charbon de graphite serré dans une pince de cuivre, porte-électrode orange, pointe encore rouge."""
+    gr = matiere("graphite_e", (70, 72, 78), met=0.5, rug=0.36, usure=0.6, salete=0.5, bruit=0.15, sombre=(20, 20, 24), rayures=0.6, relief=0.15)
+    cu = matiere("cuivre_e", (206, 118, 64), met=1.0, rug=0.26, usure=0.5, sombre=(90, 40, 18), rayures=0.4); chaud = matiere("pointe", (255, 120, 40), lum=3.2, lum_rgb=(255, 96, 24)); V = (0, math.pi / 2, 0)
+    for y, dec in ((-14, 0), (14, 6)):
+        z = 20
+        cyl(9, 58, loc=(8 + dec, y, z), rot=V, mat=gr, n=30, bevel=0.8); cyl(8.6, 9, loc=(41 + dec, y, z), rot=V, mat=gr, n=30, r2=4.6); cyl(4.7, 3, loc=(46.6 + dec, y, z), rot=V, mat=chaud, n=24, r2=2.4)
+        for x in (-19, -7): cyl(11.6, 8, loc=(x + dec, y, z), rot=V, mat=cu, n=30, bevel=0.8)
+        for x in (-19, -7): boite(6, 5, 9, loc=(x + dec, y, z + 13), mat=cu, bevel=0.6); cyl(1.6, 8, loc=(x + dec, y, z + 14), rot=(math.pi / 2, 0, 0), mat=ACIER, n=8)
+        cyl(6, 20, loc=(-31 + dec, y, z), rot=V, mat=ORANGE, n=24, bevel=0.8)
+        for k in range(3): cyl(7.8, 2, loc=(-27 + dec - k * 5, y, z), rot=V, mat=NOIR, n=24, bevel=0.5)
+        cable([(-41 + dec, y, z), (-48 + dec, y, z - 1), (-50, y * .8, z - 9), (-46, y * .4, 7)], 1.9, cu)
+    for x in (-22, 24):
+        boite(8, 56, 5, loc=(x, 0, 2.5), mat=SOMBRE, bevel=0.6)
+        for y in (-14, 14): prisme([(-10, 0), (10, 0), (9, 11), (5, 8), (-5, 8), (-9, 11)], 6, loc=(x + (1 if x > 0 else -3), y, 5), rot=(math.pi / 2, 0, math.pi / 2), mat=GRIS)
+    boite(70, 6, 5, loc=(0, 0, 3), mat=SOMBRE, bevel=0.6)
+
+@design
+def PlaqueComposite():
+    """Plaque composite : peau Alclad claire, cœur de tuiles de carbure de bore visible par une découpe, empilées sur berceau."""
+    alu = matiere("alclad", (206, 212, 220), met=0.95, rug=0.3, usure=0.4, salete=0.4, rayures=0.7, sombre=(96, 104, 116)); b4 = matiere("coeur_b4c", (50, 54, 66), met=0.2, rug=0.5, usure=0.9, sombre=(14, 14, 18), relief=0.2)
+    colle = matiere("colle", (224, 130, 40), met=0.0, rug=0.6)
+    for k in range(3):
+        z = 12 + k * 9.5; dx = (k - 1) * 2.0
+        boite(72, 52, 1.8, loc=(dx, 0, z - 3.1), mat=alu, bevel=0.4); boite(70.6, 50.6, .8, loc=(dx, 0, z - 2), mat=colle); boite(70, 50, 3.4, loc=(dx, 0, z), mat=b4)
+        if k < 2: boite(72, 52, 1.8, loc=(dx, 0, z + 2.8), mat=alu, bevel=0.4)
+    z = 31; dx = 2.0; r = 6.6; hx = r * math.sqrt(3)       # la plaque du dessus est ouverte : tuiles hexagonales
+    prisme([(-36, -26), (4, -26), (-10, 26), (-36, 26)], 1.8, loc=(dx, 0, z + 2.8), mat=alu, bevel=0.3)
+    for i in range(-3, 6):
+        for j in range(-3, 4):
+            x, y = (i + .5 * (j % 2)) * hx + 4, j * r * 1.5
+            if x > 31 or abs(y) > 21 or x < 2 - y * .27 + 5: continue
+            prisme(hexa(r - .5), 1.6, loc=(dx + x, y, z + 2.2), mat=b4, bevel=0.35)
+    for s in (-1, 1):
+        for x in (-26, 26): boite(8, 5, 34, loc=(x, s * 29, 17), mat=ORANGE, bevel=0.8); boite(9, 7, 5, loc=(x, s * 27.6, 35), mat=SOMBRE, bevel=0.6)
+    for x in (-26, 26): boite(8, 60, 5, loc=(x, 0, 2.6), mat=SOMBRE, bevel=0.7)
+    etiquette("Al + B₄C", 24, 8, (dx - 20, 0, z + 3.85), rot=(0, 0, 0), fond=(206, 212, 220), encre=(30, 32, 38), met=.7, rug=.35)
+
+@design
+def BobineAimants():
+    """Couronne de moteur : dents bobinées de cuivre dehors, aimants alternés rouge et bleu dedans, connecteur orange."""
+    cu = matiere("cuivre_b", (214, 122, 62), met=1.0, rug=0.24, usure=0.4, salete=0.6, sombre=(92, 40, 16)); tole = matiere("toles", (128, 134, 144), met=0.9, rug=0.42, usure=0.5, sombre=(50, 54, 60), rayures=0.4)
+    rouge = matiere("aimant_n", (206, 44, 36), met=0.3, rug=0.38, usure=0.7); bleu = matiere("aimant_s", (46, 92, 206), met=0.3, rug=0.38, usure=0.7); C = Vector((0, 0, 34)); R0 = Matrix.Translation(C) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    g = [prisme(secteur(27, 32, 0, 2 * math.pi, 48), 16, mat=tole, bevel=0.0), prisme(secteur(11.5, 14.5, 0, 2 * math.pi, 36), 18, mat=SOMBRE, bevel=0.0)]
+    for k in range(10):
+        a = k * math.pi / 5; T = Matrix.Rotation(a, 4, "Z")
+        d = boite(9, 7, 15, loc=(22.5, 0, 0), mat=tole); b = boite(7.4, 11.5, 20, loc=(23, 0, 0), mat=cu, bevel=2.2, seg=3); p = boite(2, 11, 16, loc=(18.6, 0, 0), mat=tole, bevel=0.3)
+        m = prisme(secteur(14.4, 17, a - .27, a + .27, 6), 16.5, mat=rouge if k % 2 else bleu); g += [m]; place([d, b, p], T); g += [d, b, p]
+        for e in (-1, 1): fil = [boite(7.8, 1.0, 20.4, loc=(23, e * j * 2.2, 0), mat=cu) for j in (1, 2)]; place(fil, T); g += fil
+    for s in (-1, 1): g.append(tore(25, 1.3, loc=(0, 0, s * 11.5), mat=ORANGE if s > 0 else NOIR, n=40, m=8))
+    place(g, R0)
+    for s in (-1, 1): boite(9, 24, 14, loc=(s * 19, 0, 7), rot=(0, s * -.5, 0), mat=GRIS, bevel=0.8); boite(13, 34, 5, loc=(s * 22, 0, 2.5), mat=ORANGE, bevel=0.8)
+    boite(36, 8, 5, loc=(0, 0, 2.5), mat=SOMBRE, bevel=0.6); boite(12, 10, 9, loc=(0, 0, 69), mat=ORANGE, bevel=1.0); boite(8, 11, 4, loc=(0, 0, 70), mat=NOIR)
+    for x in (-3, 0, 3): cable([(x, -5, 70), (x * 1.6, -11, 68), (x * 2, -12, 60), (x * 3.4, -11.5, 57)], 1.0, cu)
+
+@design
+def BidonCarburantOxygene():
+    """Bidon renforcé : jerrican rouge brûlé à nervures en croix, cartouche d'oxygène bleue à la ceinture, bouchon et poignée."""
+    rouge = matiere("bidon_rouge", (206, 62, 36), met=0.25, rug=0.42, usure=0.7, salete=0.5, rayures=0.5, sombre=(80, 20, 12)); o2 = matiere("bouteille_o2", (74, 158, 226), met=0.4, rug=0.35, usure=0.5)
+    prisme([(-21, 0), (21, 0), (21, 50), (14, 60), (-21, 60)], 24, loc=(0, 0, 4), rot=(math.pi / 2, 0, 0), mat=rouge, bevel=3.0, seg=3)
+    for s in (-1, 1):
+        for a in (.72, -.72): boite(50, 1.6, 4, loc=(-1, s * 12.4, 33), rot=(0, a + (.12 if a > 0 else -.12), 0), mat=rouge, bevel=0.6)
+        boite(16, 2.4, 16, loc=(-1, s * 12.6, 33), mat=SOMBRE, bevel=0.8)
+    etiquette("O₂+", 13, 9, (-1, -13.9, 33), fond=(240, 190, 30), encre=(24, 24, 26))
+    boite(46, 28, 5, loc=(0, 0, 3), mat=SOMBRE, bevel=1.0)
+    cyl(5.6, 7, loc=(15, 0, 63), rot=(0, .7, 0), mat=NOIR, n=20, bevel=0.6); cyl(6.6, 3, loc=(17.6, 0, 66.2), rot=(0, .7, 0), mat=ORANGE, n=12, bevel=0.5)
+    for y in (-6, 6): boite(4, 4, 10, loc=(-16, y, 67), mat=ORANGE, bevel=0.6); boite(4, 4, 10, loc=(4, y, 67), mat=ORANGE, bevel=0.6); boite(24, 4, 4, loc=(-6, y, 73), mat=ORANGE, bevel=0.8)
+    cyl(4.6, 34, loc=(-25.5, 0, 30), mat=o2, n=24, bevel=1.2); sphere(4.6, loc=(-25.5, 0, 47), mat=o2, n=20); cyl(1.7, 6, loc=(-25.5, 0, 53), mat=ACIER, n=12)
+    for z in (18, 40): boite(13, 11, 3.4, loc=(-23.5, 0, z), mat=SOMBRE, bevel=0.6)
+    cable([(-25.5, 0, 56), (-23, 0, 62), (-12, 0, 63.5), (-8, 0, 63)], 1.2, ACIER)

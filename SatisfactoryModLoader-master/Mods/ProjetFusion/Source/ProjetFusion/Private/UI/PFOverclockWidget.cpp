@@ -7,6 +7,7 @@
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
+#include "Buildables/FGBuildableGenerator.h"
 #include "Resources/FGPowerShardDescriptor.h"
 #include "Resources/FGItemDescriptor.h"
 #include "FGInventoryComponent.h"
@@ -644,7 +645,8 @@ void UPFOverclockWidget::RefreshHeatGauge()
 	if (!IsValid(Machine) || !Heat) { return; }
 	const float Temperature = Heat->GetHeat(Machine).Temperature;
 	// Chaleur normale = machine à 100 % sans refroidissement (en difficile, toute la charge chauffe).
-	const float Normal = PFBalance::AmbientTemp + (Heat->GetDifficulty() == EPFHeatDifficulty::Realistic ? PFBalance::HeatPerLoad_Realistic : 0.f);
+	const EPFHeatDifficulty Level = Heat->GetDifficulty();
+	const float Normal = PFBalance::AmbientTemp + (Level == EPFHeatDifficulty::Easy ? 0.f : APFHeatSubsystem::GetHeatPerLoad(Level) * APFHeatSubsystem::GetHeatFactor(Machine));
 	const float Alpha = FMath::Clamp((Temperature - Normal) / FMath::Max(PFBalance::ShutdownTemp - Normal, 1.f), 0.f, 1.f);
 	const int32 Lit = FMath::RoundToInt(Alpha * NumHeatSegments);
 	for (int32 Index = 0; Index < HeatSegments.Num(); ++Index)
@@ -834,7 +836,8 @@ bool UPFOverclockWidget::IsPanelActive() const
 {
 	if (!GameOverclock.IsValid()) { return false; }
 	const AFGBuildableFactory* Machine = Factory.Get();
-	if (!IsValid(Machine) || !Machine->GetCanChangePotential() || !APFHeatSubsystem::IsHeatedMachine(Machine)) { return false; }
+	if (!IsValid(Machine) || !Machine->GetCanChangePotential() || !APFHeatSubsystem::IsThermalLoad(Machine)
+		|| (APFHeatSubsystem::KindOf(Machine) & APFHeatSubsystem::KindFusion)) { return false; }   // machines, centrales du jeu, pressuriseurs
 	AFGSchematicManager* Schematics = AFGSchematicManager::Get(const_cast<UPFOverclockWidget*>(this));
 	return Schematics && Schematics->IsSchematicPurchased(UPFSchematic_ThermoAvancee::StaticClass());
 }
@@ -910,6 +913,8 @@ float UPFOverclockWidget::GetTargetRatePerMinute(float Percent) const
 		if (UFGItemDescriptor::GetForm(Products[0].ItemClass) != EResourceForm::RF_SOLID) { Amount /= 1000.f; }
 		return Amount * 60.f / Cycle * Scale;
 	}
+
+	if (const AFGBuildableGenerator* Generator = Cast<AFGBuildableGenerator>(Factory.Get())) { return Generator->CalcPowerProductionCapacityForPotential(Scale); }   // MW, comme le jeu
 
 	if (const AFGBuildableResourceExtractor* Extractor = Cast<AFGBuildableResourceExtractor>(Factory.Get()))
 	{

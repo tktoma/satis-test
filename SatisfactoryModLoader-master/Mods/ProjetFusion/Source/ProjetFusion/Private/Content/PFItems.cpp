@@ -54,7 +54,7 @@ UPFDesc_Lithium::UPFDesc_Lithium()
 {
 	IconName = TEXT("Lithium");
 	PFSetup(LOCTEXT("Lithium", "Lithium"),
-		LOCTEXT("Lithium_D", "Métal le plus léger. Sert aux batteries et, irradié près d'une centrale à fission, à produire du tritium."),
+		LOCTEXT("Lithium_D", "Métal le plus léger. Sert aux batteries et, dans la chambre d'irradiation, à produire du tritium."),
 		FLinearColor(0.85f, 0.85f, 0.95f));
 }
 
@@ -263,7 +263,7 @@ UPFDesc_Argon::UPFDesc_Argon()
 UPFDesc_GazToxique::UPFDesc_GazToxique()
 {
 	IconName = TEXT("GazToxique");
-	PFSetup(LOCTEXT("GazToxique", "Gaz toxique"), LOCTEXT("GazToxique_D", "Gaz soufré. À traiter dans un laveur pour obtenir de l'acide sulfurique."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(150, 200, 60));
+	PFSetup(LOCTEXT("GazToxique", "Gaz toxique"), LOCTEXT("GazToxique_D", "Gaz soufré. Lavé au mélangeur, il donne de l'acide sulfurique ; avec de l'oxygène, du soufre."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(150, 200, 60));
 }
 
 UPFDesc_Deuterium::UPFDesc_Deuterium()
@@ -386,15 +386,41 @@ UPFDesc_AcideBorique::UPFDesc_AcideBorique()
 UPFDesc_CarburantOxygene::UPFDesc_CarburantOxygene()
 {
 	IconName = TEXT("CarburantOxygene");
-	PFSetup(LOCTEXT("CarburantOxygene", "Carburant oxygéné"), LOCTEXT("CarburantOxygene_D", "Carburant enrichi en oxygène : brûle mieux. Accepté par le générateur à carburant."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(226, 62, 34));
+	PFSetup(LOCTEXT("CarburantOxygene", "Carburant oxygéné"), LOCTEXT("CarburantOxygene_D", "Carburant enrichi en oxygène : brûle mieux. Accepté par le générateur à carburant, et en bidon par les véhicules et le jetpack."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(226, 62, 34));
 	PFSetEnergy(PFBalance::CarburantOxygeneEnergyMJPerM3 / 1000.f);
 }
 
 // ------------------------------ Équilibrage du 2026-12-11 (validé par tktoma à 00:25)
+// ------------------------------ Pièces réutilisées et bidon (2026-12-24, demande de tktoma : se rapprocher du jeu, qui réutilise ses pièces)
+UPFDesc_BidonCarburantOxygene::UPFDesc_BidonCarburantOxygene()
+{
+	IconName = TEXT("BidonCarburantOxygene");
+	PFSetup(LOCTEXT("BidonCarbOxy", "Carburant oxygéné conditionné"), LOCTEXT("BidonCarbOxy_D", "Carburant oxygéné en bidon. Pour les véhicules et le jetpack : plus d'énergie que le carburant ordinaire."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+	PFSetEnergy(PFBalance::CarburantOxygeneEnergyMJPerM3);
+}
+
+UPFDesc_ElectrodeGraphite::UPFDesc_ElectrodeGraphite()
+{
+	IconName = TEXT("ElectrodeGraphite");
+	PFSetup(LOCTEXT("ElectrodeGraphite", "Électrode en graphite"), LOCTEXT("ElectrodeGraphite_D", "Graphite pressé autour d'une tige de cuivre. Supporte un arc électrique : acier, aluminium, carbure de bore, électrolyseur."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_PlaqueComposite::UPFDesc_PlaqueComposite()
+{
+	IconName = TEXT("PlaqueComposite");
+	PFSetup(LOCTEXT("PlaqueComposite", "Plaque composite"), LOCTEXT("PlaqueComposite_D", "Tôle Alclad renforcée au carbure de bore. Légère, très dure, et elle arrête les neutrons : outils de foreuse, blindages, cadres."), EResourceForm::RF_SOLID, EStackSize::SS_BIG);
+}
+
+UPFDesc_BobineAimants::UPFDesc_BobineAimants()
+{
+	IconName = TEXT("BobineAimants");
+	PFSetup(LOCTEXT("BobineAimants", "Bobine à aimants"), LOCTEXT("BobineAimants_D", "Aimants permanents bobinés de cuivre. Le cœur des moteurs les plus compacts."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
 UPFDesc_MethaneBrut::UPFDesc_MethaneBrut()
 {
 	IconName = TEXT("MethaneBrut");
-	PFSetup(LOCTEXT("MethaneBrut", "Méthane brut"), LOCTEXT("MethaneBrut_D", "Méthane humide et soufré, tel qu'il sort du marais ou de la mine. Ne brûle pas : à épurer au mélangeur avec de la silice et du calcaire."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(96, 104, 50));
+	PFSetup(LOCTEXT("MethaneBrut", "Méthane brut"), LOCTEXT("MethaneBrut_D", "Méthane humide et soufré, tel qu'il sort du marais ou de la mine. Ne brûle pas : à épurer à la raffinerie avec du calcaire."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(96, 104, 50));
 }
 
 UPFDesc_DechetsIrradies::UPFDesc_DechetsIrradies()
@@ -579,13 +605,14 @@ UPFDesc_CristalStellaire::UPFDesc_CristalStellaire()
 UPFDesc_PastilleDHe3::UPFDesc_PastilleDHe3()
 {
 	IconName = TEXT("PastilleDHe3");
-	PFSetup(LOCTEXT("PastilleDHe3", "Pastille D-³He"), LOCTEXT("PastilleDHe3_D", "Pastille de fusion deutérium - hélium-3 : plus de puissance, moins de neutrons."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+	PFSetup(LOCTEXT("PastilleDHe3", "Pastille D-³He"), LOCTEXT("PastilleDHe3_D", "Combustible haut de gamme de la centrale à fusion : deux fois plus d'énergie que la pastille D-T, et des aimants usés deux fois moins vite (presque pas de neutrons)."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+	PFSetEnergy(PFBalance::FusionDHe3EnergyMJ);
 }
 
 UPFDesc_Antimatiere::UPFDesc_Antimatiere()
 {
 	IconName = TEXT("Antimatiere");
-	PFSetup(LOCTEXT("Antimatiere", "Antimatière"), LOCTEXT("Antimatiere_D", "Matière inverse : au contact de la matière, tout disparaît dans un éclair. Se stocke dans un piège magnétique (à venir)."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+	PFSetup(LOCTEXT("Antimatiere", "Antimatière"), LOCTEXT("Antimatiere_D", "Matière inverse : au contact de la matière, tout disparaît dans un éclair. Se stocke dans un piège magnétique."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
 }
 
 UPFDesc_ChargePropulsion::UPFDesc_ChargePropulsion()

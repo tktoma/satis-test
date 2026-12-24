@@ -255,10 +255,18 @@ Le site est posé 4 m devant toi et mémorisé sur ton PC.
 
 ## 5. Les commandes de test
 
+**Depuis le 24/12** : les commandes de test ne marchent que pour l'hôte de la partie (ou un administrateur du serveur), et seulement si le
+réglage de partie « Commandes de test » est coché (menu principal, création de partie, rubrique « Projet Fusion »). Il est coché par défaut
+tant que `PFBalance::bPublicVersion` vaut `false` ; à passer à `true` avant de distribuer le mod. Les commandes d'information
+(`/pf_aide`, `/pf_info`, `/pf_chaleur`, `/pf_reseau`, `/pf_zone`, `/pf_stats`, `/pf_son`, `/pf_codex`) restent ouvertes à tous.
+
+La **difficulté de la chaleur** (Désactivée, Facile, Difficile, Extrême) se choisit au même endroit, avant de créer la partie. Elle est gardée
+dans la sauvegarde. `/pf_difficulte` seul l'affiche ; avec un mode, il la change (commande de test).
+
 | Commande | Effet |
 |---|---|
 | `/pf_chaleur` | Température, refroidissement et vitesse de la machine la plus proche ; remplissage du réservoir de froid le plus proche |
-| `/pf_difficulte off\|facile\|realiste` | Règle le système de chaleur |
+| `/pf_difficulte [off\|facile\|difficile\|extreme]` | Affiche la difficulté de la partie, ou la change (test) |
 | `/pf_position [type] [pureté]` | Affiche ta position au format de `PFSites.cpp` |
 | `/pf_ajouter <type> [pureté]` | Pose un site devant toi |
 | `/pf_aide` | **Liste de toutes les commandes du mod** |
@@ -318,3 +326,9 @@ Astuce : les **paramètres de partie avancés** du jeu (pas de coût de construc
    - à vérifier : après la phase 5, le jeu doit passer à « Phase 6 : L'Arche » **sans** lancer la fin ; l'écran de l'ascenseur doit montrer les 4 pièces (`/pf_donner ArcheCoque 400`, `ArchePropulseur 100`, `ArcheMoteur 50`, `ArcheCoeur 50`) ; le visuel de l'ascenseur ne doit pas changer ; le HUB doit montrer le jalon « Test : palier 10 » ;
    - après la livraison de l'Arche : la fin normale du jeu.
    Envoie le log quoi qu'il arrive (lignes « [Arche] »).
+
+## Textes en anglais (24/12)
+
+Le code est écrit en français. `Outils/textes_anglais.txt` contient la version anglaise de chaque phrase, et `python3 Outils/pf_textes.py`
+écrit `Source/ProjetFusion/Private/PFEnglish.inl`. Le jeu affiche l'anglais dans toutes les langues sauf le français. Les réponses des
+commandes `/pf_…` restent en français. À relancer après chaque changement de texte.

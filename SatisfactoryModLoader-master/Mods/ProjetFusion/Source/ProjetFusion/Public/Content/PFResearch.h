@@ -32,6 +32,19 @@ UCLASS() class PROJETFUSION_API UPFResearch_Seuil4 : public UPFSchematicBase { G
 /** Double raccord thermique (2026-12-24) : deux câbles thermiques par machine, comme « Upgraded Power Connectors » pour le courant. */
 UCLASS() class PROJETFUSION_API UPFResearch_DoubleRaccord : public UPFSchematicBase { GENERATED_BODY() };
 
+/** Arbre M.A.M. « Projet Fusion : matériaux » (2026-12-24) : gaz toxique (détection, captage, lavage), munitions, poudre, verre. Après « Gaz ». */
+UCLASS()
+class PROJETFUSION_API UPFResearchTree_Materiaux : public UFGResearchTree
+{
+	GENERATED_BODY()
+public:
+	static void PFBuild();
+};
+UCLASS() class PROJETFUSION_API UPFResearch_GazToxique : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Munitions : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Poudre : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_VerreBlinde : public UPFSchematicBase { GENERATED_BODY() };
+
 /** Arbre M.A.M. « Projet Fusion : hautes énergies » (2026-12-24) : équipements sur batterie, après le jalon IV. */
 UCLASS()
 class PROJETFUSION_API UPFResearchTree_Energies : public UFGResearchTree
@@ -54,4 +67,6 @@ namespace PFResearch
 	void GetHeatModifiers(UWorld* World, float& OutReduction, float& OutThreshold);
 	/** Recherche « Double raccord thermique » achetée : deux câbles thermiques par machine. */
 	bool HasDoubleCable(UWorld* World);
+	/** Recherche « Gaz toxique » achetée : le scanner montre les piliers et le collecteur capte le gaz. */
+	bool HasToxicGas(UWorld* World);
 }

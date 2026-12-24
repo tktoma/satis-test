@@ -1,5 +1,6 @@
 ﻿#include "Commands/PFChatCommands.h"
 #include "PFBalance.h"
+#include "PFSettings.h"
 #include "Command/CommandSender.h"
 #include "World/PFSitesSubsystem.h"
 #include "Heat/PFHeatSubsystem.h"
@@ -93,7 +94,7 @@ APFCommand_Position::APFCommand_Position()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Position::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Position::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = GetSenderPawn(Sender);
 	if (!Pawn) { return EExecutionStatus::UNCOMPLETED; }
@@ -117,7 +118,7 @@ APFCommand_Ajouter::APFCommand_Ajouter()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Ajouter::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Ajouter::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = GetSenderPawn(Sender);
 	APFSitesSubsystem* Sites = APFSitesSubsystem::Get(Pawn);
@@ -142,20 +143,34 @@ EExecutionStatus APFCommand_Ajouter::ExecuteCommand_Implementation(UCommandSende
 APFCommand_Difficulte::APFCommand_Difficulte()
 {
 	CommandName = TEXT("pf_difficulte");
-	Usage = LOCTEXT("Usage_Difficulte", "/pf_difficulte <off|facile|realiste>");
-	MinNumberOfArguments = 1;
+	Usage = LOCTEXT("Usage_Difficulte", "/pf_difficulte [off|facile|difficile|extreme]");
+	MinNumberOfArguments = 0;
 }
 
-EExecutionStatus APFCommand_Difficulte::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Difficulte::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
 	if (!Heat) { return EExecutionStatus::UNCOMPLETED; }
 
+	static const TCHAR* const Names[] = { TEXT("désactivée"), TEXT("facile"), TEXT("difficile"), TEXT("extrême") };
+	if (Arguments.Num() == 0)
+	{
+		Sender->SendChatMessage(FString::Printf(TEXT("Chaleur : %s"), Names[FMath::Clamp(static_cast<int32>(Heat->GetDifficulty()), 0, 3)]));
+		return EExecutionStatus::COMPLETED;
+	}
+	// La difficulté se choisit avant de créer la partie : la changer ensuite est une commande de test.
+	const AFGPlayerController* Player = Sender->GetPlayer();
+	if ((Player && !Player->IsLocalController()) || !PFSettings::AreTestCommandsAllowed(GetWorld()))
+	{
+		Sender->SendChatMessage(TEXT("La difficulté se choisit avant de créer la partie."), FLinearColor::Red);
+		return EExecutionStatus::INSUFFICIENT_PERMISSIONS;
+	}
 	const FString Arg = Arguments[0].ToLower();
 	EPFHeatDifficulty Level = EPFHeatDifficulty::Realistic;
 	if (Arg == TEXT("off") || Arg == TEXT("desactive")) { Level = EPFHeatDifficulty::Off; }
 	else if (Arg == TEXT("facile")) { Level = EPFHeatDifficulty::Easy; }
-	else if (Arg == TEXT("realiste") || Arg == TEXT("réaliste")) { Level = EPFHeatDifficulty::Realistic; }
+	else if (Arg == TEXT("realiste") || Arg == TEXT("réaliste") || Arg == TEXT("difficile")) { Level = EPFHeatDifficulty::Realistic; }
+	else if (Arg == TEXT("extreme") || Arg == TEXT("extrême")) { Level = EPFHeatDifficulty::Extreme; }
 	else { return EExecutionStatus::BAD_ARGUMENTS; }
 
 	Heat->SetDifficulty(Level);
@@ -172,7 +187,7 @@ APFCommand_Chaleur::APFCommand_Chaleur()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Chaleur::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Chaleur::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = GetSenderPawn(Sender);
 	APFHeatSubsystem* Heat = APFHeatSubsystem::Get(Pawn);
@@ -307,7 +322,7 @@ APFCommand_Donner::APFCommand_Donner()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Donner::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Donner::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(GetSenderPawn(Sender));
 	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
@@ -342,7 +357,7 @@ APFCommand_Viser::APFCommand_Viser()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Viser::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Viser::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGPlayerController* Controller = Sender ? Sender->GetPlayer() : nullptr;
 	APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
@@ -394,7 +409,7 @@ APFCommand_Son::APFCommand_Son()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Son::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Son::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	if (!Sender) { return EExecutionStatus::UNCOMPLETED; }
 	if (Arguments.Num() > 0)
@@ -419,7 +434,7 @@ APFCommand_Port::APFCommand_Port()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Port::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Port::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGPlayerController* Controller = Sender ? Sender->GetPlayer() : nullptr;
 	APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
@@ -672,7 +687,7 @@ APFCommand_Fluide::APFCommand_Fluide()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Fluide::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Fluide::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	using namespace PFFluidProbe;
 	AFGPlayerController* Controller = Sender ? Sender->GetPlayer() : nullptr;
@@ -836,7 +851,7 @@ APFCommand_Retirer::APFCommand_Retirer()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Retirer::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Retirer::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = GetSenderPawn(Sender);
 	APFSitesSubsystem* Sites = APFSitesSubsystem::Get(Pawn);
@@ -862,7 +877,7 @@ APFCommand_Tp::APFCommand_Tp()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Tp::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Tp::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = GetSenderPawn(Sender);
 	APFSitesSubsystem* Sites = APFSitesSubsystem::Get(Pawn);
@@ -918,7 +933,7 @@ APFCommand_Zone::APFCommand_Zone()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Zone::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Zone::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = GetSenderPawn(Sender);
 	if (!Pawn) { return EExecutionStatus::UNCOMPLETED; }
@@ -962,7 +977,7 @@ APFCommand_Phases::APFCommand_Phases()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Phases::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Phases::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGGamePhaseManager* Manager = AFGGamePhaseManager::Get(this);
 	if (!Manager) { Sender->SendChatMessage(TEXT("Gestionnaire de phases introuvable")); return EExecutionStatus::UNCOMPLETED; }
@@ -990,7 +1005,7 @@ APFCommand_Arche::APFCommand_Arche()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Arche::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Arche::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APFArcheSubsystem* Arche = APFArcheSubsystem::Trouver(this);
 	if (!Arche) { Sender->SendChatMessage(TEXT("Sous-système de l'Arche introuvable")); return EExecutionStatus::UNCOMPLETED; }

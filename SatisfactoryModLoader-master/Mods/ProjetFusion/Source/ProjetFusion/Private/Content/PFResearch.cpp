@@ -168,6 +168,66 @@ void UPFResearchTree::PFBuild()
 	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « thermique » : %d nœud(s), %d rempli(s)"), Tree->mNodes.Num(), Filled);
 }
 
+void UPFResearchTree_Materiaux::PFBuild()
+{
+	UPFResearchTree_Materiaux* Tree = CDO<UPFResearchTree_Materiaux>();
+	if (Tree->mNodes.Num() > 0) { return; }
+	const auto Toxic = TSubclassOf<UFGItemDescriptor>(UPFDesc_GazToxique::StaticClass());
+	const auto Carbide = TSubclassOf<UFGItemDescriptor>(UPFDesc_CarbureBore::StaticClass());
+	const auto Glass = TSubclassOf<UFGItemDescriptor>(UPFDesc_VerreNucleaire::StaticClass());
+	const auto Filter = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/Filter/Desc_Filter.Desc_Filter_C"));
+	const auto Battery = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery.Desc_Battery_C"));
+	const auto Sulfur = GameItem(TEXT("/Game/FactoryGame/Resource/RawResources/Sulfur/Desc_Sulfur.Desc_Sulfur_C"));
+	const auto Cartridge = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/CartridgeStandard/Desc_CartridgeStandard.Desc_CartridgeStandard_C"));
+	const auto Powder = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/GunPowder/Desc_GunpowderMK2.Desc_GunpowderMK2_C"));
+	const auto GasTank = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/GasTank/Desc_GasTank.Desc_GasTank_C"));
+	const auto SteelBeam = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/SteelPlate/Desc_SteelPlate.Desc_SteelPlate_C"));
+	const auto IconOf = [](TSubclassOf<UFGItemDescriptor> Item) -> UTexture2D* { return Item ? UFGItemDescriptor::GetBigIcon(Item) : nullptr; };
+
+	// Les coûts tiennent l'ordre : la batterie (7-5) vient avec le mélangeur du laveur, la bouteille de gaz (8-2) avec l'ammoniac, le verre (8-1) avec les déchets.
+	CDO<UPFResearch_GazToxique>()->PFSetResearchRecipes(LOCTEXT("MAM_Toxique", "Gaz toxique"),
+		LOCTEXT("MAM_Toxique_D", "Le scanner d'objets montre les piliers de gaz toxique, et un collecteur posé à moins de 30 m capte ce gaz. Lavé au mélangeur, il donne de l'acide sulfurique et du gypse ; avec de l'oxygène, du soufre."),
+		{ Amt(Filter, 20), Amt(Battery, 20), Amt(Sulfur, 100) }, 180.f, IconOf(Toxic), { UPFRecipe_GazToxique::StaticClass(), UPFRecipe_Laveur::StaticClass(), UPFRecipe_AltSoufreClaus::StaticClass() });
+	CDO<UPFResearch_Munitions>()->PFSetResearchRecipes(LOCTEXT("MAM_Munitions", "Cartouches perforantes"),
+		LOCTEXT("MAM_Munitions_D", "Un noyau en carbure de bore : trois fois plus de cartouches de fusil avec la même poudre, et plus de cuivre."),
+		{ Amt(Carbide, 50), Amt(Cartridge, 100) }, 180.f, IconOf(Cartridge), { UPFRecipe_AltCartoucheBore::StaticClass() });
+	CDO<UPFResearch_Poudre>()->PFSetResearchRecipes(LOCTEXT("MAM_Poudre", "Poudre à l'ammoniac"),
+		LOCTEXT("MAM_Poudre_D", "L'ammoniac remplace le résidu de pétrole dans la poudre sans fumée, et en donne deux fois plus."),
+		{ Amt(Powder, 100), Amt(GasTank, 20) }, 240.f, IconOf(Powder), { UPFRecipe_AltPoudreAmmoniac::StaticClass() });
+	CDO<UPFResearch_VerreBlinde>()->PFSetResearchRecipes(LOCTEXT("MAM_Verre", "Verre blindé"),
+		LOCTEXT("MAM_Verre_D", "Les blocs de verre nucléaire remplacent le béton des poutres encastrées : un débouché utile pour vos déchets."),
+		{ Amt(Glass, 50), Amt(SteelBeam, 200) }, 240.f, IconOf(Glass), { UPFRecipe_AltPoutreVerre::StaticClass() });
+	CDO<UPFResearch_GazToxique>()->PFSetDependencies({ UPFSchematic_Gaz::StaticClass() });
+	CDO<UPFResearch_Poudre>()->PFSetDependencies({ UPFResearch_Munitions::StaticClass() });
+
+	Tree->mDisplayName = LOCTEXT("MAM_Materiaux", "Projet Fusion : matériaux");
+	Tree->mPreUnlockDisplayName = Tree->mDisplayName;
+	Tree->mPreUnlockDescription = LOCTEXT("MAM_Materiaux_Pre", "Débloqué par le jalon « Projet Fusion II : Gaz ».");
+	Tree->mPostUnlockDescription = LOCTEXT("MAM_Materiaux_D", "Gaz toxique, munitions au carbure de bore, poudre à l'ammoniac et verre blindé.");
+	if (UTexture2D* Icon = IconOf(Toxic)) { PFKeepAlive(Icon); Tree->mResearchTreeIcon.SetResourceObject(Icon); }
+	UPFSchematicPurchasedDependency* Unlock = NewObject<UPFSchematicPurchasedDependency>(Tree);
+	PFKeepAlive(Unlock);
+	Unlock->PFSetSchematics({ UPFSchematic_Gaz::StaticClass() });
+	Tree->mUnlockDependencies = { Unlock };
+
+	UClass* NodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	PFKeepAlive(NodeClass);
+	if (!NodeClass) { return; }   // déjà signalé par l'arbre thermique
+	int32 Filled = 0;
+	struct FMaterialPlace { TSubclassOf<UFGSchematic> Schematic; FVector2D At; TArray<FVector2D> Parents; };
+	const TArray<FMaterialPlace> Places = {
+		{ UPFResearch_GazToxique::StaticClass(), FVector2D(2, 0), {} }, { UPFResearch_Munitions::StaticClass(), FVector2D(4, 0), {} },
+		{ UPFResearch_Poudre::StaticClass(), FVector2D(4, 2), { FVector2D(4, 0) } }, { UPFResearch_VerreBlinde::StaticClass(), FVector2D(6, 0), {} } };
+	for (const FMaterialPlace& Place : Places)
+	{
+		UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
+		PFKeepAlive(Node);
+		if (FillNode(Node, Place.Schematic, Place.At, Place.Parents)) { ++Filled; }
+		Tree->mNodes.Add(Node);
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « matériaux » : %d nœud(s), %d rempli(s)"), Tree->mNodes.Num(), Filled);
+}
+
 void UPFResearchTree_Energies::PFBuild()
 {
 	UPFResearchTree_Energies* Tree = CDO<UPFResearchTree_Energies>();
@@ -229,6 +289,7 @@ TArray<TSubclassOf<UFGSchematic>> PFResearch::AllSchematics()
 	return { UPFResearch_Dissipation1::StaticClass(), UPFResearch_Dissipation2::StaticClass(), UPFResearch_Dissipation3::StaticClass(), UPFResearch_Dissipation4::StaticClass(),
 		UPFResearch_Seuil1::StaticClass(), UPFResearch_Seuil2::StaticClass(), UPFResearch_Seuil3::StaticClass(), UPFResearch_Seuil4::StaticClass(),
 		UPFResearch_DoubleRaccord::StaticClass(),
+		UPFResearch_GazToxique::StaticClass(), UPFResearch_Munitions::StaticClass(), UPFResearch_Poudre::StaticClass(), UPFResearch_VerreBlinde::StaticClass(),
 		UPFResearch_HoverMk2::StaticClass(), UPFResearch_Bouclier::StaticClass(), UPFResearch_PistoletLaser::StaticClass(),
 		UPFResearch_NobeliskTrouNoir::StaticClass(), UPFResearch_NobeliskNeutrons::StaticClass() };
 }
@@ -249,6 +310,12 @@ bool PFResearch::HasDoubleCable(UWorld* World)
 {
 	AFGSchematicManager* Schematics = World ? AFGSchematicManager::Get(World) : nullptr;
 	return Schematics && Schematics->IsSchematicPurchased(UPFResearch_DoubleRaccord::StaticClass());
+}
+
+bool PFResearch::HasToxicGas(UWorld* World)
+{
+	AFGSchematicManager* Schematics = World ? AFGSchematicManager::Get(World) : nullptr;
+	return Schematics && Schematics->IsSchematicPurchased(UPFResearch_GazToxique::StaticClass());
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -5,6 +5,8 @@
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Buildables/FGBuildableFrackingExtractor.h"
 #include "Buildables/FGBuildableTrainPlatform.h"
+#include "Buildables/FGBuildableGeneratorFuel.h"
+#include "Buildables/PFFusionReactor.h"
 #include "Patching/NativeHookManager.h"
 #include "Hologram/FGPipelineHologram.h"
 #include "Buildables/FGBuildablePipeline.h"
@@ -321,6 +323,48 @@ struct FPFFrackingHook : public AFGBuildableFrackingExtractor
 };
 
 /**
+ * Centrales du jeu (2026-12-24, demande de tktoma) : en surchauffe, elles brûlent autant de combustible mais donnent moins de courant,
+ * comme une machine qui perd une part de sa production. À 150 °C, arrêt de sécurité. La centrale à fusion a ses propres règles.
+ */
+struct FPFGeneratorHook : public AFGBuildableGeneratorFuel
+{
+	static void Install()
+	{
+		AFGBuildableGeneratorFuel* Sample = GetMutableDefault<AFGBuildableGeneratorFuel>();
+		SUBSCRIBE_METHOD_VIRTUAL(FPFGeneratorHook::CanProduce_Implementation, Sample,
+			[](auto& Scope, const AFGBuildableGenerator* Self)
+			{
+				if (IsShutdown(Self) && !Self->IsA<APFFusionReactor>()) { Scope.Override(false); }
+			});
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFGeneratorHook::Factory_Tick, Sample,
+			[](AFGBuildableGeneratorFuel* Self, float /*Dt*/)
+			{
+				if (!Self->HasAuthority() || Self->IsA<APFFusionReactor>()) { return; }
+				static FCriticalSection Lock;
+				static TSet<TWeakObjectPtr<const AFGBuildableGeneratorFuel>> Reduced;
+				const float Yield = APFHeatSubsystem::GetSpeedMultiplier(Self);
+				UFGPowerInfoComponent* Info = Self->GetPowerInfo();
+				if (!Info) { return; }
+				const TWeakObjectPtr<const AFGBuildableGeneratorFuel> Key(Self);
+				if (Yield < 0.999f)
+				{
+					if (!Self->IsProducing()) { return; }
+					Info->SetDynamicProductionCapacity(Self->GetPowerProductionCapacity() * Yield);
+					FScopeLock Guard(&Lock);
+					Reduced.Add(Key);
+					return;
+				}
+				bool bRestore = false;
+				{
+					FScopeLock Guard(&Lock);
+					bRestore = Reduced.Num() > 0 && Reduced.Remove(Key) > 0;
+				}
+				if (bRestore && Self->IsProducing()) { Info->SetDynamicProductionCapacity(Self->GetPowerProductionCapacity()); }
+			});
+	}
+};
+
+/**
  * Câble thermique : un support n'accepte que 2 bouts de câble (point de passage).
  * Le jeu ne passe pas par nos ports pour s'accrocher à un support : on vérifie donc
  * directement dans l'hologramme du câble, à chaque contrôle de placement.
@@ -403,6 +447,7 @@ void PFHeatHooks::Install()
 	FPFManufacturerHook::Install();
 	FPFExtractorHook::Install();
 	FPFFrackingHook::Install();
+	FPFGeneratorHook::Install();
 	FPFPipeHologramHook::Install();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : hooks de chaleur installés"));
 }

@@ -20,6 +20,10 @@ PROJETFUSION_API void PFCheckBuildingPower(AFGBuildableFactory* Factory, bool bL
 void PFAllowDaisyChaining(AFGBuildableFactory* Factory);
 /** Consommation = valeur d'origine de la classe + ExtraMW (modules de foreuse), demande au réseau recalculée. Serveur. */
 PROJETFUSION_API void PFSetFactoryExtraPower(AFGBuildableFactory* Factory, float ExtraMW);
+/** Thermostat (2026-12-24) : part (0 à 1) du froid d'un radiateur ou d'un refroidisseur que son réseau demande. Son électricité et son fluide la suivent. Serveur. */
+void PFSetThermostat(AFGBuildableFactory* Cooler, float Share);
+/** Part demandée à cet appareil (1 pour tout autre bâtiment). */
+float PFGetThermostat(const AFGBuildableFactory* Cooler);
 /** Consommation totale imposée à 100 % (foreuse et extracteur laser), demande au réseau recalculée. Serveur, sans trace. */
 PROJETFUSION_API void PFSetFactoryTotalPower(AFGBuildableFactory* Factory, float MW);
 
@@ -41,6 +45,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetFanSpeed() const { return FanSpeed; }
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	/** Thermostat : voir PFSetThermostat. */
+	UPROPERTY(Replicated) float ThermostatShare = 1.f;
 protected:
 	virtual void BeginPlay() override;
 	virtual bool CanProduce_Implementation() const override;
@@ -111,10 +118,15 @@ class PROJETFUSION_API APFFluidCooler : public AFGBuildableManufacturer
 	GENERATED_BODY()
 public:
 	APFFluidCooler();
-	/** °C retirés, partagés entre les machines de son réseau thermique (0 si aucune recette de refroidissement ne tourne). */
+	/** °C disponibles, partagés entre les machines de son réseau thermique (0 si aucune recette de refroidissement ne tourne). */
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion|Refroidissement")
 	float GetCoolingCapacity() const;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	/** Thermostat : voir PFSetThermostat. */
+	UPROPERTY(Replicated) float ThermostatShare = 1.f;
 protected:
+	/** Le fluide passe au rythme du thermostat : à l'arrêt quand rien n'est chaud. */
+	virtual void Factory_TickProducing(float dt) override;
 	virtual void BeginPlay() override;
 };
 
@@ -183,26 +195,13 @@ private:
 };
 
 /**
- * Chambre d'irradiation : produit le tritium, seulement à moins de 50 m d'une centrale nucléaire en marche.
+ * Chambre d'irradiation : produit le tritium. La source de neutrons est un ingrédient (déchets nucléaires), pas une centrale voisine.
  * Parent du Blueprint Build_ChambreIrradiation.
  */
 UCLASS()
 class PROJETFUSION_API APFIrradiationChamber : public AFGBuildableManufacturer
 {
 	GENERATED_BODY()
-public:
-	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
-	bool IsNearRunningReactor() const { return bNearReactor; }
-
-	/** Appelé par le sous-système sur le thread de jeu (toutes les 5 s). */
-	void SetNearReactor(bool bNear) { bNearReactor = bNear; }
-
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-
-protected:
-	virtual bool CanProduce_Implementation() const override;
-
-	UPROPERTY(Replicated) bool bNearReactor = false;
 };
 
 /**

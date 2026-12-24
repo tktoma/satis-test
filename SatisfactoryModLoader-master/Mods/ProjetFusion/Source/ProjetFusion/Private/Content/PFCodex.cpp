@@ -136,9 +136,10 @@ void PFCodex::CreateMessages()
 	AddMessage(TEXT("PFCodex_Chaleur"), UPFSchematic_Refroidissement::StaticClass(),
 		LOCTEXT("Codex_Chaleur", "Projet Fusion : la chaleur"),
 		LOCTEXT("Codex_Chaleur_T", "Pionnier, vos machines chauffent désormais quand vous les poussez.\n\n"
-			"• Mode facile : seul l'overclock chauffe. Mode difficile : toute la charge chauffe, même à 100 %.\n"
+			"• Mode facile : seul l'overclock chauffe. Mode difficile : toute la charge chauffe, même à 100 %. Mode extrême : 50 % plus chaud encore.\n"
 			"• Au-delà de 100 °C, le rendement baisse (de 100 % à 10 %) : la machine consomme tout, mais produit moins.\n"
 			"• À 150 °C, arrêt d'urgence ; redémarrage à 110 °C.\n"
+			"• Les centrales (charbon, carburant, nucléaire) et les pressuriseurs chauffent aussi. L'eau des centrales à charbon et nucléaires en retire déjà la moitié.\n"
 			"• Reliez les machines à un radiateur (électricité) avec des câbles thermiques Mk1 (100 °C par câble), faits de tiges de cuivre.\n"
 			"• Plus tard : refroidisseurs à l'eau et à la glace (Thermodynamique), câbles Mk2 (250 °C) et Mk3 (600 °C).\n"
 			"Commande : /pf_chaleur près d'une machine."));
@@ -162,8 +163,8 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Gaz", "Projet Fusion : les gaz"),
 		LOCTEXT("Codex_Gaz_T", "Le collecteur de gaz aspire l'air ; près des piliers toxiques ou dans le marais, il capte aussi ces gaz.\n\n"
 			"• Machine de tri : air → oxygène + argon ; gaz du marais → hélium + méthane brut ; eau → eau lourde.\n"
-			"• Le méthane brut ne brûle pas : épurez-le au mélangeur (silice + calcaire) avant le générateur à carburant.\n"
-			"• Module de foreuse : 2e sortie et sous-produits sur les foreuses Mk3.\n"
+			"• Le méthane brut ne brûle pas : épurez-le à la raffinerie (calcaire) avant le générateur à carburant.\n"
+			"• Le gaz toxique demande une recherche au M.A.M. (arbre « Projet Fusion : matériaux ») : sans elle, le collecteur ne prend que l'air.\n"
 			"Attention : le gaz du marais est toxique. Portez un masque à gaz, avec des filtres de rechange, ou restez dans un véhicule. Le sol y crache aussi des jets de gaz : quand il gronde, éloignez-vous."));
 
 	AddMessage(TEXT("PFCodex_ThermoAvancee"), UPFSchematic_ThermoAvancee::StaticClass(),
@@ -198,6 +199,7 @@ void PFCodex::CreateMessages()
 			"• Tritium : chambre d'irradiation (lingots de lithium + déchets d'uranium, qui ressortent irradiés : moitié moins de plutonium) "
 			"ou déchets de plutonium (moins de lithium).\n"
 			"• Deutérium : eau lourde → électrolyse. Variante deutérium-deutérium : sans tritium, mais plus de deutérium et de bore.\n"
+			"• Plus tard, l'hélium-3 des sondes donne la pastille D-³He : deux fois plus d'énergie, et des aimants usés deux fois moins vite.\n"
 			"• Les aimants supraconducteurs s'usent, plus vite en surchauffe. Construction : 10 stabilisateurs de plasma."));
 
 	AddMessage(TEXT("PFCodex_HautesEnergies"), UPFSchematic_HautesEnergies::StaticClass(),
@@ -217,6 +219,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Laser_T", "La foreuse laser ne prend pas de Power Shard : elle sort 1 200 objets par minute et par sortie, quel que soit le gisement.\n\n"
 			"• Les modules ajoutent des sorties : Mk1 +1, Mk2 +2, Mk3 +3, jusqu'à 4 800 /min. Même principe pour l'extracteur de pétrole laser (1 200 m³/min par tuyau).\n"
 			"• L'électricité et la chaleur montent très vite quand le gisement est pauvre : gardez les gisements impurs pour la fin.\n"
+			"• Gisement impur à 4 800 /min : environ 725 °C de froid. Un câble thermique Mk3 porte 600 °C : il en faut deux par machine (recherche « Double raccord thermique » du M.A.M.).\n"
 			"• La foreuse laser refuse l'uranium."));
 
 	AddMessage(TEXT("PFCodex_Antimatiere"), UPFSchematic_Antimatiere::StaticClass(),
@@ -246,7 +249,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Degen_T", "Au-delà des atomes : la matière dont l'Arche sera faite.\n\n"
 			"• Plasma quark-gluon : 20 plasma + 1 charge de neutrons dans l'accumulateur (10 000 MW).\n"
 			"• Blocs compressés : 100 minerais (fer, cuivre, calcaire ou charbon) dans un constructeur.\n"
-			"• Neutronium : 50 blocs, 1 cellule de singularité et 10 plasma quark-gluon, dans l'accumulateur (8 000 MW).\n"
+			"• Neutronium : 25 blocs, 1 cellule de singularité et 10 plasma quark-gluon, dans l'accumulateur (8 000 MW).\n"
 			"• Plaques de neutronium : assembleuse, avec des poutres encastrées."));
 
 	AddMessage(TEXT("PFCodex_Magnetisme"), UPFSchematic_Magnetisme::StaticClass(),
@@ -260,7 +263,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Arche", "Projet Fusion : l'Arche"),
 		LOCTEXT("Codex_Arche_T", "Les plans de l'Arche sont prêts. Il reste à la construire.\n\n"
 			"• Sections de coque, propulseurs à antimatière, moteurs à distorsion, cœurs d'IA chroniques.\n"
-			"• Livrez-les par l'ascenseur spatial : 400 coques, 100 propulseurs, 50 moteurs, 50 cœurs.\n"
+			"• Livrez-les par l'ascenseur spatial : 250 coques, 100 propulseurs, 50 moteurs, 50 cœurs.\n"
 			"• Les propulseurs demandent des charges de propulsion : l'antimatière arrive avec le piège magnétique."));
 
 	// ---------------------------------------------- Phases 5 et 6 (2026-12-24). Le message du jeu de fin de phase 5 croit que le lancement suit.
@@ -269,7 +272,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Phase5_T", "Rectification. Le lancement est reporté : Project Assembly n'ira pas assez loin.\n\n"
 			"• FICSIT ajoute une phase 6 : l'Arche. Les paliers 10 et 11 sont ouverts au HUB.\n"
 			"• Antimatière, matière dégénérée, magnétisme extrême : tout ce qui était interdit devient votre travail.\n"
-			"• L'ascenseur spatial attend 400 coques, 100 propulseurs, 50 moteurs et 50 cœurs d'IA."));
+			"• L'ascenseur spatial attend 250 coques, 100 propulseurs, 50 moteurs et 50 cœurs d'IA."));
 	AddPhaseMessage(TEXT("PFCodex_Phase6"), EGP_NA, 4.f,
 		LOCTEXT("Codex_Phase6", "Projet Fusion : l'Arche est complète"),
 		LOCTEXT("Codex_Phase6_T", "Phase 6 terminée. L'Arche est complète, et je suis presque impressionnée.\n\n"
@@ -282,7 +285,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Radiateur_T", "Un radiateur retire 30 °C, partagés entre toutes les machines de son réseau thermique.\n\n"
 			"• Reliez-le aux machines avec des câbles thermiques : un câble trop chargé coupe le réseau.\n"
 			"• Le curseur règle sa puissance : moins de froid, moins d'électricité.\n"
-			"• Plus tard : refroidisseur à fluide (eau, glace, azote liquide) et réservoir de froid pour les pics.\n"
+			"• Plus tard : refroidisseur à fluide (eau, glace, azote liquide) et réservoir de froid pour les pics. Leur thermostat ne dépense que le froid utile.\n"
 			"Commande : /pf_chaleur près d'une machine pour voir son réseau."));
 
 	AddBuiltMessage(TEXT("PFCodex_PremierReservoir"), TEXT("ReservoirFroid"),
@@ -294,7 +297,7 @@ void PFCodex::CreateMessages()
 
 	AddBuiltMessage(TEXT("PFCodex_PremierCollecteur"), TEXT("CollecteurGaz"),
 		LOCTEXT("Codex_Collecteur", "Projet Fusion : premier collecteur"),
-		LOCTEXT("Codex_Collecteur_T", "Le collecteur aspire l'air partout. Il capte le gaz toxique près des piliers de gaz, et le gaz riche en hélium près des évents d'hélium.\n\n"
+		LOCTEXT("Codex_Collecteur_T", "Le collecteur aspire l'air partout. Il capte le gaz toxique près des piliers de gaz (recherche du M.A.M. nécessaire), et le gaz riche en hélium près des évents d'hélium.\n\n"
 			"• L'air passe par la machine de tri : oxygène et argon.\n"
 			"• L'électrolyseur décompose l'eau en hydrogène et oxygène, ou l'eau lourde en deutérium."));
 

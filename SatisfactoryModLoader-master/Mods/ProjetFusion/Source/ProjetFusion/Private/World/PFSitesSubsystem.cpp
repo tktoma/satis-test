@@ -1,4 +1,5 @@
 ﻿#include "World/PFSitesSubsystem.h"
+#include "PFText.h"
 #include "World/PFHeliumVent.h"
 #include "World/PFGasLeak.h"
 #include "World/PFZoneBeacon.h"
@@ -1000,9 +1001,9 @@ void APFSitesSubsystem::BlackHoleTeleport(AFGCharacterPlayer* Player, bool bCarr
 	}
 
 	const FString Text = FString(bCarried
-		? TEXT("Un trou noir nu s'est évaporé dans les mains d'un pionnier")
-		: TEXT("Un pionnier s'est approché trop près d'un trou noir nu"))
-		+ (bOutside ? TEXT(" : recraché HORS de la carte. Bon courage !") : TEXT(" : aspiré, puis recraché quelque part sur la carte."));
+		? PF_TR(TEXT("Un trou noir nu s'est évaporé dans les mains d'un pionnier"), TEXT("A bare black hole evaporated in a pioneer's hands"))
+		: PF_TR(TEXT("Un pionnier s'est approché trop près d'un trou noir nu"), TEXT("A pioneer got too close to a bare black hole")))
+		+ (bOutside ? PF_TR(TEXT(" : recraché HORS de la carte. Bon courage !"), TEXT(": spat out OFF the map. Good luck!")) : PF_TR(TEXT(" : aspiré, puis recraché quelque part sur la carte."), TEXT(": swallowed, then spat out somewhere on the map.")));
 	UE_LOG(LogProjetFusion, Display, TEXT("[Trou noir] %s -> (%.0f, %.0f)"), *Text, Destination.Location.X, Destination.Location.Y);
 	if (AFGChatManager* Chat = AFGChatManager::Get(World))
 	{

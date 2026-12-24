@@ -1361,5 +1361,79 @@
   ],
   "triangles": 406,
   "retouche": true
+ },
+ "ElectrodeGraphite": {
+  "base": "design",
+  "emplacements": [
+   {
+    "nom": "PF_ElectrodeGraphite_0",
+    "texture": "T_ElectrodeGraphite_BC",
+    "refl_mod": "T_ElectrodeGraphite_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_ElectrodeGraphite_N"
+   }
+  ],
+  "taille_cm": [
+   143.3,
+   75.6,
+   50.6
+  ],
+  "triangles": 2220
+ },
+ "PlaqueComposite": {
+  "base": "design",
+  "emplacements": [
+   {
+    "nom": "PF_PlaqueComposite_0",
+    "texture": "T_PlaqueComposite_BC",
+    "refl_mod": "T_PlaqueComposite_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_PlaqueComposite_N"
+   }
+  ],
+  "taille_cm": [
+   106.4,
+   88.2,
+   52.5
+  ],
+  "triangles": 806
+ },
+ "BobineAimants": {
+  "base": "design",
+  "emplacements": [
+   {
+    "nom": "PF_BobineAimants_0",
+    "texture": "T_BobineAimants_BC",
+    "refl_mod": "T_BobineAimants_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
+   }
+  ],
+  "taille_cm": [
+   96.0,
+   51.0,
+   111.6
+  ],
+  "triangles": 3264
+ },
+ "BidonCarburantOxygene": {
+  "base": "design",
+  "emplacements": [
+   {
+    "nom": "PF_BidonCarburantOxygene_0",
+    "texture": "T_BidonCarburantOxygene_BC",
+    "refl_mod": "T_BidonCarburantOxygene_MRE",
+    "lumiere": 4.0,
+    "mode": "design"
+   }
+  ],
+  "taille_cm": [
+   74.2,
+   39.2,
+   104.3
+  ],
+  "triangles": 802
  }
 }

@@ -1,4 +1,5 @@
 ﻿#include "UI/PFThermalWindow.h"
+#include "PFText.h"
 #include "PFBalance.h"
 #include "Heat/PFHeatSubsystem.h"
 #include "Heat/PFHeatLibrary.h"
@@ -396,23 +397,23 @@ UWidget* UPFThermalWindow::BuildCoolerBody()
 	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	LeftCol->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	{
-		LeftCol->AddChildToVerticalBox(Text(TEXT("RÉSEAU THERMIQUE"), 11.f, TEXT("SemiBold"), TextGrey));
+		LeftCol->AddChildToVerticalBox(Text(PF_TR(TEXT("RÉSEAU THERMIQUE"), TEXT("THERMAL NETWORK")), 11.f, TEXT("SemiBold"), TextGrey));
 		NetCountText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
 		NetCountText->SetAutoWrapText(true);
 		LeftCol->AddChildToVerticalBox(NetCountText)->SetPadding(FMargin(0.f, 2.f, 0.f, 8.f));
 
 		UHorizontalBox* Stats = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		UTextBlock* Value = nullptr;
-		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Chaleur"), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+		SetFill(Stats->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Chaleur"), TEXT("Heat")), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
 		NetHeatText = Value; NetHeatText->SetColorAndOpacity(FSlateColor(Red));
-		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Froid dispo"), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+		SetFill(Stats->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Froid dispo"), TEXT("Cooling available")), Value, nullptr, CardGrey)))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
 		NetCoolingText = Value; NetCoolingText->SetColorAndOpacity(FSlateColor(Blue));
-		SetFill(Stats->AddChildToHorizontalBox(StatCard(TEXT("Câbles"), Value, nullptr, CardGrey)));
+		SetFill(Stats->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Câbles"), TEXT("Cables")), Value, nullptr, CardGrey)));
 		NetCablesText = Value; NetCablesText->SetColorAndOpacity(FSlateColor(Orange));
 		LeftCol->AddChildToVerticalBox(Stats)->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
 
-		LeftCol->AddChildToVerticalBox(Text(TEXT("Machines reliées"), 9.f, TEXT("Regular"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
-		NoNetworkText = Text(TEXT("Aucun câble thermique branché sur ce bâtiment."), 10.f, TEXT("Regular"), TextGrey);
+		LeftCol->AddChildToVerticalBox(Text(PF_TR(TEXT("Machines reliées"), TEXT("Connected machines")), 9.f, TEXT("Regular"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
+		NoNetworkText = Text(PF_TR(TEXT("Aucun câble thermique branché sur ce bâtiment."), TEXT("No thermal cable connected to this building.")), 10.f, TEXT("Regular"), TextGrey);
 		NoNetworkText->SetAutoWrapText(true);
 		LeftCol->AddChildToVerticalBox(NoNetworkText);
 
@@ -462,7 +463,7 @@ UWidget* UPFThermalWindow::BuildCoolerBody()
 
 		UBorder* Status = Panel(Dark, FMargin(14.f), 8.f);
 		UVerticalBox* StatusCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		StatusCol->AddChildToVerticalBox(Text(TEXT("ÉTAT"), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+		StatusCol->AddChildToVerticalBox(Text(PF_TR(TEXT("ÉTAT"), TEXT("STATUS")), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
 		UHorizontalBox* StateLine = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		StateDot = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
 		StateDot->SetColorAndOpacity(Green);
@@ -478,16 +479,16 @@ UWidget* UPFThermalWindow::BuildCoolerBody()
 
 		UBorder* This = Panel(White, FMargin(14.f, 12.f));
 		UVerticalBox* ThisCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		ThisCol->AddChildToVerticalBox(Text(TEXT("CE BÂTIMENT"), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
-		ThisCol->AddChildToVerticalBox(Text(TEXT("Refroidissement donné"), 9.f, TEXT("Regular"), TextGrey));
+		ThisCol->AddChildToVerticalBox(Text(PF_TR(TEXT("CE BÂTIMENT"), TEXT("THIS BUILDING")), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+		ThisCol->AddChildToVerticalBox(Text(PF_TR(TEXT("Refroidissement donné"), TEXT("Cooling provided")), 9.f, TEXT("Regular"), TextGrey));
 		CoolingText = Text(TEXT("-"), 20.f, TEXT("SemiBold"), Blue);
 		ThisCol->AddChildToVerticalBox(CoolingText);
 		CoolingFormulaText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
 		ThisCol->AddChildToVerticalBox(CoolingFormulaText)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
-		ThisCol->AddChildToVerticalBox(Text(TEXT("Électricité"), 9.f, TEXT("Regular"), TextGrey));
+		ThisCol->AddChildToVerticalBox(Text(PF_TR(TEXT("Électricité"), TEXT("Power")), 9.f, TEXT("Regular"), TextGrey));
 		PowerText = Text(TEXT("-"), 14.f, TEXT("SemiBold"), Orange);
 		ThisCol->AddChildToVerticalBox(PowerText)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
-		ThisCol->AddChildToVerticalBox(Text(TEXT("Part du réseau"), 9.f, TEXT("Regular"), TextGrey));
+		ThisCol->AddChildToVerticalBox(Text(PF_TR(TEXT("Part du réseau"), TEXT("Share of the network")), 9.f, TEXT("Regular"), TextGrey));
 		{
 			UOverlay* Track = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
 			UBorder* TrackBg = Panel(TrackGrey, FMargin(0.f), 4.f);
@@ -529,7 +530,7 @@ UWidget* UPFThermalWindow::BuildReservoirBody()
 	// --- Gauche : jauge du froid stocké
 	UBorder* Left = Panel(Dark, FMargin(16.f), 8.f);
 	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-	LeftCol->AddChildToVerticalBox(Text(TEXT("FROID STOCKÉ"), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	LeftCol->AddChildToVerticalBox(Text(PF_TR(TEXT("FROID STOCKÉ"), TEXT("STORED COOLING")), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
 	{
 		UOverlay* Tank = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
 		UBorder* Shell = Panel(DarkTrack, FMargin(0.f), 12.f);
@@ -564,18 +565,18 @@ UWidget* UPFThermalWindow::BuildReservoirBody()
 		UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		UTextBlock* Value = nullptr;
 		UTextBlock* Sub = nullptr;
-		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("État"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("État"), TEXT("Status")), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
 		ResStateText = Value; ResStateSub = Sub;
-		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("Échange"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Échange"), TEXT("Exchange")), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
 		ResExchangeText = Value;
 		Sub->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "ResMaxRate", "max. {0} dans un sens ou l'autre"), Degrees(PFBalance::ColdReservoirMaxRate)));
 		UBorder* TimeCard = Panel(White, FMargin(10.f, 6.f), 6.f);
 		UVerticalBox* TimeCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		ResTimeLabel = Text(TEXT("Plein dans"), 9.f, TEXT("Regular"), TextGrey);
+		ResTimeLabel = Text(PF_TR(TEXT("Plein dans"), TEXT("Full in")), 9.f, TEXT("Regular"), TextGrey);
 		TimeCol->AddChildToVerticalBox(ResTimeLabel);
 		ResTimeText = Text(TEXT("-"), 16.f, TEXT("SemiBold"), Orange);
 		TimeCol->AddChildToVerticalBox(ResTimeText);
-		TimeCol->AddChildToVerticalBox(Text(TEXT("au rythme actuel"), 9.f, TEXT("Regular"), TextGrey));
+		TimeCol->AddChildToVerticalBox(Text(PF_TR(TEXT("au rythme actuel"), TEXT("at the current rate")), 9.f, TEXT("Regular"), TextGrey));
 		TimeCard->SetContent(TimeCol);
 		SetFill(Cards->AddChildToHorizontalBox(TimeCard));
 		Right->AddChildToVerticalBox(Cards)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
@@ -584,8 +585,8 @@ UWidget* UPFThermalWindow::BuildReservoirBody()
 		UBorder* Graph = Panel(White, FMargin(14.f, 10.f));
 		UVerticalBox* GraphCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 		UHorizontalBox* GraphHead = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-		SetFill(GraphHead->AddChildToHorizontalBox(Text(TEXT("ÉCHANGES DES 2 DERNIÈRES MINUTES"), 11.f, TEXT("SemiBold"), TextGrey)));
-		SetAuto(GraphHead->AddChildToHorizontalBox(Text(TEXT("bleu : charge · orange : rend du froid"), 9.f, TEXT("Regular"), TextGrey)))->SetVerticalAlignment(VAlign_Center);
+		SetFill(GraphHead->AddChildToHorizontalBox(Text(PF_TR(TEXT("ÉCHANGES DES 2 DERNIÈRES MINUTES"), TEXT("EXCHANGES, LAST 2 MINUTES")), 11.f, TEXT("SemiBold"), TextGrey)));
+		SetAuto(GraphHead->AddChildToHorizontalBox(Text(PF_TR(TEXT("bleu : charge · orange : rend du froid"), TEXT("blue: charging · orange: giving cooling back")), 9.f, TEXT("Regular"), TextGrey)))->SetVerticalAlignment(VAlign_Center);
 		GraphCol->AddChildToVerticalBox(GraphHead)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 
 		UHorizontalBox* Bars = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
@@ -615,7 +616,7 @@ UWidget* UPFThermalWindow::BuildReservoirBody()
 		GraphCol->AddChildToVerticalBox(Bars);
 		UHorizontalBox* Axis = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		SetFill(Axis->AddChildToHorizontalBox(Text(TEXT("−2 min"), 9.f, TEXT("Regular"), TextGrey)));
-		SetAuto(Axis->AddChildToHorizontalBox(Text(TEXT("maintenant"), 9.f, TEXT("Regular"), TextGrey)));
+		SetAuto(Axis->AddChildToHorizontalBox(Text(PF_TR(TEXT("maintenant"), TEXT("now")), 9.f, TEXT("Regular"), TextGrey)));
 		GraphCol->AddChildToVerticalBox(Axis)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 		Graph->SetContent(GraphCol);
 		Right->AddChildToVerticalBox(Graph)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
@@ -631,10 +632,10 @@ UWidget* UPFThermalWindow::BuildReservoirBody()
 			Cell->AddChildToVerticalBox(Out);
 			SetFill(SumRow->AddChildToHorizontalBox(Cell));
 		};
-		SumCell(TEXT("Machines reliées"), ResMachinesText, TextDark);
-		SumCell(TEXT("Chaleur des machines"), ResHeatText, Red);
-		SumCell(TEXT("Froid des refroidisseurs"), ResCoolingText, Blue);
-		SumCell(TEXT("Réservoirs du réseau"), ResReservoirsText, TextDark);
+		SumCell(PF_TR(TEXT("Machines reliées"), TEXT("Connected machines")), ResMachinesText, TextDark);
+		SumCell(PF_TR(TEXT("Chaleur des machines"), TEXT("Heat from machines")), ResHeatText, Red);
+		SumCell(PF_TR(TEXT("Froid des refroidisseurs"), TEXT("Cooling from coolers")), ResCoolingText, Blue);
+		SumCell(PF_TR(TEXT("Réservoirs du réseau"), TEXT("Reservoirs on the network")), ResReservoirsText, TextDark);
 		Summary->SetContent(SumRow);
 		Right->AddChildToVerticalBox(Summary);
 	}
@@ -808,11 +809,11 @@ void UPFThermalWindow::RefreshCooler()
 	{
 		FNumberFormattingOptions Options;
 		Options.MaximumFractionalDigits = 0;
-		StateSubText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "FanSpeed", "Ventilateur : {0}°/s"), FText::AsNumber(Radiator->GetFanSpeed(), &Options)));
+		StateSubText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "FanSpeed2", "Thermostat : {1} · ventilateur {0}°/s"), FText::AsNumber(Radiator->GetFanSpeed(), &Options), Percent(PFGetThermostat(Building))));
 	}
 	else
 	{
-		StateSubText->SetText(Network ? FText::GetEmpty() : NSLOCTEXT("ProjetFusion", "StNoNet", "Branchez un câble thermique sur son port."));
+		StateSubText->SetText(Network ? FText::Format(NSLOCTEXT("ProjetFusion", "Thermostat", "Thermostat : {0}"), Percent(PFGetThermostat(Building))) : NSLOCTEXT("ProjetFusion", "StNoNet", "Branchez un câble thermique sur son port."));
 	}
 
 	CoolingText->SetText(Degrees(Capacity));
@@ -946,7 +947,7 @@ UWidget* UPFThermalWindow::BuildVentBody()
 	// --- Gauche : jauge du débit relâché (part du débit maximal)
 	UBorder* Left = Panel(Dark, FMargin(16.f), 8.f);
 	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-	LeftCol->AddChildToVerticalBox(Text(TEXT("DÉBIT RELÂCHÉ"), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	LeftCol->AddChildToVerticalBox(Text(PF_TR(TEXT("DÉBIT RELÂCHÉ"), TEXT("RELEASED FLOW")), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
 	{
 		UOverlay* Gauge = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
 		UBorder* Shell = Panel(DarkTrack, FMargin(0.f), 12.f);
@@ -981,12 +982,12 @@ UWidget* UPFThermalWindow::BuildVentBody()
 		UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		UTextBlock* Value = nullptr;
 		UTextBlock* Sub = nullptr;
-		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("État"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("État"), TEXT("Status")), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
 		VentStateText = Value; VentStateSub = Sub;
-		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("Gaz relâchés"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Gaz relâchés"), TEXT("Released gases")), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
 		VentGasText = Value; VentGasSub = Sub;
 		VentGasText->SetAutoWrapText(true);
-		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("Électricité"), Value, &Sub, White)));
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Électricité"), TEXT("Power")), Value, &Sub, White)));
 		VentPowerText = Value; VentPowerSub = Sub;
 		VentPowerText->SetColorAndOpacity(FSlateColor(Orange));
 		Right->AddChildToVerticalBox(Cards)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
@@ -995,7 +996,7 @@ UWidget* UPFThermalWindow::BuildVentBody()
 		UBorder* Graph = Panel(White, FMargin(14.f, 10.f));
 		UVerticalBox* GraphCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 		UHorizontalBox* GraphHead = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-		SetFill(GraphHead->AddChildToHorizontalBox(Text(TEXT("DÉBIT DES 2 DERNIÈRES MINUTES"), 11.f, TEXT("SemiBold"), TextGrey)));
+		SetFill(GraphHead->AddChildToHorizontalBox(Text(PF_TR(TEXT("DÉBIT DES 2 DERNIÈRES MINUTES"), TEXT("FLOW, LAST 2 MINUTES")), 11.f, TEXT("SemiBold"), TextGrey)));
 		FlowScaleText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
 		SetAuto(GraphHead->AddChildToHorizontalBox(FlowScaleText))->SetVerticalAlignment(VAlign_Center);
 		GraphCol->AddChildToVerticalBox(GraphHead)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
@@ -1017,7 +1018,7 @@ UWidget* UPFThermalWindow::BuildVentBody()
 		GraphCol->AddChildToVerticalBox(Sized(Base, 0.f, 1.f));
 		UHorizontalBox* Axis = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		SetFill(Axis->AddChildToHorizontalBox(Text(TEXT("−2 min"), 9.f, TEXT("Regular"), TextGrey)));
-		SetAuto(Axis->AddChildToHorizontalBox(Text(TEXT("maintenant"), 9.f, TEXT("Regular"), TextGrey)));
+		SetAuto(Axis->AddChildToHorizontalBox(Text(PF_TR(TEXT("maintenant"), TEXT("now")), 9.f, TEXT("Regular"), TextGrey)));
 		GraphCol->AddChildToVerticalBox(Axis)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 		Graph->SetContent(GraphCol);
 		Right->AddChildToVerticalBox(Graph)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
@@ -1025,7 +1026,7 @@ UWidget* UPFThermalWindow::BuildVentBody()
 		// Ports de tuyau
 		UBorder* Ports = Panel(White, FMargin(14.f, 8.f));
 		UVerticalBox* PortsCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		PortsCol->AddChildToVerticalBox(Text(TEXT("PORTS DE TUYAU"), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		PortsCol->AddChildToVerticalBox(Text(PF_TR(TEXT("PORTS DE TUYAU"), TEXT("PIPE PORTS")), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 		UHorizontalBox* PortRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		PortNames.Reset(); PortStates.Reset(); PortDots.Reset(); PortCells.Reset();
 		const APFGasVent* Vent = Cast<APFGasVent>(GetBuilding());
@@ -1184,7 +1185,7 @@ UWidget* UPFThermalWindow::BuildModuleBody()
 	// --- Gauche : réserve de sortie du module (si elle est pleine, le surplus est perdu)
 	UBorder* Left = Panel(Dark, FMargin(16.f), 8.f);
 	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-	LeftCol->AddChildToVerticalBox(Text(TEXT("RÉSERVE DE SORTIE"), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	LeftCol->AddChildToVerticalBox(Text(PF_TR(TEXT("RÉSERVE DE SORTIE"), TEXT("OUTPUT BUFFER")), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
 	{
 		UOverlay* Gauge = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
 		UBorder* Shell = Panel(DarkTrack, FMargin(0.f), 12.f);
@@ -1223,12 +1224,12 @@ UWidget* UPFThermalWindow::BuildModuleBody()
 		UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		UTextBlock* Value = nullptr;
 		UTextBlock* Sub = nullptr;
-		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("État"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("État"), TEXT("Status")), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
 		ModStateText = Value; ModStateSub = Sub;
-		SetFill(Cards->AddChildToHorizontalBox(StatCard(bFluid ? TEXT("Extracteur rattaché") : TEXT("Foreuse rattachée"), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(bFluid ? PF_TR(TEXT("Extracteur rattaché"), TEXT("Attached extractor")) : PF_TR(TEXT("Foreuse rattachée"), TEXT("Attached miner")), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
 		ModMinerText = Value; ModMinerSub = Sub;
 		ModMinerText->SetAutoWrapText(true);
-		SetFill(Cards->AddChildToHorizontalBox(StatCard(TEXT("Électricité"), Value, &Sub, White)));
+		SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Électricité"), TEXT("Power")), Value, &Sub, White)));
 		ModPowerText = Value; ModPowerSub = Sub;
 		ModPowerText->SetColorAndOpacity(FSlateColor(Orange));
 		Right->AddChildToVerticalBox(Cards)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
@@ -1236,7 +1237,7 @@ UWidget* UPFThermalWindow::BuildModuleBody()
 		// Production : surplus et sous-produit, barres à l'échelle de l'extraction de la foreuse.
 		UBorder* Prod = Panel(White, FMargin(14.f, 10.f));
 		UVerticalBox* ProdCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		ProdCol->AddChildToVerticalBox(Text(TEXT("PRODUCTION DU MODULE"), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		ProdCol->AddChildToVerticalBox(Text(PF_TR(TEXT("PRODUCTION DU MODULE"), TEXT("MODULE PRODUCTION")), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 		auto ProdRow = [&](TObjectPtr<UTextBlock>& OutLabel, TObjectPtr<UTextBlock>& OutValue, TObjectPtr<USizeBox>& OutBar, const FLinearColor& Color) -> UWidget*
 		{
 			UBorder* RowPanel = Panel(RowGrey, FMargin(8.f, 5.f), 5.f);
@@ -1262,7 +1263,7 @@ UWidget* UPFThermalWindow::BuildModuleBody()
 		ModByproductRow = ProdRow(ModByproductLabel, ModByproductValue, ModByproductBar, Blue);
 		ProdCol->AddChildToVerticalBox(ModByproductRow);
 		if (bFluid) { ModByproductRow->SetVisibility(ESlateVisibility::Collapsed); }
-		ProdCol->AddChildToVerticalBox(Text(TEXT("barres : part de l'extraction de la foreuse"), 9.f, TEXT("Regular"), TextGrey))->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+		ProdCol->AddChildToVerticalBox(Text(PF_TR(TEXT("barres : part de l'extraction de la foreuse"), TEXT("bars: share of the miner's extraction")), 9.f, TEXT("Regular"), TextGrey))->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 		Prod->SetContent(ProdCol);
 		Right->AddChildToVerticalBox(Prod)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
 
@@ -1270,7 +1271,7 @@ UWidget* UPFThermalWindow::BuildModuleBody()
 		UBorder* Graph = Panel(White, FMargin(14.f, 10.f));
 		UVerticalBox* GraphCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 		UHorizontalBox* GraphHead = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-		SetFill(GraphHead->AddChildToHorizontalBox(Text(TEXT("SURPLUS DES 2 DERNIÈRES MINUTES"), 11.f, TEXT("SemiBold"), TextGrey)));
+		SetFill(GraphHead->AddChildToHorizontalBox(Text(PF_TR(TEXT("SURPLUS DES 2 DERNIÈRES MINUTES"), TEXT("SURPLUS, LAST 2 MINUTES")), 11.f, TEXT("SemiBold"), TextGrey)));
 		ModScaleText = Text(TEXT(""), 9.f, TEXT("Regular"), TextGrey);
 		SetAuto(GraphHead->AddChildToHorizontalBox(ModScaleText))->SetVerticalAlignment(VAlign_Center);
 		GraphCol->AddChildToVerticalBox(GraphHead)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
@@ -1291,7 +1292,7 @@ UWidget* UPFThermalWindow::BuildModuleBody()
 		GraphCol->AddChildToVerticalBox(Sized(Base, 0.f, 1.f));
 		UHorizontalBox* Axis = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		SetFill(Axis->AddChildToHorizontalBox(Text(TEXT("−2 min"), 9.f, TEXT("Regular"), TextGrey)));
-		SetAuto(Axis->AddChildToHorizontalBox(Text(TEXT("maintenant"), 9.f, TEXT("Regular"), TextGrey)));
+		SetAuto(Axis->AddChildToHorizontalBox(Text(PF_TR(TEXT("maintenant"), TEXT("now")), 9.f, TEXT("Regular"), TextGrey)));
 		GraphCol->AddChildToVerticalBox(Axis)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 		Graph->SetContent(GraphCol);
 		Right->AddChildToVerticalBox(Graph)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
@@ -1299,17 +1300,17 @@ UWidget* UPFThermalWindow::BuildModuleBody()
 		// Sorties : tapis puis tuyaux du module.
 		UBorder* Outs = Panel(White, FMargin(14.f, 8.f));
 		UVerticalBox* OutsCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		OutsCol->AddChildToVerticalBox(Text(TEXT("SORTIES"), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		OutsCol->AddChildToVerticalBox(Text(PF_TR(TEXT("SORTIES"), TEXT("OUTPUTS")), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 		UHorizontalBox* OutRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		ModOutStates.Reset(); ModOutDots.Reset();
 		TArray<FString> Names;
 		if (Module)
 		{
-			for (int32 Index = 0; Index < Module->GetBeltOutputs().Num(); ++Index) { Names.Add(FString::Printf(TEXT("Tapis %d"), Index + 1)); }
-			for (int32 Index = 0; Index < Module->GetPipeOutputs().Num(); ++Index) { Names.Add(FString::Printf(TEXT("Tuyau %d"), Index + 1)); }
+			for (int32 Index = 0; Index < Module->GetBeltOutputs().Num(); ++Index) { Names.Add(PF_PRINTF(TEXT("Tapis %d"), TEXT("Belt %d"), Index + 1)); }
+			for (int32 Index = 0; Index < Module->GetPipeOutputs().Num(); ++Index) { Names.Add(PF_PRINTF(TEXT("Tuyau %d"), TEXT("Pipe %d"), Index + 1)); }
 		}
 		if (Names.Num() > MaxPortCells) { Names.SetNum(MaxPortCells); }
-		if (Names.Num() == 0) { OutsCol->AddChildToVerticalBox(Text(TEXT("Aucune sortie dans le Blueprint."), 10.f, TEXT("Regular"), BrightRed)); }
+		if (Names.Num() == 0) { OutsCol->AddChildToVerticalBox(Text(PF_TR(TEXT("Aucune sortie dans le Blueprint."), TEXT("No output in the Blueprint.")), 10.f, TEXT("Regular"), BrightRed)); }
 		for (int32 Index = 0; Index < Names.Num(); ++Index)
 		{
 			UBorder* Cell = Panel(RowGrey, FMargin(8.f, 5.f), 5.f);

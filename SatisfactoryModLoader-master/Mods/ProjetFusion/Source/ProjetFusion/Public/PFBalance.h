@@ -10,6 +10,9 @@ DECLARE_LOG_CATEGORY_EXTERN(LogProjetFusion, Log, All);
  */
 namespace PFBalance
 {
+	/** Version distribuée aux joueurs : passer à true coupe les commandes de test par défaut (réglage « Commandes de test » de la partie). */
+	constexpr bool bPublicVersion = false;
+
 	// ---------------------------------------------------------------- Chaleur
 	/** Température ambiante (°C). */
 	constexpr float AmbientTemp = 25.f;
@@ -20,6 +23,13 @@ namespace PFBalance
 	 */
 	constexpr float HeatPerLoad_Easy = 40.f;
 	constexpr float HeatPerLoad_Realistic = 40.f;
+	/** Extrême (2026-12-24, demande de tktoma) : comme « difficile », moitié plus chaud. À 100 % : 85 °C, donc pas de froid obligatoire
+	 *  avant le palier 3 ; sans froid, on ne dépasse pas 118 % (difficile : 161 %, facile : 222 %). */
+	constexpr float HeatPerLoad_Extreme = 60.f;
+	/** Centrales : l'eau que le générateur au charbon ou nucléaire boit déjà dans le jeu emporte cette part de sa chaleur. */
+	constexpr float GeneratorWaterRelief = 0.5f;
+	/** Centrale nucléaire : deux fois plus de chaleur au départ (donc comme une machine normale une fois son eau comptée). */
+	constexpr float NuclearHeatFactor = 2.f;
 	/**
 	 * Inertie thermique des machines : constante de temps (secondes) pour un petit écart.
 	 * Plus l'écart avec la cible est grand, plus ça va vite : Tau = ThermalTimeConstant / (1 + écart / ThermalGapScale).
@@ -43,6 +53,11 @@ namespace PFBalance
 	constexpr float HeatUpdateInterval = 0.5f;
 
 	// ---------------------------------------------------------- Refroidissement
+	/** Thermostat (2026-12-24, tktoma) : radiateurs et refroidisseurs ne donnent que le froid qui garde les machines sous cette
+	 *  température (20 °C sous la perte de rendement), plus ce que les réservoirs peuvent stocker. Une centrale à fusion prend tout. */
+	constexpr float ThermostatTarget = 80.f;
+	/** Électricité gardée par un appareil au repos (part de sa consommation). Son fluide, lui, ne coule plus du tout. */
+	constexpr float ThermostatIdlePower = 0.1f;
 	/** Radiateur : °C retirés à 100 % de réglage (partagés entre les machines de son réseau thermique). */
 	constexpr float RadiatorCooling = 30.f;
 	/** Consommation (MW à 100 %). Imposées par le code, quelle que soit la valeur du Blueprint.
@@ -107,9 +122,6 @@ namespace PFBalance
 	/** Portée du scanner d'objets pour la zone d'hélium (cm) : toute la carte (~10 km), la barre se remplit en approchant. */
 	constexpr float HeliumScanRange = 1000000.f;
 
-	// ------------------------------------------------------------ Irradiation
-	/** Distance maximale à une centrale nucléaire en marche (cm). */
-	constexpr float IrradiationRadius = 5000.f;
 
 	// ----------------------------------------------------------------- Fusion
 	/** Option C (2026-12-09) : machine de fin de partie exigeante mais très rentable (3 centrales nucléaires). */
@@ -122,6 +134,9 @@ namespace PFBalance
 	constexpr float FusionHeliumPerMinute = 20.f; // 2026-12-11 : 30 → 20 (fusion meilleure, tktoma)
 	/** Énergie d'une pastille (MJ) : 900 000 MJ à 7 500 MW = 1 pastille toutes les 2 minutes (2026-12-11 : 450 000 → 900 000). */
 	constexpr float FusionPelletEnergyMJ = 900000.f;
+	/** Pastille D-³He (2026-12-24, tktoma) : 2 fois plus d'énergie, donc 1 pastille toutes les 4 minutes, et aimants usés 2 fois moins vite. */
+	constexpr float FusionDHe3EnergyMJ = 1800000.f;
+	constexpr float FusionDHe3WearFactor = 0.5f;
 	/**
 	 * Nucléaire classique un peu affaibli (2026-12-11, tktoma : « nerf un peu tout en le gardant fort ») :
 	 * énergie de la barre d'uranium du jeu × ce facteur (750 000 → 600 000 MJ, la barre dure 4 min au lieu de 5).
@@ -289,14 +304,22 @@ namespace PFBalance
 	constexpr float HoverMk2MW = 200.f;                // hover Mk2, sur le réseau comme sur batterie : 30 s / 2 min
 	constexpr float HoverMk2Speed = 1640.f;            // cm/s : 59 km/h (jeu 820), sprint x1,9 = 112 km/h
 	constexpr float HoverMk2Acceleration = 2.f;        // fois l'accélération du hover du jeu : même temps pour atteindre la vitesse
+	constexpr float JetPackOxyFuelWorth = 1.35f;       // bidon de carburant oxygéné par rapport à un bidon de carburant
 	constexpr float ShieldMax = 200.f;                 // points de dégâts absorbés (un pionnier en a 100)
 	constexpr float ShieldRechargeDelay = 5.f;         // s sans coup avant la recharge
 	constexpr float ShieldRechargeRate = 25.f;         // points par seconde
 	constexpr float ShieldMJPerPoint = 100.f;          // 60 points par batterie, 240 par photonique
+	constexpr float ShieldRadiationShare = 0.5f;       // part des radiations arrêtée par le champ (24/12, tktoma)
+	constexpr float ShieldRadiationMJPerPoint = 30.f;  // prise directement sur la batterie : 200 points par batterie, 800 par photonique
 	constexpr float LaserPistolDPS = 50.f;             // fusil du jeu, cartouches standard : 25
 	constexpr float LaserPistolMJPerSecond = 500.f;    // 12 s par batterie, 48 s par photonique
 	constexpr float LaserPistolRange = 15000.f;        // cm
 	constexpr float LaserPistolHitInterval = 0.1f;     // s entre deux coups comptés
+	// Pistolet laser comme outil (24/12, tktoma) : de près, il fauche les plantes, abat les arbres et casse les rochers.
+	constexpr float LaserToolRange = 1500.f;           // cm
+	constexpr float LaserToolPlantRadius = 130.f;      // cm autour du rayon
+	constexpr float LaserToolTreeSeconds = 0.8f;       // rayon tenu sur un arbre
+	constexpr float LaserToolRockSeconds = 1.5f;       // rayon tenu sur un rocher
 	/** Accumulateur : charge de neutrons à puissance fixe ; trou noir de Min à Min + Plage MW au fil du cycle. */
 	/** Fenêtre d'ADA des messages du mod : durée d'affichage d'une ligne (s), selon sa longueur. */
 	constexpr float CodexMinLineSeconds = 4.f;
@@ -397,7 +420,7 @@ namespace PFBalance
 	/** Dernier palier ouvert par la phase de l'Arche (paliers 10 et 11 du mod). */
 	constexpr int32 ArcheLastTier = 11;
 	/** Coût de la phase (pièces à livrer par l'ascenseur spatial). */
-	constexpr int32 ArcheCoque = 400;
+	constexpr int32 ArcheCoque = 250;   // 400 jusqu'au 24/12 (tktoma : moins de coques)
 	constexpr int32 ArchePropulseur = 100;
 	constexpr int32 ArcheMoteur = 50;
 	constexpr int32 ArcheCoeur = 50;
@@ -462,61 +485,84 @@ namespace PFBalance
 
 	// ---------------------------------------------------------- Puits AWESOME
 	/** Points par objet solide du mod (les fluides ne vont pas au puits). 0 = pas de points. */
+	/** Emplacements de Somersloop par machine du mod (24/12, tktoma). -1 : réglage du Blueprint. 0 : pas de Somersloop. */
+	inline int32 GetBuildingSomersloops(const FString& AssetName)
+	{
+		static const TMap<FString, int32> Table = {
+			{ TEXT("Accumulateur"), 4 },
+			{ TEXT("Electrolyseur"), 2 }, { TEXT("MachineTri"), 2 }, { TEXT("ChambreIrradiation"), 2 },
+			{ TEXT("Refroidisseur"), 0 }, { TEXT("TourRefroidissement"), 0 }, { TEXT("TurbineVapeur"), 0 }, { TEXT("CollecteurGaz"), 0 }, { TEXT("CatapulteOrbitale"), 0 },
+		};
+		const int32* Found = Table.Find(AssetName);
+		return Found ? *Found : -1;
+	}
+
+	/** Points du puits AWESOME. Règle unique (24/12, tktoma) : minerais bruts × un taux qui double presque à chaque étape, puis 300 par
+	 *  brut au palier 9 et 500 aux paliers 10 et 11 (objets du jeu : 110 à 620). Calculés par l'outil d'équilibrage. */
 	inline int32 GetSinkPoints(const FString& ItemName)
 	{
 		static const TMap<FString, int32> Table = {
 			{ TEXT("Laitier"), 2 },
 			{ TEXT("BoueRouge"), 2 },
 			{ TEXT("Glace"), 3 },
-			{ TEXT("GlaceCarbonique"), 8 },
+			{ TEXT("GlaceCarbonique"), 15 },
 			{ TEXT("Lithium"), 8 },
 			{ TEXT("TerresRares"), 12 },
-			{ TEXT("Bore"), 20 },
-			{ TEXT("Thorium"), 40 },
+			{ TEXT("Bore"), 38 },
+			{ TEXT("Thorium"), 110 },
 			{ TEXT("UraniumEnrichi"), 120 },
-			{ TEXT("AimantPermanent"), 300 },
-			{ TEXT("AimantSupra"), 4000 },
-			{ TEXT("PastilleFusion"), 6000 },
+			{ TEXT("AimantPermanent"), 450 },
+			{ TEXT("AimantSupra"), 44000 },
+			{ TEXT("PastilleFusion"), 45000 },
 			// Produits transformés (2026-12-10). Le verre nucléaire est bien payé : récompense pour traiter les déchets.
-			{ TEXT("CarbonateLithium"), 30 },
-			{ TEXT("LingotLithium"), 60 },
+			{ TEXT("CarbonateLithium"), 100 },
+			{ TEXT("LingotLithium"), 320 },
 			{ TEXT("OxydeTerresRares"), 50 },
-			{ TEXT("LingotNeodyme"), 70 },
-			{ TEXT("CarbureBore"), 80 },
-			{ TEXT("CelluleThorium"), 250 },
+			{ TEXT("LingotNeodyme"), 72 },
+			{ TEXT("CarbureBore"), 220 },
+			{ TEXT("CelluleThorium"), 990 },
 			{ TEXT("Gypse"), 6 },
 			{ TEXT("VerreNucleaire"), 2000 },
 			// Câbles thermiques (2026-12-11). Les déchets irradiés n'ont pas de points (comme les déchets du jeu).
 			{ TEXT("TigeCuivre"), 8 },
 			{ TEXT("Graphite"), 20 },
 			{ TEXT("NitrureBore"), 150 },
-			{ TEXT("StabilisateurPlasma"), 50000 },
+			{ TEXT("StabilisateurPlasma"), 800000 },
 			{ TEXT("LaineRoche"), 12 },
 			// Hautes énergies (2026-12-11 soir). Le trou noir nu n'a pas de points (à encapsuler).
-			{ TEXT("MatiereExotique"), 20000 },
-			{ TEXT("ChargeNeutrons"), 8000 },
-			{ TEXT("CapsuleTrouNoir"), 150000 },
-			{ TEXT("TrouNoirEncapsule"), 500000 },
+			{ TEXT("MatiereExotique"), 23000 },
+			{ TEXT("ChargeNeutrons"), 32000 },
+			{ TEXT("CapsuleTrouNoir"), 990000 },
+			{ TEXT("TrouNoirEncapsule"), 1100000 },
 			{ TEXT("EmetteurLaser"), 60000 },
-			{ TEXT("BatteriePhotonique"), 3000 },
+			{ TEXT("BatteriePhotonique"), 15000 },
 			// Paliers 10 et 11 (2026-12-12). Antimatière et charge de propulsion : refusées (instables).
 			{ TEXT("BlocCompresse"), 400 },
-			{ TEXT("Neutronium"), 250000 },
-			{ TEXT("PlaqueNeutronium"), 80000 },
-			{ TEXT("Monopole"), 400000 },
-			{ TEXT("BobineMonopolaire"), 500000 },
-			{ TEXT("MatiereEtrange"), 150000 },
-			{ TEXT("BlindageEtrange"), 700000 },
-			{ TEXT("ProcesseurQuarks"), 900000 },
-			{ TEXT("StabilisateurChamp"), 1500000 },
-			{ TEXT("Iridium"), 2000 },
-			{ TEXT("PoussiereEtoile"), 2000 },
-			{ TEXT("AlliageIrNeutronium"), 300000 },
-			{ TEXT("CristalStellaire"), 600000 },
-			{ TEXT("PastilleDHe3"), 12000 },
-			{ TEXT("CapsuleOrbitale"), 3000000 },
-			{ TEXT("SondeExtraction"), 2000000 },
+			{ TEXT("Neutronium"), 1500000 },
+			{ TEXT("PlaqueNeutronium"), 420000 },
+			{ TEXT("Monopole"), 1700000 },
+			{ TEXT("BobineMonopolaire"), 1900000 },
+			{ TEXT("MatiereEtrange"), 770000 },
+			{ TEXT("BlindageEtrange"), 3200000 },
+			{ TEXT("ProcesseurQuarks"), 1300000 },
+			{ TEXT("StabilisateurChamp"), 6800000 },
+			{ TEXT("Iridium"), 62000 },
+			{ TEXT("PoussiereEtoile"), 120000 },
+			{ TEXT("AlliageIrNeutronium"), 800000 },
+			{ TEXT("CristalStellaire"), 690000 },
+			{ TEXT("PastilleDHe3"), 87000 },
+			{ TEXT("CapsuleOrbitale"), 12000000 },
+			{ TEXT("SondeExtraction"), 3800000 },
+			// Pièces communes et pièces de l'Arche (2026-12-24)
+			{ TEXT("ElectrodeGraphite"), 13 },
+			{ TEXT("PlaqueComposite"), 920 },
+			{ TEXT("BobineAimants"), 1000 },
+			{ TEXT("ArcheCoque"), 33000000 },
+			{ TEXT("ArchePropulseur"), 30000000 },
+			{ TEXT("ArcheMoteur"), 36000000 },
+			{ TEXT("ArcheCoeur"), 4400000 },
 			// Fluides conditionnés (seule façon de mettre un fluide du mod au puits).
+			{ TEXT("BidonCarburantOxygene"), 160 },
 			{ TEXT("BidonOxygene"), 30 },
 			{ TEXT("BidonArgon"), 60 },
 			{ TEXT("BidonMethane"), 30 },

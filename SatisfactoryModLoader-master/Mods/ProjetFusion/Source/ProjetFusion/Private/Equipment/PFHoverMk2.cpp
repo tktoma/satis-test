@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Content/PFContentBase.h"
 #include "Content/PFItems.h"
+#include "FGJetPackFuelParameters.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -131,6 +132,33 @@ namespace PFHover
 		SetSpeed(TEXT("TravelSpeed"), 10000.f);
 		UE_LOG(LogProjetFusion, Display, TEXT("[Drones] batterie photonique acceptée (%d carburants)"), List.Num());
 	}
+
+	/** Le carburant oxygéné en bidon dans le jetpack (2026-12-24). Les véhicules prennent déjà tout objet qui a une énergie. */
+	void AddJetPackFuel()
+	{
+		UClass* Pack = Load(TEXT("/Game/FactoryGame/Equipment/JetPack/Equip_JetPack.Equip_JetPack_C"));
+		FArrayProperty* Fuels = Pack ? FindFProperty<FArrayProperty>(Pack, TEXT("mAllowedFuelTypes")) : nullptr;
+		FObjectProperty* Entry = Fuels ? CastField<FObjectProperty>(Fuels->Inner) : nullptr;
+		if (!Entry) { UE_LOG(LogProjetFusion, Warning, TEXT("[Jetpack] liste de carburants introuvable : bidon oxygéné non ajouté")); return; }
+		FScriptArrayHelper_InContainer List(Fuels, Pack->GetDefaultObject());
+		UClass* Can = UPFDesc_BidonCarburantOxygene::StaticClass();
+		const UFGJetPackFuelParameters* Model = nullptr;
+		for (int32 i = 0; i < List.Num(); ++i)
+		{
+			const UFGJetPackFuelParameters* Fuel = Cast<UFGJetPackFuelParameters>(Entry->GetObjectPropertyValue(List.GetRawPtr(i)));
+			if (!Fuel) { continue; }
+			if (Fuel->mFuelTypeDesc == Can) { return; }
+			if (!Model || (Fuel->mFuelTypeDesc && Fuel->mFuelTypeDesc->GetName() == TEXT("Desc_Fuel_C"))) { Model = Fuel; }
+		}
+		if (!Model) { UE_LOG(LogProjetFusion, Warning, TEXT("[Jetpack] aucun carburant du jeu à copier : bidon oxygéné non ajouté")); return; }
+		// Mêmes réglages que le carburant ordinaire du jeu, mais un bidon remplit plus le réservoir (1 000 MJ au lieu de 750).
+		UFGJetPackFuelParameters* Mine = DuplicateObject<UFGJetPackFuelParameters>(Model, GetTransientPackage(), TEXT("PF_JetPack_CarburantOxygene"));
+		PFKeepAlive(Mine);
+		Mine->mFuelTypeDesc = Can;
+		Mine->mFuelWorth *= PFBalance::JetPackOxyFuelWorth;
+		Entry->SetObjectPropertyValue(List.GetRawPtr(List.AddValue()), Mine);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Jetpack] carburant oxygéné en bidon accepté (%d carburants, copie de %s)"), List.Num(), *Model->GetName());
+	}
 }
 
 // ================================================================ Mise en place
@@ -157,6 +185,7 @@ void PFEquipment::Apply(TSubclassOf<UFGCategory> Category)
 	GetMutableDefault<UPFDesc_Bouclier>()->PFFinish(APFEnergyShield::StaticClass(), Category);
 	GetMutableDefault<UPFDesc_PistoletLaser>()->PFFinish(APFLaserPistol::StaticClass(), Category);
 	PFHover::AddDroneFuel();
+	PFHover::AddJetPackFuel();
 }
 
 struct FPFHoverPackHook : public AFGHoverPack

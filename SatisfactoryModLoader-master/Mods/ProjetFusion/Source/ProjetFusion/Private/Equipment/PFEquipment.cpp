@@ -13,6 +13,11 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "FGDestructibleActor.h"
+#include "FGFoliageIdentifier.h"
+#include "FGFoliageLibrary.h"
+#include "FGFoliageRemovalSubsystem.h"
 #include "Equipment/PFPlayerBattery.h"
 #include "FactoryGame.h"
 #include "FGCategory.h"
@@ -162,12 +167,12 @@ UPFDesc_HoverMk2::UPFDesc_HoverMk2()
 UPFDesc_Bouclier::UPFDesc_Bouclier()
 {
 	PFSetup(TEXT("Bouclier"), LOCTEXT("Bouclier", "Bouclier électrique"),
-		LOCTEXT("Bouclier_D", "Harnais à champ électrique, porté à la place de la combinaison. Absorbe 200 points de dégâts, puis se recharge après 5 secondes sans coup.\n\nLa recharge prend 100 MJ par point dans la batterie du joueur : 60 points par batterie, 240 par batterie photonique. Ne protège ni des radiations, ni du gaz."));
+		LOCTEXT("Bouclier_D", "Harnais à champ électrique, porté à la place de la combinaison. Absorbe 200 points de dégâts, puis se recharge après 5 secondes sans coup.\n\nLa recharge prend 100 MJ par point dans la batterie du joueur : 60 points par batterie, 240 par batterie photonique. Arrête aussi la moitié des radiations, pour 30 MJ par point. Ne protège pas du gaz."));
 }
 UPFDesc_PistoletLaser::UPFDesc_PistoletLaser()
 {
 	PFSetup(TEXT("PistoletLaser"), LOCTEXT("PistoletLaser", "Pistolet laser"),
-		LOCTEXT("PistoletLaser_D", "Rayon continu tant que la détente est tenue : 50 points de dégâts par seconde, jusqu'à 150 mètres, sans recharger.\n\nTire 500 MJ par seconde de la batterie du joueur : 12 secondes de rayon par batterie, 48 secondes par batterie photonique."));
+		LOCTEXT("PistoletLaser_D", "Rayon continu tant que la détente est tenue : 50 points de dégâts par seconde, jusqu'à 150 mètres, sans recharger.\n\nTire 500 MJ par seconde de la batterie du joueur : 12 secondes de rayon par batterie, 48 secondes par batterie photonique.\n\nÀ moins de 15 mètres, il sert d'outil : il fauche les plantes, abat les arbres (0,8 seconde) et casse les rochers (1,5 seconde). Feuilles et bois vont dans l'inventaire."));
 }
 
 // ================================================================ Bouclier électrique
@@ -228,11 +233,19 @@ void APFEnergyShield::EndPlay(const EEndPlayReason::Type Reason)
 float APFEnergyShield::OnDamage(AActor* DamagedActor, float DamageAmount, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser)
 {
 	if (!(DamageAmount > 0.f)) { return DamageAmount; }
-	// Ni les radiations, ni le gaz, ni la noyade : le champ n'arrête que les chocs.
+	// Ni le gaz ni la noyade : le champ arrête les chocs, et une partie des radiations.
 	if (DamageType)
 	{
 		const FString Name = DamageType->GetClass()->GetName();
-		for (const TCHAR* Word : { TEXT("Radia"), TEXT("Gas"), TEXT("Poison"), TEXT("Toxic"), TEXT("Suffoc"), TEXT("Drown"), TEXT("Suicide") })
+		if (Name.Contains(TEXT("Radia")))
+		{
+			// Payé directement sur la batterie, sans toucher à la réserve du champ ni à sa recharge.
+			APFPlayerBattery* Battery = APFPlayerBattery::Find(Cast<AFGCharacterPlayer>(DamagedActor));
+			const float Wanted = DamageAmount * PFBalance::ShieldRadiationShare;
+			const float Stopped = Battery ? Battery->Drain(Wanted * PFBalance::ShieldRadiationMJPerPoint) / PFBalance::ShieldRadiationMJPerPoint : 0.f;
+			return DamageAmount - FMath::Clamp(Stopped, 0.f, Wanted);
+		}
+		for (const TCHAR* Word : { TEXT("Gas"), TEXT("Poison"), TEXT("Toxic"), TEXT("Suffoc"), TEXT("Drown"), TEXT("Suicide") })
 		{
 			if (Name.Contains(Word)) { return DamageAmount; }
 		}
@@ -553,17 +566,84 @@ void APFLaserPistol::ServerFire(AFGCharacterPlayer* Shooter, float DeltaSeconds)
 	const float Given = Battery ? Battery->Drain(PFBalance::LaserPistolMJPerSecond * DeltaSeconds) : 0.f;
 	const bool bNow = Given > 0.f;
 	if (bBeamOn != bNow) { bBeamOn = bNow; ForceNetUpdate(); }
-	if (!bNow) { DamageTimer = 0.f; return; }
+	if (!bNow) { DamageTimer = 0.f; CutTarget.Reset(); CutTime = 0.f; return; }
 	DamageTimer += DeltaSeconds;
 	if (DamageTimer < PFBalance::LaserPistolHitInterval) { return; }
-	const float Damage = PFBalance::LaserPistolDPS * FMath::Min(DamageTimer, 0.5f);
+	const float Elapsed = FMath::Min(DamageTimer, 0.5f);
+	const float Damage = PFBalance::LaserPistolDPS * Elapsed;
 	DamageTimer = 0.f;
 	FVector End;
 	FHitResult Hit;
-	if (TraceBeam(Shooter, End, Hit) && IsValid(Hit.GetActor()))
+	const bool bHit = TraceBeam(Shooter, End, Hit);
+	if (bHit && IsValid(Hit.GetActor()))
 	{
 		UGameplayStatics::ApplyPointDamage(Hit.GetActor(), Damage, (Hit.TraceEnd - Hit.TraceStart).GetSafeNormal(), Hit, Shooter->GetController(), this, UPFDamageType_Laser::StaticClass());
 	}
+	ServerCut(Shooter, Hit, End, Elapsed);
+}
+
+/** SetDestructibleActorState est protégé : adresse prise depuis une classe fille (comme les autres accès du mod). */
+struct FPFDestructibleAccess : public AFGDestructibleActor
+{
+	static void Break(AFGDestructibleActor* Rock) { (Rock->*(&FPFDestructibleAccess::SetDestructibleActorState))(EDestructibleActorState::DSS_Fracturing); }
+	static bool IsIntact(const AFGDestructibleActor* Rock) { return Rock->*(&FPFDestructibleAccess::mDestructibleActorState) == EDestructibleActorState::DSS_Intact; }
+};
+
+void APFLaserPistol::ServerCut(AFGCharacterPlayer* Shooter, const FHitResult& Hit, const FVector& End, float DeltaSeconds)
+{
+	const FVector From = Shooter->GetPawnViewLocation();
+	APlayerController* Controller = Cast<APlayerController>(Shooter->GetController());
+	AFGFoliageRemovalSubsystem* Foliage = AFGFoliageRemovalSubsystem::Get(GetWorld());
+	const bool bNear = Hit.bBlockingHit && FVector::Dist(From, Hit.ImpactPoint) <= PFBalance::LaserToolRange;
+
+	// Enlève des plantes ; feuilles, bois et mycélium vont dans l'inventaire tant qu'il reste de la place, comme avec la tronçonneuse.
+	const auto Remove = [&](UHierarchicalInstancedStaticMeshComponent* Mesh, const TArray<int32>& Ids)
+	{
+		if (UFGFoliageLibrary::HasPlayerInventorySpaceFor(Shooter, Mesh, 0))
+		{
+			for (int32 i = 0; i < Ids.Num(); ++i) { UFGFoliageLibrary::TryAddToPlayerInventory(Shooter, Mesh, static_cast<uint32>(FMath::Rand())); }
+		}
+		Foliage->RemoveFoliageInstances(Controller, Mesh, Ids);
+	};
+
+	// Plantes basses : elles n'arrêtent pas le rayon, on cherche donc autour de lui.
+	if (Foliage && Controller)
+	{
+		const FVector Direction = (End - From).GetSafeNormal();
+		const float Length = FMath::Min(static_cast<float>(FVector::Dist(From, End)), PFBalance::LaserToolRange);
+		constexpr float Step = PFBalance::LaserToolPlantRadius * 1.5f;
+		for (float Along = Length; Along > 100.f; Along -= Step)
+		{
+			TMap<UHierarchicalInstancedStaticMeshComponent*, TArray<int32>> Found;
+			if (!Foliage->GetFoliageWithinRadius(From + Direction * Along, PFBalance::LaserToolPlantRadius, Found)) { continue; }
+			for (const TPair<UHierarchicalInstancedStaticMeshComponent*, TArray<int32>>& Pair : Found)
+			{
+				if (!IsValid(Pair.Key) || Pair.Value.Num() == 0) { continue; }
+				if (AFGFoliageRemovalSubsystem::HasIdentifier(Pair.Key, UFGFoliageIdentifier_Chainsawable::StaticClass())) { continue; }   // arbre : plus bas
+				if (!AFGFoliageRemovalSubsystem::HasIdentifier(Pair.Key, UFGFoliageIdentifier_Pickupable::StaticClass())
+					&& !AFGFoliageRemovalSubsystem::HasIdentifier(Pair.Key, UFGFoliageIdentifier_VehicleDestroyable::StaticClass())) { continue; }
+				Remove(Pair.Key, Pair.Value);
+			}
+		}
+	}
+
+	// Arbre ou rocher touché : il faut tenir le rayon dessus.
+	UHierarchicalInstancedStaticMeshComponent* Tree = bNear && Foliage && Controller ? Cast<UHierarchicalInstancedStaticMeshComponent>(Hit.GetComponent()) : nullptr;
+	if (Tree && (Hit.Item == INDEX_NONE || !AFGFoliageRemovalSubsystem::HasIdentifier(Tree, UFGFoliageIdentifier_Chainsawable::StaticClass()))) { Tree = nullptr; }
+	AFGDestructibleActor* Rock = bNear && !Tree ? Cast<AFGDestructibleActor>(Hit.GetActor()) : nullptr;
+	if (Rock && !FPFDestructibleAccess::IsIntact(Rock)) { Rock = nullptr; }
+	UObject* Target = Tree ? static_cast<UObject*>(Tree) : static_cast<UObject*>(Rock);
+	const int32 Instance = Tree ? Hit.Item : INDEX_NONE;
+	if (!Target || CutTarget.Get() != Target || CutInstance != Instance) { CutTime = 0.f; }
+	CutTarget = Target;
+	CutInstance = Instance;
+	if (!Target) { return; }
+	CutTime += DeltaSeconds;
+	if (CutTime < (Tree ? PFBalance::LaserToolTreeSeconds : PFBalance::LaserToolRockSeconds)) { return; }
+	if (Tree) { Remove(Tree, { Instance }); }
+	else { FPFDestructibleAccess::Break(Rock); }
+	CutTarget.Reset();
+	CutTime = 0.f;
 }
 
 void APFLaserPistol::BuildVisual()

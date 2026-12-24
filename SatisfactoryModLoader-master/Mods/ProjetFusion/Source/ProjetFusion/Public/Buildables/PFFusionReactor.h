@@ -5,7 +5,7 @@
 #include "PFFusionReactor.generated.h"
 
 /**
- * Centrale à fusion : générateur qui brûle des pastilles D-T et consomme de l'hélium
+ * Centrale à fusion : générateur qui brûle des pastilles D-T ou D-³He et consomme de l'hélium
  * (refroidissement des aimants). Avant de produire, le plasma doit être allumé :
  * 60 s pendant lesquelles la centrale CONSOMME 1 500 MW sur le réseau.
  * Si le combustible ou l'hélium manque, le plasma s'éteint sans danger : il faudra le rallumer.
@@ -21,6 +21,9 @@ public:
 	APFFusionReactor();
 	virtual void BeginPlay() override;
 	virtual void Factory_Tick(float dt) override;
+
+	/** Combustibles acceptés : pastille D-T (et D-D, le même objet), pastille D-³He. */
+	static bool IsFusionPellet(TSubclassOf<class UFGItemDescriptor> Item);
 
 	UFUNCTION(BlueprintPure, Category = "Projet Fusion")
 	bool IsPlasmaLit() const { return bPlasmaLit; }

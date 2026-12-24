@@ -1,4 +1,5 @@
 #include "UI/PFBatteryWidgets.h"
+#include "PFText.h"
 #include "PFBalance.h"
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -137,7 +138,7 @@ void UPFBatterySlotWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	const APFPlayerBattery* Source = Battery.Get();
 	const float Part = Source && Source->GetCapacityMJ() > 0.f ? FMath::Clamp(Source->GetChargeMJ() / Source->GetCapacityMJ(), 0.f, 1.f) : 0.f;
 	if (Charge) { Charge->SetPercent(Part); Charge->SetFillColorAndOpacity(Source && Source->GetOpened() && Source->GetOpened()->GetName().Contains(TEXT("Photonique")) ? PFBatteryUi::Cyan : PFBatteryUi::Orange); }
-	if (State) { State->SetText(Part > 0.f ? FText::FromString(FString::Printf(TEXT("Entamée : %d %%"), FMath::CeilToInt(Part * 100.f))) : FText::GetEmpty()); }
+	if (State) { State->SetText(Part > 0.f ? FText::FromString(PF_PRINTF(TEXT("Entamée : %d %%"), TEXT("In use: %d %%"), FMath::CeilToInt(Part * 100.f))) : FText::GetEmpty()); }
 }
 
 // ================================================================ Jauge à l'écran
@@ -237,7 +238,7 @@ void UPFBatteryHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	Timer = 0.1f;
 
 	ShieldRow->SetVisibility(Shield ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	if (Shield) { ShieldText->SetText(FText::FromString(FString::Printf(TEXT("Bouclier : %d / %d"), FMath::CeilToInt(Points), FMath::RoundToInt(PFBalance::ShieldMax)))); }
+	if (Shield) { ShieldText->SetText(FText::FromString(PF_PRINTF(TEXT("Bouclier : %d / %d"), TEXT("Shield: %d / %d"), FMath::CeilToInt(Points), FMath::RoundToInt(PFBalance::ShieldMax)))); }
 
 	int32 Count = 0;
 	const TSubclassOf<UFGItemDescriptor> Next = Battery->GetNext(Count);

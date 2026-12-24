@@ -1,4 +1,5 @@
 ﻿#include "Heat/PFHeatSubsystem.h"
+#include "PFText.h"
 #include "Buildables/PFUpgrade.h"
 #include "Content/PFContent.h"
 #include "Content/PFItems.h"
@@ -16,6 +17,11 @@
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Buildables/FGBuildableGeneratorNuclear.h"
+#include "Buildables/FGBuildableGeneratorFuel.h"
+#include "Buildables/FGBuildableFrackingActivator.h"
+#include "Buildables/FGBuildableFrackingExtractor.h"
+#include "Resources/FGResourceNodeFrackingSatellite.h"
+#include "PFSettings.h"
 #include "World/PFHeliumVent.h"
 #include "FGVolumeMapArea.h"
 #include "World/PFMapArea.h"
@@ -72,9 +78,25 @@ void APFHeatSubsystem::BeginPlay()
 
 	if (HasAuthority())
 	{
-		int32 Saved = static_cast<int32>(EPFHeatDifficulty::Realistic);
-		GConfig->GetInt(PFConfigSection, PFConfigDifficulty, Saved, GGameUserSettingsIni);
-		Difficulty = static_cast<EPFHeatDifficulty>(FMath::Clamp(Saved, 0, 2));
+		// Difficulté (2026-12-24) : choisie dans les options avant de créer la partie, puis gardée dans la sauvegarde. Une partie d'avant
+		// ce jour garde le réglage qui était mémorisé sur ce PC.
+		if (SavedDifficulty < 0)
+		{
+			SavedDifficulty = static_cast<int32>(EPFHeatDifficulty::Realistic);
+			if (PFSettings::IsLoadedGame(GetWorld())) { GConfig->GetInt(PFConfigSection, PFConfigDifficulty, SavedDifficulty, GGameUserSettingsIni); }
+			else { SavedDifficulty = PFSettings::GetNewGameDifficulty(GetWorld()); }
+		}
+		SavedDifficulty = FMath::Clamp(SavedDifficulty, 0, static_cast<int32>(EPFHeatDifficulty::Extreme));
+		Difficulty = static_cast<EPFHeatDifficulty>(SavedDifficulty);
+		for (const FPFSavedHeat& Saved : SavedHeat)
+		{
+			if (!IsValid(Saved.Machine) || !FMath::IsFinite(Saved.Temperature)) { continue; }
+			FPFMachineHeat& State = HeatStates.FindOrAdd(TWeakObjectPtr<AFGBuildableFactory>(Saved.Machine));
+			State.Temperature = FMath::Clamp(Saved.Temperature, 0.f, 2000.f);
+			State.bShutdown = Saved.bShutdown;
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("[Chaleur] difficulté %d, %d température(s) relue(s)"), SavedDifficulty, SavedHeat.Num());
+		SavedHeat.Reset();
 		TryInitSchematics();
 	}
 }
@@ -89,8 +111,111 @@ void APFHeatSubsystem::SetDifficulty(EPFHeatDifficulty NewDifficulty)
 {
 	if (!HasAuthority()) { return; }
 	Difficulty = NewDifficulty;
-	GConfig->SetInt(PFConfigSection, PFConfigDifficulty, static_cast<int32>(NewDifficulty), GGameUserSettingsIni);
-	GConfig->Flush(false, GGameUserSettingsIni);
+	SavedDifficulty = static_cast<int32>(NewDifficulty);
+}
+
+void APFHeatSubsystem::PreSaveGame_Implementation(int32 saveVersion, int32 gameVersion)
+{
+	SavedDifficulty = static_cast<int32>(Difficulty);
+	SavedHeat.Reset();
+	for (const TPair<TWeakObjectPtr<AFGBuildableFactory>, FPFMachineHeat>& Pair : HeatStates)
+	{
+		AFGBuildableFactory* Machine = Pair.Key.Get();
+		// Une machine froide n'a rien à garder.
+		if (!Machine || (Pair.Value.Temperature < PFBalance::AmbientTemp + 5.f && !Pair.Value.bShutdown)) { continue; }
+		FPFSavedHeat& Out = SavedHeat.AddDefaulted_GetRef();
+		Out.Machine = Machine;
+		Out.Temperature = Pair.Value.Temperature;
+		Out.bShutdown = Pair.Value.bShutdown;
+	}
+}
+
+// ------------------------------------------------------------ Bâtiments suivis
+uint16 APFHeatSubsystem::KindOf(const AFGBuildableFactory* Factory)
+{
+	if (!Factory) { return 0; }
+	static TMap<const UClass*, uint16> Kinds;
+	const UClass* Class = Factory->GetClass();
+	if (const uint16* Found = Kinds.Find(Class)) { return *Found; }
+
+	uint16 Kind = 0;
+	const bool bPassive = Factory->IsA<APFSteamTurbine>() || Factory->IsA<APFCoolingTower>();
+	if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>()) { Kind |= KindCooler; }
+	else if (Factory->IsA<APFColdReservoir>()) { Kind |= KindReservoir; }
+	else if (Factory->IsA<APFFusionReactor>()) { Kind |= KindLoad | KindFusion; }
+	else if (!bPassive && Factory->GetCanChangePotential())
+	{
+		if (Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>()) { Kind |= KindLoad | KindHeated; }
+		else if (Factory->IsA<AFGBuildableFrackingActivator>()) { Kind |= KindLoad; }
+		else if (Factory->IsA<AFGBuildableGeneratorFuel>())
+		{
+			// Charbon, carburant, nucléaire. Les brûleurs de biomasse n'ont pas de froid à leur palier.
+			for (const UClass* Current = Class; Current; Current = Current->GetSuperClass())
+			{
+				const FString Name = Current->GetName();
+				if (Name == TEXT("Build_GeneratorCoal_C") || Name == TEXT("Build_GeneratorFuel_C") || Name == TEXT("Build_GeneratorNuclear_C")) { Kind |= KindLoad | KindGenerator; break; }
+			}
+		}
+	}
+	if (Factory->IsA<AFGBuildableFrackingExtractor>()) { Kind |= KindWell; }
+	if (Factory->IsA<APFDrillModule>()) { Kind |= KindDrillModule; }
+	if (Factory->IsA<APFGasCollector>()) { Kind |= KindCollector; }
+	if (Class->GetPathName().StartsWith(TEXT("/ProjetFusion/"))) { Kind |= KindMod; }
+	Kinds.Add(Class, Kind);
+	return Kind;
+}
+
+float APFHeatSubsystem::GetHeatPerLoad(EPFHeatDifficulty Level)
+{
+	switch (Level)
+	{
+	case EPFHeatDifficulty::Off: return 0.f;
+	case EPFHeatDifficulty::Easy: return PFBalance::HeatPerLoad_Easy;
+	case EPFHeatDifficulty::Extreme: return PFBalance::HeatPerLoad_Extreme;
+	default: return PFBalance::HeatPerLoad_Realistic;
+	}
+}
+
+float APFHeatSubsystem::GetHeatFactor(const AFGBuildableFactory* Factory)
+{
+	if (!(KindOf(Factory) & KindGenerator)) { return 1.f; }
+	if (Factory->IsA<AFGBuildableGeneratorNuclear>()) { return PFBalance::NuclearHeatFactor * (1.f - PFBalance::GeneratorWaterRelief); }
+	const FString Name = Factory->GetClass()->GetName();
+	return Name.Contains(TEXT("GeneratorCoal")) ? 1.f - PFBalance::GeneratorWaterRelief : 1.f;
+}
+
+void APFHeatSubsystem::OnBuildableListChanged(AFGBuildable* Buildable)
+{
+	if (bListsDirty || !Buildable) { return; }
+	const AFGBuildableFactory* Factory = Cast<AFGBuildableFactory>(Buildable);
+	if (Factory ? KindOf(Factory) != 0 : (Buildable->IsA<APFThermalCable>() || Buildable->IsA<APFThermalJunction>())) { bListsDirty = true; }
+}
+
+void APFHeatSubsystem::RefreshLists()
+{
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
+	if (!Buildables) { return; }
+	if (!bListsBound)
+	{
+		bListsBound = true;
+		Buildables->mBuildableAddedDelegate.AddDynamic(this, &APFHeatSubsystem::OnBuildableListChanged);
+		Buildables->mBuildableRemovedDelegate.AddDynamic(this, &APFHeatSubsystem::OnBuildableListChanged);
+	}
+	const double Now = FPlatformTime::Seconds();
+	if (!bListsDirty && Now - LastListRefresh < 10.0) { return; }
+	bListsDirty = false;
+	LastListRefresh = Now;
+	KnownFactories.Reset();
+	KnownCables.Reset();
+	KnownJunctions.Reset();
+	for (AFGBuildable* Buildable : Buildables->GetAllBuildablesRef())
+	{
+		if (!IsValid(Buildable)) { continue; }
+		if (AFGBuildableFactory* Factory = Cast<AFGBuildableFactory>(Buildable)) { if (KindOf(Factory) != 0) { KnownFactories.Add(Factory); } }
+		else if (APFThermalCable* Cable = Cast<APFThermalCable>(Buildable)) { KnownCables.Add(Cable); }
+		else if (APFThermalJunction* Junction = Cast<APFThermalJunction>(Buildable)) { KnownJunctions.Add(Junction); }
+	}
+	for (auto It = PortCache.CreateIterator(); It; ++It) { if (!It.Key().IsValid()) { It.RemoveCurrent(); } }
 }
 
 // ------------------------------------------------------------ Power Shards
@@ -123,6 +248,7 @@ void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
 	if (PFResearch::AllSchematics().Contains(Schematic))
 	{
 		ApplyResearch();
+		if (Schematic == UPFResearch_GazToxique::StaticClass()) { ApplyScannableResources(); }
 	}
 	if (Schematic == UPFSchematic_ThermoAvancee::StaticClass())
 	{
@@ -180,8 +306,10 @@ void APFHeatSubsystem::ApplyScannableResources()
 	// Scanner d'objets : zones de gaz toxique et d'hélium (balises posées par APFSitesSubsystem).
 	if (!bGas) { return; }
 	const TArray<TSubclassOf<UFGItemDescriptor>> AlreadyScannable = Unlocks->GetScannableObjects(GetDefault<AFGObjectScanner>());
+	const bool bToxic = PFResearch::HasToxicGas(GetWorld());   // 2026-12-24 : recherche du M.A.M.
 	for (const TSubclassOf<UFGItemDescriptor> Zone : { TSubclassOf<UFGItemDescriptor>(UPFDesc_ZoneToxique::StaticClass()), TSubclassOf<UFGItemDescriptor>(UPFDesc_ZoneHelium::StaticClass()) })
 	{
+		if (!bToxic && Zone == UPFDesc_ZoneToxique::StaticClass()) { continue; }
 		if (AlreadyScannable.Contains(Zone)) { continue; }
 		FScannableObjectData Data;
 		Data.ItemDescriptor = Zone;
@@ -278,19 +406,21 @@ void APFHeatSubsystem::Tick(float DeltaSeconds)
 	const float Dt = HeatAccumulator;
 	HeatAccumulator = 0.f;
 
-	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
-	if (!Buildables) { return; }
-
-	// Un seul parcours de tous les bâtiments par seconde.
+	RefreshLists();
+	// Seulement les bâtiments qui comptent pour le mod (voir KindOf).
 	TArray<AFGBuildableFactory*> AllFactories;
-	Buildables->GetTypedBuildable<AFGBuildableFactory>(AllFactories);
+	AllFactories.Reserve(KnownFactories.Num());
+	for (const TWeakObjectPtr<AFGBuildableFactory>& Known : KnownFactories)
+	{
+		if (AFGBuildableFactory* Factory = Known.Get()) { AllFactories.Add(Factory); }
+	}
 
 	if (HasAuthority())
 	{
 		TryInitSchematics();
 		SiteAccumulator += Dt;
 		UpdateWorldServices(AllFactories);
-		UpdateShardSlots(AllFactories);
+		if (PortPass % 4 == 0) { UpdateShardSlots(AllFactories); }   // toutes les 2 s
 	}
 	UpdateHeat(Dt, AllFactories);
 }
@@ -302,7 +432,7 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 	DrillModules.Reset();
 	for (AFGBuildableFactory* Factory : AllFactories)
 	{
-		if (APFDrillModule* Module = Cast<APFDrillModule>(Factory)) { DrillModules.Add(Module); }
+		if (KindOf(Factory) & KindDrillModule) { DrillModules.Add(static_cast<APFDrillModule*>(Factory)); }
 	}
 
 	// Électricité des modules : +10 MW par module sur la foreuse rattachée, valeur d'origine rendue sinon.
@@ -335,7 +465,7 @@ void APFHeatSubsystem::UpdateWorldServices(const TArray<AFGBuildableFactory*>& A
 	const double Now = FPlatformTime::Seconds();
 	const bool bLogPower = Now - LastPowerLog >= 10.0;
 	if (bLogPower) { LastPowerLog = Now; }
-	for (AFGBuildableFactory* Factory : AllFactories) { PFCheckBuildingPower(Factory, bLogPower); }
+	for (AFGBuildableFactory* Factory : AllFactories) { if (KindOf(Factory) & KindMod) { PFCheckBuildingPower(Factory, bLogPower); } }
 
 	if (SiteAccumulator < PFSiteScanInterval) { return; }
 	SiteAccumulator = 0.f;
@@ -388,6 +518,8 @@ namespace
 		// Foreuse et extracteur laser : la chaleur suit le débit demandé au gisement (charge calculée par APFSpaceSubsystem).
 		const float LaserLoad = APFSpaceSubsystem::GetLaserHeatLoad(Factory);
 		if (LaserLoad >= 0.f) { return LaserLoad; }
+		// Centrales du jeu : même loi que les machines, selon leur vitesse (elles brûlent toujours à plein, « full blast »).
+		if (APFHeatSubsystem::KindOf(Factory) & APFHeatSubsystem::KindGenerator) { return FMath::Pow(FMath::Max(Factory->GetCurrentPotential(), 0.f), 1.321928f); }
 		const float Base = Factory->GetProducingPowerConsumptionBase();
 		if (Base > KINDA_SMALL_NUMBER)
 		{
@@ -399,9 +531,7 @@ namespace
 
 bool APFHeatSubsystem::IsHeatedMachine(const AFGBuildableFactory* Factory)
 {
-	if (!IsValid(Factory) || !Factory->GetCanChangePotential()) { return false; }
-	if (Factory->IsA<APFRadiator>() || Factory->IsA<APFFluidCooler>() || Factory->IsA<APFSteamTurbine>() || Factory->IsA<APFCoolingTower>()) { return false; }
-	return Factory->IsA<AFGBuildableManufacturer>() || Factory->IsA<AFGBuildableResourceExtractor>();
+	return IsValid(Factory) && (KindOf(Factory) & KindHeated) != 0;
 }
 
 void APFHeatSubsystem::AlertOverheat(const TArray<AFGBuildableFactory*>& NewShutdowns)
@@ -420,13 +550,13 @@ void APFHeatSubsystem::AlertOverheat(const TArray<AFGBuildableFactory*>& NewShut
 	if (IsValid(Named))
 	{
 		const FVector Loc = Named->GetActorLocation() / 100.f; // en mètres (coordonnées Unreal / 100)
-		Text = FString::Printf(TEXT("Surchauffe : %s en arrêt d'urgence (X %.0f m, Y %.0f m, Z %.0f m). Redémarrage à %.0f °C."),
+		Text = PF_PRINTF(TEXT("Surchauffe : %s en arrêt d'urgence (X %.0f m, Y %.0f m, Z %.0f m). Redémarrage à %.0f °C."), TEXT("Overheat: %s in emergency shutdown (X %.0f m, Y %.0f m, Z %.0f m). Restarts at %.0f °C."),
 			*UFGItemDescriptor::GetItemName(Named->GetBuiltWithDescriptor()).ToString(), Loc.X, Loc.Y, Loc.Z, PFBalance::RestartTemp);
-		if (PendingOverheatCount > 1) { Text += FString::Printf(TEXT(" (%d machines arrêtées depuis la dernière alerte)"), PendingOverheatCount); }
+		if (PendingOverheatCount > 1) { Text += PF_PRINTF(TEXT(" (%d machines arrêtées depuis la dernière alerte)"), TEXT(" (%d machines shut down since the last alert)"), PendingOverheatCount); }
 	}
 	else
 	{
-		Text = FString::Printf(TEXT("Surchauffe : %d machine(s) en arrêt d'urgence depuis la dernière alerte. /pf_chaleur près d'une machine pour le détail."), PendingOverheatCount);
+		Text = PF_PRINTF(TEXT("Surchauffe : %d machine(s) en arrêt d'urgence depuis la dernière alerte. /pf_chaleur près d'une machine pour le détail."), TEXT("Overheat: %d machine(s) in emergency shutdown since the last alert. Type /pf_chaleur near a machine for details."), PendingOverheatCount);
 	}
 
 	FChatMessageStruct Message;
@@ -444,7 +574,7 @@ void APFHeatSubsystem::AlertOverheat(const TArray<AFGBuildableFactory*>& NewShut
 
 bool APFHeatSubsystem::IsThermalLoad(const AFGBuildableFactory* Factory)
 {
-	return IsValid(Factory) && (Factory->IsA<APFFusionReactor>() || IsHeatedMachine(Factory));
+	return IsValid(Factory) && (KindOf(Factory) & KindLoad) != 0;
 }
 
 float APFHeatSubsystem::GetFusionHeat() const
@@ -452,8 +582,7 @@ float APFHeatSubsystem::GetFusionHeat() const
 	switch (Difficulty)
 	{
 	case EPFHeatDifficulty::Off: return 0.f;
-	case EPFHeatDifficulty::Easy: return PFBalance::FusionHeat * PFBalance::HeatPerLoad_Easy / PFBalance::HeatPerLoad_Realistic;
-	default: return PFBalance::FusionHeat;
+	default: return PFBalance::FusionHeat * GetHeatPerLoad(Difficulty) / PFBalance::HeatPerLoad_Realistic;
 	}
 }
 
@@ -480,10 +609,10 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 	// Il oriente les supports pour son hologramme et affiche ce que le serveur envoie.
 	if (!HasAuthority())
 	{
-		if (AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld()))
+		if (++SnapPass % 2 == 0)
 		{
 			TArray<APFThermalCable*> Cables;
-			Buildables->GetTypedBuildable<APFThermalCable>(Cables);
+			for (const TWeakObjectPtr<APFThermalCable>& Cable : KnownCables) { if (Cable.IsValid()) { Cables.Add(Cable.Get()); } }
 			OrientSnapPoints(Cables);
 		}
 		ApplyReplicatedHeat();
@@ -503,10 +632,11 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		for (AFGBuildableFactory* Factory : AllFactories)
 		{
 			if (APFFusionReactor* Reactor = Cast<APFFusionReactor>(Factory)) { Reactor->SetThermalState(0.f, 0.f, false, PFBalance::AmbientTemp); }
+			if (KindOf(Factory) & KindCooler) { PFSetThermostat(Factory, 0.f); }
 		}
 		return;
 	}
-	const float HeatPerLoad = (Difficulty == EPFHeatDifficulty::Easy) ? PFBalance::HeatPerLoad_Easy : PFBalance::HeatPerLoad_Realistic;
+	const float HeatPerLoad = GetHeatPerLoad(Difficulty);
 
 	// 1. Machines suivies
 	TArray<AFGBuildableFactory*> Machines;
@@ -534,7 +664,9 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 		const float HeatingLoad = (Difficulty == EPFHeatDifficulty::Easy)
 			? FMath::Max(Load - 1.f - ResearchLoadThreshold, 0.f)
 			: FMath::Max(Load - ResearchLoadThreshold, 0.f);
-		float Heat = HeatPerLoad * HeatingLoad * (1.f - ResearchHeatReduction);
+		float Heat = HeatPerLoad * HeatingLoad * (1.f - ResearchHeatReduction) * GetHeatFactor(Machine);
+		// Arrêt de sécurité : plus de chaleur, même si le jeu laisse le bâtiment « en marche » (pressuriseur de puits).
+		if (const FPFMachineHeat* Last = HeatStates.Find(TWeakObjectPtr<AFGBuildableFactory>(Machine)); Last && Last->bShutdown) { Heat = 0.f; }
 		// Somersloop : production amplifiée, chaleur amplifiée.
 		if (Machine->GetCurrentProductionBoost() > 1.001f) { Heat *= PFBalance::SomersloopHeatFactor; }
 		HeatProduced.Add(Machine, Heat);
@@ -585,6 +717,19 @@ void APFHeatSubsystem::UpdateHeat(float Dt, const TArray<AFGBuildableFactory*>& 
 	}
 
 	HeatStates = MoveTemp(NewStates);
+	// Puits : le débit de chaque extracteur suit aussi l'état de son pressuriseur (surchauffe, arrêt).
+	for (AFGBuildableFactory* Machine : Machines)
+	{
+		if (!(KindOf(Machine) & KindWell)) { continue; }
+		AFGResourceNodeFrackingSatellite* Satellite = Cast<AFGResourceNodeFrackingSatellite>(static_cast<AFGBuildableFrackingExtractor*>(Machine)->GetExtractableResourceActor());
+		AFGResourceNodeFrackingCore* Core = Satellite ? Satellite->GetCore().Get() : nullptr;
+		AFGBuildableFrackingActivator* Activator = Core ? Core->GetActivator().Get() : nullptr;
+		const float* Found = Activator ? NewSpeeds.Find(Activator) : nullptr;
+		if (!Found) { continue; }
+		const float Pressure = *Found;                       // copié : l'ajout ci-dessous peut déplacer la table
+		const float* Own = NewSpeeds.Find(Machine);
+		NewSpeeds.Add(Machine, (Own ? *Own : 1.f) * Pressure);
+	}
 	PublishSpeeds(MoveTemp(NewSpeeds));
 	if (HasAuthority() && (NewShutdowns.Num() > 0 || PendingOverheatCount > 0)) { AlertOverheat(NewShutdowns); }
 

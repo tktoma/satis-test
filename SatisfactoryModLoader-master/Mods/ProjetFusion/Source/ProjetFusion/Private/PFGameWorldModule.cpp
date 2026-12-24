@@ -60,6 +60,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	// Arbre M.A.M. « thermique » (2026-12-11)
 	mSchematics.Append(PFResearch::AllSchematics());
 	mResearchTrees.Add(UPFResearchTree::StaticClass());
+	mResearchTrees.Add(UPFResearchTree_Materiaux::StaticClass()); // gaz toxique, munitions, poudre, verre (2026-12-24)
 	mResearchTrees.Add(UPFResearchTree_Energies::StaticClass()); // équipements sur batterie (2026-12-24)
 
 	ModSubsystems.Add(APFHeatSubsystem::StaticClass());

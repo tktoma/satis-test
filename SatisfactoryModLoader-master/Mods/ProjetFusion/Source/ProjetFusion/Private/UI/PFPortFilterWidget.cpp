@@ -1,4 +1,5 @@
 #include "UI/PFPortFilterWidget.h"
+#include "PFText.h"
 #include "UI/PFRemoteCallObject.h"
 #include "World/PFPortFilterSubsystem.h"
 #include "Blueprint/WidgetTree.h"
@@ -41,12 +42,17 @@ namespace PFPortUi
 
 	/** Cartes comme on voit le quai de face : en haut les sorties hautes, à gauche les sorties du jeu (les plus proches du milieu). */
 	constexpr int32 CardPort[4] = { 1, 3, 0, 2 };
-	const TCHAR* const CardPlace[4] = { TEXT("En haut à gauche"), TEXT("En haut à droite"), TEXT("En bas à gauche"), TEXT("En bas à droite") };
-	const TCHAR* const NoChoice = TEXT("Ordre de l'inventaire");
+	const TCHAR* CardPlace(int32 Index)
+	{
+		static const TCHAR* const French[4] = { TEXT("En haut à gauche"), TEXT("En haut à droite"), TEXT("En bas à gauche"), TEXT("En bas à droite") };
+		static const TCHAR* const English[4] = { TEXT("Top left"), TEXT("Top right"), TEXT("Bottom left"), TEXT("Bottom right") };
+		return PFText::IsFrench() ? French[Index] : English[Index];
+	}
+	const TCHAR* NoChoice() { return PF_TR(TEXT("Ordre de l'inventaire"), TEXT("Inventory order")); }
 
 	FString NameOf(TSubclassOf<UFGItemDescriptor> Item)
 	{
-		return Item ? UFGItemDescriptor::GetItemName(Item).ToString() : FString(NoChoice);
+		return Item ? UFGItemDescriptor::GetItemName(Item).ToString() : FString(NoChoice());
 	}
 
 	/** Pour chercher « acier » en tapant « ACIER » ou « plaque » sans se soucier des accents. */
@@ -184,8 +190,8 @@ void UPFPortFilterWidget::BuildLayout()
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	Ground->SetContent(Column);
 
-	Column->AddChildToVerticalBox(Text(TEXT("SORTIES DU QUAI"), 13.f, TEXT("SemiBold"), PFPortUi::Orange));
-	UTextBlock* Help = Text(TEXT("Vues de face. Choisir une sortie, puis sa ressource. Clic droit : ordre de l'inventaire."), 9.f, TEXT("Regular"), PFPortUi::Dim);
+	Column->AddChildToVerticalBox(Text(PF_TR(TEXT("SORTIES DU QUAI"), TEXT("PLATFORM OUTPUTS")), 13.f, TEXT("SemiBold"), PFPortUi::Orange));
+	UTextBlock* Help = Text(PF_TR(TEXT("Vues de face. Choisir une sortie, puis sa ressource. Clic droit : ordre de l'inventaire."), TEXT("Front view. Pick an output, then its resource. Right-click: inventory order.")), 9.f, TEXT("Regular"), PFPortUi::Dim);
 	Help->SetAutoWrapText(true);
 	Column->AddChildToVerticalBox(Help)->SetPadding(FMargin(0.f, 2.f, 0.f, 8.f));
 
@@ -199,7 +205,7 @@ void UPFPortFilterWidget::BuildLayout()
 			const int32 Index = Row * 2 + Side;
 			FPFPortCard& Card = Cards[Index];
 			UVerticalBox* Content = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-			Content->AddChildToVerticalBox(Text(PFPortUi::CardPlace[Index], 8.5f, TEXT("Regular"), PFPortUi::Dim));
+			Content->AddChildToVerticalBox(Text(PFPortUi::CardPlace(Index), 8.5f, TEXT("Regular"), PFPortUi::Dim));
 			UHorizontalBox* Middle = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 			USizeBox* IconBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
 			IconBox->SetWidthOverride(38.f);
@@ -208,7 +214,7 @@ void UPFPortFilterWidget::BuildLayout()
 			Card.Icon->SetVisibility(ESlateVisibility::Hidden);
 			IconBox->SetContent(Card.Icon);
 			Middle->AddChildToHorizontalBox(IconBox)->SetPadding(FMargin(0.f, 2.f, 8.f, 2.f));
-			Card.Name = Text(PFPortUi::NoChoice, 10.f, TEXT("SemiBold"), PFPortUi::Light);
+			Card.Name = Text(PFPortUi::NoChoice(), 10.f, TEXT("SemiBold"), PFPortUi::Light);
 			Card.Name->SetAutoWrapText(true);
 			UHorizontalBoxSlot* NameSlot = Middle->AddChildToHorizontalBox(Card.Name);
 			NameSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -235,17 +241,17 @@ void UPFPortFilterWidget::BuildLayout()
 
 	UPFPortTile* Reset = CreateWidget<UPFPortTile>(this, UPFPortTile::StaticClass());
 	Reset->OwnerPanel = this;
-	Reset->Setup(Text(PFPortUi::NoChoice, 10.f, TEXT("Regular"), PFPortUi::Light), PFPortUi::TileInside, FMargin(10.f, 5.f));
+	Reset->Setup(Text(PFPortUi::NoChoice(), 10.f, TEXT("Regular"), PFPortUi::Light), PFPortUi::TileInside, FMargin(10.f, 5.f));
 	Column->AddChildToVerticalBox(Reset)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 
 	Search = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
-	Search->SetHintText(FText::FromString(TEXT("Chercher une ressource")));
+	Search->SetHintText(FText::FromString(PF_TR(TEXT("Chercher une ressource"), TEXT("Search for a resource"))));
 	Column->AddChildToVerticalBox(Search)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 
 	UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>(UScrollBox::StaticClass());
 	ItemGrid = WidgetTree->ConstructWidget<UWrapBox>(UWrapBox::StaticClass());
 	ItemGrid->SetInnerSlotPadding(FVector2D(4.f, 4.f));
-	EmptyText = Text(TEXT("Aucune ressource de ce nom."), 9.f, TEXT("Regular"), PFPortUi::Dim);
+	EmptyText = Text(PF_TR(TEXT("Aucune ressource de ce nom."), TEXT("No resource with that name.")), 9.f, TEXT("Regular"), PFPortUi::Dim);
 	EmptyText->SetVisibility(ESlateVisibility::Collapsed);
 	Scroll->AddChild(EmptyText);
 	Scroll->AddChild(ItemGrid);
@@ -297,12 +303,12 @@ void UPFPortFilterWidget::RefreshCards()
 		}
 		else { Card.Icon->SetVisibility(ESlateVisibility::Hidden); }
 		const bool bLinked = Ports[Port] && Ports[Port]->IsConnected();
-		FString State = bLinked ? TEXT("Tapis branché") : TEXT("Rien de branché");
-		if (Item && Inventory && Inventory->GetSizeLinear() > 0) { State += FString::Printf(TEXT(" · %d en stock"), Inventory->GetNumItems(Item)); }
+		FString State = bLinked ? PF_TR(TEXT("Tapis branché"), TEXT("Belt connected")) : PF_TR(TEXT("Rien de branché"), TEXT("Nothing connected"));
+		if (Item && Inventory && Inventory->GetSizeLinear() > 0) { State += PF_PRINTF(TEXT(" · %d en stock"), TEXT(" · %d in stock"), Inventory->GetNumItems(Item)); }
 		Card.State->SetText(FText::FromString(State));
 		Card.Tile->SetBaseColor(Index == Selected ? PFPortUi::TileOn : PFPortUi::Card);
 	}
-	TargetText->SetText(FText::FromString(FString::Printf(TEXT("Ressource de la sortie : %s"), *FString(PFPortUi::CardPlace[Selected]).ToLower())));
+	TargetText->SetText(FText::FromString(PF_PRINTF(TEXT("Ressource de la sortie : %s"), TEXT("Resource for output: %s"), *FString(PFPortUi::CardPlace(Selected)).ToLower())));
 	const TSubclassOf<UFGItemDescriptor> Current = Filters->GetFilter(Quay, PFPortUi::CardPort[Selected]);
 	for (int32 i = 0; i < ItemGrid->GetChildrenCount(); ++i)
 	{
@@ -326,7 +332,7 @@ UPFPortTile* UPFPortFilterWidget::MakeItemTile(TSubclassOf<UFGItemDescriptor> It
 	Tile->OwnerPanel = this;
 	Tile->Item = Item;
 	Tile->Setup(Box, bInPlatform ? PFPortUi::TileInside : PFPortUi::Tile, FMargin(4.f));
-	Tile->SetToolTipText(FText::FromString(bInPlatform ? PFPortUi::NameOf(Item) + TEXT(" (dans le quai)") : PFPortUi::NameOf(Item)));
+	Tile->SetToolTipText(FText::FromString(bInPlatform ? PFPortUi::NameOf(Item) + PF_TR(TEXT(" (dans le quai)"), TEXT(" (in the platform)")) : PFPortUi::NameOf(Item)));
 	return Tile;
 }
 

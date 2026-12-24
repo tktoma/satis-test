@@ -24,6 +24,46 @@ class PROJETFUSION_API UPFRecipe_GazHelium : public UPFRecipeBase
 	GENERATED_BODY()
 };
 
+// ------------------------------------------- Versatilité (2026-12-24) : pièces réutilisées, alternatives, bidon
+UCLASS() class PROJETFUSION_API UPFRecipe_ElectrodeGraphite : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_PlaqueComposite : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_BobineAimants : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltAcierArc : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltFerHydrogene : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltStatorAimants : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltRotorNeodyme : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltCadreComposite : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltCarbureBoreArc : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltAluminiumElectrolyse : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltVerreBorosilicate : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltPoutreVerre : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltRefroidissementCarbo : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltDissipateurNitrure : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltTurbomoteurNeodyme : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltCellulePlutoniumThorium : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltDiamantGraphite : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltOscillateurThorium : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltProcesseurPhotonique : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltAimantSupraHelium : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltChargeNeutronsTritium : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltPateBlocs : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltPlasmaHelium3 : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltCapsuleIridium : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltExotiqueEtoile : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltEclatStellaire : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltCartoucheBore : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltPoudreAmmoniac : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltSoufreClaus : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltPoutreTrempee : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltHydrogeneReformage : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltBlindageComposite : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltBatterieGraphite : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltUniteRadioAimants : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltLimiteurNitrure : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_AltCarburantCatalyse : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_ConditionnerCarburantOxygene : public UPFRecipeBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFRecipe_DeconditionnerCarburantOxygene : public UPFRecipeBase { GENERATED_BODY() };
+
 // ----------------------------------------------------------- Machine de tri
 UCLASS()
 class PROJETFUSION_API UPFRecipe_TriAir : public UPFRecipeBase

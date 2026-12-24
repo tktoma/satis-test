@@ -1,4 +1,5 @@
 ﻿#include "World/PFSpaceSubsystem.h"
+#include "PFText.h"
 #include "Buildables/PFSpaceBuildables.h"
 #include "Buildables/PFMachineSounds.h"
 #include "Camera/PlayerCameraManager.h"
@@ -231,7 +232,7 @@ void APFSpaceSubsystem::UpdateTraps(float Dt)
 		const FPFMachineSoundSetDef* Sounds = FPFSoundBank::FindSet(TEXT("PiegeMagnetique"));
 		const bool bHeard = Local && Local->PlayerCameraManager && Sounds && Sounds->NumSounds >= 7
 			&& FVector::Dist(Local->PlayerCameraManager->GetCameraLocation(), Trap->GetActorLocation()) < 0.9 * Sounds->Sounds[6].Range;
-		TriggerAntimatterExplosion(FString::Printf(TEXT("un piège magnétique a perdu son courant avec %d antimatière(s)"), Stored), bHeard);
+		TriggerAntimatterExplosion(PF_PRINTF(TEXT("un piège magnétique a perdu son courant avec %d antimatière(s)"), TEXT("a magnetic trap lost power while holding %d antimatter"), Stored), bHeard);
 	}
 }
 
@@ -245,19 +246,19 @@ void APFSpaceSubsystem::ScanAntimatter()
 	// Conteneurs, répartiteurs et fusionneurs, caisses, inventaires des joueurs.
 	for (TActorIterator<AFGBuildableStorage> It(World); It; ++It)
 	{
-		if (RemoveAntimatter(It->GetStorageInventory()) > 0 && Cause.IsEmpty()) { Cause = TEXT("de l'antimatière est entrée dans un conteneur"); }
+		if (RemoveAntimatter(It->GetStorageInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est entrée dans un conteneur"), TEXT("antimatter entered a container")); }
 	}
 	for (TActorIterator<AFGBuildableConveyorAttachment> It(World); It; ++It)
 	{
-		if (RemoveAntimatter(It->GetBufferInventory()) > 0 && Cause.IsEmpty()) { Cause = TEXT("de l'antimatière est passée dans un répartiteur ou un fusionneur"); }
+		if (RemoveAntimatter(It->GetBufferInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est passée dans un répartiteur ou un fusionneur"), TEXT("antimatter went through a splitter or a merger")); }
 	}
 	for (TActorIterator<AFGCrate> It(World); It; ++It)
 	{
-		if (RemoveAntimatter(It->GetInventory()) > 0 && Cause.IsEmpty()) { Cause = TEXT("de l'antimatière est tombée dans une caisse"); }
+		if (RemoveAntimatter(It->GetInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est tombée dans une caisse"), TEXT("antimatter fell into a crate")); }
 	}
 	for (TActorIterator<AFGCharacterPlayer> It(World); It; ++It)
 	{
-		if (RemoveAntimatter(It->GetInventory()) > 0 && Cause.IsEmpty()) { Cause = TEXT("un joueur a pris de l'antimatière sur lui"); }
+		if (RemoveAntimatter(It->GetInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("un joueur a pris de l'antimatière sur lui"), TEXT("a player picked up antimatter")); }
 	}
 
 	// Sorties : accumulateur qui fabrique de l'antimatière, piège plein, convoyeur magnétique chargé.
@@ -269,7 +270,7 @@ void APFSpaceSubsystem::ScanAntimatter()
 		if ((It->IsProducing() || bHolding) && HasUnsafeOutput(*It))
 		{
 			RemoveAntimatter(It->GetOutputInventory());
-			if (Cause.IsEmpty()) { Cause = TEXT("l'antimatière d'un accumulateur part sur un tapis non magnétique"); }
+			if (Cause.IsEmpty()) { Cause = PF_TR(TEXT("l'antimatière d'un accumulateur part sur un tapis non magnétique"), TEXT("antimatter from an accumulator goes onto a non-magnetic belt")); }
 		}
 	}
 	for (TActorIterator<APFMagneticTrap> It(World); It; ++It)
@@ -277,7 +278,7 @@ void APFSpaceSubsystem::ScanAntimatter()
 		if (It->GameThreadUpdate() > 0 && HasUnsafeOutput(*It))
 		{
 			It->DestroyAntimatter();
-			if (Cause.IsEmpty()) { Cause = TEXT("la sortie d'un piège magnétique donne sur un tapis non magnétique"); }
+			if (Cause.IsEmpty()) { Cause = PF_TR(TEXT("la sortie d'un piège magnétique donne sur un tapis non magnétique"), TEXT("a magnetic trap outputs onto a non-magnetic belt")); }
 		}
 	}
 	for (TActorIterator<AFGBuildableConveyorBase> It(World); It; ++It)
@@ -289,7 +290,7 @@ void APFSpaceSubsystem::ScanAntimatter()
 		TArray<FConveyorBeltItem*> Items;
 		It->GetConveyorBeltItems(Items);
 		const bool bCarrying = Items.ContainsByPredicate([&Antimatter](const FConveyorBeltItem* Item) { return Item && Item->Item.GetItemClass() == Antimatter; });
-		if (bCarrying && Cause.IsEmpty()) { Cause = TEXT("un convoyeur magnétique chargé d'antimatière se termine sur un tapis normal ou un répartiteur"); }
+		if (bCarrying && Cause.IsEmpty()) { Cause = PF_TR(TEXT("un convoyeur magnétique chargé d'antimatière se termine sur un tapis normal ou un répartiteur"), TEXT("a magnetic conveyor carrying antimatter ends on a normal belt or a splitter")); }
 	}
 
 	if (!Cause.IsEmpty()) { TriggerAntimatterExplosion(Cause); }
@@ -328,7 +329,7 @@ bool APFSpaceSubsystem::TriggerAntimatterExplosion(const FString& Cause, bool bS
 		UFGHealthComponent* Health = Player->GetHealthComponent();
 		if (Health && !Health->IsDead()) { Health->Kill(); ++Killed; }
 	}
-	Announce(FString::Printf(TEXT("EXPLOSION D'ANTIMATIÈRE : %s. Tous les pionniers sont morts, l'antimatière a disparu."), *Cause), FLinearColor(1.f, 1.f, 1.f));
+	Announce(PF_PRINTF(TEXT("EXPLOSION D'ANTIMATIÈRE : %s. Tous les pionniers sont morts, l'antimatière a disparu."), TEXT("ANTIMATTER EXPLOSION: %s. All pioneers are dead, the antimatter is gone."), *Cause), FLinearColor(1.f, 1.f, 1.f));
 	UE_LOG(LogProjetFusion, Warning, TEXT("[Antimatière] explosion : %s (%d joueur(s) tué(s))"), *Cause, Killed);
 	return true;
 }
@@ -402,7 +403,7 @@ FVector APFSpaceSubsystem::LandCapsule()
 			}
 		}
 	}
-	Announce(FString::Printf(TEXT("Capsule orbitale retombée en X %.0f, Y %.0f (m) : caisse sur la boussole et la carte."), Where.X / 100.f, Where.Y / 100.f), FLinearColor(0.4f, 0.8f, 1.f));
+	Announce(PF_PRINTF(TEXT("Capsule orbitale retombée en X %.0f, Y %.0f (m) : caisse sur la boussole et la carte."), TEXT("Orbital capsule landed at X %.0f, Y %.0f (m): the crate is on the compass and the map."), Where.X / 100.f, Where.Y / 100.f), FLinearColor(0.4f, 0.8f, 1.f));
 	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] caisse posée en %s"), *Where.ToString());
 	return Where;
 }

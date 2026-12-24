@@ -440,6 +440,36 @@ public:
 	UPFDesc_CarburantOxygene();
 };
 
+// ------------------------------ Pièces réutilisées et bidon (2026-12-24)
+UCLASS()
+class PROJETFUSION_API UPFDesc_BidonCarburantOxygene : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BidonCarburantOxygene();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_ElectrodeGraphite : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_ElectrodeGraphite();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_PlaqueComposite : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_PlaqueComposite();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_BobineAimants : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_BobineAimants();
+};
+
 // ------------------------------ Équilibrage du 2026-12-11 (validé par tktoma à 00:25)
 /** Méthane du marais et du grisou : à épurer avant de le brûler. */
 UCLASS()

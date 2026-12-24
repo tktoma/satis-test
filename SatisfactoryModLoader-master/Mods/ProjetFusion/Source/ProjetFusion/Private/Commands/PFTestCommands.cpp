@@ -172,7 +172,7 @@ namespace
 			{ TEXT("/pf_vider"), TEXT("vider la sortie de la machine la plus proche") },
 			{ TEXT("/pf_temperature <°C>"), TEXT("imposer la température de la machine qui chauffe la plus proche") },
 			{ TEXT("/pf_chaleur"), TEXT("chaleur, refroidissement, rendement et réservoir de froid à côté de toi") },
-			{ TEXT("/pf_difficulte [facile|difficile]"), TEXT("mode de chaleur") },
+			{ TEXT("/pf_difficulte [facile|difficile|extreme]"), TEXT("mode de chaleur de la partie") },
 			{ TEXT("/pf_aspirer [carte|dehors]"), TEXT("simuler l'aspiration par un trou noir") },
 			{ TEXT("/pf_vitesse <x>"), TEXT("accélérer le temps (1 = normal ; tests de production)") },
 			{ TEXT("/pf_codex"), TEXT("messages du codex du mod, joués ou non") },
@@ -210,7 +210,7 @@ APFCommand_Aide::APFCommand_Aide()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Aide::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Aide::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	for (const TPair<const TCHAR*, const TCHAR*>& Command : AllCommands())
 	{
@@ -228,7 +228,7 @@ APFCommand_Jalon::APFCommand_Jalon()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Jalon::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Jalon::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(SenderPawn(Sender));
 	AFGSchematicManager* Schematics = AFGSchematicManager::Get(this);
@@ -461,7 +461,7 @@ namespace
 	}
 }
 
-EExecutionStatus APFCommand_Kit::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Kit::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(SenderPawn(Sender));
 	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
@@ -551,7 +551,7 @@ APFCommand_Remplir::APFCommand_Remplir()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Remplir::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Remplir::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = SenderPawn(Sender);
 	AFGBuildableFactory* Target = NearestFactory(Pawn, [](const AFGBuildableFactory* Factory)
@@ -589,7 +589,7 @@ APFCommand_Vider::APFCommand_Vider()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Vider::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Vider::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGBuildableFactory* Target = NearestFactory(SenderPawn(Sender), [](const AFGBuildableFactory* Factory)
 	{
@@ -613,7 +613,7 @@ APFCommand_Temperature::APFCommand_Temperature()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Temperature::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Temperature::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = SenderPawn(Sender);
 	if (!Pawn) { return EExecutionStatus::UNCOMPLETED; }
@@ -636,7 +636,7 @@ APFCommand_Aspirer::APFCommand_Aspirer()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Aspirer::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Aspirer::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(SenderPawn(Sender));
 	APFSitesSubsystem* Sites = Player ? APFSitesSubsystem::Get(Player) : nullptr;
@@ -661,7 +661,7 @@ APFCommand_Vitesse::APFCommand_Vitesse()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Vitesse::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Vitesse::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	const float Speed = FMath::Clamp(FCString::Atof(*Arguments[0].Replace(TEXT(","), TEXT("."))), 0.1f, 20.f);
 	UGameplayStatics::SetGlobalTimeDilation(this, Speed);
@@ -1060,7 +1060,7 @@ APFCommand_Verifier::APFCommand_Verifier()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Verifier::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Verifier::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	TArray<FString> Report;
 	const TArray<FPFBlueprintCheck> Checks = PFCheckAllBlueprints(this);
@@ -1156,7 +1156,7 @@ EExecutionStatus APFCommand_Verifier::ExecuteCommand_Implementation(UCommandSend
 	if (APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this))
 	{
 		Report.Add(FString::Printf(TEXT("Chaleur : mode %s, %d machine(s) suivie(s)"),
-			Heat->GetDifficulty() == EPFHeatDifficulty::Easy ? TEXT("facile") : Heat->GetDifficulty() == EPFHeatDifficulty::Off ? TEXT("désactivée") : TEXT("difficile"), Heat->GetTrackedCount()));
+			Heat->GetDifficulty() == EPFHeatDifficulty::Easy ? TEXT("facile") : Heat->GetDifficulty() == EPFHeatDifficulty::Off ? TEXT("désactivée") : Heat->GetDifficulty() == EPFHeatDifficulty::Extreme ? TEXT("extrême") : TEXT("difficile"), Heat->GetTrackedCount()));
 	}
 
 	for (const FString& Line : Report)
@@ -1176,7 +1176,7 @@ APFCommand_Codex::APFCommand_Codex()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Codex::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Codex::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGStorySubsystem* Story = AFGStorySubsystem::Get(this);
 	const TArray<UFGMessage*> Played = Story ? Story->GetAllPlayedMessages() : TArray<UFGMessage*>();
@@ -1197,7 +1197,7 @@ APFCommand_Info::APFCommand_Info()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Info::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Info::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = SenderPawn(Sender);
 	AFGBuildableFactory* Target = NearestFactory(Pawn, [](const AFGBuildableFactory*) { return true; });
@@ -1245,7 +1245,7 @@ APFCommand_Reseau::APFCommand_Reseau()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Reseau::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Reseau::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = SenderPawn(Sender);
 	if (!Pawn) { return EExecutionStatus::UNCOMPLETED; }
@@ -1272,7 +1272,7 @@ APFCommand_Electricite::APFCommand_Electricite()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Electricite::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Electricite::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGBuildableFactory* Target = NearestFactory(SenderPawn(Sender), [](const AFGBuildableFactory* Factory)
 	{
@@ -1302,7 +1302,7 @@ APFCommand_Overclock::APFCommand_Overclock()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Overclock::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Overclock::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGBuildableFactory* Target = NearestFactory(SenderPawn(Sender), [](const AFGBuildableFactory* Factory) { return Factory->GetCanChangePotential(); });
 	if (!Target) { Sender->SendChatMessage(TEXT("Aucune machine overclockable à moins de 30 m.")); return EExecutionStatus::UNCOMPLETED; }
@@ -1328,7 +1328,7 @@ APFCommand_Recette::APFCommand_Recette()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Recette::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Recette::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGBuildableManufacturer* Machine = Cast<AFGBuildableManufacturer>(NearestFactory(SenderPawn(Sender), [](const AFGBuildableFactory* Factory) { return Factory->IsA<AFGBuildableManufacturer>(); }));
 	if (!Machine) { Sender->SendChatMessage(TEXT("Aucune machine à moins de 30 m.")); return EExecutionStatus::UNCOMPLETED; }
@@ -1359,7 +1359,7 @@ APFCommand_Soin::APFCommand_Soin()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Soin::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Soin::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(SenderPawn(Sender));
 	UFGHealthComponent* Health = Player ? Player->GetHealthComponent() : nullptr;
@@ -1378,7 +1378,7 @@ APFCommand_Aller::APFCommand_Aller()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Aller::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Aller::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	APawn* Pawn = SenderPawn(Sender);
 	APFSitesSubsystem* Sites = Pawn ? APFSitesSubsystem::Get(Pawn) : nullptr;
@@ -1407,7 +1407,7 @@ APFCommand_Inventaire::APFCommand_Inventaire()
 	bOnlyUsableByPlayer = true;
 }
 
-EExecutionStatus APFCommand_Inventaire::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Inventaire::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(SenderPawn(Sender));
 	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
@@ -1427,7 +1427,7 @@ APFCommand_Points::APFCommand_Points()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Points::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Points::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	const TSubclassOf<UFGItemDescriptor> Item = FindItem(Arguments[0]);
 	AFGResourceSinkSubsystem* Sink = AFGResourceSinkSubsystem::Get(this);
@@ -1446,7 +1446,7 @@ APFCommand_Traces::APFCommand_Traces()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Traces::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Traces::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	const bool bOn = Arguments[0].Equals(TEXT("on"), ESearchCase::IgnoreCase);
 	LogProjetFusion.SetVerbosity(bOn ? ELogVerbosity::Verbose : ELogVerbosity::Log);
@@ -1463,7 +1463,7 @@ APFCommand_Stats::APFCommand_Stats()
 	bOnlyUsableByPlayer = false;
 }
 
-EExecutionStatus APFCommand_Stats::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
+EExecutionStatus APFCommand_Stats::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
 	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(this);
 	if (!Buildables) { return EExecutionStatus::UNCOMPLETED; }

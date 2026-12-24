@@ -1,0 +1,668 @@
+VentNone|None
+ModHintPump|Place it against a laser oil extractor.
+ModHintLaser|Mk{0} module: against a laser miner only.
+ModHintMk3|Place it against a Miner Mk.3 or a laser miner.
+Cmd_HostOnly|Test command, for the host of the game only.
+Cmd_Disabled|Test commands are disabled in this game (the mod's "Test commands" setting).
+Phase_Assembly|Assembly
+Phase_Arche|The Ark
+Codex_Chaleur|Projet Fusion: heat
+Codex_Chaleur_T|Pioneer, your machines now heat up when you push them.\n\n• Easy: only overclocking produces heat. Hard: the whole load does, even at 100%. Extreme: 50% hotter still.\n• Above 100 °C, efficiency drops (from 100% to 10%): the machine uses everything but produces less.\n• At 150 °C, emergency shutdown; it restarts at 110 °C.\n• Power plants (coal, fuel, nuclear) and resource well pressurizers heat up too. The water of coal and nuclear plants already removes half of it.\n• Connect machines to a radiator (power) with thermal cables Mk.1 (100 °C per cable), made from copper rods.\n• Later on: water and ice coolers (Thermodynamics), cables Mk.2 (250 °C) and Mk.3 (600 °C).\nCommand: /pf_chaleur near a machine.
+Codex_Thermo|Projet Fusion: fluid cooling
+Codex_Thermo_T|The radiator is no longer enough? Time for fluids.\n\n• Cooler: water (40 °C) or ice by belt (70 °C), multiplied by its overclock. The water comes out hot.\n• Cooling tower: cools hot water back down, with no loss. Ice is made in the refinery.\n• The M.A.M. opens the "Projet Fusion: thermal" tree: Dissipation (less heat) and Heat threshold (heats up later).
+Codex_Chimie|Projet Fusion: rare ores
+Codex_Chimie_T|Lithium (3 nodes) and rare earths (a single, pure node) now appear on the resource scanner.\n\n• Lithium → brine (sulfuric acid) → carbonate (CO2) → ingots. Carbonate goes into batteries.\n• Rare earths → solution → oxide → neodymium → permanent magnets (radio control units, particle accelerator).\n• By-products: boron (lithium) and thorium (rare earths).\nThis milestone is required for "Control System Development".
+Codex_Gaz|Projet Fusion: gases
+Codex_Gaz_T|The gas collector draws in air; near toxic pillars or in the swamp, it also collects those gases.\n\n• Sorting machine: air → oxygen + argon; swamp gas → helium + raw methane; water → heavy water.\n• Raw methane does not burn: purify it in the refinery (limestone) before the fuel generator.\n• Toxic gas needs a M.A.M. research (the "Projet Fusion: materials" tree): without it, the collector only takes in air.\nWarning: swamp gas is toxic. Wear a gas mask with spare filters, or stay in a vehicle. The ground also spits jets of gas: when it rumbles, move away.
+Codex_ThermoAv|Projet Fusion: 400%
+Codex_ThermoAv_T|Each overclock slot now takes 2 Power Shards: up to 6 shards and 400%.\n\n• Heat climbs very fast above 250%: plan for Mk.3 cables and a lot of cooling.\n• Pipeline Mk.3: 1,200 m³/min, for oil extractors pushed to 400%. Pumps and valves follow the pipe.
+Codex_Nucl|Projet Fusion: advanced nuclear
+Codex_Nucl_T|Encased uranium cells now need enriched uranium: ore + acid → UF6 → centrifugation.\n\n• A uranium fuel rod lasts 4 minutes instead of 5: nuclear is still strong, but fusion will do better.\n• Uranium waste can be vitrified (silica) into glass blocks, accepted by the AWESOME Sink.\n• Thorium and boron: thorium cells, boron carbide for control rods and the nuclear power plant.\nThis milestone is required for "Nuclear Power".
+Codex_Transport|Projet Fusion: fast transport
+Codex_Transport_T|FICSIT has removed the speed limit. Stay away from the tracks.\n\n• Locomotive Mk.2: 240 km/h instead of 120, twice the pulling power, 60 to 250 MW. Your current freight cars will do.\n• Freight car Mk.2: 64 slots or 4,800 m³, twice the ordinary car.\n• Mixed train: the slowest locomotive sets the speed. To run at 240 km/h, all of them must be Mk.2.\n• Platforms Mk.2 (freight and fluid): 4 inputs and 4 outputs instead of 2.\n• Freight platform Mk.2: in its window, pick the resource of each output. With no choice, it follows the inventory order.\n• Station Mk.2: all of its platforms, old or Mk.2, load and unload trains twice as fast.\n• A fast train needs a long distance to brake: space out your signals.
+Codex_Fusion|Projet Fusion: fusion
+Codex_Fusion_T|The fusion power plant produces 7,500 MW.\n\n• Ignition: 60 s at 1,500 MW, then one D-T pellet every 2 minutes and 20 m³/min of helium for its magnets.\n• Tritium: irradiation chamber (lithium ingots + uranium waste, which comes out irradiated: half as much plutonium) or plutonium waste (less lithium).\n• Deuterium: heavy water → electrolysis. Deuterium-deuterium variant: no tritium, but more deuterium and boron.\n• Later on, helium-3 from the probes gives the D-³He pellet: twice the energy, and magnets that wear half as fast.\n• Superconducting magnets wear out, faster when overheated. Construction: 10 plasma stabilizers.
+Codex_HE|Projet Fusion: high energies
+Codex_HE_T|The accumulator concentrates the energy of your fusion plants.\n\n• Exotic matter: SAM + dark matter crystals, in the particle accelerator.\n• Plasma: hydrogen + SAM ingot, in the converter. Neutron charges: plasma, control rod and encased beams, in the accumulator (2,000 MW).\n• Black hole: 4 exotic matter in the accumulator, 5,000 to 20,000 MW for 2 minutes; one exotic matter comes back out.\n• DANGER: a bare black hole swallows anyone who comes within 5 m. Encapsulate it right away (assembler).\n• M.A.M. tree "high energies": battery-powered equipment, black hole and neutron nobelisks.\n• Laser emitters and photonic batteries: quantum encoder, with photonic matter from the converter.\n• Ficsonium fuel rods now need neutron charges.
+Codex_Laser|Projet Fusion: laser extraction
+Codex_Laser_T|The laser miner takes no Power Shards: it delivers 1,200 items per minute per output, whatever the node.\n\n• Modules add outputs: Mk.1 +1, Mk.2 +2, Mk.3 +3, up to 4,800/min. Same idea for the laser oil extractor (1,200 m³/min per pipe).\n• Power and heat climb very fast on poor nodes: keep impure nodes for the end.\n• Impure node at 4,800/min: about 725 °C of cooling. A Mk.3 thermal cable carries 600 °C: you need two per machine (M.A.M. research "Double thermal connector").\n• The laser miner refuses uranium.
+Codex_Anti|Projet Fusion: antimatter
+Codex_Anti_T|Antimatter destroys any matter it touches. One mistake, and nobody is left.\n\n• It comes out of the accumulator and only travels on a magnetic conveyor, to a magnetic trap or a machine.\n• A normal belt, a splitter, a container, your inventory: explosion, every pioneer dies.\n• The trap draws 500 MW at all times. If it loses power with antimatter inside: explosion.\n• Buildings are not destroyed; the antimatter disappears.
+Codex_Cata|Projet Fusion: orbital catapult
+Codex_Cata_T|The orbital catapult sends capsules into low orbit. They do not come back where you expect them.\n\n• Each launch uses 1 capsule and 1 propulsion charge.\n• The capsule lands at random on the map: the crate shows on the compass and the map, with its position in the chat.\n• Inside: Somersloops, Mercer Spheres, power slugs, a hard drive.
+Codex_Prosp|Projet Fusion: space prospecting
+Codex_Prosp_T|Extraction probes fetch from the asteroids what the planet does not have.\n\n• A mission lasts 10 minutes and uses 2 propulsion charges; the probe comes back.\n• Iridium (200), stardust (100) or helium-3 (300 m³): pick the recipe of the catapult.\n• These resources open space materials, then the Ark.
+Codex_Degen|Projet Fusion: degenerate matter
+Codex_Degen_T|Beyond atoms: the matter the Ark will be made of.\n\n• Quark-gluon plasma: 20 plasma + 1 neutron charge in the accumulator (10,000 MW).\n• Compressed blocks: 100 ores (iron, copper, limestone or coal) in a constructor.\n• Neutronium: 25 blocks, 1 singularity cell and 10 quark-gluon plasma, in the accumulator (8,000 MW).\n• Neutronium plates: assembler, with encased beams.
+Codex_Magn|Projet Fusion: extreme magnetism
+Codex_Magn_T|Neutronium opens the way to fields that nothing should be able to hold.\n\n• Monopole and strange matter: particle accelerator, with neutronium and quark-gluon plasma.\n• Monopole coils and field stabilizers: manufacturer.\n• Quark processor: quantum encoder, with photonic matter.
+Codex_Arche|Projet Fusion: the Ark
+Codex_Arche_T|The plans of the Ark are ready. All that is left is to build it.\n\n• Hull sections, antimatter thrusters, warp drives, chronic AI cores.\n• Deliver them with the Space Elevator: 250 hulls, 100 thrusters, 50 drives, 50 cores.\n• Thrusters need propulsion charges: antimatter comes with the magnetic trap.
+Codex_Phase5|Projet Fusion: the launch will wait
+Codex_Phase5_T|Correction. The launch is postponed: Project Assembly will not go far enough.\n\n• FICSIT adds a phase 6: the Ark. Tiers 10 and 11 are open in the HUB.\n• Antimatter, degenerate matter, extreme magnetism: everything that was forbidden is now your job.\n• The Space Elevator awaits 250 hulls, 100 thrusters, 50 drives and 50 AI cores.
+Codex_Phase6|Projet Fusion: the Ark is complete
+Codex_Phase6_T|Phase 6 complete. The Ark is finished, and I am almost impressed.\n\n• Go back to the Space Elevator once assembly is done: the launch is triggered there.\n• Keep your power grid stable, and do not touch anything else.
+Codex_Radiateur|Projet Fusion: first radiator
+Codex_Radiateur_T|A radiator removes 30 °C, shared between all the machines on its thermal network.\n\n• Connect it to the machines with thermal cables: an overloaded cable cuts the network.\n• The slider sets its power: less cooling, less electricity.\n• Later on: fluid cooler (water, ice, liquid nitrogen) and cold reservoir for the peaks. Their thermostat only spends the cooling that is needed.\nCommand: /pf_chaleur near a machine to see its network.
+Codex_Reservoir|Projet Fusion: cold reservoir
+Codex_Reservoir_T|The cold reservoir fills up when your coolers give more than the machines need.\n\n• It gives that cooling back during peaks, up to 60 °C, for 5 minutes at most.\n• It does not replace coolers: it only smooths out variations.\n• No power needed. /pf_chaleur next to it shows how full it is.
+Codex_Collecteur|Projet Fusion: first collector
+Codex_Collecteur_T|The collector draws in air anywhere. It collects toxic gas near the gas pillars (M.A.M. research needed), and helium-rich gas near helium vents.\n\n• Air goes through the sorting machine: oxygen and argon.\n• The electrolyzer splits water into hydrogen and oxygen, or heavy water into deuterium.
+Codex_Chambre|Projet Fusion: irradiation chamber
+Codex_Chambre_T|The irradiation chamber turns lithium into tritium, next to nuclear waste.\n\n• Uranium waste comes out irradiated: it gives half as much plutonium.\n• With plutonium waste, less lithium is needed.\n• Irradiated waste does not go into the AWESOME Sink: vitrify it or recycle it into plutonium.
+Codex_Centrale|Projet Fusion: before ignition
+Codex_Centrale_T|Before igniting the fusion power plant, check three things.\n\n• Power: ignition takes 1,500 MW for 60 s.\n• Cooling: connect it to a strong enough thermal network before ignition.\n• Helium: 20 m³/min for the magnets, or the plasma goes out.\nThen: one D-T pellet every 2 minutes, and 7,500 MW.
+Codex_Accu|Projet Fusion: accumulator
+Codex_Accu_T|The accumulator can draw up to 20,000 MW while a black hole is forming.\n\n• Make sure your grid can take the peak: otherwise the whole grid trips.\n• Send the black hole by belt straight to an assembler with capsules: do not stay within 5 m of it.
+B_Radiateur|Radiator
+B_Radiateur_D|Cools the machines connected by thermal cable, using power. Its strength is set with the slider.
+B_Accu|Accumulator
+B_Accu_D|Packs a colossal amount of energy into a tiny volume: neutron charges and black holes. Variable consumption, up to 20,000 MW.
+B_ResFroid|Cold Reservoir
+B_ResFroid_D|On a thermal network: stores surplus cooling and gives it back during heat peaks (up to 60 °C, 5 minutes in reserve). No power needed.
+B_Refroidisseur|Fluid Cooler
+B_Refroidisseur_D|Cools the machines connected by thermal cable, using a fluid. The colder the fluid, the stronger the cooling.
+B_Tour|Cooling Tower
+B_Tour_D|Turns hot water back into cold water, with no water lost.
+B_Turbine|Steam Turbine
+B_Turbine_D|Recovers the energy of hot water: produces power, but only returns half of the water.
+B_Collecteur|Gas Collector
+B_Collecteur_D|Draws in ambient air. Near a toxic gas pillar or a helium source, it also collects those gases.
+B_Cheminee|Gas Vent Stack
+B_Cheminee_D|Releases any gas into the wild (600 m³/min). Refuses liquids.
+B_Tri|Sorting Machine
+B_Tri_D|Separates gases and heavy water. Also works as a centrifuge to enrich uranium.
+B_Electro|Electrolyzer
+B_Electro_D|Splits water into hydrogen and oxygen, or heavy water into deuterium and oxygen.
+B_Module|Miner Module Mk.1
+B_Module_D|To be placed next to a Miner Mk.3. Adds a second output (surplus ore + by-product) and a gas port.
+B_Irr|Irradiation Chamber
+B_Irr_D|Irradiates lithium with nuclear waste to produce tritium. The waste comes out irradiated.
+B_Fusion|Fusion Power Plant
+B_Fusion_D|7,500 MW. Burns D-T or D-³He pellets, cools its magnets with helium. Ignition: 60 s at 1,500 MW.
+V_LocomotiveMk2|Electric Locomotive Mk.2
+V_LocomotiveMk2_D|Magnetic propulsion: 240 km/h, twice the first locomotive, and twice the pulling power. 60 to 250 MW. The game's freight cars keep up. In a mixed train, the slowest locomotive sets the speed.
+V_WagonMk2|Freight Car Mk.2
+V_WagonMk2_D|Streamlined container on magnetic bogies, in the style of the Locomotive Mk.2. Carries items or a fluid, like the game's freight car, but twice as much: 64 slots or 4,800 m³. Runs at 240 km/h behind Mk.2 locomotives.
+B_GareMk2|Train Station Mk.2
+B_GareMk2_D|All the platforms of this station, from the game or Mk.2, load and unload trains twice as fast. 100 MW.
+B_QuaiFretMk2|Freight Platform Mk.2
+B_QuaiFretMk2_D|Loads and unloads freight cars, with 4 conveyor inputs and 4 outputs instead of 2. Each output can be reserved for one resource (in the platform's window); otherwise, inventory order. Doubled storage: 96 slots, enough to empty a Mk.2 car in one go. 100 MW.
+B_QuaiFluideMk2|Fluid Freight Platform Mk.2
+B_QuaiFluideMk2_D|Loads and unloads liquids and gases, with 4 pipe inputs and 4 outputs instead of 2. Doubled storage: 6,400 m³. 100 MW.
+B_CabMk1|Thermal Cable Mk.1
+B_CabMk1_D|Carries heat from machines to coolers. Max flow: 100 °C. Above that: overload, the cable cuts out.
+B_CabMk2|Thermal Cable Mk.2
+B_CabMk2_D|Carries heat from machines to coolers. Max flow: 250 °C. Above that: overload, the cable cuts out.
+B_CabMk3|Thermal Cable Mk.3
+B_CabMk3_D|Carries heat from machines to coolers. Max flow: 600 °C. Above that: overload, the cable cuts out.
+B_TuyauMk3SI|Pipeline Mk.3 (no indicator)
+B_TuyauMk3SI_D|Pipeline Mk.3, 1,200 m³/min, without the flow indicator: more discreet.
+B_ForeuseLaser|Laser Miner
+B_ForeuseLaser_D|Mines with lasers, no Power Shards: 1,200 items/min per output (up to 4,800 with a Mk.3 module), whatever the node. Power and heat climb very fast on poor nodes. Refuses uranium.
+B_ExtracteurLaser|Laser Oil Extractor
+B_ExtracteurLaser_D|Pumps with lasers, no Power Shards: 1,200 m³/min per output (up to 3,600 with a Mk.2 module), whatever the node. Power and heat depend on the node.
+B_ModuleForeuseMk2|Miner Module Mk.2
+B_ModuleForeuseMk2_D|To be attached to a laser miner: 2 more conveyor outputs (surplus ore + by-product) and a gas port. +100 MW.
+B_ModuleForeuseMk3|Miner Module Mk.3 (laser)
+B_ModuleForeuseMk3_D|To be attached to a laser miner: 3 more conveyor outputs (surplus ore + by-product) and a gas port. +250 MW.
+B_ModuleExtracteurMk1|Extractor Module Mk.1
+B_ModuleExtracteurMk1_D|To be attached to a laser oil extractor: 1 more pipe output. +100 MW.
+B_ModuleExtracteurMk2|Extractor Module Mk.2
+B_ModuleExtracteurMk2_D|To be attached to a laser oil extractor: 2 more pipe outputs. +250 MW.
+B_PiegeMagnetique|Magnetic Trap
+B_PiegeMagnetique_D|Accumulator module: placed against an accumulator, it draws in its antimatter (up to 50). 500 MW at all times. DANGER: a power cut with antimatter inside kills every pioneer.
+B_ConvoyeurMagnetique|Magnetic Conveyor
+B_ConvoyeurMagnetique_D|The only belt that can carry antimatter (60 items/min). On a normal belt, in a splitter or a container, antimatter explodes.
+B_CatapulteOrbitale|Orbital Catapult
+B_CatapulteOrbitale_D|Launches capsules (alien loot somewhere on the map) and extraction probes (iridium, stardust, helium-3). 2,000 to 30,000 MW.
+B_TuyauMk3|Pipeline Mk.3
+B_TuyauMk3_D|Carries liquids and gases: up to 1,200 m³/min, twice the Mk.2. For oil extractors pushed to 400%. Pumps and valves follow the flow of the pipe.
+B_SupCab|Thermal Cable Support
+B_SupCab_D|Floor support for thermal cables.
+B_SupCabM|Thermal Cable Wall Support
+B_SupCabM_D|Wall-mounted support for thermal cables.
+B_SupCabP|Thermal Cable Ceiling Support
+B_SupCabP_D|Ceiling-mounted support for thermal cables.
+B_FusTh|Thermal Junction
+B_FusTh_D|Joins up to 4 thermal cables. Heat flows freely between all the connected cables.
+R_Air|Ambient Air
+R_Tox|Toxic Gas Collection
+R_GazHe|Helium-Rich Gas Collection
+R_TriAir|Air Separation
+R_TriEL|Heavy Water Separation
+R_TriHe|Helium Separation
+R_TriUF6|UF6 Centrifugation
+R_LiqN|Nitrogen Liquefaction
+R_VapN|Nitrogen Vaporization
+R_UF6|Uranium Hexafluoride
+R_Laveur|Toxic Gas Scrubbing
+R_Electro|Heavy Water Electrolysis
+R_Glace|Ice
+R_GlaceC|Dry Ice
+R_Tour|Water Cooling
+R_Turbine|Steam Expansion
+R_RfEau|Water Cooling
+R_RfGlace|Ice Cooling
+R_RfGC|Dry Ice Cooling
+R_RfEL|Heavy Water Cooling
+R_RfN|Liquid Nitrogen Cooling
+R_RfNH3|Ammonia Cooling
+R_Tritium|Tritium
+R_PuIrr|Plutonium from Irradiated Waste
+R_FerRec|Recovered Iron
+R_FerMag|Magnetically Recovered Iron
+R_BetonL|Slag Concrete
+R_TRSec|Rare Earth Solution from Red Mud
+R_AltBat|Alternate: Lithium Battery
+R_AltAcier|Alternate: Oxygen Steel
+R_AltPoutre|Alternate: Argon-Welded Beam
+R_AltBore|Alternate: Boron Control Rod
+R_AltPlast|Alternate: Methane Plastic
+R_AltBarreU|Alternate: Enriched Uranium Rod
+R_AltBarreTh|Alternate: Thorium Rod
+R_Saumure|Lithium Brine
+R_Carbonate|Lithium Carbonate
+R_LingotLi|Lithium Ingot
+R_SolTR|Rare Earth Solution
+R_OxyTR|Rare Earth Oxide
+R_Neodyme|Neodymium Ingot
+R_BetonCalc|Calcined Concrete
+R_EauChaude|Hot Water
+R_AltEauChaude|Alternate: Compacted Coal Hot Water
+R_AltSaumure|Alternate: Hot Water Lithium Brine
+R_AltAlumine|Alternate: Hot Water Alumina Solution
+R_AltCaout|Alternate: Methane Rubber
+R_AltSynth|Alternate: Synthetic Fuel
+R_CarbOxy|Oxygenated Fuel
+R_AltAlu|Alternate: Oxygen-Cut Aluminum Ingot
+R_AltTuyau|Alternate: Oxygen-Cut Steel Pipe
+R_AltGypse|Alternate: Gypsum Concrete
+R_AltLiMeth|Alternate: Methane Lithium Ingot
+R_Epuration|Methane Purification
+R_VitrU|Uranium Waste Vitrification
+R_VitrIrr|Irradiated Waste Vitrification
+R_CellTh|Encased Thorium Cell
+R_AcBor|Boric Acid
+R_CarbBore|Boron Carbide
+R_AltCellB|Alternate: Borated Uranium Cell
+R_AltFusee|Alternate: Oxygen Rocket Fuel
+R_AltTriPu|Alternate: Plutonium Tritium
+R_AltSupraSAM|Alternate: SAM Superconducting Magnet
+R_TigeCu|Copper Rod
+R_Graphite|Graphite
+R_Nitrure|Boron Nitride
+R_AltDissGr|Alternate: Graphite Heat Sink
+R_AltAcierArc|Alternate: Arc Furnace Steel
+R_AltFerHydrogene|Alternate: Hydrogen-Reduced Iron
+R_AltStatorAimants|Alternate: Magnet Stator
+R_AltRotorNeodyme|Alternate: Neodymium Rotor
+R_AltCadreComposite|Alternate: Composite Heavy Frame
+R_AltCarbureBoreArc|Alternate: Arc Furnace Boron Carbide
+R_AltAluminiumElectrolyse|Alternate: Electrolytic Aluminum
+R_AltVerreBorosilicate|Alternate: Borosilicate Nuclear Glass
+R_AltPoutreVerre|Alternate: Nuclear Glass Encased Beam
+R_AltRefroidissementCarbo|Alternate: Dry Ice Cooling System
+R_AltDissipateurNitrure|Alternate: Boron Nitride Heat Sink
+R_AltTurbomoteurNeodyme|Alternate: Neodymium Turbo Motor
+R_AltCellulePlutoniumThorium|Alternate: Thorium Plutonium Cell
+R_AltDiamantGraphite|Alternate: Graphite Diamonds
+R_AltOscillateurThorium|Alternate: Nuclear Clock Superposition Oscillator
+R_AltProcesseurPhotonique|Alternate: Photonic Neural-Quantum Processor
+R_AltAimantSupraHelium|Alternate: Helium-Cooled Superconducting Magnet
+R_AltChargeNeutronsTritium|Alternate: Tritium Neutron Charge
+R_AltPateBlocs|Alternate: Compressed Block Nuclear Pasta
+R_AltPlasmaHelium3|Alternate: Helium-3 Quark-Gluon Plasma
+R_AltCapsuleIridium|Alternate: Iridium-Shielded Orbital Capsule
+R_AltExotiqueEtoile|Alternate: Stardust Exotic Matter
+R_AltEclatStellaire|Alternate: Stellar Power Shards
+R_AltCartoucheBore|Alternate: Boron Carbide Piercing Ammo
+R_AltPoudreAmmoniac|Alternate: Ammonia Smokeless Powder
+R_AltSoufreClaus|Alternate: Toxic Gas Sulfur (Claus Process)
+R_AltPoutreTrempee|Alternate: Ice-Quenched Beam
+R_AltHydrogeneReformage|Alternate: Steam-Reformed Hydrogen
+R_AltBlindageComposite|Alternate: Composite Strange Plating
+R_AltBatterieGraphite|Alternate: Graphite Electrode Battery
+R_AltUniteRadioAimants|Alternate: Coil Radio Control Unit
+R_AltLimiteurNitrure|Alternate: Boron Nitride AI Limiter
+R_AltCarburantCatalyse|Alternate: Catalytic Cracking Fuel
+R_AltFil|Alternate: Drawn Wire
+R_AltCabTors|Alternate: Twisted Cable
+R_AltDissAr|Alternate: Argon-Welded Heat Sink
+R_AltTurbo|Alternate: Superconducting Turbo Motor
+R_AltSuper|Alternate: Cooled Supercomputer
+R_AltCadreHe|Alternate: Helium Fused Frame
+R_AltCabSupra|Alternate: Superconducting Cable
+R_AltDD|Alternate: Deuterium-Deuterium Pellet
+R_AltAlLi|Alternate: Aluminum-Lithium Alloy Sheet
+R_AltAlBoue|Alternate: Red Mud Alumina
+R_AltPlCO2|Alternate: CO2 Plastic
+R_AltQuartz|Alternate: Borosilicate Crystal
+R_MullerK|Müller-Kühne Process
+R_FerBoue|Red Mud Iron
+R_Laine|Rock Wool
+R_LaineCalc|Limestone Rock Wool
+R_AltFiltre|Alternate: Rock Wool Filter
+R_AltRefrIso|Alternate: Insulated Cooling System
+R_AltMoteur|Alternate: Permanent Magnet Motor
+R_AltOsc|Alternate: Lithium Niobate Oscillator
+R_AltFerO2|Alternate: Oxygen Blast Furnace
+R_AltBoitAr|Alternate: Argon-Welded Casing
+R_ElectroEau|Water Electrolysis
+R_Ammoniac|Ammonia Synthesis (Haber-Bosch)
+R_AltOstwald|Alternate: Nitric Acid (Ostwald Process)
+R_AltHydrocraq|Alternate: Hydrocracked Fuel
+R_AltSingTN|Alternate: Black Hole Singularity Cells
+R_AltEclatExo|Alternate: Exotic Matter Power Shard
+R_BlocFer|Compressed Iron Block
+R_BlocCuivre|Compressed Copper Block
+R_BlocCalcaire|Compressed Limestone Block
+R_BlocCharbon|Compressed Coal Block
+R_Lancement|Orbital Capsule Launch
+R_MissionIr|Mission: Iridium
+R_MissionPous|Mission: Stardust
+R_MissionHe3|Mission: Helium-3
+R_AltCTPlasma|Alternate: Plasma Time Crystal
+R_RfPhoto|Photonic Matter Cooling
+R_POx|Packaged Oxygen
+R_UOx|Unpackage Oxygen
+R_PAr|Packaged Argon
+R_UAr|Unpackage Argon
+R_PMe|Packaged Methane
+R_UMe|Unpackage Methane
+R_PHe|Packaged Helium
+R_UHe|Unpackage Helium
+R_PDe|Packaged Deuterium
+R_UDe|Unpackage Deuterium
+R_PTr|Packaged Tritium
+R_UTr|Unpackage Tritium
+R_PLN|Packaged Liquid Nitrogen
+R_ULN|Unpackage Liquid Nitrogen
+R_PEL|Packaged Heavy Water
+R_UEL|Unpackage Heavy Water
+R_PCO|Packaged Oxygenated Fuel
+R_UCO|Unpackage Oxygenated Fuel
+S_Refroid|Projet Fusion 0: Cooling
+S_Refroid_D|Machines heat up when you push them. First remedy: the radiator, connected to the machines by Mk.1 thermal cables made from copper rods.
+S_Thermo|Projet Fusion I: Thermodynamics
+S_Thermo_D|Fluid cooling: coolers (water, ice), cooling tower, ice in the refinery. Opens the M.A.M. tree "Projet Fusion: thermal".
+S_Chimie|Projet Fusion: Rare Ore Chemistry
+S_Chimie_D|Sulfuric acid, lithium brine, boron and rare earths in the refinery: neodymium, permanent magnets, magnet coils and composite plates. Calcined concrete and hot water. Lithium carbonate and ingots come with the blender, in the next milestone. Adds lithium and rare earths to the resource scanner. Required for the "Control System Development" milestone.
+S_Gaz|Projet Fusion II: Gases
+S_Gaz_D|Collecting, sorting, storing and converting gases: oxygen, argon, helium, methane, hydrogen. Graphite and electrodes. Toxic gas is unlocked in the M.A.M. The other recipes come with the machines that make them (blender, nitrogen wells, Miner Mk.3).
+S_Nucleaire|Projet Fusion: Advanced Nuclear
+S_Nucleaire_D|Uranium enrichment (UF6 and centrifugation), thorium cells and borated cells. Fuel rods and waste vitrification come with the nuclear power plant. Required for the "Nuclear Power" milestone.
+S_ThermoAv|Projet Fusion: Advanced Thermodynamics
+S_ThermoAv_D|Each overclock slot takes 2 Power Shards: 6 shards allow 400%. Thermal Cable Mk.3 and Pipeline Mk.3 (1,200 m³/min, for oil extractors at 400%). Watch the heat!
+S_TransportRapide|Projet Fusion: Fast Transport
+S_TransportRapide_D|The Mk.2 train: a magnetic propulsion locomotive at 240 km/h, a freight car that carries twice as much, platforms with twice as many inputs and outputs, and a station that loads trains twice as fast.
+S_Fusion|Projet Fusion III: Fusion
+S_Fusion_D|Tritium, superconducting magnets and the fusion power plant.
+S_HautesEnergies|Projet Fusion IV: High Energies
+S_HautesEnergies_D|Accumulator, exotic matter, neutron charges and black holes. Laser emitters and photonic batteries. Required for the "Peak Efficiency" milestone (ficsonium fuel rods).
+S_Degeneree|Projet Fusion VI: Degenerate Matter
+S_Degeneree_D|Quark-gluon plasma, compressed matter blocks and neutronium: matter pushed beyond atoms.
+S_Laser1|Projet Fusion V: Laser Extraction I
+S_Laser1_D|Laser miner and laser oil extractor: 1,200 per output, no Power Shards; Miner Module Mk.2 and Extractor Module Mk.1 to add outputs.
+S_Antimatiere|Projet Fusion VIII: Antimatter
+S_Antimatiere_D|Antimatter (accumulator), magnetic trap, magnetic conveyor and propulsion charges. DANGER: outside the magnetic circuit, antimatter kills every pioneer.
+S_Laser2|Projet Fusion IX: Laser Extraction II
+S_Laser2_D|Miner Module Mk.3 (4,800 items/min with the laser miner) and Extractor Module Mk.2 (3,600 m³/min).
+S_Catapulte|Projet Fusion X: Orbital Catapult
+S_Catapulte_D|Orbital catapult and capsules: each capsule lands at random on the map with alien loot (Somersloops, Mercer Spheres, slugs, hard drive).
+S_Prospection|Projet Fusion XI: Space Prospecting
+S_Prospection_D|Extraction probes: launched by the catapult, they come back after 10 minutes with iridium, stardust or helium-3.
+S_Magnetisme|Projet Fusion VII: Extreme Magnetism
+S_Magnetisme_D|Magnetic monopoles, monopole coils, strange matter and strange plating; quark processors and field stabilizers.
+S_Spatiaux|Projet Fusion XII: Space Materials
+S_Spatiaux_D|Iridium-neutronium alloy, stellar crystal and D-³He pellet, from the resources brought back by the probes.
+S_Arche|Projet Fusion XIII: The Ark
+S_Arche_D|Hull sections, antimatter thrusters, warp drives and chronic AI cores: the parts of the Ark, to be delivered with the Space Elevator.
+Cat_PF|Projet Fusion
+Cat_Refroid|Cooling
+Lithium|Lithium
+Lithium_D|The lightest metal. Used in batteries and, in the irradiation chamber, to produce tritium.
+TerresRares|Rare Earths
+TerresRares_D|Ore rich in neodymium, essential for magnets. A single known node, in a radioactive area.
+Laitier|Slag
+Laitier_D|Leftover from iron extraction. A little iron can still be recovered from it, or it can be made into concrete.
+BoueRouge|Red Mud
+BoueRouge_D|Bauxite waste. Holds traces of rare earths, which can be recovered with patience.
+Bore|Boron
+Bore_D|Absorbs neutrons. Used in control rods and fusion fuel.
+Thorium|Thorium
+Thorium_D|Radioactive metal found in rare earths. An alternate nuclear fuel.
+Glace|Ice
+Glace_D|Absorbs a lot of heat as it melts. Medium cooling.
+GlaceCarbonique|Dry Ice
+GlaceCarbonique_D|Solid CO2 at -78 °C. Turns straight into gas.
+AimantPermanent|Permanent Magnet
+AimantPermanent_D|Neodymium magnet. Used for magnetic separation and advanced machines.
+AimantSupra|Superconducting Magnet
+AimantSupra_D|Confines the fusion plasma. Only works when cooled with helium.
+PastilleFusion|D-T Fusion Pellet
+PastilleFusion_D|Deuterium and tritium frozen in a boron shell. Fuel for the fusion power plant.
+UraniumEnrichi|Enriched Uranium
+UraniumEnrichi_D|Uranium enriched in its fissile isotope by centrifuging UF6 gas.
+EauLourde|Heavy Water
+EauLourde_D|Water whose hydrogen is deuterium. Rare, an excellent coolant.
+AzoteLiquide|Liquid Nitrogen
+AzoteLiquide_D|-196 °C. The best cooling, but it evaporates into nitrogen gas.
+EauChaude|Hot Water
+EauChaude_D|Water heated by a cooler. To be cooled in a tower or run through a turbine.
+AirAmbiant|Ambient Air
+AirAmbiant_D|78% nitrogen, 21% oxygen, 1% argon. The sorting machine extracts the oxygen and argon; the nitrogen escapes.
+Oxygene|Oxygen
+Oxygene_D|Oxidizer: improves steel, aluminum cutting and fuels.
+ArcheCoque|Ark Hull Section
+ArcheCoque_D|Ark part: a hull section made of iridium-neutronium alloy. To be delivered with the Space Elevator.
+ArchePropulseur|Antimatter Thruster
+ArchePropulseur_D|Ark part: a thruster fed by antimatter charges. To be delivered with the Space Elevator.
+ArcheMoteur|Singularity Warp Drive
+ArcheMoteur_D|Ark part: an encapsulated black hole held by field stabilizers. To be delivered with the Space Elevator.
+ArcheCoeur|Chronic AI Core
+ArcheCoeur_D|Ark part: the intelligence that will steer the journey. To be delivered with the Space Elevator.
+MatiereExotique|Exotic Matter
+MatiereExotique_D|Matter with negative energy density, made from SAM and dark matter crystals in the accelerator. It also comes back out when a black hole forms.
+ChargeNeutrons|Neutron Charge
+ChargeNeutrons_D|Compact neutron source: hydrogen plasma fired into a control rod. Used in laser emitters, ficsonium fuel rods and neutron bombs.
+CapsuleTrouNoir|Black Hole Capsule
+CapsuleTrouNoir_D|Containment vessel: superconducting magnets and a plasma stabilizer around a ficsite core.
+TrouNoir|Black Hole
+TrouNoir_D|DANGER: bare black hole, extremely unstable. Do not carry it, do not come within 5 m (it pulls you in). Encapsulate at once.
+TrouNoirEncapsule|Encapsulated Black Hole
+TrouNoirEncapsule_D|A black hole held in its capsule. Source of energy and gravity for laser machines.
+EmetteurLaser|Laser Emitter
+EmetteurLaser_D|Diamond crystal pumped by a neutron charge. The heart of laser miners and extractors.
+BatteriePhotonique|Photonic Battery
+BatteriePhotonique_D|Battery filled with excited photonic matter: 4 times the energy of an ordinary battery.
+Plasma|Plasma
+Plasma_D|Hydrogen ionized by SAM in the converter. Raw material for neutron charges.
+Hydrogene|Hydrogen
+Hydrogene_D|Very light gas, obtained by electrolysis of water. Used for ammonia, for hydrocracking heavy oil residue and for plasma.
+Ammoniac|Ammonia
+Ammoniac_D|Hydrogen + nitrogen (Haber-Bosch process). Burned with oxygen, it gives nitric acid (Ostwald process). A good refrigerant: it runs through a cooler with almost no loss.
+Argon|Argon
+Argon_D|Inert gas, protects welds.
+GazToxique|Toxic Gas
+GazToxique_D|Sulfurous gas. Scrubbed in the blender, it gives sulfuric acid; with oxygen, sulfur.
+Deuterium|Deuterium
+Deuterium_D|Heavy hydrogen extracted from heavy water. Fusion fuel.
+Tritium|Tritium
+Tritium_D|Radioactive hydrogen made by irradiating lithium. Fusion fuel.
+Helium|Helium
+Helium_D|Noble gas. Cools superconducting magnets.
+GazHelium|Helium-Rich Natural Gas
+GazHelium_D|A mix of methane and helium. To be separated in the sorting machine.
+CO2|Carbon Dioxide
+CO2_D|Released by limestone. Can be turned into dry ice.
+Methane|Methane
+Methane_D|The firedamp of coal mines. Burns in fuel generators.
+UF6|Uranium Hexafluoride
+UF6_D|Uranium in gas form, ready for centrifugation.
+CarbonateLithium|Lithium Carbonate
+CarbonateLithium_D|White powder that CO2 precipitates out of brine. Used in batteries.
+LingotLithium|Lithium Ingot
+LingotLithium_D|Metallic lithium. In the irradiation chamber, it gives tritium.
+OxydeTerresRares|Rare Earth Oxide
+OxydeTerresRares_D|Purified rare earths. Used in high-speed connectors and neodymium.
+LingotNeodyme|Neodymium Ingot
+LingotNeodyme_D|Neodymium-iron alloy. The base of permanent magnets.
+CarbureBore|Boron Carbide
+CarbureBore_D|Very hard ceramic that absorbs neutrons. Used in control rods.
+CelluleThorium|Encased Thorium Cell
+CelluleThorium_D|Thorium sealed in concrete. Fuel for thorium rods.
+Gypse|Gypsum
+Gypse_D|Leftover from scrubbing sulfurous gases with limestone. Hardens concrete.
+VerreNucleaire|Nuclear Glass Block
+VerreNucleaire_D|Vitrified nuclear waste: stable, barely radioactive, and accepted by the AWESOME Sink.
+SaumureLithium|Lithium Brine
+SaumureLithium_D|Lithium dissolved in acid. CO2 precipitates the carbonate out of it.
+SolutionTerresRares|Rare Earth Solution
+SolutionTerresRares_D|Rare earths dissolved in sulfuric acid. To be calcined into oxide.
+AcideBorique|Boric Acid
+AcideBorique_D|Boron dissolved in water. Moderates fission in uranium cells.
+CarburantOxygene|Oxygenated Fuel
+CarburantOxygene_D|Fuel enriched with oxygen: burns better. Accepted by the fuel generator and, once packaged, by vehicles and the jetpack.
+BidonCarbOxy|Packaged Oxygenated Fuel
+BidonCarbOxy_D|Oxygenated fuel in a canister. For vehicles and the jetpack: more energy than ordinary fuel.
+ElectrodeGraphite|Graphite Electrode
+ElectrodeGraphite_D|Graphite pressed around a copper rod. Withstands an electric arc: steel, aluminum, boron carbide, electrolyzer.
+PlaqueComposite|Composite Plate
+PlaqueComposite_D|Alclad sheet reinforced with boron carbide. Light, very hard, and it stops neutrons: mining tools, shielding, frames.
+BobineAimants|Magnet Coil
+BobineAimants_D|Permanent magnets wound with copper. The heart of the most compact motors.
+MethaneBrut|Raw Methane
+MethaneBrut_D|Wet, sulfurous methane, straight from the swamp or the mine. Does not burn: purify it in the refinery with limestone.
+DechetsIrradies|Irradiated Waste
+DechetsIrradies_D|Uranium waste spent by the irradiation chamber. Gives only half the plutonium; can be vitrified.
+TigeCuivre|Copper Rod
+TigeCuivre_D|Solid copper bar: the core of thermal cables.
+Graphite|Graphite
+Graphite_D|Crystallized carbon made from petroleum coke. Conducts heat very well.
+LaineRoche|Rock Wool
+LaineRoche_D|Fibers of molten slag: insulates against heat and filters air.
+StabilisateurPlasma|Plasma Stabilizer
+StabilisateurPlasma_D|Ring of superconducting magnets sheathed in boron nitride: keeps the plasma away from the walls. The centerpiece of the fusion power plant.
+NitrureBore|Boron Nitride
+NitrureBore_D|White ceramic that conducts heat like a metal, without conducting electricity. Sheath of Mk.3 thermal cables.
+BidonOxygene|Packaged Oxygen
+BidonOxygene_D|Pressurized oxygen in a gas tank.
+BidonArgon|Packaged Argon
+BidonArgon_D|Pressurized argon in a gas tank.
+BidonMethane|Packaged Methane
+BidonMethane_D|Pressurized methane in a gas tank.
+BidonHelium|Packaged Helium
+BidonHelium_D|Pressurized helium in a gas tank.
+BidonDeuterium|Packaged Deuterium
+BidonDeuterium_D|Pressurized deuterium in a gas tank.
+BidonTritium|Packaged Tritium
+BidonTritium_D|Pressurized tritium in a gas tank. Radioactive.
+BidonAzoteLiquide|Packaged Liquid Nitrogen
+BidonAzoteLiquide_D|Liquid nitrogen in an insulated canister.
+BidonEauLourde|Packaged Heavy Water
+BidonEauLourde_D|Heavy water in a canister.
+PlasmaQG|Quark-Gluon Plasma
+PlasmaQG_D|The state of matter before atoms, obtained by compressing plasma with a neutron charge in the accumulator. The base of neutronium, monopoles and strange matter.
+BlocCompresse|Compressed Matter Block
+BlocCompresse_D|A hundred ores crushed into a single block. Raw material for neutronium.
+Neutronium|Neutronium
+Neutronium_D|Matter made only of neutrons, absurdly dense. Hulls, plates and monopoles.
+PlaqueNeutronium|Neutronium Plate
+PlaqueNeutronium_D|Encased beams plated with neutronium: the armor of endgame machines.
+Monopole|Magnetic Monopole
+Monopole_D|A magnet with a single pole, created in the accelerator. Monopole coils and warp drive.
+BobineMonopolaire|Monopole Coil
+BobineMonopolaire_D|A coil built around a monopole: a magnetic field with no return, for field stabilizers and thrusters.
+MatiereEtrange|Strange Matter
+MatiereEtrange_D|Matter made of strange quarks, stable by a miracle. Does not spread. Plating and quark processors.
+BlindageEtrange|Strange Plating
+BlindageEtrange_D|Neutronium plates bound with strange matter. The hull of the Ark.
+ProcesseurQuarks|Quark Processor
+ProcesseurQuarks_D|Computing inside strange matter itself. For the chronic AI core.
+StabilisateurChamp|Field Stabilizer
+StabilisateurChamp_D|Monopole coils and a plasma stabilizer around an encapsulated black hole: holds a warp field.
+Iridium|Iridium
+Iridium_D|Rare metal brought back by extraction probes. For the iridium-neutronium alloy.
+PoussiereEtoile|Stardust
+PoussiereEtoile_D|Interstellar dust brought back by the probes. For the stellar crystal.
+Helium3|Helium-3
+Helium3_D|Light isotope of helium, brought back by the probes. D-³He pellets for the fusion power plant.
+AlliageIrNeutronium|Iridium-Neutronium Alloy
+AlliageIrNeutronium_D|The alloy of the Ark's hull and thrusters.
+CristalStellaire|Stellar Crystal
+CristalStellaire_D|Stardust crystallized around a time crystal in quark-gluon plasma. For the chronic AI core.
+PastilleDHe3|D-³He Pellet
+PastilleDHe3_D|High-end fuel for the fusion power plant: twice the energy of the D-T pellet, and magnets that wear half as fast (almost no neutrons).
+Antimatiere|Antimatter
+Antimatiere_D|Inverted matter: on contact with matter, everything vanishes in a flash. Stored in a magnetic trap.
+ChargePropulsion|Propulsion Charge
+ChargePropulsion_D|Antimatter confined between two neutronium plates: the fuel of the Ark's thruster.
+CapsuleOrbitale|Orbital Capsule
+CapsuleOrbitale_D|Armored capsule launched by the orbital catapult. It lands at random on the map with alien loot.
+SondeExtraction|Extraction Probe
+SondeExtraction_D|Reusable probe: the catapult launches it to the asteroids; it comes back with iridium, stardust or helium-3.
+MAM_Diss_D|All machines produce 5% less heat (cumulative: up to -20% with all four levels).
+MAM_Seuil_D|Load only produces heat 5% later (cumulative: +20% with all four levels). Overheating comes that much later.
+MAM_Diss1|Dissipation I
+MAM_Diss2|Dissipation II
+MAM_Diss3|Dissipation III
+MAM_Diss4|Dissipation IV
+MAM_Seuil1|Heat Threshold I
+MAM_Seuil2|Heat Threshold II
+MAM_Seuil3|Heat Threshold III
+MAM_Seuil4|Heat Threshold IV
+MAM_Double|Double Thermal Connector
+MAM_Double_D|Every machine, cooler and cold reservoir gets a second thermal port: two cables per machine, and machines in a chain without junctions. The heat of the whole chain runs through the cables: watch their limit.
+MAM_Tree|Projet Fusion: thermal
+MAM_Tree_Pre|Unlocked by the milestone "Projet Fusion I: Thermodynamics".
+MAM_Tree_D|Research on machine heat: produce less of it, heat up later, and connect two thermal cables per machine.
+MAM_Toxique|Toxic Gas
+MAM_Toxique_D|The object scanner shows toxic gas pillars, and a collector placed within 30 m of one collects the gas. Scrubbed in the blender, it gives sulfuric acid and gypsum; with oxygen, sulfur.
+MAM_Munitions|Piercing Ammo
+MAM_Munitions_D|A boron carbide core: three times as much rifle ammo from the same powder, and no more copper.
+MAM_Poudre|Ammonia Powder
+MAM_Poudre_D|Ammonia replaces oil residue in smokeless powder, and gives twice as much.
+MAM_Verre|Armored Glass
+MAM_Verre_D|Nuclear glass blocks replace the concrete of encased beams: a useful outlet for your waste.
+MAM_Materiaux|Projet Fusion: materials
+MAM_Materiaux_Pre|Unlocked by the milestone "Projet Fusion II: Gases".
+MAM_Materiaux_D|Toxic gas, boron carbide ammo, ammonia powder and armored glass.
+MAM_Energies|Projet Fusion: high energies
+MAM_Energies_Pre|Unlocked by the milestone "Projet Fusion IV: High Energies".
+MAM_Energies_D|Pioneer equipment: Hover Pack Mk.2, electric shield and laser pistol on battery, black hole and neutron nobelisks.
+HoverMk2|Hover Pack Mk.2
+HoverMk2_D|Four turbines and a photonic core: flies anywhere, twice as fast as the Hover Pack (59 km/h, 112 km/h when sprinting).\n\nAway from the power grid, it draws 200 MW from the player's battery: 30 seconds of flight per battery, 2 minutes per photonic battery. Near a power connection, it plugs itself in and does not use the battery.
+Bouclier|Electric Shield
+Bouclier_D|Electric field harness, worn instead of the suit. Absorbs 200 points of damage, then recharges after 5 seconds without a hit.\n\nRecharging takes 100 MJ per point from the player's battery: 60 points per battery, 240 per photonic battery. Also stops half of the radiation, at 30 MJ per point. Does not protect against gas.
+PistoletLaser|Laser Pistol
+PistoletLaser_D|Continuous beam while the trigger is held: 50 points of damage per second, up to 150 meters, no reloading.\n\nDraws 500 MJ per second from the player's battery: 12 seconds of beam per battery, 48 seconds per photonic battery.\n\nWithin 15 meters, it doubles as a tool: it mows down plants, fells trees (0.8 seconds) and breaks boulders (1.5 seconds). Leaves and wood go to the inventory.
+NobTrouNoir|Black Hole Nobelisk
+NobTrouNoir_D|Opens a black hole for a second and a half. Anything alive within 15 meters is sucked in, then spat out elsewhere: creatures a few hundred meters away, pioneers anywhere on the map.\n\nUsed with the Nobelisk Detonator. Does not break boulders or buildings.
+NobNeutrons|Neutron Nobelisk
+NobNeutrons_D|A neutron wave goes through everything over 60 meters, walls included, and kills creatures. Your buildings, boulders and trees stay intact.\n\nThe area stays radioactive for three minutes: hazmat suit and filters required. A pioneer caught in the wave is badly injured.\n\nUsed with the Nobelisk Detonator.
+Set_Difficulty|Machine heat
+Set_Difficulty_D|Chosen before creating the game, then never changes.\nOff: no machine heats up.\nEasy: only overclocking produces heat.\nHard: the whole load produces heat, even at 100%.\nExtreme: like Hard, but 50% hotter. Without cooling, a machine cannot go above 118%.
+Diff_Off|Off
+Diff_Easy|Easy
+Diff_Hard|Hard
+Diff_Extreme|Extreme
+Set_Test|Test commands
+Set_Test_D|Allows the mod's test commands in the chat (/pf_donner, /pf_jalon, /pf_aide…), for the host and the server admins only.
+Set_Sub|Game rules
+BatterySlot|BATTERY
+NoBattery|No battery
+NoBattery_D|Inventory > BATTERY slot
+FusionLitS|Plasma: lit
+FusionIgnitingS|Plasma: igniting {0} %
+FusionInfoS|{Plasma}\nHelium: {He} / {HeMax} m³\nPellets: {Pellets}\nMagnets: {Temp} °C (max 150)\nCooling: {Cool} / {CoolNeed} °C\nOutput: {Power} / {PowerMax} MW
+FusionMagnets|SUPERCONDUCTING MAGNETS\nStock: {Count} / {Max}\nLife: {Life} %\nUse: {PerHour} / h ({Nominal} / h)\nLasts: {Minutes} min
+ShardSlotTip|Left-click: insert a Power Shard\nRight-click: remove one\n(2 shards per slot)
+HeatGaugeTip|Machine heat: from its normal heat (at 100%) to the safety shutdown (150 °C).\nEfficiency drops above 100 °C.
+HeatOnlyFmt|Efficiency {0}
+HeatRateFmt|Actual {0} ({1})
+HeatTempFmt|{0} °C
+SlotFmt|{0}/{1}
+Goal_Phase6|Complete phase 6: The Ark
+M3Fmt|{0} m³/min
+PerMinFmt|{0} /min
+DegFmt|{0} °C
+CableOverload|WARNING: {0} overloaded cable(s) (max {1}): cut from the network until they cool down. A higher-tier cable is needed.
+ResMaxRate|max. {0} either way
+NetCount|{0} machine(s) · {1} cooler(s)
+NetResCharge|charging, +{0}
+NetResGive|giving back {0}
+NetResIdle|idle
+NetCountRes|{0} · {1} reservoir(s) {2}
+NoCable|No thermal cable connected to this building.
+NoMachine|No machine connected to this network.
+RowShutdown|SHUTDOWN
+RowEff|eff. {0}
+MoreRows|… and {0} more
+StPaused|Paused
+StNoPower|No power
+StRunning|Running
+FanSpeed2|Thermostat: {1} · fan {0}°/s
+Thermostat|Thermostat: {0}
+StNoNet|Connect a thermal cable to its port.
+CoolFormula|{0} × {1}
+CoolNoPower|nothing without power
+PowerFmt|{0} MW
+NoPowerNeeded|none
+ShareFmt|{0} of the network's cooling
+StoredFmt|{0} / {1} °C·s
+ResCharging|Charging
+ResChargingSub2|cooling the machines do not need (they stay below {0})
+ExPlus|+{0}
+FullIn|Full in
+ResGiving|Giving back cooling
+ResGivingSub2|to keep the machines below {0}
+ExMinus|−{0}
+EmptyIn|Empty in
+ResIdle|Idle
+ResFull|full
+ResBalanced|network balanced
+Stable|Stable
+ResEmpty|Empty
+ResEmptySub2|the machines need all the cooling to stay below {0}
+FillLabel|Fills up when
+FillWhen2|there is more cooling
+ResNoNet|no thermal cable connected
+VentFlowOf|{0} / {1}
+PortFree|nothing connected
+PortEmpty|pipe connected, empty
+PortLiquid|{0}: liquid refused, it stays in the pipe
+VentPaused|Paused
+VentPausedSub|releases nothing
+VentNoPower|No power
+VentNoPowerSub|releases nothing without power
+VentRunning|Releasing gas
+VentFull|at maximum: the surplus waits in the pipe
+VentRunningSub|into the atmosphere
+VentIdle|Waiting
+VentNoPipe|no pipe connected
+VentOnlyLiquid|liquid only: refused
+VentNoGas|no gas coming in
+VentLiquidPorts|{0} port(s) with liquid (refused)
+VentGasSub|any gas; liquids are refused
+VentPowerSub|max. {0}
+VentScale|top of the graph: {0}
+ModOre|ore
+ModBufM3|{0} / {1} m³
+ModBufItems|{0} / {1} items
+ModBufEmpty|empty
+ModBufFull|full: connect or empty the outputs, the surplus is lost
+ModBufOk|empties through the outputs
+ModNotLinked|Not attached
+ModPumpIdle|Extractor stopped
+ModMinerIdle|Miner stopped
+ModIdleSub|the module waits for it to produce
+ModRunning|Running
+ModRunOverflow|the miner is saturated: its surplus goes through here
+ModRunLaser|extra outputs for the laser miner
+ModRunSub|follows the miner
+ModMinerSub|{0} · {1}
+ModMinerLaser|{0}\n{1} output(s), {2} from this module
+ModMinerLaser2|{0}\n+{1} output(s) from this module
+ModNoMiner|none
+ModRadius|looks within {0} m
+ModPower|+{0} MW
+ModPowerSub|taken from the miner's cable (no socket)
+ModPowerNone|nothing until it is attached
+ModSurplus|{0} surplus
+ModByp|By-product: {0} ({1})
+ModByPipe|by pipe
+ModByBelt|by belt
+ModNoByp|By-product: none for this resource
+ModScale|top of the graph: {0}
+OutBelt|belt connected
+OutFree|nothing connected
+OutPipeEmpty|pipe connected, empty
+ZoneToxique|Toxic Gas Area
+ZoneToxique_D|Toxic gas pillars: a gas collector placed within 30 m collects toxic gas.
+ZoneHelium|Helium Area (swamp)
+ZoneHelium_D|Swamp: a gas collector placed anywhere in the region collects helium-rich gas.
+CDMinerMk3|Aim at a compatible miner: Mk.3 or laser (Mk.1 module), laser (Mk.2, Mk.3), laser extractor (extractor module)
+CDMinerHasModule|This miner already has a module
+CDAccumulator|Aim at an accumulator: the magnetic trap is an accumulator module
+CDAccumulatorHasTrap|This accumulator already has a magnetic trap
