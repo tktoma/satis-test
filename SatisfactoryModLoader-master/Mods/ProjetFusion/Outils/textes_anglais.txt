@@ -676,3 +676,5 @@ Usage_Codex|/pf_codex: the mod's codex messages, played or not
 Usage_Info|/pf_info: recipe, overclock, power, heat and inventories of the nearest machine
 Usage_Reseau|/pf_reseau: thermal network of the nearest machine (or cooler)
 Usage_Stats|/pf_stats: number of mod buildings placed, by type
+CDCeilingOnly|Attach it to a ceiling: for a wall, use the wall support
+CDWallOnly|Attach it to a wall: for a ceiling, use the ceiling support

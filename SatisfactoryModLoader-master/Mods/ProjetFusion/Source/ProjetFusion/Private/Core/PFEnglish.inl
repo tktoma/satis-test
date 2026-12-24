@@ -677,3 +677,5 @@
 { TEXT("CDMinerHasModule"), TEXT("Cette foreuse a déjà un module"), TEXT("This miner already has a module") },
 { TEXT("CDAccumulator"), TEXT("Visez un accumulateur : le piège magnétique est un module de l'accumulateur"), TEXT("Aim at an accumulator: the magnetic trap is an accumulator module") },
 { TEXT("CDAccumulatorHasTrap"), TEXT("Cet accumulateur a déjà un piège magnétique"), TEXT("This accumulator already has a magnetic trap") },
+{ TEXT("CDCeilingOnly"), TEXT("À fixer au plafond : pour un mur, prenez le support mural"), TEXT("Attach it to a ceiling: for a wall, use the wall support") },
+{ TEXT("CDWallOnly"), TEXT("À fixer au mur : pour un plafond, prenez le support de plafond"), TEXT("Attach it to a wall: for a ceiling, use the ceiling support") },

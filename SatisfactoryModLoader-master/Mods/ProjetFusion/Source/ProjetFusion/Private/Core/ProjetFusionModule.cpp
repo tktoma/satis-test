@@ -1,6 +1,7 @@
 ﻿#include "Core/ProjetFusionModule.h"
 #include "Core/PFBalance.h"
 #include "Thermal/PFHeatHooks.h"
+#include "Thermal/PFSupportPlacement.h"
 #include "Space/PFArche.h"
 #include "Content/PFContent.h"
 #include "MachineEffects/PFMachineFx.h"
@@ -20,6 +21,7 @@ void FProjetFusionModule::StartupModule()
 #if !WITH_EDITOR
 	PFText::RegisterEnglish();
 	PFHeatHooks::Install();
+	PFSupportPlacement::InstallHooks();
 	PFArche::InstallHooks();
 	FPFContent::InstallHooks();
 	UPFMachineFxComponent::InstallHooks();
