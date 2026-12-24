@@ -541,7 +541,8 @@ bool APFLaserPistol::TraceBeam(AFGCharacterPlayer* Shooter, FVector& OutEnd, FHi
 	const float Skip = FMath::Max(0.f, static_cast<float>(FVector::DotProduct(Shooter->GetPawnViewLocation() - From, Direction)));
 	const FVector Start = From + Direction * Skip;
 	OutEnd = Start + Direction * PFBalance::LaserPistolRange;
-	const bool bHit = GetWorld()->LineTraceSingleByChannel(OutHit, Start, OutEnd, TC_WeaponInstantHit, Params);
+	constexpr ECollisionChannel WeaponChannel = ECC_GameTraceChannel6;      // « WeaponInstantHit » dans DefaultEngine.ini (TC_WeaponInstantHit n'existe pas au link)
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(OutHit, Start, OutEnd, WeaponChannel, Params);
 	if (bHit) { OutEnd = OutHit.ImpactPoint; }
 	return bHit;
 }
