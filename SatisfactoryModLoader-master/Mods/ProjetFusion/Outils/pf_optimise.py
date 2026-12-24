@@ -165,6 +165,18 @@ for chemin in INUTILES:
     else:
         dit("NOTE", "pas pu supprimer : " + chemin)
 
+
+# ---------------------------------------------------------------- 7. matériaux refusés par Unreal (25/12 : objets en damier gris dans le jeu)
+bons = 0
+for m in assets("", unreal.Material):
+    if m.get_editor_property("material_domain") != unreal.MaterialDomain.MD_SURFACE:
+        continue
+    if unreal.MaterialEditingLibrary.get_statistics(m).get_editor_property("num_pixel_shader_instructions") > 0:
+        bons += 1
+    else:
+        dit("ERREUR", "matériau refusé par Unreal, damier gris dans le jeu : " + m.get_path_name())
+dit("OK", "Matériaux acceptés par Unreal : %d" % bons)
+
 lignes.append("")
 lignes.append("TOUT EST BON" if not erreurs else "%d erreur(s)" % erreurs)
 with open(os.path.join(PROJET, "Saved", "ProjetFusion_optimise.txt"), "w", encoding="utf-8") as f:

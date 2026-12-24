@@ -355,6 +355,7 @@ Les neuf commandes d'information (`/pf_aide`, `/pf_info`, `/pf_chaleur`, `/pf_re
 
 **`pf_tout.py` fait tout** : il importe objets, gisements, machines, icônes, équipements, trains et sons, puis optimise. Rapport : `Saved/ProjetFusion_tout.txt`.
 Les autres se lancent encore seuls. Après un import fait seul, relancer `pf_optimise.py`. Réglages communs : `pf_reglages.py`.
+Objets en damier gris dans le jeu : `pf_materiau_objets.py` refait leur matériau commun en quelques secondes, puis Alpakit.
 
 ### Modèles (`Modeles3D/commun`)
 

@@ -100,12 +100,24 @@ def param_s(nom, x, y, v):
     return e
 
 
+def masque_neutre():
+    """Image noire du mod au format « masque ». Celle du moteur (EngineResources/Black) est au format « couleur » : Unreal refusait alors le
+    matériau et tous les objets du mod sortaient en damier gris (tktoma, 25/12)."""
+    chemin = DEST_TEX + "/T_PFMasqueNeutre"
+    t = unreal.load_asset(chemin) if eal.does_asset_exist(chemin) else None
+    if not isinstance(t, unreal.Texture2D):
+        t = importe(os.path.join(source, "T_PFMasqueNeutre.png"), DEST_TEX, "T_PFMasqueNeutre")
+    t.set_editor_property("srgb", False)
+    t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    eal.save_loaded_asset(t, False)
+    return chemin + ".T_PFMasqueNeutre"
+
+
 couleur = param_tex("Couleur", -900, -300, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
                     "/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture")
 relief = param_tex("Relief", -900, 0, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL,
                    "/Engine/EngineMaterials/DefaultNormal.DefaultNormal")
-refl = param_tex("Reflexion", -900, 300, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS,
-                 "/Engine/EngineResources/Black.Black")
+refl = param_tex("Reflexion", -900, 300, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, masque_neutre())
 teinte = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -900, -500)
 teinte.set_editor_property("parameter_name", "Teinte")
 teinte.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
@@ -160,7 +172,10 @@ for u in ("used_with_instanced_static_meshes", "used_with_nanite"):
         lignes.append("ATTENTION  M_PFObjetJeu : %s impossible (%s)" % (u, ex))
 mel.recompile_material(mat)
 eal.save_loaded_asset(mat, False)
-lignes.append("OK     M_PFObjetJeu")
+if mel.get_statistics(mat).get_editor_property("num_pixel_shader_instructions") > 0:
+    lignes.append("OK     M_PFObjetJeu")
+else:
+    lignes.append("ERREUR M_PFObjetJeu : refusé par Unreal, tous les objets du mod seraient en damier gris")
 
 
 # ---------------------------------------------------------------- 1 bis. matériaux spéciaux
