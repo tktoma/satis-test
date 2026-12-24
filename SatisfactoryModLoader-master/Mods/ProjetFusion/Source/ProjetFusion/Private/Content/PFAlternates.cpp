@@ -57,7 +57,7 @@ namespace PFAlternates
 void PFAlternates::Apply()
 {
 	// Une alternative n'entre dans le tirage que si tous ces jalons sont achetés : le premier est celui qui la donnait avant,
-	// les autres apportent sa machine ou ses ingrédients (liste calculée depuis les recettes, voir PLAN_CONTENU.md section 15).
+	// les autres apportent sa machine ou ses ingrédients (liste calculée depuis les recettes, voir PLAN_CONTENU.md section 12).
 	const TArray<FEntry> Entries = {
 		// Palier 5
 		PF_ALT(CableTorsade, Mod<UPFSchematic_Thermodynamique>(), Game(TEXT("Schematic_4-1")), Game(TEXT("Schematic_5-1"))),
