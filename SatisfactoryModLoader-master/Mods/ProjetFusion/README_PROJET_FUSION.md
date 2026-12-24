@@ -301,7 +301,7 @@ Les neuf commandes d'information (`/pf_aide`, `/pf_info`, `/pf_chaleur`, `/pf_re
 
 ## 5 bis. Les recettes alternatives (24/12)
 
-74 alternatives du mod sortent des **disques durs**, tirées au sort avec celles du jeu (`PFAlternates.cpp`). Une alternative n'entre dans le tirage que si ses jalons sont achetés. Quand elle demande une pièce qui ne sert qu'à elle (bobine à aimants, acide borique, cellule au thorium), le disque donne aussi la recette de cette pièce. Trois autres se gagnent au M.A.M. (cartouches, poudre, verre blindé). Une partie qui avait déjà des alternatives du mod les garde. Pour tout débloquer d'un coup : `/pf_jalon alternatives`.
+74 alternatives du mod sortent des **disques durs**, tirées au sort avec celles du jeu (`PFAlternates.cpp`). Une alternative n'entre dans le tirage que si ses jalons sont achetés. Quand elle demande une pièce qui ne sert qu'à elle (bobine à aimants, acide borique, cellule au thorium), le disque donne aussi la recette de cette pièce. Trois autres se gagnent au M.A.M. (cartouches, poudre, verre blindé). Une partie qui avait déjà des alternatives du mod les garde. Disques durs en plus de ceux de la carte : boutique AWESOME du jeu (100 coupons, après le jalon 8-5), butin des capsules orbitales (1 par capsule), mission « épaves en orbite » de la catapulte (5 par mission). Pour tout débloquer d'un coup : `/pf_jalon alternatives`.
 
 ## 6. Ce qu'il faut tester en priorité
 

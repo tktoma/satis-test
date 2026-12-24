@@ -926,7 +926,10 @@ void FPFContent::Apply()
 	CDO<UPFRecipe_MissionIridium>()->PFSet(LOCTEXT("R_MissionIr", "Mission : iridium"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(Iridium, 200) }, 600.f, M_Catapulte);
 	CDO<UPFRecipe_MissionPoussiere>()->PFSet(LOCTEXT("R_MissionPous", "Mission : poussière d'étoile"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(PoussiereEtoile, 100) }, 600.f, M_Catapulte);
 	CDO<UPFRecipe_MissionHelium3>()->PFSet(LOCTEXT("R_MissionHe3", "Mission : hélium-3"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(Helium3, 300) }, 600.f, M_Catapulte);
-	for (UPFRecipeBase* Launch : { (UPFRecipeBase*)CDO<UPFRecipe_LancementCapsule>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionIridium>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionPoussiere>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionHelium3>() })
+	// Épaves en orbite (2026-12-24) : 5 disques durs. Avec nos alternatives, les 118 disques de la carte ne suffisent plus ; le jeu en vend aussi à la boutique (100 coupons).
+	const auto DisqueDur = LoadItem(TEXT("/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C"));
+	CDO<UPFRecipe_MissionEpaves>()->PFSet(LOCTEXT("R_MissionEpaves", "Mission : épaves en orbite"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(DisqueDur, 5) }, 600.f, M_Catapulte);
+	for (UPFRecipeBase* Launch : { (UPFRecipeBase*)CDO<UPFRecipe_LancementCapsule>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionIridium>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionPoussiere>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionHelium3>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionEpaves>() })
 	{
 		Launch->PFSetVariablePower(PFBalance::CatapultMinMW, PFBalance::CatapultPlageMW);
 	}
@@ -1454,10 +1457,11 @@ void FPFContent::Apply()
 
 	CDO<UPFSchematic_Prospection>()->PFSet(
 		LOCTEXT("S_Prospection", "Projet Fusion XI : Prospection spatiale"),
-		LOCTEXT("S_Prospection_D", "Sondes d'extraction : lancées par la catapulte, elles reviennent après 10 minutes avec de l'iridium, de la poussière d'étoile ou de l'hélium-3."),
+		LOCTEXT("S_Prospection_D", "Sondes d'extraction : lancées par la catapulte, elles reviennent après 10 minutes avec de l'iridium, de la poussière d'étoile, de l'hélium-3 ou des disques durs."),
 		11,
 		{ Amt(CapsuleOrbitale, 10), Amt(BatteriePhotonique, 100), Amt(ChargePropulsion, 20) },
-		{ UPFRecipe_SondeExtraction::StaticClass(), UPFRecipe_MissionIridium::StaticClass(), UPFRecipe_MissionPoussiere::StaticClass(), UPFRecipe_MissionHelium3::StaticClass() },
+		{ UPFRecipe_SondeExtraction::StaticClass(), UPFRecipe_MissionIridium::StaticClass(), UPFRecipe_MissionPoussiere::StaticClass(), UPFRecipe_MissionHelium3::StaticClass(),
+		  UPFRecipe_MissionEpaves::StaticClass() },
 		1200.f);
 	CDO<UPFSchematic_Prospection>()->PFSetDependencies({ UPFSchematic_Catapulte::StaticClass() });
 

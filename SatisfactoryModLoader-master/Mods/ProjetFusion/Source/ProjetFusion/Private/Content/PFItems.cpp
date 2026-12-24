@@ -630,7 +630,7 @@ UPFDesc_CapsuleOrbitale::UPFDesc_CapsuleOrbitale()
 UPFDesc_SondeExtraction::UPFDesc_SondeExtraction()
 {
 	IconName = TEXT("SondeExtraction");
-	PFSetup(LOCTEXT("SondeExtraction", "Sonde d'extraction"), LOCTEXT("SondeExtraction_D", "Sonde réutilisable : la catapulte la lance vers les astéroïdes ; elle revient avec de l'iridium, de la poussière d'étoile ou de l'hélium-3."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+	PFSetup(LOCTEXT("SondeExtraction", "Sonde d'extraction"), LOCTEXT("SondeExtraction_D", "Sonde réutilisable : la catapulte la lance vers les astéroïdes ou les épaves en orbite ; elle revient avec de l'iridium, de la poussière d'étoile, de l'hélium-3 ou des disques durs."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
 }
 
 #undef LOCTEXT_NAMESPACE

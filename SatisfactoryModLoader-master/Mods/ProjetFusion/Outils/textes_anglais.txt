@@ -262,6 +262,7 @@ R_Lancement|Orbital Capsule Launch
 R_MissionIr|Mission: Iridium
 R_MissionPous|Mission: Stardust
 R_MissionHe3|Mission: Helium-3
+R_MissionEpaves|Mission: Orbital Wrecks
 R_AltCTPlasma|Alternate: Plasma Time Crystal
 R_RfPhoto|Photonic Matter Cooling
 R_POx|Packaged Oxygen
@@ -311,7 +312,7 @@ S_Laser2_D|Miner Module Mk.3 (4,800 items/min with the laser miner) and Extracto
 S_Catapulte|Projet Fusion X: Orbital Catapult
 S_Catapulte_D|Orbital catapult and capsules: each capsule lands at random on the map with alien loot (Somersloops, Mercer Spheres, slugs, hard drive).
 S_Prospection|Projet Fusion XI: Space Prospecting
-S_Prospection_D|Extraction probes: launched by the catapult, they come back after 10 minutes with iridium, stardust or helium-3.
+S_Prospection_D|Extraction probes: launched by the catapult, they come back after 10 minutes with iridium, stardust, helium-3 or hard drives.
 S_Magnetisme|Projet Fusion VII: Extreme Magnetism
 S_Magnetisme_D|Magnetic monopoles, monopole coils, strange matter and strange plating; quark processors and field stabilizers.
 S_Spatiaux|Projet Fusion XII: Space Materials
@@ -501,7 +502,7 @@ ChargePropulsion_D|Antimatter confined between two neutronium plates: the fuel o
 CapsuleOrbitale|Orbital Capsule
 CapsuleOrbitale_D|Armored capsule launched by the orbital catapult. It lands at random on the map with alien loot.
 SondeExtraction|Extraction Probe
-SondeExtraction_D|Reusable probe: the catapult launches it to the asteroids; it comes back with iridium, stardust or helium-3.
+SondeExtraction_D|Reusable probe: the catapult launches it to the asteroids or the orbital wrecks; it comes back with iridium, stardust, helium-3 or hard drives.
 MAM_Diss_D|All machines produce 5% less heat (cumulative: up to -20% with all four levels).
 MAM_Seuil_D|Load only produces heat 5% later (cumulative: +20% with all four levels). Overheating comes that much later.
 MAM_Diss1|Dissipation I

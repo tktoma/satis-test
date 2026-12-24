@@ -1212,6 +1212,12 @@ class PROJETFUSION_API UPFRecipe_MissionHelium3 : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+/** Disques durs récupérés sur les épaves restées en orbite (2026-12-24, choix de tktoma). */
+UCLASS()
+class PROJETFUSION_API UPFRecipe_MissionEpaves : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
 UCLASS()
 class PROJETFUSION_API UPFSchematic_ExtractionLaser1 : public UPFSchematicBase
 {
