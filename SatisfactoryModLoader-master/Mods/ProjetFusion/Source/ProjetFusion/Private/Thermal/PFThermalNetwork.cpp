@@ -10,6 +10,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Content/PFContentBase.h"
+#include "Content/PFResearch.h"
 
 // ------------------------------------------------------------ Appareils
 bool APFHeatSubsystem::IsCoolerDevice(const AFGBuildableFactory* Factory)
@@ -177,6 +178,8 @@ void APFHeatSubsystem::OrientSnapPoints(const TArray<APFThermalCable*>& Cables)
 
 // ------------------------------------------------------------ Ports automatiques
 static const FName AutoPortName(TEXT("PFThermalPort"));
+/** Deuxième port, ouvert par la recherche « Double raccord thermique » (2026-12-24). */
+static const FName SecondPortName(TEXT("PFThermalPort2"));
 
 namespace
 {
@@ -219,6 +222,41 @@ namespace
 		{ TEXT("Build_Accumulateur_C"), FVector(0.f, 774.f, 150.f), 90.f },
 		{ TEXT("Build_CatapulteOrbitale_C"), FVector(0.f, 1174.f, 150.f), 90.f },
 	};
+
+	/**
+	 * Deuxième port : à 78 cm du premier, dans le même plan, au bout d'un collecteur qui les relie. Le côté est choisi pour chaque machine
+	 * par lancer de rayons sur les maillages du jeu (Modeles3D/PortsJeu/double_port.py) : mur juste derrière, rien devant le câble.
+	 * Roulis autour de la sortie du câble : 0 = au-dessus, 90 = côté +Y du port, -90 = côté -Y. Absente de la table : au-dessus.
+	 */
+	constexpr float SecondPortGap = 78.f;
+	struct FPFSecondPort { const TCHAR* ClassName; float Roll; };
+	const FPFSecondPort SecondPorts[] = {
+		{ TEXT("Build_ConstructorMk1_C"), 90.f },
+		{ TEXT("Build_AssemblerMk1_C"), 90.f },
+		{ TEXT("Build_SmelterMk1_C"), -90.f },
+		{ TEXT("Build_Blender_C"), 90.f },
+		{ TEXT("Build_Converter_C"), 90.f },
+		{ TEXT("Build_QuantumEncoder_C"), 90.f },
+		{ TEXT("Build_MinerMk3_C"), -90.f },
+		{ TEXT("Build_WaterPump_C"), 90.f },
+	};
+
+	float SecondPortRoll(const UClass* Class)
+	{
+		for (const UClass* Current = Class; Current; Current = Current->GetSuperClass())
+		{
+			const FString Name = Current->GetName();
+			for (const FPFSecondPort& Entry : SecondPorts) { if (Name == Entry.ClassName) { return Entry.Roll; } }
+		}
+		return 0.f;
+	}
+
+	/** Place du deuxième port par rapport au premier (sa sortie reste +X). */
+	FTransform SecondPortOffset(float Roll)
+	{
+		const float Angle = FMath::DegreesToRadians(Roll);
+		return FTransform(FRotator::ZeroRotator, FVector(0.0, SecondPortGap * FMath::Sin(Angle), SecondPortGap * FMath::Cos(Angle)));
+	}
 
 	/**
 	 * Emplacements choisis en jeu avec /pf_port (17/12) : « Classe;x;y;z;lacet » dans GameUserSettings.ini, section
@@ -319,7 +357,7 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 		TInlineComponentArray<UPFThermalConnection*> Existing(Factory);
 		for (UPFThermalConnection* Connection : Existing)
 		{
-			if (!Connection) { continue; }
+			if (!Connection || Connection->GetFName() == SecondPortName) { continue; }      // 2e port : EnsureSecondPorts
 			if (Connection->GetFName() == AutoPortName) { Port = Connection; }
 			else { bHasBlueprintPort = true; }
 		}
@@ -329,7 +367,7 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 			// seulement le modèle du port, s'il n'y en a pas déjà un sous eux dans le Blueprint.
 			for (UPFThermalConnection* Connection : Existing)
 			{
-				if (!Connection || CheckedPorts.Contains(Connection)) { continue; }
+				if (!Connection || Connection->GetFName() == SecondPortName || CheckedPorts.Contains(Connection)) { continue; }
 				EnsurePortVisual(Factory, Connection);
 				CheckedPorts.Add(Connection);
 			}
@@ -402,6 +440,86 @@ void APFHeatSubsystem::EnsureThermalPorts(const TArray<AFGBuildableFactory*>& Al
 		EnsurePortVisual(Factory, Port);
 		CheckedPorts.Add(Port);
 	}
+	EnsureSecondPorts(AllFactories);
+}
+
+// Deuxième câble par machine (2026-12-24, tktoma : « Deux câbles thermiques par machine après une recherche, comme pour l'électricité ») :
+// machines, refroidisseurs et réservoirs gagnent un 2e port. La chaleur traverse déjà les machines (SolveThermalNetworks) : on peut donc
+// les chaîner l'une à l'autre sans raccord. Un port déjà créé reste, même si la recherche n'est plus lue.
+void APFHeatSubsystem::EnsureSecondPorts(const TArray<AFGBuildableFactory*>& AllFactories)
+{
+	const bool bResearched = PFResearch::HasDoubleCable(GetWorld());
+	for (AFGBuildableFactory* Factory : AllFactories)
+	{
+		if (!IsValid(Factory) || (!IsThermalLoad(Factory) && !IsCoolerDevice(Factory) && !Factory->IsA<APFColdReservoir>())) { continue; }
+		USceneComponent* Root = Factory->GetRootComponent();
+		UPFThermalConnection* First = nullptr;
+		UPFThermalConnection* Second = nullptr;
+		int32 Count = 0;
+		TInlineComponentArray<UPFThermalConnection*> Existing(Factory);
+		for (UPFThermalConnection* Connection : Existing)
+		{
+			if (!Connection) { continue; }
+			if (Connection->GetFName() == SecondPortName) { Second = Connection; continue; }
+			++Count;
+			if (!First || Connection->GetFName() == AutoPortName) { First = Connection; }
+		}
+		// Un bâtiment qui a déjà plusieurs ports dans son Blueprint n'en a pas besoin.
+		if (!Root || !First || Count > 1 || (!Second && !bResearched)) { continue; }
+
+		const float Roll = SecondPortRoll(Factory->GetClass());
+		const FTransform Wanted = (SecondPortOffset(Roll) * First->GetComponentTransform()).GetRelativeTransform(Root->GetComponentTransform());
+		if (Second && CheckedPorts.Contains(Second))
+		{
+			// Comme le premier : un port libre suit son emplacement, un port relié reste au bout de son câble.
+			if (!Second->IsConnected() && !Second->GetRelativeLocation().Equals(Wanted.GetLocation(), 1.f)) { Second->SetRelativeLocationAndRotation(Wanted.GetLocation(), Wanted.GetRotation()); }
+			continue;
+		}
+		if (!Second)
+		{
+			Second = NewObject<UPFThermalConnection>(Factory, SecondPortName);     // même nom sur le serveur et les clients
+			Second->SetupAttachment(Root);
+		}
+		else
+		{
+			// Restauré par la sauvegarde sans être accroché ni enregistré, comme le premier.
+			if (Second->IsRegistered()) { Second->UnregisterComponent(); }
+			Second->SetMobility(EComponentMobility::Movable);
+			if (Second->GetAttachParent() != Root) { Second->AttachToComponent(Root, FAttachmentTransformRules::KeepRelativeTransform); }
+		}
+		Second->SetRelativeLocationAndRotation(Wanted.GetLocation(), Wanted.GetRotation());
+		Second->SetIsReplicated(false);
+		Second->SetNetAddressable();
+		if (!Second->IsRegistered()) { Second->RegisterComponent(); }
+		Second->UpdateComponentToWorld();
+		EnsurePortVisual(Factory, Second);
+		EnsureManifold(Factory, Second, Roll);
+		CheckedPorts.Add(Second);
+	}
+}
+
+// Collecteur qui relie les deux ports (SM_PortThermiqueDouble, Outils/pf_equipements.py) : origine au 2e port, le 1er est 78 cm plus bas.
+void APFHeatSubsystem::EnsureManifold(AFGBuildableFactory* Factory, UPFThermalConnection* Second, float Roll)
+{
+	if (IsNetMode(NM_DedicatedServer) || !Factory || !Second) { return; }
+	static const FName ManifoldName(TEXT("PFThermalPort2_Collecteur"));
+	UStaticMesh* Model = LoadObject<UStaticMesh>(nullptr, TEXT("/ProjetFusion/Buildings/PortThermique/SM_PortThermiqueDouble.SM_PortThermiqueDouble"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Model) { return; }
+	UStaticMeshComponent* Manifold = nullptr;
+	TInlineComponentArray<UStaticMeshComponent*> Meshes(Factory);
+	for (UStaticMeshComponent* Mesh : Meshes) { if (Mesh && Mesh->GetFName() == ManifoldName) { Manifold = Mesh; break; } }
+	if (!Manifold)
+	{
+		Manifold = NewObject<UStaticMeshComponent>(Factory, ManifoldName);
+		Manifold->SetupAttachment(Second);
+	}
+	else if (Manifold->GetAttachParent() != Second) { Manifold->AttachToComponent(Second, FAttachmentTransformRules::KeepRelativeTransform); }
+	Manifold->SetStaticMesh(Model);
+	// Z du modèle = du 1er port vers le 2e. Un quaternion autour de +X amène Z vers -Y, d'où le signe.
+	Manifold->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat(FVector::ForwardVector, -FMath::DegreesToRadians(Roll)));
+	Manifold->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Manifold->SetIsReplicated(false);
+	if (!Manifold->IsRegistered()) { Manifold->RegisterComponent(); }
 }
 
 // Modèle du port (SM_PortThermique, importé par tktoma) ; à défaut, un repère cylindrique provisoire.

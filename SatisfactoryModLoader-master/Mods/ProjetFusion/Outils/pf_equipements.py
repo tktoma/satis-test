@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Projet Fusion — ÉQUIPEMENTS SUR BATTERIE (2026-12-24) : hover pack Mk2, bouclier électrique, pistolet laser.
+Projet Fusion — ÉQUIPEMENTS (2026-12-24) : hover pack Mk2, bouclier électrique, pistolet laser, nobélisques à trou noir et à neutrons ;
+et deux modèles qui n'ont pas d'autre script : fuite de gaz du marais, collecteur du deuxième port thermique.
 
 Lancer dans l'éditeur, APRÈS le Build de Visual Studio et après pf_objets.py (déjà fait) :
 Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_equipements.py
   1. textures et modèles de Modeles3D/Equipements -> /ProjetFusion/Equipment/Textures et /Mesh, icônes -> /ProjetFusion/Icons ;
-  2. matériaux : une instance de M_PFObjetJeu par équipement, et les effets M_PFBouclier (dôme), M_PFRayonLaser, M_PFJetHover ;
+  2. matériaux : une instance de M_PFObjetJeu par équipement, et les effets M_PFBouclier (dôme), M_PFRayonLaser, M_PFJetHover,
+     M_PFHorizon, M_PFDisqueAccretion, M_PFOndeNeutron, M_PFBrumeNeutron, M_PFJetGaz ;
   3. Blueprint Equip_HoverPackMk2, enfant de celui du hover pack du jeu (ses réglages sont posés par le C++).
 Relançable sans risque. Les fichiers du jeu ne sont jamais modifiés. Rapport : Saved/ProjetFusion_equipements.txt
 """
@@ -20,7 +22,8 @@ MODELES = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.p
 SOURCE = os.path.join(MODELES, "Equipements")
 DEST = "/ProjetFusion/Equipment"
 MAT, TEX, MESH = DEST + "/Materials", DEST + "/Textures", DEST + "/Mesh"
-NOMS = ("HoverMk2", "Bouclier", "PistoletLaser")
+NOMS = ("HoverMk2", "Bouclier", "PistoletLaser", "NobeliskTrouNoir", "NobeliskNeutrons", "FuiteGaz")
+ICONES = NOMS[:-1] + ("DoubleRaccord",)      # la fuite de gaz n'est pas un objet ; DoubleRaccord : recherche du M.A.M. thermique
 HOVER_JEU = "/Game/FactoryGame/Equipment/HoverPack/Equip_HoverPack"
 lignes = []
 erreurs = 0
@@ -57,12 +60,13 @@ for chemin in sorted(glob.glob(os.path.join(SOURCE, "T_*.png"))):
         continue
     couleur = nom.endswith("_BC")
     x.set_editor_property("srgb", couleur)
-    x.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT if couleur else unreal.TextureCompressionSettings.TC_MASKS)
-    x.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD)
+    relief = nom.endswith("_N")
+    x.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT if couleur else unreal.TextureCompressionSettings.TC_NORMALMAP if relief else unreal.TextureCompressionSettings.TC_MASKS)
+    x.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP if relief else unreal.TextureGroup.TEXTUREGROUP_WORLD)
     eal.save_loaded_asset(x, False)
     textures[nom] = x
     dit("OK", nom)
-for nom in NOMS:
+for nom in ICONES:
     x = importe(os.path.join(MODELES, "Icones", "T_%s.png" % nom), "/ProjetFusion/Icons", "T_" + nom)
     if not isinstance(x, unreal.Texture2D):
         dit("ERREUR", "icône pas importée : T_" + nom)
@@ -86,7 +90,7 @@ else:
             mi = outils.create_asset("MI_" + nom, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         mel.set_material_instance_parent(mi, parent)
         mel.clear_all_material_instance_parameters(mi)
-        for p, t in (("Couleur", "T_%s_BC" % nom), ("Reflexion", "T_%s_MRE" % nom)):
+        for p, t in (("Couleur", "T_%s_BC" % nom), ("Reflexion", "T_%s_MRE" % nom), ("Relief", "T_%s_N" % nom)):
             if textures.get(t):
                 mel.set_material_instance_texture_parameter_value(mi, p, textures[t])
         mel.set_material_instance_scalar_parameter_value(mi, "AvecReflexion", 1.0)
@@ -109,22 +113,23 @@ def lie(a, sa, b, sb):
         dit("ERREUR", "lien de matériau %s.%s -> %s.%s" % (a.get_class().get_name(), sa, b.get_class().get_name(), sb))
 
 
-def effet(nom, code, scalaires, vecteurs):
+def effet(nom, code, scalaires, vecteurs, opaque=False):
     """Matériau additif sans éclairage, visible des deux côtés, dont l'image vient d'un bout de HLSL :
-    UV, T (temps), F (1 face à la caméra, 0 sur le bord), N (normale du modèle), + paramètres."""
+    UV, T (temps), F (1 face à la caméra, 0 sur le bord), N (normale du modèle), + paramètres. opaque : cache ce qui est derrière."""
     chemin = MAT + "/" + nom
     m = unreal.load_asset(chemin) if eal.does_asset_exist(chemin) else None
     if m is None:
         m = outils.create_asset(nom, MAT, unreal.Material, unreal.MaterialFactoryNew())
     else:
         mel.delete_all_material_expressions(m)
-    for k, v in (("blend_mode", unreal.BlendMode.BLEND_ADDITIVE), ("shading_model", unreal.MaterialShadingModel.MSM_UNLIT), ("two_sided", True), ("use_translucency_vertex_fog", False)):
+    for k, v in (("blend_mode", unreal.BlendMode.BLEND_OPAQUE if opaque else unreal.BlendMode.BLEND_ADDITIVE), ("shading_model", unreal.MaterialShadingModel.MSM_UNLIT), ("two_sided", True), ("use_translucency_vertex_fog", False)):
         try:
             m.set_editor_property(k, v)
         except Exception as e:
             dit("NOTE", "%s.%s ignoré : %s" % (nom, k, e))
     n = noeud(m, "Custom", -400, 0)
-    n.set_editor_property("code", code)
+    # l'import FBX d'Unreal retourne V : on le remet comme dans les modèles (0 au départ de l'effet)
+    n.set_editor_property("code", "UV.y = 1.0 - UV.y;\n" + code.strip() + "\n")
     n.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     entrees = []
     for e in ["UV", "T", "F", "N"] + [k for k, _ in vecteurs] + [k for k, _ in scalaires]:
@@ -192,7 +197,47 @@ float fin = pow(1.0 - v, 1.6) * smoothstep(0.0, 0.04, v);
 float bord = pow(saturate(F), 0.8);
 return lerp(Couleur.rgb, float3(0.75, 0.95, 1.0), pow(1.0 - v, 5.0)) * fin * bord * (0.35 + 0.65 * n) * (0.7 + 0.3 * m) * 2.2;
 """, (), (("Couleur", (0.05, 0.42, 1.0, 1.0)),))
-SPECIAUX = {"SM_PF_Dome": dome, "SM_PF_Rayon": rayon, "SM_PF_Jet": jet}
+# Horizon du trou noir : noir absolu, liseré de lumière déviée sur le bord. Opaque : on ne voit rien au travers.
+horizon = effet("M_PFHorizon", """
+float bord = pow(1.0 - saturate(F), 3.5);
+float n = 0.75 + 0.25 * sin(UV.x * 50.265 + T * 7.0) * sin(UV.y * 31.0 - T * 4.0);
+return Couleur.rgb * bord * n * 14.0 + float3(1.0, 0.85, 0.6) * pow(bord, 4.0) * 20.0;
+""", (), (("Couleur", (1.0, 0.36, 0.06, 1.0)),), True)
+# Disque d'accrétion : UV.x = 0 au bord intérieur, 1 dehors ; UV.y = tour. Bandes de gaz en spirale, plus vives et plus rapides près du trou.
+accretion = effet("M_PFDisqueAccretion", """
+float r = saturate(UV.x);
+float a = UV.y * 6.2831853;
+float tour = T * Vitesse * lerp(6.0, 1.6, r);
+float n = 0.5 + 0.5 * sin(a * 3.0 + r * 13.0 + tour * 3.0);
+n *= 0.6 + 0.4 * sin(a * 7.0 - r * 29.0 + tour * 7.0);
+float bandes = 0.55 + 0.45 * sin(r * 41.0 + sin(a * 2.0 + tour * 2.0) * 1.8);
+float v = pow(1.0 - r, 1.5) * smoothstep(0.0, 0.05, r) * (0.35 + 0.9 * n) * bandes;
+float3 c = lerp(float3(1.0, 0.92, 0.75), Couleur.rgb, saturate(r * 2.6));
+return lerp(c, Couleur.rgb * float3(0.55, 0.22, 0.35), saturate(r * 1.7 - 0.6)) * v * 11.0;
+""", (("Vitesse", 1.0),), (("Couleur", (1.0, 0.36, 0.05, 1.0)),))
+# Onde : coquille mince, plus vive sur le bord de la sphère, parcourue d'anneaux.
+onde = effet("M_PFOndeNeutron", """
+float bord = pow(1.0 - saturate(F), 2.4);
+float n = 0.65 + 0.35 * sin(UV.y * 90.0 - T * 22.0) * sin(UV.x * 62.8318 + T * 3.0);
+return (Couleur.rgb * (bord * 3.2 + 0.10) + float3(1.0, 1.0, 1.0) * pow(bord, 5.0) * 2.0) * n;
+""", (), (("Couleur", (0.12, 0.5, 1.0, 1.0)),))
+# Brume radioactive : nappe basse et lente, bleu Tcherenkov.
+brume = effet("M_PFBrumeNeutron", """
+float a = UV.x * 6.2831853;
+float n = 0.5 + 0.5 * sin(a * 5.0 + T * 0.35 + sin(UV.y * 21.0 + T * 0.5) * 1.6);
+n *= 0.55 + 0.45 * sin(a * 11.0 - T * 0.6 + UV.y * 37.0);
+return Couleur.rgb * pow(1.0 - saturate(F), 1.3) * (0.25 + 0.75 * n) * 0.5;
+""", (), (("Couleur", (0.05, 0.35, 0.9, 1.0)),))
+# Jet de gaz : filets jaune-vert qui montent et se déchirent. UV.x autour, UV.y de bas (0) en haut (1).
+jetgaz = effet("M_PFJetGaz", """
+float v = saturate(UV.y);
+float a = UV.x * 6.2831853;
+float n = 0.5 + 0.5 * sin(a * 4.0 + T * 5.0 + sin(v * 11.0 - T * 19.0) * 1.9);
+float m = 0.5 + 0.5 * sin(v * 27.0 - T * 38.0 + a * 3.0 + sin(a * 2.0 + T * 3.0));
+float fin = pow(1.0 - v, 1.35) * smoothstep(0.0, 0.03, v);
+return lerp(float3(0.95, 1.0, 0.55), Couleur.rgb, saturate(v * 3.5)) * fin * pow(saturate(F), 1.2) * (0.25 + 0.75 * n) * (0.5 + 0.5 * m) * 0.9;
+""", (), (("Couleur", (0.42, 0.62, 0.10, 1.0)),))
+SPECIAUX = {"SM_PF_Sphere": onde, "SM_PF_Disque": accretion, "SM_PF_Geyser": jetgaz, "SM_PF_Dome": dome, "SM_PF_Rayon": rayon, "SM_PF_Jet": jet}
 
 # ---------------------------------------------------------------- 3. modèles
 for chemin in sorted(glob.glob(os.path.join(SOURCE, "SM_*.fbx"))):
@@ -201,7 +246,7 @@ for chemin in sorted(glob.glob(os.path.join(SOURCE, "SM_*.fbx"))):
     for k, v in (("import_mesh", True), ("import_materials", False), ("import_textures", False), ("import_as_skeletal", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)):
         ui.set_editor_property(k, v)
     sm = ui.get_editor_property("static_mesh_import_data")
-    au_sol = nom[3:] in NOMS                    # l'ensemble monté : objet lâché, il lui faut une collision
+    au_sol = nom[3:] in ICONES                    # l'ensemble monté : objet lâché, il lui faut une collision
     for k, v in (("combine_meshes", True), ("auto_generate_collision", au_sol), ("generate_lightmap_u_vs", False), ("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)):
         sm.set_editor_property(k, v)
     mesh = importe(chemin, MESH, nom, ui)
@@ -217,6 +262,23 @@ for chemin in sorted(glob.glob(os.path.join(SOURCE, "SM_*.fbx"))):
     eal.save_loaded_asset(mesh, False)
     d = mesh.get_bounding_box().max - mesh.get_bounding_box().min
     dit("OK", "%s  %.0f x %.0f x %.0f, %d triangles" % (nom, d.x, d.y, d.z, mesh.get_num_triangles(0)))
+
+# Collecteur du 2e port thermique : matériau du jeu, comme le port lui-même (pf_machines.py)
+ui = unreal.FbxImportUI()
+for k, v in (("import_mesh", True), ("import_materials", False), ("import_textures", False), ("import_as_skeletal", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)):
+    ui.set_editor_property(k, v)
+sm = ui.get_editor_property("static_mesh_import_data")
+for k, v in (("combine_meshes", True), ("auto_generate_collision", False), ("generate_lightmap_u_vs", False), ("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)):
+    sm.set_editor_property(k, v)
+double = importe(os.path.join(MODELES, "PortThermique", "SM_PortThermiqueDouble.fbx"), "/ProjetFusion/Buildings/PortThermique", "SM_PortThermiqueDouble", ui)
+usine = unreal.load_asset("/Game/FactoryGame/-Shared/Material/MI_Factory_Base_01")
+if not isinstance(double, unreal.StaticMesh) or not usine:
+    dit("ERREUR", "SM_PortThermiqueDouble : " + ("modèle pas importé" if usine else "MI_Factory_Base_01 introuvable"))
+else:
+    for k in range(len(double.get_editor_property("static_materials"))):
+        double.set_material(k, usine)
+    eal.save_loaded_asset(double, False)
+    dit("OK", "SM_PortThermiqueDouble")
 
 # ---------------------------------------------------------------- 4. Blueprint du hover Mk2
 asset = "Equip_HoverPackMk2"

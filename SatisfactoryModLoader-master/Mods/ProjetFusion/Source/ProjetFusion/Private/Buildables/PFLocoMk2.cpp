@@ -80,9 +80,14 @@ struct FPFTrainHologramHook : public AFGRailroadVehicleHologram
 		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFTrainHologramHook::SetupComponent, Sample,
 			[](USceneComponent* Result, AFGHologram* Self, USceneComponent* AttachParent, UActorComponent* Template, const FName& ComponentName, const FName& SocketName)
 			{
-				if (!Result || !Self || !Result->IsA<USkeletalMeshComponent>()) { return; }
+				if (!Result || !Self) { return; }
 				const UClass* BuildClass = Self->GetBuildClass();
-				if (BuildClass && BuildClass->GetName().Contains(TEXT("LocomotiveMk2"))) { Result->SetHiddenInGame(true, false); }
+				if (!BuildClass) { return; }
+				const FString Name = BuildClass->GetName();
+				const bool bSkeletal = Result->IsA<USkeletalMeshComponent>();
+				if (bSkeletal && Name.Contains(TEXT("LocomotiveMk2"))) { Result->SetHiddenInGame(true, false); }
+				// Wagon Mk2 (24/12) : le conteneur du jeu est un maillage à part, à cacher aussi.
+				else if (Name.Contains(TEXT("WagonMk2")) && (bSkeletal || ComponentName.ToString().Contains(TEXT("CargoMesh")) || (Template && Template->GetName().Contains(TEXT("CargoMesh"))))) { Result->SetHiddenInGame(true, false); }
 			});
 	}
 };

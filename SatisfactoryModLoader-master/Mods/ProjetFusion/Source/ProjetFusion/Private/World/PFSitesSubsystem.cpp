@@ -1,5 +1,6 @@
 ﻿#include "World/PFSitesSubsystem.h"
 #include "World/PFHeliumVent.h"
+#include "World/PFGasLeak.h"
 #include "World/PFZoneBeacon.h"
 #include "World/PFMapArea.h"
 #include "FGGasPillar.h"
@@ -32,6 +33,7 @@
 #include "FGBuildableSubsystem.h"
 #include "Buildables/FGBuildableConveyorBase.h"
 #include "FGConveyorChainActor.h"
+#include "FGWaterVolume.h"
 
 namespace
 {
@@ -379,7 +381,7 @@ void APFSitesSubsystem::ApplySwampGas()
 		bLoaded = true;
 		GasDamage = LoadClass<UDamageType>(nullptr, TEXT("/Game/FactoryGame/-Shared/Blueprint/DamageTypes/BP_PointDamageType_Gas.BP_PointDamageType_Gas_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		PFKeepAlive(GasDamage);
-		UE_LOG(LogProjetFusion, Display, TEXT("[Marais] gaz du marais actif (%.0f dégâts / %.0f s sans masque), type de dégâts du jeu %s"),
+		UE_LOG(LogProjetFusion, Display, TEXT("[Marais] gaz du marais actif (%.0f dégâts / %.0f s ; masque : filtre usé d'autant), type de dégâts du jeu %s"),
 			PFBalance::SwampGasDamage, PFBalance::SwampTickSeconds, GasDamage ? TEXT("trouvé") : TEXT("introuvable (dégâts simples)"));
 	}
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
@@ -389,14 +391,87 @@ void APFSitesSubsystem::ApplySwampGas()
 		if (!Player || !Player->IsAliveAndWell()) { continue; }
 		const TSubclassOf<UFGMapArea> Area = PFGetMapAreaAt(World, Player->GetActorLocation());
 		if (!Area || !GetNameSafe(Area).Contains(PFBalance::HeliumAreaKeyword)) { continue; }
-		bool bMask = false;
-		for (const AFGEquipment* Equipment : Player->GetActiveEquipments())
-		{
-			if (Equipment && Equipment->IsA(AFGGasMask::StaticClass())) { bMask = true; break; }
-		}
-		if (bMask) { continue; } // version simple : le masque protège sans user ses filtres
+		// Le masque du jeu arrête lui-même ces dégâts et use son filtre d'autant (24/12 ; avant, on ne lui envoyait rien).
 		UGameplayStatics::ApplyDamage(Player, PFBalance::SwampGasDamage, Controller, this, GasDamage ? GasDamage : TSubclassOf<UDamageType>(UDamageType::StaticClass()));
 	}
+}
+
+void APFSitesSubsystem::UpdateGasLeaks()
+{
+	UWorld* World = GetWorld();
+	if (!World || PFBalance::SwampGasDamage <= 0.f) { return; }
+	// Autour de quoi : cases du marais (balises du scanner, tous les 400 m) et évents d'hélium. Rayons en cm.
+	struct FSource { FVector Where; int32 Count; float Near; float Far; };
+	TArray<FSource> Sources;
+	for (TActorIterator<APFZoneBeacon_Helium> It(World); It; ++It) { Sources.Add({ It->GetActorLocation(), PFBalance::LeaksPerZone, 0.f, 19000.f }); }
+	for (TActorIterator<APFHeliumVent> It(World); It; ++It) { Sources.Add({ It->GetActorLocation(), PFBalance::LeaksPerVent, 1100.f, 3500.f }); }
+	if (Sources.Num() == 0) { return; }
+
+	TArray<FVector> Players;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APawn* Pawn = It->IsValid() ? It->Get()->GetPawn() : nullptr) { Players.Add(Pawn->GetActorLocation()); }
+	}
+	TArray<AFGWaterVolume*> Waters;
+	for (TActorIterator<AFGWaterVolume> It(World); It; ++It) { Waters.Add(*It); }
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World);
+	TArray<AFGBuildableFactory*> Machines;
+	if (Buildables) { Buildables->GetTypedBuildable<AFGBuildableFactory>(Machines); }
+
+	int32 Placed = 0;
+	for (const FSource& Source : Sources)
+	{
+		// Même tirage à chaque partie : les fuites restent où le joueur les connaît.
+		FRandomStream Random(FMath::RoundToInt32(Source.Where.X * 0.01) * 7919 + FMath::RoundToInt32(Source.Where.Y * 0.01));
+		for (int32 i = 0; i < Source.Count; ++i)
+		{
+			const float Angle = Random.FRandRange(0.f, 2.f * PI);
+			const float Reach = FMath::Lerp(Source.Near, Source.Far, FMath::Sqrt(Random.FRand()));
+			const float Turn = Random.FRandRange(0.f, 360.f);
+			const FVector Point = Source.Where + FVector(Reach * FMath::Cos(Angle), Reach * FMath::Sin(Angle), 0.0);
+			const FIntVector Key(FMath::RoundToInt32(Point.X / 100.0), FMath::RoundToInt32(Point.Y / 100.0), Source.Near > 0.f ? 1 : 0);
+			if (LeakPlacesDone.Contains(Key)) { continue; }
+			// Terrain chargé seulement près d'un joueur ; plus loin, on réessaiera.
+			if (!Players.ContainsByPredicate([&Point](const FVector& Player) { return FVector::DistSquared2D(Player, Point) < FMath::Square(20000.f); })) { continue; }
+			FVector Ground = Point;
+			if (!FindGround(World, Point, 300000.f, -300000.f, Ground)) { continue; }
+			LeakPlacesDone.Add(Key);                 // sol connu : l'endroit convient ou non, une fois pour toutes
+			const TSubclassOf<UFGMapArea> Area = PFGetMapAreaAt(World, Ground);
+			if (Source.Near <= 0.f && (!Area || !GetNameSafe(Area).Contains(PFBalance::HeliumAreaKeyword))) { continue; }
+			FHitResult Hit;
+			FCollisionQueryParams Params(TEXT("PFGasLeak"), false);
+			if (!World->LineTraceSingleByObjectType(Hit, Ground + FVector(0, 0, 50), Ground - FVector(0, 0, 50), FCollisionObjectQueryParams(ECC_WorldStatic), Params) || Hit.ImpactNormal.Z < 0.8f) { continue; }
+			if (Hit.GetActor() && Hit.GetActor()->IsA<AFGBuildable>()) { continue; }                      // sur une dalle du joueur
+			if (Waters.ContainsByPredicate([&Ground](AFGWaterVolume* Water) { return IsValid(Water) && Water->EncompassesPoint(Ground + FVector(0, 0, 40)); })) { continue; }
+			if (Machines.ContainsByPredicate([&Ground](const AFGBuildableFactory* Machine) { return IsValid(Machine) && FVector::DistSquared2D(Machine->GetActorLocation(), Ground) < FMath::Square(1200.f); })) { continue; }
+			FActorSpawnParameters Spawn;
+			Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			Spawn.ObjectFlags |= RF_Transient;
+			const FQuat Slope = FQuat::FindBetweenNormals(FVector::UpVector, Hit.ImpactNormal);
+			if (World->SpawnActor<APFGasLeak>(APFGasLeak::StaticClass(), FTransform(Slope * FRotator(0.f, Turn, 0.f).Quaternion(), Ground), Spawn)) { ++Placed; }
+		}
+	}
+	if (Placed > 0) { UE_LOG(LogProjetFusion, Display, TEXT("[Marais] %d fuite(s) de gaz posée(s)"), Placed); }
+}
+
+bool APFSitesSubsystem::ThrowCreature(ACharacter* Creature, const FVector& From)
+{
+	UWorld* World = GetWorld();
+	if (!World || !IsValid(Creature)) { return false; }
+	TArray<AFGWaterVolume*> Waters;
+	for (TActorIterator<AFGWaterVolume> It(World); It; ++It) { Waters.Add(*It); }
+	const float Half = Creature->GetSimpleCollisionHalfHeight();
+	for (int32 Try = 0; Try < 24; ++Try)
+	{
+		const float Angle = FMath::FRandRange(0.f, 2.f * PI);
+		const float Reach = FMath::FRandRange(PFBalance::NobeliskThrowMin, PFBalance::NobeliskThrowMax) * (Try < 12 ? 1.f : 0.6f);      // terrain lointain pas chargé : plus près
+		FVector Ground;
+		if (!FindGround(World, From + FVector(Reach * FMath::Cos(Angle), Reach * FMath::Sin(Angle), 0.0), 300000.f, -300000.f, Ground)) { continue; }
+		if (Waters.ContainsByPredicate([&Ground](AFGWaterVolume* Water) { return IsValid(Water) && Water->EncompassesPoint(Ground + FVector(0, 0, 60)); })) { continue; }
+		if (Creature->GetCharacterMovement()) { Creature->GetCharacterMovement()->StopMovementImmediately(); }
+		if (Creature->TeleportTo(Ground + FVector(0.0, 0.0, Half + 60.0), FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), false, true)) { return true; }
+	}
+	return false;
 }
 
 void APFSitesSubsystem::UpdateZoneBeacons()
@@ -448,6 +523,7 @@ void APFSitesSubsystem::SpawnAll()
 	// Codex : messages du mod, dès que le jeu a chargé les siens (essai toutes les 15 s).
 	if (!bCodexRegistered) { bCodexRegistered = PFCodex::Register(GetWorld()); }
 	UpdateZoneBeacons();
+	UpdateGasLeaks();
 
 	// Sites intégrés déplacés : on retire le gisement resté à l'ancienne place (sans foreuse dessus).
 	if (UWorld* World = GetWorld())

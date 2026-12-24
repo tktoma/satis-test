@@ -29,6 +29,8 @@ UCLASS() class PROJETFUSION_API UPFResearch_Seuil1 : public UPFSchematicBase { G
 UCLASS() class PROJETFUSION_API UPFResearch_Seuil2 : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_Seuil3 : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_Seuil4 : public UPFSchematicBase { GENERATED_BODY() };
+/** Double raccord thermique (2026-12-24) : deux câbles thermiques par machine, comme « Upgraded Power Connectors » pour le courant. */
+UCLASS() class PROJETFUSION_API UPFResearch_DoubleRaccord : public UPFSchematicBase { GENERATED_BODY() };
 
 /** Arbre M.A.M. « Projet Fusion : hautes énergies » (2026-12-24) : équipements sur batterie, après le jalon IV. */
 UCLASS()
@@ -41,6 +43,8 @@ public:
 UCLASS() class PROJETFUSION_API UPFResearch_HoverMk2 : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_Bouclier : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_PistoletLaser : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_NobeliskTrouNoir : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_NobeliskNeutrons : public UPFSchematicBase { GENERATED_BODY() };
 
 namespace PFResearch
 {
@@ -48,4 +52,6 @@ namespace PFResearch
 	TArray<TSubclassOf<UFGSchematic>> AllSchematics();
 	/** Effets achetés dans une partie : réduction de la chaleur (0 à 0,2) et seuil de charge (0 à 0,2). */
 	void GetHeatModifiers(UWorld* World, float& OutReduction, float& OutThreshold);
+	/** Recherche « Double raccord thermique » achetée : deux câbles thermiques par machine. */
+	bool HasDoubleCable(UWorld* World);
 }

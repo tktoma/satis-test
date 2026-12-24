@@ -364,3 +364,11 @@ if not SEULS or "ConvoyeurMagnetique" in SEULS:
         b2 = box((48, 48, 4), (x, 0, 3), "acier", 0.5, group=[]); b2.hide_render = False; objets.append(b2)
     rendu("ConvoyeurMagnetique", objets, direction=(0.75, -1.0, 0.7))
 print("FINI")
+# ------------------------------------------------------------ recherche « Double raccord thermique » (24/12) : les deux ports et leurs câbles
+if not SEULS or "DoubleRaccord" in SEULS:
+    p_, d_ = importe("PortThermique/SM_PortThermique.fbx"), importe("PortThermique/SM_PortThermiqueDouble.fbx")
+    objets = [copie(p_, (0, 0, 0)), copie(p_, (0, 0, -78)), copie(d_, (0, 0, 0))]
+    for z in (0, -78):
+        objets.append(copie(M["c2"], (0, 0, z), scale=(0.42, 1, 1)))
+        b = disque(8, 84.4, "lumiere_vive", 0.6); b.location.z = z; b.hide_render = False; objets.append(b)
+    rendu("DoubleRaccord", objets, direction=(1.0, -0.8, 0.5))

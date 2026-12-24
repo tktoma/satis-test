@@ -8,6 +8,7 @@
 #include "PFBalance.h"
 #include "Engine/Texture2D.h"
 #include "Equipment/PFEquipment.h"
+#include "Equipment/PFNobelisks.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -116,6 +117,12 @@ void UPFResearchTree::PFBuild()
 	CDO<UPFResearch_Seuil2>()->PFSetResearch(LOCTEXT("MAM_Seuil2", "Seuil thermique II"), SeuilD, { Amt(LaineRoche, 200), Amt(Computer, 20) }, 180.f, Icon);
 	CDO<UPFResearch_Seuil3>()->PFSetResearch(LOCTEXT("MAM_Seuil3", "Seuil thermique III"), SeuilD, { Amt(CarbureBore, 100), Amt(Computer, 50) }, 240.f, Icon);
 	CDO<UPFResearch_Seuil4>()->PFSetResearch(LOCTEXT("MAM_Seuil4", "Seuil thermique IV"), SeuilD, { Amt(NitrureBore, 100), Amt(ComputerSuper, 10) }, 300.f, Icon);
+	// Deux câbles par machine (24/12).
+	UTexture2D* CableIcon = LoadObject<UTexture2D>(nullptr, TEXT("/ProjetFusion/Icons/T_DoubleRaccord.T_DoubleRaccord"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	CDO<UPFResearch_DoubleRaccord>()->PFSetResearch(LOCTEXT("MAM_Double", "Double raccord thermique"),
+		LOCTEXT("MAM_Double_D", "Chaque machine, refroidisseur et réservoir de froid reçoit un deuxième port thermique : deux câbles par machine, et des machines en chaîne sans raccord. La chaleur de toute la chaîne passe dans les câbles : attention à leur limite."),
+		{ Amt(TigeCu, 200), Amt(LaineRoche, 100), Amt(Computer, 15) }, 240.f, CableIcon ? CableIcon : Icon);
+	CDO<UPFResearch_DoubleRaccord>()->PFSetDependencies({ UPFResearch_Dissipation1::StaticClass(), UPFResearch_Seuil1::StaticClass() });
 	CDO<UPFResearch_Dissipation2>()->PFSetDependencies({ UPFResearch_Dissipation1::StaticClass() });
 	CDO<UPFResearch_Dissipation3>()->PFSetDependencies({ UPFResearch_Dissipation2::StaticClass() });
 	CDO<UPFResearch_Dissipation4>()->PFSetDependencies({ UPFResearch_Dissipation3::StaticClass() });
@@ -127,7 +134,7 @@ void UPFResearchTree::PFBuild()
 	Tree->mDisplayName = LOCTEXT("MAM_Tree", "Projet Fusion : thermique");
 	Tree->mPreUnlockDisplayName = Tree->mDisplayName;
 	Tree->mPreUnlockDescription = LOCTEXT("MAM_Tree_Pre", "Débloqué par le jalon « Projet Fusion I : Thermodynamique ».");
-	Tree->mPostUnlockDescription = LOCTEXT("MAM_Tree_D", "Recherches sur la chaleur des machines : en produire moins, et chauffer plus tard.");
+	Tree->mPostUnlockDescription = LOCTEXT("MAM_Tree_D", "Recherches sur la chaleur des machines : en produire moins, chauffer plus tard, et brancher deux câbles thermiques par machine.");
 	if (Icon) { Tree->mResearchTreeIcon.SetResourceObject(Icon); }
 	UPFSchematicPurchasedDependency* Unlock = NewObject<UPFSchematicPurchasedDependency>(Tree);
 	PFKeepAlive(Unlock);
@@ -148,6 +155,7 @@ void UPFResearchTree::PFBuild()
 		{ UPFResearch_Seuil2::StaticClass(), FVector2D(6, 2), { FVector2D(6, 0) } },
 		{ UPFResearch_Seuil3::StaticClass(), FVector2D(6, 4), { FVector2D(6, 2) } },
 		{ UPFResearch_Seuil4::StaticClass(), FVector2D(6, 6), { FVector2D(6, 4) } },
+		{ UPFResearch_DoubleRaccord::StaticClass(), FVector2D(4, 2), { FVector2D(2, 0), FVector2D(6, 0) } },
 	};
 	int32 Filled = 0;
 	for (const FNodeDef& Def : Defs)
@@ -178,12 +186,20 @@ void UPFResearchTree_Energies::PFBuild()
 	};
 	Fill(CDO<UPFResearch_HoverMk2>(), UPFDesc_HoverMk2::StaticClass(), UPFRecipe_HoverMk2::StaticClass(), { Amt(Magnet, 20), Amt(TurboMotor, 20) }, 300.f);
 	Fill(CDO<UPFResearch_Bouclier>(), UPFDesc_Bouclier::StaticClass(), UPFRecipe_Bouclier::StaticClass(), { Amt(Magnet, 20), Amt(Battery, 100), Amt(SuperComputer, 5) }, 300.f);
+	const auto Capsule = TSubclassOf<UFGItemDescriptor>(UPFDesc_TrouNoirEncapsule::StaticClass());
+	const auto Exotic = TSubclassOf<UFGItemDescriptor>(UPFDesc_MatiereExotique::StaticClass());
+	const auto Neutrons = TSubclassOf<UFGItemDescriptor>(UPFDesc_ChargeNeutrons::StaticClass());
+	const auto Nobelisk = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/NobeliskExplosive/Desc_NobeliskExplosive.Desc_NobeliskExplosive_C"));
+	const auto Nuke = GameItem(TEXT("/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Desc_NobeliskNuke.Desc_NobeliskNuke_C"));
+	Fill(CDO<UPFResearch_NobeliskTrouNoir>(), UPFDesc_NobeliskTrouNoir::StaticClass(), UPFRecipe_NobeliskTrouNoir::StaticClass(), { Amt(Capsule, 1), Amt(Exotic, 20), Amt(Nobelisk, 50) }, 300.f);
+	Fill(CDO<UPFResearch_NobeliskNeutrons>(), UPFDesc_NobeliskNeutrons::StaticClass(), UPFRecipe_NobeliskNeutrons::StaticClass(), { Amt(Neutrons, 10), Amt(Nuke, 5) }, 300.f);
+	CDO<UPFResearch_NobeliskNeutrons>()->PFSetDependencies({ UPFResearch_NobeliskTrouNoir::StaticClass() });
 	Fill(CDO<UPFResearch_PistoletLaser>(), UPFDesc_PistoletLaser::StaticClass(), UPFRecipe_PistoletLaser::StaticClass(), { Amt(Emitter, 3), Amt(Photonic, 10) }, 300.f);
 
 	Tree->mDisplayName = LOCTEXT("MAM_Energies", "Projet Fusion : hautes énergies");
 	Tree->mPreUnlockDisplayName = Tree->mDisplayName;
 	Tree->mPreUnlockDescription = LOCTEXT("MAM_Energies_Pre", "Débloqué par le jalon « Projet Fusion IV : Hautes énergies ».");
-	Tree->mPostUnlockDescription = LOCTEXT("MAM_Energies_D", "Équipements du pionnier alimentés par la batterie de son emplacement : hover pack Mk2, bouclier électrique, pistolet laser.");
+	Tree->mPostUnlockDescription = LOCTEXT("MAM_Energies_D", "Équipements du pionnier : hover pack Mk2, bouclier électrique et pistolet laser sur batterie, nobélisques à trou noir et à neutrons.");
 	if (UTexture2D* Icon = UFGItemDescriptor::GetBigIcon(Photonic)) { PFKeepAlive(Icon); Tree->mResearchTreeIcon.SetResourceObject(Icon); }
 	UPFSchematicPurchasedDependency* Unlock = NewObject<UPFSchematicPurchasedDependency>(Tree);
 	PFKeepAlive(Unlock);
@@ -194,14 +210,15 @@ void UPFResearchTree_Energies::PFBuild()
 	PFKeepAlive(NodeClass);
 	if (!NodeClass) { return; }   // déjà signalé par l'arbre thermique
 	int32 Filled = 0;
-	struct FPlace { TSubclassOf<UFGSchematic> Schematic; FVector2D At; };
+	struct FPlace { TSubclassOf<UFGSchematic> Schematic; FVector2D At; TArray<FVector2D> Parents; };
 	const TArray<FPlace> Places = {
-		{ UPFResearch_HoverMk2::StaticClass(), FVector2D(2, 0) }, { UPFResearch_Bouclier::StaticClass(), FVector2D(4, 0) }, { UPFResearch_PistoletLaser::StaticClass(), FVector2D(6, 0) } };
+		{ UPFResearch_HoverMk2::StaticClass(), FVector2D(2, 0), {} }, { UPFResearch_Bouclier::StaticClass(), FVector2D(4, 0), {} }, { UPFResearch_PistoletLaser::StaticClass(), FVector2D(6, 0), {} },
+		{ UPFResearch_NobeliskTrouNoir::StaticClass(), FVector2D(8, 0), {} }, { UPFResearch_NobeliskNeutrons::StaticClass(), FVector2D(8, 2), { FVector2D(8, 0) } } };
 	for (const FPlace& Place : Places)
 	{
 		UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
 		PFKeepAlive(Node);
-		if (FillNode(Node, Place.Schematic, Place.At, {})) { ++Filled; }
+		if (FillNode(Node, Place.Schematic, Place.At, Place.Parents)) { ++Filled; }
 		Tree->mNodes.Add(Node);
 	}
 	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « hautes énergies » : %d nœud(s), %d rempli(s)"), Tree->mNodes.Num(), Filled);
@@ -211,7 +228,9 @@ TArray<TSubclassOf<UFGSchematic>> PFResearch::AllSchematics()
 {
 	return { UPFResearch_Dissipation1::StaticClass(), UPFResearch_Dissipation2::StaticClass(), UPFResearch_Dissipation3::StaticClass(), UPFResearch_Dissipation4::StaticClass(),
 		UPFResearch_Seuil1::StaticClass(), UPFResearch_Seuil2::StaticClass(), UPFResearch_Seuil3::StaticClass(), UPFResearch_Seuil4::StaticClass(),
-		UPFResearch_HoverMk2::StaticClass(), UPFResearch_Bouclier::StaticClass(), UPFResearch_PistoletLaser::StaticClass() };
+		UPFResearch_DoubleRaccord::StaticClass(),
+		UPFResearch_HoverMk2::StaticClass(), UPFResearch_Bouclier::StaticClass(), UPFResearch_PistoletLaser::StaticClass(),
+		UPFResearch_NobeliskTrouNoir::StaticClass(), UPFResearch_NobeliskNeutrons::StaticClass() };
 }
 
 void PFResearch::GetHeatModifiers(UWorld* World, float& OutReduction, float& OutThreshold)
@@ -224,6 +243,12 @@ void PFResearch::GetHeatModifiers(UWorld* World, float& OutReduction, float& Out
 	const TSubclassOf<UFGSchematic> Seuil[] = { UPFResearch_Seuil1::StaticClass(), UPFResearch_Seuil2::StaticClass(), UPFResearch_Seuil3::StaticClass(), UPFResearch_Seuil4::StaticClass() };
 	for (const TSubclassOf<UFGSchematic>& S : Diss) { if (Schematics->IsSchematicPurchased(S)) { OutReduction += PFBalance::ResearchHeatReductionStep; } }
 	for (const TSubclassOf<UFGSchematic>& S : Seuil) { if (Schematics->IsSchematicPurchased(S)) { OutThreshold += PFBalance::ResearchLoadThresholdStep; } }
+}
+
+bool PFResearch::HasDoubleCable(UWorld* World)
+{
+	AFGSchematicManager* Schematics = World ? AFGSchematicManager::Get(World) : nullptr;
+	return Schematics && Schematics->IsSchematicPurchased(UPFResearch_DoubleRaccord::StaticClass());
 }
 
 #undef LOCTEXT_NAMESPACE

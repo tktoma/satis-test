@@ -457,6 +457,17 @@ class PROJETFUSION_API UPFRecipe_PistoletLaser : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+// Nobélisques (2026-12-24)
+UCLASS()
+class PROJETFUSION_API UPFRecipe_NobeliskTrouNoir : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_NobeliskNeutrons : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
 UCLASS()
 class PROJETFUSION_API UPFRecipe_AltSingulariteTrouNoir : public UPFRecipeBase
 {
@@ -1312,6 +1323,19 @@ class PROJETFUSION_API UPFDescV_LocomotiveMk2 : public UPFVehicleDescBase
 	GENERATED_BODY()
 public:
 	UPFDescV_LocomotiveMk2();
+};
+/** Wagon Mk2 (2026-12-24) : 64 emplacements ou 4 800 m³, deux fois le wagon du jeu. */
+UCLASS()
+class PROJETFUSION_API UPFBuild_WagonMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFDescV_WagonMk2 : public UPFVehicleDescBase
+{
+	GENERATED_BODY()
+public:
+	UPFDescV_WagonMk2();
 };
 UCLASS()
 class PROJETFUSION_API UPFBuild_GareMk2 : public UPFRecipeBase

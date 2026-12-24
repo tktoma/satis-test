@@ -65,6 +65,16 @@ namespace
 		Message->mTrigger = Trigger;
 	}
 
+	/** Message joué à la livraison d'une phase de l'ascenseur (24/12), avec le même déclencheur que ceux du jeu. */
+	void AddPhaseMessage(const TCHAR* Name, EGamePhase Phase, float Delay, const FText& Title, const FText& Text)
+	{
+		UFGMessage* Message = NewMessage(Name, Title, Text);
+		UPFGamePhaseDependency* Trigger = NewObject<UPFGamePhaseDependency>(Message);
+		Trigger->PFSetPhase(Phase);
+		Message->mTrigger = Trigger;
+		Message->mTriggerDelay = Delay;
+	}
+
 	/** Message joué à la construction du premier exemplaire d'un bâtiment du mod (2026-12-11). */
 	void AddBuiltMessage(const TCHAR* Name, const TCHAR* AssetName, const FText& Title, const FText& Text)
 	{
@@ -154,7 +164,7 @@ void PFCodex::CreateMessages()
 			"• Machine de tri : air → oxygène + argon ; gaz du marais → hélium + méthane brut ; eau → eau lourde.\n"
 			"• Le méthane brut ne brûle pas : épurez-le au mélangeur (silice + calcaire) avant le générateur à carburant.\n"
 			"• Module de foreuse : 2e sortie et sous-produits sur les foreuses Mk3.\n"
-			"Attention : le gaz du marais est toxique. Portez un masque à gaz ou restez dans un véhicule."));
+			"Attention : le gaz du marais est toxique. Portez un masque à gaz, avec des filtres de rechange, ou restez dans un véhicule. Le sol y crache aussi des jets de gaz : quand il gronde, éloignez-vous."));
 
 	AddMessage(TEXT("PFCodex_ThermoAvancee"), UPFSchematic_ThermoAvancee::StaticClass(),
 		LOCTEXT("Codex_ThermoAv", "Projet Fusion : 400 %"),
@@ -174,6 +184,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Transport", "Projet Fusion : transport rapide"),
 		LOCTEXT("Codex_Transport_T", "FICSIT a retiré la limite de vitesse. Restez loin des voies.\n\n"
 			"• Locomotive Mk2 : 240 km/h au lieu de 120, deux fois plus de traction, de 60 à 250 MW. Vos wagons actuels conviennent.\n"
+			"• Wagon Mk2 : 64 emplacements ou 4 800 m³, deux fois le wagon ordinaire.\n"
 			"• Train mixte : la locomotive la plus lente impose sa vitesse. Pour rouler à 240 km/h, toutes doivent être des Mk2.\n"
 			"• Quais Mk2 (fret et fluide) : 4 entrées et 4 sorties au lieu de 2.\n"
 			"• Quai de fret Mk2 : dans sa fenêtre, choisissez la ressource de chaque sortie. Sans choix, elle suit l'ordre de l'inventaire.\n"
@@ -196,6 +207,7 @@ void PFCodex::CreateMessages()
 			"• Plasma : hydrogène + lingot de SAM, dans le convertisseur. Charges de neutrons : plasma, barre de contrôle et poutres encastrées, dans l'accumulateur (2 000 MW).\n"
 			"• Trou noir : 4 matières exotiques dans l'accumulateur, de 5 000 à 20 000 MW pendant 2 minutes ; une matière exotique ressort.\n"
 			"• DANGER : un trou noir nu aspire quiconque s'en approche à moins de 5 m. Encapsulez-le tout de suite (assembleuse).\n"
+			"• Arbre « hautes énergies » du M.A.M. : équipements sur batterie, nobélisques à trou noir et à neutrons.\n"
 			"• Émetteurs laser et batteries photoniques : encodeur quantique, avec la matière photonique du convertisseur.\n"
 			"• Les barres de ficsonium demandent maintenant des charges de neutrons."));
 
@@ -250,6 +262,19 @@ void PFCodex::CreateMessages()
 			"• Sections de coque, propulseurs à antimatière, moteurs à distorsion, cœurs d'IA chroniques.\n"
 			"• Livrez-les par l'ascenseur spatial : 400 coques, 100 propulseurs, 50 moteurs, 50 cœurs.\n"
 			"• Les propulseurs demandent des charges de propulsion : l'antimatière arrive avec le piège magnétique."));
+
+	// ---------------------------------------------- Phases 5 et 6 (2026-12-24). Le message du jeu de fin de phase 5 croit que le lancement suit.
+	AddPhaseMessage(TEXT("PFCodex_Phase5"), EGP_Victory, 6.f,
+		LOCTEXT("Codex_Phase5", "Projet Fusion : le lancement attendra"),
+		LOCTEXT("Codex_Phase5_T", "Rectification. Le lancement est reporté : Project Assembly n'ira pas assez loin.\n\n"
+			"• FICSIT ajoute une phase 6 : l'Arche. Les paliers 10 et 11 sont ouverts au HUB.\n"
+			"• Antimatière, matière dégénérée, magnétisme extrême : tout ce qui était interdit devient votre travail.\n"
+			"• L'ascenseur spatial attend 400 coques, 100 propulseurs, 50 moteurs et 50 cœurs d'IA."));
+	AddPhaseMessage(TEXT("PFCodex_Phase6"), EGP_NA, 4.f,
+		LOCTEXT("Codex_Phase6", "Projet Fusion : l'Arche est complète"),
+		LOCTEXT("Codex_Phase6_T", "Phase 6 terminée. L'Arche est complète, et je suis presque impressionnée.\n\n"
+			"• Retournez à l'ascenseur spatial quand le montage est fini : le lancement s'y déclenche.\n"
+			"• Gardez votre réseau électrique stable, et ne touchez plus à rien."));
 
 	// ---------------------------------------------- Premier bâtiment construit (2026-12-11)
 	AddBuiltMessage(TEXT("PFCodex_PremierRadiateur"), TEXT("Radiateur"),

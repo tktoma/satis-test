@@ -32,6 +32,7 @@
 #include "FGResourceSinkSubsystem.h"
 #include "Content/PFItems.h"
 #include "Equipment/PFEquipment.h"
+#include "Equipment/PFNobelisks.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "EngineUtils.h"
@@ -123,7 +124,7 @@ namespace
 	/** Objet par son nom court (même règle que /pf_donner) : PFDesc_<Nom> du mod, sinon Desc_<Nom> du jeu. */
 	TSubclassOf<UFGItemDescriptor> FindItem(const FString& Name)
 	{
-		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass(), UPFEquipmentDescBase::StaticClass() })
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass(), UPFEquipmentDescBase::StaticClass(), UPFNobeliskDescBase::StaticClass() })
 		{
 			TArray<UClass*> Classes;
 			GetDerivedClasses(Base, Classes);
@@ -1034,6 +1035,16 @@ namespace
 			Check.bExists = Locomotive != nullptr;
 			if (!Locomotive) { Check.Errors.Add(TEXT("Blueprint manquant (Buildings/LocomotiveMk2/BP_LocomotiveMk2) : lancer Outils/pf_trains.py dans l'éditeur")); }
 			else if (!GetNameSafe(Locomotive->GetSuperClass()).StartsWith(TEXT("BP_Locomotive"))) { Check.Errors.Add(TEXT("parent attendu : BP_Locomotive")); }
+			Checks.Add(Check);
+		}
+		// Wagon Mk2 (24/12)
+		{
+			FPFBlueprintCheck Check;
+			Check.Name = TEXT("WagonMk2");
+			const UClass* Wagon = TSoftClassPtr<AFGVehicle>(FSoftObjectPath(FPFTrains::WagonClassPath)).LoadSynchronous();
+			Check.bExists = Wagon != nullptr;
+			if (!Wagon) { Check.Errors.Add(TEXT("Blueprint manquant (Buildings/WagonMk2/BP_WagonMk2) : lancer Outils/pf_trains.py dans l'éditeur")); }
+			else if (!GetNameSafe(Wagon->GetSuperClass()).StartsWith(TEXT("BP_FreightWagon"))) { Check.Errors.Add(TEXT("parent attendu : BP_FreightWagon")); }
 			Checks.Add(Check);
 		}
 		return Checks;

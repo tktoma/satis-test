@@ -4,6 +4,7 @@
 #include "Content/PFCodex.h"
 #include "Content/PFResearch.h"
 #include "Equipment/PFEquipment.h"
+#include "Equipment/PFNobelisks.h"
 #include "Content/PFRecipes.h"
 #include "PFBalance.h"
 #include "FGConveyorChainSubsystem.h"
@@ -13,6 +14,7 @@
 #include "Buildables/PFBuildables.h"
 #include "Buildables/PFTrains.h"
 #include "FGLocomotive.h"
+#include "FGFreightWagon.h"
 #include "FGCategory.h"
 #include "Buildables/FGBuildable.h"
 #include "Buildables/FGBuildableGeneratorFuel.h"
@@ -313,9 +315,10 @@ UPFDescB_CentraleFusion::UPFDescB_CentraleFusion() { PFSetup(TEXT("CentraleFusio
 
 // Train Mk2 (décidé le 2026-12-11, fait le 23/12)
 UPFDescV_LocomotiveMk2::UPFDescV_LocomotiveMk2() { PFSetup(TEXT("LocomotiveMk2"), LOCTEXT("V_LocomotiveMk2", "Locomotive électrique Mk2"), LOCTEXT("V_LocomotiveMk2_D", "Propulsion magnétique : 240 km/h, le double de la première locomotive, et une traction deux fois plus forte. De 60 à 250 MW. Les wagons du jeu suivent. Dans un train mixte, la locomotive la plus lente impose sa vitesse.")); }
+UPFDescV_WagonMk2::UPFDescV_WagonMk2() { PFSetup(TEXT("WagonMk2"), LOCTEXT("V_WagonMk2", "Wagon de fret Mk2"), LOCTEXT("V_WagonMk2_D", "Conteneur caréné sur bogies magnétiques, dans la ligne de la locomotive Mk2. Transporte des objets ou un fluide, comme le wagon du jeu, mais deux fois plus : 64 emplacements ou 4 800 m³. Roule à 240 km/h derrière des locomotives Mk2.")); }
 UPFDescB_GareMk2::UPFDescB_GareMk2() { PFSetup(TEXT("GareMk2"), LOCTEXT("B_GareMk2", "Gare Mk2"), LOCTEXT("B_GareMk2_D", "Tous les quais de cette gare, du jeu ou Mk2, chargent et déchargent les trains 2 fois plus vite. 100 MW."), PFCat::Trains()); }
-UPFDescB_QuaiFretMk2::UPFDescB_QuaiFretMk2() { PFSetup(TEXT("QuaiFretMk2"), LOCTEXT("B_QuaiFretMk2", "Quai de fret Mk2"), LOCTEXT("B_QuaiFretMk2_D", "Charge et décharge les wagons de fret, avec 4 entrées et 4 sorties de tapis au lieu de 2. Chaque sortie peut être réservée à une ressource (dans la fenêtre du quai) ; sinon, ordre de l'inventaire. 100 MW."), PFCat::Trains()); }
-UPFDescB_QuaiFluideMk2::UPFDescB_QuaiFluideMk2() { PFSetup(TEXT("QuaiFluideMk2"), LOCTEXT("B_QuaiFluideMk2", "Quai à fluide Mk2"), LOCTEXT("B_QuaiFluideMk2_D", "Charge et décharge les liquides et les gaz, avec 4 entrées et 4 sorties de tuyau au lieu de 2. 100 MW."), PFCat::Trains()); }
+UPFDescB_QuaiFretMk2::UPFDescB_QuaiFretMk2() { PFSetup(TEXT("QuaiFretMk2"), LOCTEXT("B_QuaiFretMk2", "Quai de fret Mk2"), LOCTEXT("B_QuaiFretMk2_D", "Charge et décharge les wagons de fret, avec 4 entrées et 4 sorties de tapis au lieu de 2. Chaque sortie peut être réservée à une ressource (dans la fenêtre du quai) ; sinon, ordre de l'inventaire. Stock doublé : 96 emplacements, de quoi vider un wagon Mk2 en une fois. 100 MW."), PFCat::Trains()); }
+UPFDescB_QuaiFluideMk2::UPFDescB_QuaiFluideMk2() { PFSetup(TEXT("QuaiFluideMk2"), LOCTEXT("B_QuaiFluideMk2", "Quai à fluide Mk2"), LOCTEXT("B_QuaiFluideMk2_D", "Charge et décharge les liquides et les gaz, avec 4 entrées et 4 sorties de tuyau au lieu de 2. Stock doublé : 6 400 m³. 100 MW."), PFCat::Trains()); }
 
 // Réseau thermique
 UPFDescB_CableThermiqueMk1::UPFDescB_CableThermiqueMk1() { PFSetup(TEXT("CableThermiqueMk1"), LOCTEXT("B_CabMk1", "Câble thermique Mk1"), LOCTEXT("B_CabMk1_D", "Transporte la chaleur des machines vers les refroidisseurs. Débit max : 100 °C. Au-delà : surcharge, le câble se coupe."), PFCat::Pipes()); }
@@ -1177,6 +1180,27 @@ void FPFContent::Apply()
 		Desc->PFPlaceNextTo(LoadItem(TEXT("/Game/FactoryGame/Buildable/Vehicle/Train/Locomotive/Desc_Locomotive.Desc_Locomotive_C")), Cat, SubCat);
 		CDO<UPFBuild_LocomotiveMk2>()->PFSet(FText::GetEmpty(), { Amt(HeavyFrame, 10), Amt(Motor, 10), Amt(Computer, 10), Amt(Aimant, 20) },
 			{ FItemAmount(Desc->GetClass(), 1) }, 1.f, M_BuildGun);
+
+		// Wagon Mk2 (2026-12-24, tktoma : « wagons Mk2 dans le style de la locomotive, inventaire par 2 »)
+		UPFDescV_WagonMk2* Wagon = CDO<UPFDescV_WagonMk2>();
+		UClass* WagonClass = TSoftClassPtr<AFGVehicle>(FSoftObjectPath(FPFTrains::WagonClassPath)).LoadSynchronous();
+		if (WagonClass && WagonClass->IsChildOf(AFGFreightWagon::StaticClass()))
+		{
+			Wagon->PFSetVehicle(WagonClass);
+			FPFTrains::ApplyWagon(WagonClass->GetDefaultObject<AFGFreightWagon>());
+		}
+		else
+		{
+			UE_LOG(LogProjetFusion, Warning, TEXT("Blueprint manquant : %s (lancer Outils/pf_trains.py dans l'éditeur ; le wagon Mk2 ne sera pas constructible)"), FPFTrains::WagonClassPath);
+		}
+		if (UTexture2D* Icon = LoadIcon(Wagon->AssetName))
+		{
+			UFGItemDescriptor::SetSmallIcon(Wagon->GetClass(), Icon);
+			UFGItemDescriptor::SetBigIcon(Wagon->GetClass(), Icon);
+		}
+		Wagon->PFPlaceNextTo(LoadItem(TEXT("/Game/FactoryGame/Buildable/Vehicle/Train/Wagon/Desc_FreightWagon.Desc_FreightWagon_C")), Cat, SubCat);
+		CDO<UPFBuild_WagonMk2>()->PFSet(FText::GetEmpty(), { Amt(HeavyFrame, 5), Amt(AluminumCasing, 20), Amt(Aimant, 8) },
+			{ FItemAmount(Wagon->GetClass(), 1) }, 1.f, M_BuildGun);
 	}
 
 	// ============================================================ Jalons
@@ -1276,10 +1300,11 @@ void FPFContent::Apply()
 	// Train Mk2 (décidé le 2026-12-11 ; oublié jusqu'au 23/12) : palier 8, les aimants permanents viennent de « Chimie ».
 	{
 		TArray<TSubclassOf<UFGRecipe>> Recipes = { UPFBuild_GareMk2::StaticClass(), UPFBuild_QuaiFretMk2::StaticClass(), UPFBuild_QuaiFluideMk2::StaticClass() };
+		if (CDO<UPFDescV_WagonMk2>()->mVehicleClass) { Recipes.Insert(TSubclassOf<UFGRecipe>(UPFBuild_WagonMk2::StaticClass()), 0); }
 		if (CDO<UPFDescV_LocomotiveMk2>()->mVehicleClass) { Recipes.Insert(TSubclassOf<UFGRecipe>(UPFBuild_LocomotiveMk2::StaticClass()), 0); }
 		CDO<UPFSchematic_TransportRapide>()->PFSet(
 			LOCTEXT("S_TransportRapide", "Projet Fusion : Transport rapide"),
-			LOCTEXT("S_TransportRapide_D", "Le train Mk2 : une locomotive à propulsion magnétique à 240 km/h, des quais avec deux fois plus d'entrées et de sorties, et une gare qui charge les trains deux fois plus vite."),
+			LOCTEXT("S_TransportRapide_D", "Le train Mk2 : une locomotive à propulsion magnétique à 240 km/h, un wagon qui transporte deux fois plus, des quais avec deux fois plus d'entrées et de sorties, et une gare qui charge les trains deux fois plus vite."),
 			8,
 			{ Amt(HeavyFrame, 100), Amt(Computer, 100), Amt(Aimant, 100) },
 			Recipes,
@@ -1742,6 +1767,14 @@ void FPFContent::Apply()
 		CDO<UPFRecipe_HoverMk2>()->PFSet(NoTitle, { Amt(GameHover, 1), Amt(TurboMotor, 8), Amt(Supra, 10), Amt(Photonic, 2) }, { Amt(UPFDesc_HoverMk2::StaticClass(), 1) }, 60.f, M_Workshop);
 		CDO<UPFRecipe_Bouclier>()->PFSet(NoTitle, { Amt(Supra, 8), Amt(ComputerSuper, 2), Amt(Battery, 20), Amt(AluminumCasing, 40) }, { Amt(UPFDesc_Bouclier::StaticClass(), 1) }, 60.f, M_Workshop);
 		CDO<UPFRecipe_PistoletLaser>()->PFSet(NoTitle, { Amt(Laser, 2), Amt(Photonic, 2), Amt(HSConnector, 20), Amt(RadioControl, 2) }, { Amt(UPFDesc_PistoletLaser::StaticClass(), 1) }, 60.f, M_Workshop);
+
+		// Nobélisques (2026-12-24) : à l'atelier ou à la façonneuse, comme celles du jeu. Recette du trou noir fixée le 11/12.
+		const TArray<TSoftClassPtr<UObject>> M_Nobelisk = { M_Workshop[0], In(TEXT("/Game/FactoryGame/Buildable/Factory/ManufacturerMk1/Build_ManufacturerMk1.Build_ManufacturerMk1_C")) };
+		const auto Nobelisk = LoadItem(TEXT("/Game/FactoryGame/Resource/Parts/NobeliskExplosive/Desc_NobeliskExplosive.Desc_NobeliskExplosive_C"));
+		const auto NobeliskNuke = LoadItem(TEXT("/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Desc_NobeliskNuke.Desc_NobeliskNuke_C"));
+		PFNobelisks::Apply();
+		CDO<UPFRecipe_NobeliskTrouNoir>()->PFSet(NoTitle, { Amt(TrouNoirEncapsule, 1), Amt(MatiereExotique, 2), Amt(Nobelisk, 5) }, { Amt(UPFDesc_NobeliskTrouNoir::StaticClass(), 5) }, 120.f, M_Nobelisk);
+		CDO<UPFRecipe_NobeliskNeutrons>()->PFSet(NoTitle, { Amt(ChargeNeutrons, 4), Amt(NobeliskNuke, 1), Amt(AluminumCasing, 10) }, { Amt(UPFDesc_NobeliskNeutrons::StaticClass(), 1) }, 120.f, M_Nobelisk);
 	}
 
 	PFFluid::CheckRecipeCapacities();

@@ -166,6 +166,9 @@ protected:
 	/** Ajoute un port thermique aux machines qui chauffent et aux refroidisseurs qui n'en ont pas. */
 	void EnsureThermalPorts(const TArray<AFGBuildableFactory*>& AllFactories);
 	void EnsurePortVisual(AFGBuildableFactory* Factory, class UPFThermalConnection* Port);
+	/** Deuxième port par machine, après la recherche « Double raccord thermique » (2026-12-24), et son collecteur. */
+	void EnsureSecondPorts(const TArray<AFGBuildableFactory*>& AllFactories);
+	void EnsureManifold(AFGBuildableFactory* Factory, class UPFThermalConnection* Second, float Roll);
 	/** Ports automatiques déjà vérifiés (créés ou remis en état depuis le chargement). */
 	TSet<TWeakObjectPtr<class UPFThermalConnection>> CheckedPorts;
 	/**

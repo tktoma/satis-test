@@ -216,6 +216,33 @@ static const FPFMachineSoundDef GPFSounds_Arche[] = {
 	{ EPFSoundKind::Mouvement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 20 Propulseur éteint
 	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 21 Vapeur des culasses
 };
+static const FPFMachineSoundDef GPFSounds_NobeliskTrouNoir[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 1400.0f },   // 1 Cardans
+	{ EPFSoundKind::Evenement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 3000.0f },   // 2 Collée et armée
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 13000.0f },   // 3 Ouverture du trou noir
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 16000.0f },   // 4 Fermeture
+};
+static const FPFMachineSoundDef GPFSounds_NobeliskNeutrons[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 1400.0f },   // 1 Barreaux
+	{ EPFSoundKind::Evenement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 3000.0f },   // 2 Collée et armée
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 22000.0f },   // 3 Onde de neutrons
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 6000.0f },   // 4 Zone radioactive
+};
+static const FPFMachineSoundDef GPFSounds_FuiteGaz[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 3000.0f },   // 1 Souffle
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4500.0f },   // 2 Le sol gronde
+	{ EPFSoundKind::Evenement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 7000.0f },   // 3 Jet de gaz
+	{ EPFSoundKind::Evenement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 3000.0f },   // 4 Plaques qui retombent
+};
+static const FPFMachineSoundDef GPFSounds_WagonMk2[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 200), 4500.0f },   // 1 Volants et sustentation
+	{ EPFSoundKind::Mouvement, 2, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 200), 4500.0f },   // 2 Griffes fermées
+	{ EPFSoundKind::Mouvement, 2, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 200), 4500.0f },   // 3 Griffes ouvertes
+	{ EPFSoundKind::Mouvement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 520), 6000.0f },   // 4 Aérofreins sortis
+	{ EPFSoundKind::Mouvement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 520), 4500.0f },   // 5 Aérofreins rentrés
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 270), 7000.0f },   // 6 Conteneur posé
+	{ EPFSoundKind::Evenement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 400), 6000.0f },   // 7 Passage
+};
 static const FPFMachineSoundDef GPFSounds_HoverMk2[] = {
 	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4500.0f },   // 1 Turbines en vol
 	{ EPFSoundKind::Depart, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4500.0f },   // 2 Décollage
@@ -262,6 +289,10 @@ static const FPFMachineSoundSetDef GPFMachineSounds[] = {
 	{ TEXT("QuaiFretMk2"), GPFSounds_QuaiFretMk2, 4 },
 	{ TEXT("GareMk2"), GPFSounds_GareMk2, 2 },
 	{ TEXT("Arche"), GPFSounds_Arche, 21 },
+	{ TEXT("NobeliskTrouNoir"), GPFSounds_NobeliskTrouNoir, 4 },
+	{ TEXT("NobeliskNeutrons"), GPFSounds_NobeliskNeutrons, 4 },
+	{ TEXT("FuiteGaz"), GPFSounds_FuiteGaz, 4 },
+	{ TEXT("WagonMk2"), GPFSounds_WagonMk2, 7 },
 	{ TEXT("HoverMk2"), GPFSounds_HoverMk2, 4 },
 	{ TEXT("Bouclier"), GPFSounds_Bouclier, 4 },
 	{ TEXT("PistoletLaser"), GPFSounds_PistoletLaser, 5 },

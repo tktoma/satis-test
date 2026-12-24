@@ -77,6 +77,9 @@ private:
 	FTimerHandle SwampTimer;
 	bool bCodexRegistered = false;
 	void ApplySwampGas();
+	/** Fuites de gaz (2026-12-24) : posées au fil des passages, quand le terrain est chargé ; jamais sauvegardées, toujours aux mêmes endroits. */
+	void UpdateGasLeaks();
+	TSet<FIntVector> LeakPlacesDone;
 	/** Trou noir nu (2026-12-11 soir) : le joueur qui en porte un ou s'en approche est téléporté au hasard sur la carte. */
 	FTimerHandle BlackHoleTimer;
 	void ApplyBlackHoles();
@@ -85,6 +88,8 @@ public:
 	/** Aspiration par un trou noir : téléporte le joueur (sur la carte ou hors de la carte) et l'annonce dans le chat.
 	 *  ForceOutside : -1 = au hasard (BlackHoleOutsideChance), 0 = sur la carte, 1 = hors de la carte (commande /pf_aspirer). */
 	void BlackHoleTeleport(class AFGCharacterPlayer* Player, bool bCarried, int32 ForceOutside = -1);
+	/** Nobélisque à trou noir : recrache une créature entre NobeliskThrowMin et NobeliskThrowMax de From, au-dessus du sol. Faux si aucun sol. */
+	bool ThrowCreature(class ACharacter* Creature, const FVector& From);
 private:
 	/**
 	 * Voyage d'un joueur aspiré (2026-12-23, tktoma : « que la tp du trou noir se fasse au-dessus, jamais en dessous de la map »).

@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Projet Fusion — TRAIN MK2 (2026-12-23) : importe les modèles et les icônes, crée les 4 Blueprints.
+Projet Fusion — TRAIN MK2 (2026-12-23) : importe les modèles et les icônes, crée les 5 Blueprints (wagon Mk2 ajouté le 24/12).
 
 Lancer dans l'éditeur, APRÈS le Build de Visual Studio : Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_trains.py
-  1. Modeles3D/Machines/<Nom>/ (corps et pièces mobiles) -> /ProjetFusion/Buildings/<Nom>/mesh, et les 4 icônes -> /ProjetFusion/Icons ;
-  2. Blueprints enfants de ceux du jeu : Build_GareMk2, Build_QuaiFretMk2, Build_QuaiFluideMk2, BP_LocomotiveMk2 ;
+  1. Modeles3D/Machines/<Nom>/ (corps et pièces mobiles) -> /ProjetFusion/Buildings/<Nom>/mesh, et les 5 icônes -> /ProjetFusion/Icons ;
+  2. Blueprints enfants de ceux du jeu : Build_GareMk2, Build_QuaiFretMk2, Build_QuaiFluideMk2, BP_LocomotiveMk2, BP_WagonMk2 ;
   3. dans la gare et les quais : le modèle Mk2 à la place de celui du jeu ; dans les quais : 2 entrées et 2 sorties de plus ;
-     dans la locomotive : le modèle complet, pour l'aperçu avant la pose (en jeu, PFLocoMk2.cpp pose les pièces animées).
+     dans la locomotive et le wagon : le modèle complet, pour l'aperçu avant la pose (en jeu, PFLocoMk2.cpp et PFWagonMk2.cpp posent les
+     pièces animées ; les bogies, roues et attelages du wagon sont ceux de la locomotive).
 Relançable sans risque : ce qui est déjà fait est gardé, les modèles sont mis à jour. Les fichiers du jeu ne sont jamais modifiés.
 Rapport : Saved/ProjetFusion_trains.txt
 """
@@ -34,6 +35,7 @@ TRAINS = [
         ("PipeFactoryInput2", "PipeFactoryInput0", (-X, Y, 175.0)), ("PipeFactoryInput3", "PipeFactoryInput1", (-X, Y, 575.0)),
         ("PipeFactoryOutput2", "PipeFactoryOutput0", (X, Y, 175.0)), ("PipeFactoryOutput3", "PipeFactoryOutput1", (X, Y, 575.0))]),
     ("LocomotiveMk2", "BP_LocomotiveMk2", "/Game/FactoryGame/Buildable/Vehicle/Train/Locomotive/BP_Locomotive", []),
+    ("WagonMk2", "BP_WagonMk2", "/Game/FactoryGame/Buildable/Vehicle/Train/Wagon/BP_FreightWagon", []),
 ]
 REGLAGES = {"FGFactoryConnectionComponent": ("mDirection", "mConnector", "mConnectorClearance", "mForwardPeekAndGrabToBuildable"),
             "FGPipeConnectionComponent": ("mPipeConnectionType", "mConnectorClearance"),
@@ -249,7 +251,7 @@ def pose_carenage(bp, asset, mesh):
         if h is None:
             porteur = next((hh for hh, dd, n in composants(bp) if isinstance(lib.get_object(dd), unreal.SkeletalMeshComponent)), None)
             if porteur is None:
-                raise RuntimeError("maillage de la locomotive introuvable")
+                raise RuntimeError("maillage du véhicule du jeu introuvable")
             h, d = ajoute(bp, porteur, unreal.StaticMeshComponent.static_class(), "Carenage")
         o = modele(bp, d)
         o.modify()
@@ -258,14 +260,14 @@ def pose_carenage(bp, asset, mesh):
         o.set_collision_profile_name("NoCollision")
         dit("OK", asset + " : modèle Mk2 (aperçu avant la pose)")
     except Exception as e:
-        dit("NOTE", "%s : modèle pas posé dans le Blueprint (%s) ; en jeu la locomotive sera la bonne, seul l'aperçu avant la pose ne la montrera pas" % (asset, e))
+        dit("NOTE", "%s : modèle pas posé dans le Blueprint (%s) ; en jeu le véhicule sera le bon, seul l'aperçu avant la pose ne la montrera pas" % (asset, e))
 
 
 for nom, asset, parent, raccords in TRAINS:
     lignes.append("")
     lignes.append("--- " + nom)
     corps = None
-    for sous in ("",) if nom == "LocomotiveMk2" else ("", "anim"):           # locomotive v2 : plus de dossier anim (restes de la première version)
+    for sous in ("",) if nom in ("LocomotiveMk2", "WagonMk2") else ("", "anim"):           # locomotive v2 : plus de dossier anim (restes de la première version)
         for f in sorted(glob.glob(os.path.join(MODELES, "Machines", nom, sous, "SM_*.fbx"))):
             m = importe_maillage(f, DOSSIER + nom + "/mesh")
             if os.path.basename(f) == "SM_%s.fbx" % nom:

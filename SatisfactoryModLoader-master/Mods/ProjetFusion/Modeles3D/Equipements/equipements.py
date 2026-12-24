@@ -467,8 +467,9 @@ def effets():
     g = [[bm.verts.new((100 * j / seg, math.cos(2 * PI * i / n), math.sin(2 * PI * i / n))) for i in range(n)] for j in range(seg + 1)]
     for j in range(seg):
         for i in range(n):
-            f = bm.faces.new((g[j][i], g[j][(i + 1) % n], g[j + 1][(i + 1) % n], g[j + 1][i])); f.normal_flip()
-            for q, (a, c) in zip(f.loops, [(a, c) for a, c in (((i) / n, (j + 1) / seg), ((i + 1) / n, (j + 1) / seg), ((i + 1) / n, j / seg), (i / n, j / seg))]): q[uv].uv = (a, c)
+            f = bm.faces.new((g[j][i], g[j + 1][i], g[j + 1][(i + 1) % n], g[j][(i + 1) % n]))
+            place_ = {g[j][i]: (i / n, j / seg), g[j + 1][i]: (i / n, (j + 1) / seg), g[j + 1][(i + 1) % n]: ((i + 1) / n, (j + 1) / seg), g[j][(i + 1) % n]: ((i + 1) / n, j / seg)}
+            for q in f.loops: q[uv].uv = place_[q.vert]      # 24/12 : les coordonnées étaient mélangées d'un sommet à l'autre
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); sort_("SM_PF_Rayon", bm)
     bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap"); n = 20; prof = [(9.6, 0), (10, -8), (8.6, -25), (6.0, -50), (3.0, -78), (0.6, -100)]
     g = [[bm.verts.new((r * math.cos(2 * PI * i / n), r * math.sin(2 * PI * i / n), z)) for i in range(n)] for r, z in prof]

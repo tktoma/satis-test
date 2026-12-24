@@ -151,6 +151,8 @@ private:
 	TObjectPtr<AActor> LinkedActor0;
 	UPROPERTY(SaveGame)
 	TObjectPtr<AActor> LinkedActor1;
+	/** Passages de suite où le seul port libre était loin de ce bout (24/12) : le 2e port de la machine arrive peut-être. */
+	uint8 FarPortWaits[2] = { 0, 0 };
 };
 
 UCLASS()

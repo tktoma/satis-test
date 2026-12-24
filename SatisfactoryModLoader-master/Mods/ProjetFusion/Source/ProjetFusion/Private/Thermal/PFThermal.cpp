@@ -443,6 +443,10 @@ void APFThermalCable::ServerMaintainLinks()
 			const float DistSq = FVector::DistSquared(Port->GetComponentLocation(), Mine->GetComponentLocation());
 			if (DistSq < BestDistSq) { BestDistSq = DistSq; Best = Port; }
 		}
+		// Deux ports par machine (24/12) : au chargement, le 2e port est créé juste après le 1er. Sans attendre, le 2e câble prendrait la
+		// place du 1er. Un port éloigné du bout du câble n'est donc accepté qu'après quelques passages.
+		if (Best && BestDistSq > FMath::Square(40.f) && FarPortWaits[Index] < 5) { ++FarPortWaits[Index]; continue; }
+		FarPortWaits[Index] = 0;
 		if (Best) { Mine->SetConnection(Best); }
 	}
 }

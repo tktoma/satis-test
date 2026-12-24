@@ -9,6 +9,7 @@
 #include "FGItemCategory.h"
 #include "AvailabilityDependencies/FGSchematicPurchasedDependency.h"
 #include "AvailabilityDependencies/FGActorsBuiltDependency.h"
+#include "AvailabilityDependencies/FGGamePhaseReachedDependency.h"
 #include "Unlocks/FGUnlockInfoOnly.h"
 #include "FGQuickSwitchGroup.h" // type complet pour TSubclassOf<UFGQuickSwitchGroup> (erreur C2027, 2026-12-11)
 #include "PFContentBase.generated.h"
@@ -108,6 +109,19 @@ public:
 		mActorsBuiltCount.Add(Actor, Count);
 		mType = EActorBuiltDependencyType::ABT_BuiltTotal;
 		mIsPlayerSpecific = false;
+	}
+};
+
+/** Prérequis « phase de l'ascenseur livrée » (2026-12-24, messages d'ADA des phases 5 et 6) : cette phase-là seulement. */
+UCLASS(EditInlineNew, DefaultToInstanced)
+class PROJETFUSION_API UPFGamePhaseDependency : public UFGGamePhaseReachedDependency
+{
+	GENERATED_BODY()
+public:
+	void PFSetPhase(EGamePhase Phase)
+	{
+		mGamePhase = Phase;
+		mOnlyAllowInSelectedPhase = true;
 	}
 };
 

@@ -1,5 +1,6 @@
 #include "Buildables/PFTrains.h"
 #include "Buildables/PFLocoMk2.h"
+#include "Buildables/PFWagonMk2.h"
 #include "PFBalance.h"
 #include "Buildables/FGBuildableRailroadStation.h"
 #include "Buildables/FGBuildableTrainPlatform.h"
@@ -8,6 +9,7 @@
 #include "Curves/CurveFloat.h"
 #include "Engine/World.h"
 #include "FGFreightWagon.h"
+#include "FGInventoryComponent.h"
 #include "FGLocomotive.h"
 #include "FGLocomotiveMovementComponent.h"
 #include "FGRailroadVehicleMovementComponent.h"
@@ -17,6 +19,7 @@
 #include "UObject/UnrealType.h"
 
 const TCHAR* const FPFTrains::LocomotiveClassPath = TEXT("/ProjetFusion/Buildings/LocomotiveMk2/BP_LocomotiveMk2.BP_LocomotiveMk2_C");
+const TCHAR* const FPFTrains::WagonClassPath = TEXT("/ProjetFusion/Buildings/WagonMk2/BP_WagonMk2.BP_WagonMk2_C");
 
 namespace
 {
@@ -124,11 +127,17 @@ struct FPFWagonHook : public AFGFreightWagon
 		SUBSCRIBE_METHOD_VIRTUAL(FPFWagonHook::BeginPlay, Sample,
 			[](auto& Scope, AFGFreightWagon* Self)
 			{
+				if (FPFTrains::IsWagonMk2(Self)) { FPFTrains::ApplyWagon(Self); }
 				if (UFGRailroadVehicleMovementComponent* Move = Self->GetRailroadVehicleMovementComponent())
 				{
 					float& MaxVelocity = FPFRailAccess::MaxVelocity(Move);
 					MaxVelocity = FMath::Max(MaxVelocity, PFBalance::TrainMk2MaxSpeedKmH);
 				}
+			});
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFWagonHook::BeginPlay, Sample,
+			[](AFGFreightWagon* Self)
+			{
+				if (FPFTrains::IsWagonMk2(Self)) { UPFWagonFxComponent::AttachTo(Self); }
 			});
 	}
 };
@@ -138,6 +147,15 @@ struct FPFPlatformHook : public AFGBuildableTrainPlatformCargo
 	static void Install()
 	{
 		AFGBuildableTrainPlatformCargo* Sample = GetMutableDefault<AFGBuildableTrainPlatformCargo>();
+		// Quais Mk2 : stock doublé. Un quai déjà posé garde ce qu'il contient, on ajoute seulement les emplacements qui manquent.
+		SUBSCRIBE_METHOD_VIRTUAL(FPFPlatformHook::BeginPlay, Sample,
+			[](auto& Scope, AFGBuildableTrainPlatformCargo* Self) { FPFTrains::ApplyPlatform(Self); });
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFPlatformHook::BeginPlay, Sample,
+			[](AFGBuildableTrainPlatformCargo* Self)
+			{
+				UFGInventoryComponent* Stock = Self->HasAuthority() && Self->GetClass()->GetName().Contains(TEXT("QuaiFretMk2")) ? Self->GetInventory() : nullptr;
+				if (Stock && Stock->GetSizeLinear() > 0 && Stock->GetSizeLinear() < PFBalance::PlatformMk2Slots) { Stock->Resize(PFBalance::PlatformMk2Slots); }
+			});
 		// Hôte : le jeu dit quelle gare lance le chargement.
 		SUBSCRIBE_METHOD_VIRTUAL(FPFPlatformHook::NotifyTrainDocked, Sample,
 			[](auto& Scope, AFGBuildableTrainPlatformCargo* Self, AFGRailroadVehicle* Vehicle, AFGBuildableRailroadStation* Station)
@@ -176,6 +194,44 @@ bool FPFTrains::IsStationMk2(const AActor* Actor)
 bool FPFTrains::IsLocomotiveMk2(const AActor* Actor)
 {
 	return Actor && Actor->GetClass()->GetName().Contains(TEXT("LocomotiveMk2"));
+}
+
+bool FPFTrains::IsWagonMk2(const AActor* Actor)
+{
+	return Actor && Actor->GetClass()->GetName().Contains(TEXT("WagonMk2"));
+}
+
+void FPFTrains::ApplyWagon(AFGFreightWagon* Wagon)
+{
+	if (!Wagon) { return; }
+	static const FIntProperty* Slots = FindFProperty<FIntProperty>(AFGFreightWagon::StaticClass(), TEXT("mInventorySize"));
+	static const FIntProperty* Fluid = FindFProperty<FIntProperty>(AFGFreightWagon::StaticClass(), TEXT("mFluidStackSizeMultiplier"));
+	if (!Slots || !Fluid)
+	{
+		UE_LOG(LogProjetFusion, Error, TEXT("[Train Mk2] réglages d'inventaire du wagon introuvables : le wagon Mk2 garde l'inventaire du jeu"));
+		return;
+	}
+	Slots->SetPropertyValue_InContainer(Wagon, PFBalance::WagonMk2Slots);
+	Fluid->SetPropertyValue_InContainer(Wagon, PFBalance::WagonMk2FluidMultiplier);
+}
+
+void FPFTrains::ApplyPlatform(AFGBuildableTrainPlatformCargo* Platform)
+{
+	if (!Platform) { return; }
+	const FString Name = Platform->GetClass()->GetName();
+	if (Name.Contains(TEXT("QuaiFretMk2")))
+	{
+		static const FInt8Property* Width = FindFProperty<FInt8Property>(AFGBuildableTrainPlatformCargo::StaticClass(), TEXT("mStorageSizeX"));
+		static const FInt8Property* Height = FindFProperty<FInt8Property>(AFGBuildableTrainPlatformCargo::StaticClass(), TEXT("mStorageSizeY"));
+		if (!Width || !Height) { return; }
+		Width->SetPropertyValue_InContainer(Platform, 8);
+		Height->SetPropertyValue_InContainer(Platform, static_cast<int8>(PFBalance::PlatformMk2Slots / 8));
+	}
+	else if (Name.Contains(TEXT("QuaiFluideMk2")))
+	{
+		static const FIntProperty* Fluid = FindFProperty<FIntProperty>(AFGBuildableTrainPlatformCargo::StaticClass(), TEXT("mFluidStackSizeMultiplier"));
+		if (Fluid) { Fluid->SetPropertyValue_InContainer(Platform, PFBalance::PlatformMk2FluidMultiplier); }
+	}
 }
 
 void FPFTrains::ApplyPower(AFGLocomotive* Locomotive)

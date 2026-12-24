@@ -5,6 +5,7 @@
 #include "UI/PFOverclockWidget.h"
 #include "UI/PFPortFilterWidget.h"
 #include "UI/PFBatteryWidgets.h"
+#include "UI/PFPhaseTitle.h"
 #include "Patching/WidgetBlueprintHookManager.h"
 
 namespace
@@ -15,6 +16,10 @@ namespace
 	const TCHAR* const GamePlatformWidget = TEXT("/Game/FactoryGame/Buildable/-Shared/Widgets/Widget_Train_DockingStation.Widget_Train_DockingStation_C");
 	/** Page d'équipement de l'inventaire du joueur. */
 	const TCHAR* const GameEquipmentWidget = TEXT("/Game/FactoryGame/Character/Player/Widget_PlayerEquipmentInventory.Widget_PlayerEquipmentInventory_C");
+	/** Écran de l'ascenseur spatial et liste des objectifs : les deux endroits où le jeu ne connaît que cinq phases (widget, panneau qui nous reçoit). */
+	const TCHAR* const GamePhaseScreens[][2] = {
+		{ TEXT("/Game/FactoryGame/Buildable/Factory/SpaceElevator/UI/BPW_SpaceEleavtorPhaseScreen.BPW_SpaceEleavtorPhaseScreen_C"), TEXT("VerticalBox_0") },
+		{ TEXT("/Game/FactoryGame/Interface/UI/InGame/ShoppingList/BPW_GamePhaseInfo.BPW_GamePhaseInfo_C"), TEXT("CurrentVBox") } };
 	/** Panneau de la centrale à fusion dans l'écran de générateur du jeu (facultatif). */
 	const TCHAR* const FusionHookObject = TEXT("/ProjetFusion/UI/WBH_Fusion.WBH_Fusion");
 }
@@ -94,6 +99,19 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 			HookSlot->bAutoSize = true;
 			HookSlot->ZOrder = 5;
 			Hook->SlotConfiguration = HookSlot;
+			WidgetBlueprintHooks.AddUnique(Hook);
+		}
+
+		// Phases 5 et 6 : objectif et image de l'écran de l'ascenseur (2026-12-24).
+		for (const TCHAR* const (&Screen)[2] : GamePhaseScreens)
+		{
+			UWidgetBlueprintHookData* Hook = NewObject<UWidgetBlueprintHookData>(this);
+			Hook->DeveloperComment = TEXT("Projet Fusion : phase 6 dans les écrans du jeu");
+			Hook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(Screen[0]));
+			Hook->NewWidgetClass = UPFPhaseTitle::StaticClass();
+			Hook->NewWidgetName = TEXT("PF_PhaseTitle");
+			Hook->ParentWidgetType = EWidgetBlueprintHookParentType::Direct;
+			Hook->ParentWidgetName = Screen[1];
 			WidgetBlueprintHooks.AddUnique(Hook);
 		}
 

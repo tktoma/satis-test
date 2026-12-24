@@ -17,6 +17,7 @@
 #include "FGCharacterPlayer.h"
 #include "Content/PFItems.h"
 #include "Equipment/PFEquipment.h"
+#include "Equipment/PFNobelisks.h"
 #include "UObject/UObjectHash.h"
 #include "Engine/World.h"
 #include "Engine/HitResult.h"
@@ -280,7 +281,7 @@ namespace
 		const FString* Alias = Aliases.Find(Input.ToLower());
 		const FString Name = Alias ? *Alias : Input;
 
-		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass(), UPFEquipmentDescBase::StaticClass() })
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass(), UPFEquipmentDescBase::StaticClass(), UPFNobeliskDescBase::StaticClass() })
 		{
 			TArray<UClass*> Classes;
 			GetDerivedClasses(Base, Classes);

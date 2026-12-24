@@ -186,6 +186,10 @@ namespace PFBalance
 	// ---------------------------------------------------------- Train Mk2 (décidé le 2026-12-11, fait le 23/12)
 	/** Vitesse de la locomotive Mk2 : le double du jeu (120 km/h). Les wagons du jeu l'acceptent aussi. */
 	constexpr float TrainMk2MaxSpeedKmH = 240.f;
+	constexpr int32 WagonMk2Slots = 64;                // 2026-12-24 (tktoma) : deux fois le wagon du jeu (32)
+	constexpr int32 WagonMk2FluidMultiplier = 96;      // piles de 50 m³ : 4 800 m³ (jeu : 48 = 2 400 m³)
+	constexpr int32 PlatformMk2Slots = 96;             // stock du quai de fret Mk2 (jeu : 48) : un wagon Mk2 plein (64) doit y tenir
+	constexpr int32 PlatformMk2FluidMultiplier = 128;  // quai à fluide Mk2 : 6 400 m³ (jeu : 64 = 3 200 m³)
 	constexpr float TrainMk2SpeedFactor = 2.f;      // courbes de traction et de frein étirées d'autant
 	constexpr float TrainMk2TractionFactor = 2.f;
 	constexpr float TrainMk2BrakeFactor = 2.5f;     // il faut s'arrêter depuis une vitesse double
@@ -317,6 +321,22 @@ namespace PFBalance
 	/** Probabilité d'être recraché HORS de la carte (chute sans fin : mort, inventaire perdu). tktoma : 10 à 20 %. */
 	constexpr float BlackHoleOutsideChance = 0.15f;
 
+	// ---- Nobélisques (2026-12-24)
+	/** Trou noir : ouvert NobeliskHoleSeconds, aspire puis téléporte tout ce qui vit à moins de NobeliskHoleRadius cm. */
+	constexpr float NobeliskHoleRadius = 1500.f;
+	constexpr float NobeliskHoleSeconds = 1.6f;
+	/** Créatures : recrachées entre ces deux distances (cm), sur le sol. Les joueurs suivent la règle du trou noir nu (toute la carte). */
+	constexpr float NobeliskThrowMin = 15000.f;
+	constexpr float NobeliskThrowMax = 40000.f;
+	/** Neutrons : onde de NobeliskNeutronRadius cm (bombe atomique du jeu : 2 500), mortelle pour les créatures ; joueur : dégâts au centre. */
+	constexpr float NobeliskNeutronRadius = 6000.f;
+	constexpr float NobeliskWaveSeconds = 1.1f;
+	constexpr float NobeliskNeutronDamage = 10000.f;
+	constexpr float NobeliskNeutronPlayerDamage = 80.f;
+	/** Radiations : même force que les retombées de la bombe atomique du jeu (10 000), mais 3 minutes au lieu de 30 secondes. */
+	constexpr float NobeliskFalloutSeconds = 180.f;
+	constexpr float NobeliskFalloutDecay = 10000.f;
+
 	// ---------------------------------------------------------- Paliers 10 et 11 (2026-12-12)
 	/** Plasma quark-gluon et neutronium dans l'accumulateur (puissance fixe, MW). */
 	constexpr float AccuPlasmaQGMW = 10000.f;
@@ -426,9 +446,19 @@ namespace PFBalance
 	inline const TCHAR* CableEffectMaterialPath = TEXT("/ProjetFusion/Materials/M_PFEffetCable.M_PFEffetCable");
 
 	// ---------------------------------------------------------- Dangers du marais
-	/** Dégâts du gaz du marais toutes les SwampTickSeconds, sans masque à gaz (0 = désactivé). Santé du joueur : 100. */
+	/** Dégâts du gaz du marais toutes les SwampTickSeconds (0 = désactivé). Santé du joueur : 100. Le masque les arrête, et son filtre s'use
+	 *  d'autant (jeu : 240 points par filtre, donc 4 minutes de marais ; décidé le 24/12). */
 	constexpr float SwampGasDamage = 2.f;
 	constexpr float SwampTickSeconds = 2.f;
+	/** Fuites de gaz (2026-12-24, tktoma : « fuites de gaz près des sources d'hélium ») : LeaksPerZone dans chaque case de 400 m du marais,
+	 *  LeaksPerVent autour de chaque évent d'hélium. Jet : LeakDamage points tous les quarts de seconde, à moins de LeakRadius cm. */
+	constexpr int32 LeaksPerZone = 5;
+	constexpr int32 LeaksPerVent = 4;
+	constexpr float LeakRadius = 380.f;
+	constexpr float LeakHeight = 900.f;
+	constexpr float LeakDamage = 3.f;
+	constexpr float LeakRumbleSeconds = 2.2f;
+	constexpr float LeakJetSeconds = 5.f;
 
 	// ---------------------------------------------------------- Puits AWESOME
 	/** Points par objet solide du mod (les fluides ne vont pas au puits). 0 = pas de points. */

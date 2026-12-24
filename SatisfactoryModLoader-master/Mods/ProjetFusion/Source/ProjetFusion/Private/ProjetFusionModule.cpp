@@ -7,6 +7,7 @@
 #include "Buildables/PFUpgrade.h"
 #include "Buildables/PFTrains.h"
 #include "Equipment/PFEquipment.h"
+#include "Equipment/PFNobelisks.h"
 
 DEFINE_LOG_CATEGORY(LogProjetFusion);
 
@@ -23,6 +24,7 @@ void FProjetFusionModule::StartupModule()
 	FPFUpgrade::InstallHooks();
 	FPFTrains::InstallHooks();
 	PFEquipment::InstallHooks();
+	PFNobelisks::InstallHooks();
 #endif
 }
 

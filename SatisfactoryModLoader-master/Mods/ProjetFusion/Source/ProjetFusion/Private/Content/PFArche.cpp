@@ -23,10 +23,12 @@ namespace PFArche
 		UObject* Outer = GetMutableDefault<UPFSchematic_Thermodynamique>();
 		if (UFGGamePhase* Existing = FindObject<UFGGamePhase>(Outer, PhaseName)) { return Existing; }
 		UFGGamePhase* Phase = NewObject<UFGGamePhase>(Outer, UFGGamePhase::StaticClass(), PhaseName, RF_Public | RF_MarkAsRootSet);
-		Phase->mDisplayName = LOCTEXT("Phase_Assembly", "Phase 5 : Assembly");
+		Phase->mDisplayName = LOCTEXT("Phase_Assembly", "Assembly"); // remplacé par le nom du jeu, dans sa langue, à l'échange (InsertInto)
 		Phase->mLastTierOfPhase = PFBalance::ArcheLastTier; // livrée, elle ouvre les paliers 10 et 11
 		Phase->mPriority = 0.5f;
-		Phase->mGamePhase = EGP_FoodCourt;
+		// Numéro affiché = numéro du jeu (24/12, tktoma : « le grand titre affiche PHASE 5 sur les deux phases et les messages d'ADA de fin
+		// de phase 5 n'arrivent qu'à la phase 6 »). Les titres et les messages d'ADA lisent ce numéro : 5 ici, 6 pour l'Arche.
+		Phase->mGamePhase = EGP_Victory;
 		return Phase;
 	}
 
@@ -45,7 +47,7 @@ namespace PFArche
 		int32 AssemblyIndex = KnownAssembly.IsValid() ? Phases.IndexOfByKey(KnownAssembly.Get()) : INDEX_NONE;
 		for (int32 Index = 0; AssemblyIndex == INDEX_NONE && Index < Phases.Num(); ++Index)
 		{
-			if (Phases[Index] && Phases[Index]->mGamePhase == EGP_Victory) { AssemblyIndex = Index; }
+			if (Phases[Index] && (Phases[Index]->mGamePhase == EGP_Victory || Phases[Index]->GetName() == TEXT("GP_Project_Assembly_Phase_5"))) { AssemblyIndex = Index; }
 		}
 		if (AssemblyIndex == INDEX_NONE)
 		{
@@ -62,8 +64,9 @@ namespace PFArche
 		if (!bAssemblyIsArche)
 		{
 			Copy->mCosts = Assembly->mCosts;
-			Copy->mPhaseTag = Assembly->mPhaseTag; // même visuel et même titre (« PHASE 5 ASSEMBLY »)
-			Assembly->mDisplayName = LOCTEXT("Phase_Arche", "Phase 6 : L'Arche");
+			Copy->mPhaseTag = Assembly->mPhaseTag; // même visuel
+			Copy->mDisplayName = Assembly->mDisplayName; // sans numéro : les écrans du jeu écrivent « PHASE 5 » au-dessus
+			Assembly->mDisplayName = LOCTEXT("Phase_Arche", "L'Arche");
 			Assembly->mCosts = {
 				FItemAmount(UPFDesc_ArcheCoque::StaticClass(), PFBalance::ArcheCoque),
 				FItemAmount(UPFDesc_ArchePropulseur::StaticClass(), PFBalance::ArchePropulseur),
@@ -72,6 +75,7 @@ namespace PFArche
 			};
 			UE_LOG(LogProjetFusion, Display, TEXT("[Arche] coûts échangés : %s = copie d'Assembly, %s = l'Arche"), *Copy->GetName(), *Assembly->GetPathName());
 		}
+		Assembly->mGamePhase = EGP_NA; // 6 : « PHASE 6 » dans les titres, et plus de message d'ADA de la phase 5 à sa livraison
 		// Tri du jeu : palier max, puis priorité. Copie et Arche au palier 11 (paliers ouverts = palier max de la phase
 		// actuelle), copie juste avant l'Arche ; Launch et Completed passent au palier 11 pour rester derrière.
 		Assembly->mLastTierOfPhase = FMath::Max(Assembly->mLastTierOfPhase, PFBalance::ArcheLastTier);
