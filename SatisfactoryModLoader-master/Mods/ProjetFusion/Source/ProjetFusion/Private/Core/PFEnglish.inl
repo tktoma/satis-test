@@ -80,7 +80,7 @@
 { TEXT("B_Tri_D"), TEXT("Sépare les gaz et l'eau lourde. Sert aussi de centrifugeuse pour enrichir l'uranium."), TEXT("Separates gases and heavy water. Also works as a centrifuge to enrich uranium.") },
 { TEXT("B_Electro"), TEXT("Électrolyseur"), TEXT("Electrolyzer") },
 { TEXT("B_Electro_D"), TEXT("Décompose l'eau en hydrogène et oxygène, ou l'eau lourde en deutérium et oxygène."), TEXT("Splits water into hydrogen and oxygen, or heavy water into deuterium and oxygen.") },
-{ TEXT("B_Module"), TEXT("Module de foreuse Mk3"), TEXT("Miner Module Mk.1") },
+{ TEXT("B_Module"), TEXT("Module de foreuse Mk1"), TEXT("Miner Module Mk.1") },
 { TEXT("B_Module_D"), TEXT("À placer près d'une foreuse Mk3. Ajoute une 2e sortie (surplus de minerai + sous-produit) et un port de gaz."), TEXT("To be placed next to a Miner Mk.3. Adds a second output (surplus ore + by-product) and a gas port.") },
 { TEXT("B_Irr"), TEXT("Chambre d'irradiation"), TEXT("Irradiation Chamber") },
 { TEXT("B_Irr_D"), TEXT("Irradie le lithium avec des déchets nucléaires pour produire du tritium. Les déchets ressortent irradiés."), TEXT("Irradiates lithium with nuclear waste to produce tritium. The waste comes out irradiated.") },

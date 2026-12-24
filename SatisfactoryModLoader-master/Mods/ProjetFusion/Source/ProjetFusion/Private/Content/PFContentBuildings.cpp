@@ -24,7 +24,7 @@ UPFDescB_CollecteurGaz::UPFDescB_CollecteurGaz() { PFSetup(TEXT("CollecteurGaz")
 UPFDescB_Cheminee::UPFDescB_Cheminee() { PFSetup(TEXT("Cheminee"), LOCTEXT("B_Cheminee", "Cheminée de dégazage"), LOCTEXT("B_Cheminee_D", "Relâche n'importe quel gaz dans la nature (600 m³/min). Refuse les liquides."), PFCat::Manufacturers()); }
 UPFDescB_MachineTri::UPFDescB_MachineTri() { PFSetup(TEXT("MachineTri"), LOCTEXT("B_Tri", "Machine de tri"), LOCTEXT("B_Tri_D", "Sépare les gaz et l'eau lourde. Sert aussi de centrifugeuse pour enrichir l'uranium."), PFCat::Manufacturers()); }
 UPFDescB_Electrolyseur::UPFDescB_Electrolyseur() { PFSetup(TEXT("Electrolyseur"), LOCTEXT("B_Electro", "Électrolyseur"), LOCTEXT("B_Electro_D", "Décompose l'eau en hydrogène et oxygène, ou l'eau lourde en deutérium et oxygène."), PFCat::Manufacturers()); }
-UPFDescB_ModuleForeuse::UPFDescB_ModuleForeuse() { PFSetup(TEXT("ModuleForeuse"), LOCTEXT("B_Module", "Module de foreuse Mk3"), LOCTEXT("B_Module_D", "À placer près d'une foreuse Mk3. Ajoute une 2e sortie (surplus de minerai + sous-produit) et un port de gaz."), PFCat::Miners()); }
+UPFDescB_ModuleForeuse::UPFDescB_ModuleForeuse() { PFSetup(TEXT("ModuleForeuse"), LOCTEXT("B_Module", "Module de foreuse Mk1"), LOCTEXT("B_Module_D", "À placer près d'une foreuse Mk3. Ajoute une 2e sortie (surplus de minerai + sous-produit) et un port de gaz."), PFCat::Miners()); }
 UPFDescB_ChambreIrradiation::UPFDescB_ChambreIrradiation() { PFSetup(TEXT("ChambreIrradiation"), LOCTEXT("B_Irr", "Chambre d'irradiation"), LOCTEXT("B_Irr_D", "Irradie le lithium avec des déchets nucléaires pour produire du tritium. Les déchets ressortent irradiés."), PFCat::Manufacturers()); }
 UPFDescB_CentraleFusion::UPFDescB_CentraleFusion() { PFSetup(TEXT("CentraleFusion"), LOCTEXT("B_Fusion", "Centrale à fusion"), LOCTEXT("B_Fusion_D", "7 500 MW. Brûle des pastilles D-T ou D-³He, refroidit ses aimants à l'hélium. Allumage : 60 s à 1 500 MW."), PFCat::Generators()); }
 
@@ -222,15 +222,6 @@ void PFData::ApplyBuildings()
 				{
 					AFGBuildablePipeline* Pipe = BuildClass->GetDefaultObject<AFGBuildablePipeline>();
 					Pipe->mFlowLimit = PFBalance::PipeMk3FlowPerMinute / 60.f;
-					// Nom affiché en visant le tuyau : celui du descripteur (le Blueprint hérite de « Pipeline Mk.2 »).
-					if (FTextProperty* NameProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDisplayName")))
-					{
-						NameProp->SetPropertyValue_InContainer(Pipe, UFGItemDescriptor::GetItemName(Desc->GetClass()));
-					}
-					if (FTextProperty* DescProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDescription")))
-					{
-						DescProp->SetPropertyValue_InContainer(Pipe, UFGItemDescriptor::GetItemDescription(Desc->GetClass()));
-					}
 					UE_LOG(LogProjetFusion, Display, TEXT("%s : débit max %.0f m³/min"), *Desc->AssetName, Pipe->mFlowLimit * 60.f);
 				}
 				else
@@ -238,20 +229,8 @@ void PFData::ApplyBuildings()
 					UE_LOG(LogProjetFusion, Error, TEXT("Tuyau Mk3 : %s n'est pas un tuyau (classe parente attendue : Build_PipelineMK2)"), *BuildClass->GetName());
 				}
 			}
-			// Bâtiments enfants d'un Blueprint du jeu (2026-12-12) : nom du descripteur ; réglages des lasers.
+			// Réglages des lasers.
 			const bool bLaser = Desc->AssetName == TEXT("ForeuseLaser") || Desc->AssetName == TEXT("ExtracteurLaser");
-			if (bLaser || Desc->AssetName == TEXT("ConvoyeurMagnetique") || FPFTrains::IsTrainBuilding(Desc->AssetName))
-			{
-				AFGBuildable* Child = BuildClass->GetDefaultObject<AFGBuildable>();
-				if (FTextProperty* NameProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDisplayName")))
-				{
-					NameProp->SetPropertyValue_InContainer(Child, UFGItemDescriptor::GetItemName(Desc->GetClass()));
-				}
-				if (FTextProperty* DescProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDescription")))
-				{
-					DescProp->SetPropertyValue_InContainer(Child, UFGItemDescriptor::GetItemDescription(Desc->GetClass()));
-				}
-			}
 			if (bLaser)
 			{
 				if (BuildClass->IsChildOf(AFGBuildableResourceExtractor::StaticClass()))

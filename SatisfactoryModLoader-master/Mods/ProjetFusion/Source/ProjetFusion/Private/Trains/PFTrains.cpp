@@ -181,11 +181,6 @@ void FPFTrains::InstallHooks()
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : train Mk2 installé (%.0f km/h)"), PFBalance::TrainMk2MaxSpeedKmH);
 }
 
-bool FPFTrains::IsTrainBuilding(const FString& AssetName)
-{
-	return AssetName == TEXT("GareMk2") || AssetName == TEXT("QuaiFretMk2") || AssetName == TEXT("QuaiFluideMk2");
-}
-
 bool FPFTrains::IsStationMk2(const AActor* Actor)
 {
 	return Actor && Actor->GetClass()->GetName().Contains(TEXT("GareMk2"));

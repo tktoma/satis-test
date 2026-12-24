@@ -22,8 +22,6 @@ public:
 
 	static void InstallHooks();
 
-	/** Gare ou quai du mod, d'après le nom de sa classe (« GareMk2 », « QuaiFretMk2 », « QuaiFluideMk2 »). */
-	static bool IsTrainBuilding(const FString& AssetName);
 	static bool IsStationMk2(const AActor* Actor);
 	static bool IsLocomotiveMk2(const AActor* Actor);
 	static bool IsWagonMk2(const AActor* Actor);

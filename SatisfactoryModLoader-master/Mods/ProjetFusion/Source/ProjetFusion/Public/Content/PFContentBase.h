@@ -196,7 +196,8 @@ public:
 	FString SubCategoryPath;
 
 	void PFSetup(const FString& InAssetName, const FText& Name, const FText& Desc, const FString& InSubCategoryPath);
-	void PFSetBuildable(TSubclassOf<AFGBuildable> Buildable) { PFKeepAlive(Buildable); mBuildableClass = Buildable; }
+	/** Lie le Blueprint et lui donne notre nom et notre description : le jeu affiche ceux du bâtiment, jamais ceux du descripteur. */
+	void PFSetBuildable(TSubclassOf<AFGBuildable> Buildable);
 	void PFSetCategories(TSubclassOf<UFGCategory> Category, TSubclassOf<UFGCategory> SubCategory);
 	/** Place dans la sous-catégorie du menu de construction (plus petit = plus à gauche). */
 	void PFSetMenuPriority(float Priority) { mMenuPriority = Priority; }

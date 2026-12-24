@@ -1,6 +1,7 @@
 ﻿#include "Content/PFContentBase.h"
 #include "FGCategory.h"
 #include "FGVehicle.h"
+#include "Buildables/FGBuildable.h"
 #include "UObject/UnrealType.h"
 #include "FGSchematicCategory.h"
 #include "Engine/Texture2D.h"
@@ -201,6 +202,18 @@ void UPFBuildingDescBase::PFSetup(const FString& InAssetName, const FText& Name,
 	mDescription = Desc;
 	mForm = EResourceForm::RF_INVALID;
 	mStackSize = EStackSize::SS_ONE;
+}
+
+void UPFBuildingDescBase::PFSetBuildable(TSubclassOf<AFGBuildable> Buildable)
+{
+	PFKeepAlive(Buildable);
+	mBuildableClass = Buildable;
+	if (!Buildable) { return; }
+	// 2026-12-25 : UFGBuildingDescriptor::GetItemNameInternal lit le nom du bâtiment, même avec mUseDisplayNameAndDescription. Les noms
+	// tapés dans les Blueprints restaient donc en français dans toutes les langues.
+	AFGBuildable* Building = Buildable->GetDefaultObject<AFGBuildable>();
+	if (const FTextProperty* NameProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDisplayName"))) { NameProp->SetPropertyValue_InContainer(Building, mDisplayName); }
+	if (const FTextProperty* DescProp = FindFProperty<FTextProperty>(AFGBuildable::StaticClass(), TEXT("mDescription"))) { DescProp->SetPropertyValue_InContainer(Building, mDescription); }
 }
 
 void UPFBuildingDescBase::PFSetCategories(TSubclassOf<UFGCategory> Category, TSubclassOf<UFGCategory> SubCategory)
