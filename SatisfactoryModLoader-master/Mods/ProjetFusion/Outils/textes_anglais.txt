@@ -287,11 +287,11 @@ S_Refroid_D|Machines heat up when you push them. First remedy: the radiator, con
 S_Thermo|Projet Fusion I: Thermodynamics
 S_Thermo_D|Fluid cooling: coolers (water, ice), cooling tower, ice in the refinery. Opens the M.A.M. tree "Projet Fusion: thermal".
 S_Chimie|Projet Fusion: Rare Ore Chemistry
-S_Chimie_D|Sulfuric acid, lithium brine, boron and rare earths in the refinery: neodymium, permanent magnets, magnet coils and composite plates. Calcined concrete and hot water. Lithium carbonate and ingots come with the blender, in the next milestone. Adds lithium and rare earths to the resource scanner. Required for the "Control System Development" milestone.
+S_Chimie_D|Sulfuric acid, lithium brine, boron and rare earths in the refinery: neodymium, permanent magnets and composite plates. Calcined concrete, dry ice and hot water. Lithium carbonate and ingots come with the blender, in the next milestone. Adds lithium and rare earths to the resource scanner. Required for the "Control System Development" milestone.
 S_Gaz|Projet Fusion II: Gases
 S_Gaz_D|Collecting, sorting, storing and converting gases: oxygen, argon, helium, methane, hydrogen. Graphite and electrodes. Toxic gas is unlocked in the M.A.M. The other recipes come with the machines that make them (blender, nitrogen wells, Miner Mk.3).
 S_Nucleaire|Projet Fusion: Advanced Nuclear
-S_Nucleaire_D|Uranium enrichment (UF6 and centrifugation), thorium cells and borated cells. Fuel rods and waste vitrification come with the nuclear power plant. Required for the "Nuclear Power" milestone.
+S_Nucleaire_D|Uranium enrichment (UF6 and centrifugation). Waste vitrification comes with the nuclear power plant. Required for the "Nuclear Power" milestone.
 S_ThermoAv|Projet Fusion: Advanced Thermodynamics
 S_ThermoAv_D|Each overclock slot takes 2 Power Shards: 6 shards allow 400%. Thermal Cable Mk.3 and Pipeline Mk.3 (1,200 m³/min, for oil extractors at 400%). Watch the heat!
 S_TransportRapide|Projet Fusion: Fast Transport
@@ -518,7 +518,7 @@ MAM_Tree|Projet Fusion: thermal
 MAM_Tree_Pre|Unlocked by the milestone "Projet Fusion I: Thermodynamics".
 MAM_Tree_D|Research on machine heat: produce less of it, heat up later, and connect two thermal cables per machine.
 MAM_Toxique|Toxic Gas
-MAM_Toxique_D|The object scanner shows toxic gas pillars, and a collector placed within 30 m of one collects the gas. Scrubbed in the blender, it gives sulfuric acid and gypsum; with oxygen, sulfur.
+MAM_Toxique_D|The object scanner shows toxic gas pillars, and a collector placed within 30 m of one collects the gas. Scrubbed in the blender, it gives sulfuric acid and gypsum.
 MAM_Munitions|Piercing Ammo
 MAM_Munitions_D|A boron carbide core: three times as much rifle ammo from the same powder, and no more copper.
 MAM_Poudre|Ammonia Powder
@@ -666,3 +666,12 @@ CDMinerMk3|Aim at a compatible miner: Mk.3 or laser (Mk.1 module), laser (Mk.2, 
 CDMinerHasModule|This miner already has a module
 CDAccumulator|Aim at an accumulator: the magnetic trap is an accumulator module
 CDAccumulatorHasTrap|This accumulator already has a magnetic trap
+Usage_Aide|/pf_aide: every command of the mod
+Usage_Difficulte|/pf_difficulte [off|easy|hard|extreme]
+Usage_Chaleur|/pf_chaleur: heat, cooling and efficiency of the nearest machine
+Usage_Son|/pf_son [0-400]: volume of the mod's machine sounds in % (100 = normal)
+Usage_Zone|/pf_zone: region and fog (atmosphere volumes) at your position; full list in the log
+Usage_Codex|/pf_codex: the mod's codex messages, played or not
+Usage_Info|/pf_info: recipe, overclock, power, heat and inventories of the nearest machine
+Usage_Reseau|/pf_reseau: thermal network of the nearest machine (or cooler)
+Usage_Stats|/pf_stats: number of mod buildings placed, by type

@@ -297,6 +297,12 @@ Astuce : les **paramètres de partie avancés** du jeu (pas de coût de construc
 
 ---
 
+Les neuf commandes d'information (`/pf_aide`, `/pf_info`, `/pf_chaleur`, `/pf_reseau`, `/pf_zone`, `/pf_stats`, `/pf_son`, `/pf_codex`, `/pf_difficulte`) répondent dans la langue du jeu : français, ou anglais pour toutes les autres langues. Les commandes de test répondent en français.
+
+## 5 bis. Les recettes alternatives (24/12)
+
+74 alternatives du mod sortent des **disques durs**, tirées au sort avec celles du jeu (`PFAlternates.cpp`). Une alternative n'entre dans le tirage que si ses jalons sont achetés. Quand elle demande une pièce qui ne sert qu'à elle (bobine à aimants, acide borique, cellule au thorium), le disque donne aussi la recette de cette pièce. Trois autres se gagnent au M.A.M. (cartouches, poudre, verre blindé). Une partie qui avait déjà des alternatives du mod les garde. Pour tout débloquer d'un coup : `/pf_jalon alternatives`.
+
 ## 6. Ce qu'il faut tester en priorité
 
 1. **Le chargement** : dans `FactoryGame.log`, cherche `Projet Fusion : données appliquées` et d'éventuels `Objet du jeu introuvable` ou `Blueprint manquant`.

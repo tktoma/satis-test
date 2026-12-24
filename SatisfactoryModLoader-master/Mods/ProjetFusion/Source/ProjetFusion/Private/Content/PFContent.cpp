@@ -1,4 +1,5 @@
 ﻿#include "Content/PFContent.h"
+#include "Content/PFAlternates.h"
 #include "Content/PFArche.h"
 #include "Content/PFItems.h"
 #include "Content/PFCodex.h"
@@ -1302,7 +1303,7 @@ void FPFContent::Apply()
 		{ Amt(Motor, 100), Amt(Plastic, 300), Amt(Rubber, 300) },
 		{ UPFBuild_Refroidisseur::StaticClass(), UPFBuild_TourRefroidissement::StaticClass(),
 		  UPFRecipe_Glace::StaticClass(), UPFRecipe_Refroid_Eau::StaticClass(), UPFRecipe_Refroid_Glace::StaticClass(),
-		  UPFRecipe_TourRefroidissement::StaticClass(), UPFRecipe_AltFilEtire::StaticClass(), UPFRecipe_AltCableTorsade::StaticClass(), UPFRecipe_AltPoutreTrempee::StaticClass() },
+		  UPFRecipe_TourRefroidissement::StaticClass() },
 		300.f);
 
 	// 2026-12-24 (tktoma) : une recette se débloque avec les machines qui la fabriquent et celles qui l'utilisent. Une recette du jeu
@@ -1313,17 +1314,13 @@ void FPFContent::Apply()
 	// supercalculateur ; 7-5 donne aussi 7-4-1, le connecteur haute vitesse), qui en dépendent désormais.
 	CDO<UPFSchematic_Chimie>()->PFSet(
 		LOCTEXT("S_Chimie", "Projet Fusion : Chimie des minerais rares"),
-		LOCTEXT("S_Chimie_D", "Acide sulfurique, saumure de lithium, bore et terres rares à la raffinerie : néodyme, aimants permanents, bobines à aimants et plaques composites. Béton calciné et eau chaude. Le carbonate et les lingots de lithium arrivent avec le mélangeur, au jalon suivant. Ajoute le lithium et les terres rares au scanner de ressources. Indispensable au jalon « Développement du système de contrôle »."),
+		LOCTEXT("S_Chimie_D", "Acide sulfurique, saumure de lithium, bore et terres rares à la raffinerie : néodyme, aimants permanents et plaques composites. Béton calciné, glace carbonique et eau chaude. Le carbonate et les lingots de lithium arrivent avec le mélangeur, au jalon suivant. Ajoute le lithium et les terres rares au scanner de ressources. Indispensable au jalon « Développement du système de contrôle »."),
 		7,
 		{ Amt(AluminumCasing, 200), Amt(Computer, 100), Amt(HeavyFrame, 50) },
 		{ GameRecipe(TEXT("Recipes/OilRefinery/Recipe_SulfuricAcid")), UPFRecipe_SaumureLithium::StaticClass(), UPFRecipe_SolutionTerresRares::StaticClass(),
 		  UPFRecipe_OxydeTerresRares::StaticClass(), UPFRecipe_LingotNeodyme::StaticClass(), UPFRecipe_AimantPermanent::StaticClass(),
-		  UPFRecipe_BobineAimants::StaticClass(), UPFRecipe_CarbureBore::StaticClass(), UPFRecipe_AcideBorique::StaticClass(),
-		  UPFRecipe_PlaqueComposite::StaticClass(), UPFRecipe_BetonCalcine::StaticClass(), UPFRecipe_EauChaude::StaticClass(),
-		  UPFRecipe_AltEauChaudeCompacte::StaticClass(), UPFRecipe_AltAlumineEauChaude::StaticClass(), UPFRecipe_AltCableSupra::StaticClass(),
-		  UPFRecipe_AltQuartzBorosilicate::StaticClass(), UPFRecipe_AltMoteurAimants::StaticClass(), UPFRecipe_AltRotorNeodyme::StaticClass(),
-		  UPFRecipe_AltStatorAimants::StaticClass(), UPFRecipe_AltCadreComposite::StaticClass(), UPFRecipe_AltCarbureBoreArc::StaticClass(),
-		  UPFRecipe_AltAluminiumElectrolyse::StaticClass(), UPFRecipe_AltCarburantCatalyse::StaticClass(), UPFRecipe_AltDissipateurGraphite::StaticClass() },
+		  UPFRecipe_CarbureBore::StaticClass(), UPFRecipe_GlaceCarbonique::StaticClass(), UPFRecipe_Refroid_GlaceCarbonique::StaticClass(),
+		  UPFRecipe_PlaqueComposite::StaticClass(), UPFRecipe_BetonCalcine::StaticClass(), UPFRecipe_EauChaude::StaticClass() }, // CO2 du béton calciné : glace carbonique
 		600.f);
 
 	// 2026-12-24 : « Chimie » demande « Gaz ». Le jalon 7-5 (mélangeur) débloque alors toutes les recettes de mélangeur avec leurs gaz.
@@ -1338,24 +1335,21 @@ void FPFContent::Apply()
 		  UPFBuild_CollecteurGaz::StaticClass(), UPFBuild_Cheminee::StaticClass(), UPFBuild_MachineTri::StaticClass(),
 		  UPFBuild_ReservoirFroid::StaticClass(), UPFBuild_Electrolyseur::StaticClass(), UPFRecipe_AirAmbiant::StaticClass(),
 		  UPFRecipe_GazHelium::StaticClass(), UPFRecipe_TriAir::StaticClass(), UPFRecipe_TriEauLourde::StaticClass(), UPFRecipe_TriHelium::StaticClass(),
-		  UPFRecipe_Electrolyse::StaticClass(), UPFRecipe_ElectrolyseEau::StaticClass(), UPFRecipe_GlaceCarbonique::StaticClass(),
-		  UPFRecipe_Refroid_GlaceCarbonique::StaticClass(), UPFRecipe_Refroid_EauLourde::StaticClass(), UPFRecipe_EpurationMethane::StaticClass(),
-		  UPFRecipe_AltCaoutchoucMethane::StaticClass(), UPFRecipe_AltFerOxygene::StaticClass(), UPFRecipe_AltFerHydrogene::StaticClass(),
-		  UPFRecipe_AltBetonGypse::StaticClass(), UPFRecipe_ConditionnerEauLourde::StaticClass(), UPFRecipe_DeconditionnerEauLourde::StaticClass(),
-		  UPFRecipe_Graphite::StaticClass(), UPFRecipe_ElectrodeGraphite::StaticClass(), UPFRecipe_AltAcierArc::StaticClass(),
-		  UPFRecipe_LaineRocheCalcaire::StaticClass(), UPFRecipe_AltFiltreLaine::StaticClass() },
+		  UPFRecipe_Electrolyse::StaticClass(), UPFRecipe_ElectrolyseEau::StaticClass(),
+		  UPFRecipe_Refroid_EauLourde::StaticClass(), UPFRecipe_EpurationMethane::StaticClass(),
+		  UPFRecipe_ConditionnerEauLourde::StaticClass(), UPFRecipe_DeconditionnerEauLourde::StaticClass(),
+		  UPFRecipe_Graphite::StaticClass(), UPFRecipe_ElectrodeGraphite::StaticClass(),
+		  UPFRecipe_LaineRocheCalcaire::StaticClass() },
 		600.f);
 
 	// Palier 8 (nouveau, 2026-12-10, B3) : demande « Gaz » (machine de tri), prérequis du jalon 8-1 du jeu
 	// (la cellule d'uranium demande de l'uranium enrichi).
 	CDO<UPFSchematic_NucleaireAvance>()->PFSet(
 		LOCTEXT("S_Nucleaire", "Projet Fusion : Nucléaire avancé"),
-		LOCTEXT("S_Nucleaire_D", "Enrichissement de l'uranium (UF6 et centrifugation), cellules au thorium et cellules borées. Les barres et la vitrification des déchets arrivent avec la centrale nucléaire. Indispensable au jalon « Énergie nucléaire »."),
+		LOCTEXT("S_Nucleaire_D", "Enrichissement de l'uranium (UF6 et centrifugation). La vitrification des déchets arrive avec la centrale nucléaire. Indispensable au jalon « Énergie nucléaire »."),
 		8,
 		{ Amt(ComputerSuper, 50), Amt(HeavyFrame, 100), Amt(Concrete, 500) },
-		{ UPFRecipe_UF6::StaticClass(), UPFRecipe_TriUF6::StaticClass(),
-		  UPFRecipe_CelluleThorium::StaticClass(),
-		  UPFRecipe_AltCelluleBoree::StaticClass() },
+		{ UPFRecipe_UF6::StaticClass(), UPFRecipe_TriUF6::StaticClass() },
 		600.f);
 	CDO<UPFSchematic_NucleaireAvance>()->PFSetDependencies({ UPFSchematic_Gaz::StaticClass() });
 
@@ -1364,7 +1358,7 @@ void FPFContent::Apply()
 		LOCTEXT("S_ThermoAv_D", "Chaque emplacement d'overclock accepte 2 Power Shards : 6 shards permettent 400 %. Câble thermique Mk3 et tuyau Mk3 (1 200 m³/min, pour les extracteurs de pétrole à 400 %). Attention à la chaleur !"),
 		8, // 2026-12-12 : 7 → 8 (son coût et le câble Mk3 demandent l'azote du 8-2)
 		{ Amt(HeatSink, 100), Amt(Computer, 50), Amt(CoolingSystem, 50) },
-		{ UPFBuild_CableThermiqueMk3::StaticClass(), UPFRecipe_NitrureBore::StaticClass(), UPFBuild_TuyauMk3::StaticClass(), UPFBuild_TuyauMk3SansIndicateur::StaticClass(), UPFRecipe_AltSupercalculateurRefroidi::StaticClass(), UPFRecipe_AltRefroidissementIsole::StaticClass(), UPFRecipe_AltDissipateurNitrure::StaticClass(), UPFRecipe_AltLimiteurNitrure::StaticClass() },
+		{ UPFBuild_CableThermiqueMk3::StaticClass(), UPFRecipe_NitrureBore::StaticClass(), UPFBuild_TuyauMk3::StaticClass(), UPFBuild_TuyauMk3SansIndicateur::StaticClass() },
 		300.f);
 
 	// Train Mk2 (décidé le 2026-12-11 ; oublié jusqu'au 23/12) : palier 8, les aimants permanents viennent de « Chimie ».
@@ -1389,9 +1383,8 @@ void FPFContent::Apply()
 		{ Amt(FusedFrame, 100), Amt(ComputerSuper, 100), Amt(CoolingSystem, 50) },
 		{ UPFBuild_ChambreIrradiation::StaticClass(), UPFBuild_CentraleFusion::StaticClass(),
 		  UPFRecipe_Tritium::StaticClass(), UPFRecipe_AimantSupra::StaticClass(), UPFRecipe_PastilleFusion::StaticClass(),
-		  UPFRecipe_AltTritiumPlutonium::StaticClass(), UPFRecipe_AltAimantSupraSAM::StaticClass(),
 		  UPFRecipe_PlutoniumIrradie::StaticClass(), UPFRecipe_VitrificationIrradies::StaticClass(),
-		  UPFRecipe_StabilisateurPlasma::StaticClass(), UPFRecipe_AltTurbomoteurSupra::StaticClass(), UPFRecipe_AltPastilleDD::StaticClass(), UPFRecipe_AltAimantSupraHelium::StaticClass() },
+		  UPFRecipe_StabilisateurPlasma::StaticClass() },
 		900.f);
 
 	// Palier « Hautes énergies » (2026-12-11 soir) : après la fusion. Foreuse et extracteur laser, modules Mk2-Mk3 : étape suivante.
@@ -1403,9 +1396,7 @@ void FPFContent::Apply()
 		{ UPFBuild_Accumulateur::StaticClass(),
 		  UPFRecipe_MatiereExotique::StaticClass(), UPFRecipe_Plasma::StaticClass(), UPFRecipe_ChargeNeutrons::StaticClass(), UPFRecipe_CapsuleTrouNoir::StaticClass(),
 		  UPFRecipe_TrouNoir::StaticClass(), UPFRecipe_TrouNoirEncapsule::StaticClass(), UPFRecipe_EmetteurLaser::StaticClass(),
-		  UPFRecipe_BatteriePhotonique::StaticClass(), UPFRecipe_AltSingulariteTrouNoir::StaticClass(), UPFRecipe_Refroid_Photonique::StaticClass(),
-		  UPFRecipe_AltEclatExotique::StaticClass(), UPFRecipe_AltCristalTempsPlasma::StaticClass(),
-		  UPFRecipe_AltChargeNeutronsTritium::StaticClass(), UPFRecipe_AltProcesseurPhotonique::StaticClass() },
+		  UPFRecipe_BatteriePhotonique::StaticClass(), UPFRecipe_Refroid_Photonique::StaticClass() },
 		900.f);
 	CDO<UPFSchematic_HautesEnergies>()->PFSetDependencies({ UPFSchematic_Fusion::StaticClass() });
 
@@ -1421,7 +1412,7 @@ void FPFContent::Apply()
 		{ Amt(ChargeNeutrons, 100), Amt(FusedFrame, 200), Amt(ComputerSuper, 100) },
 		{ UPFRecipe_PlasmaQG::StaticClass(), UPFRecipe_BlocCompresseFer::StaticClass(), UPFRecipe_BlocCompresseCuivre::StaticClass(),
 		  UPFRecipe_BlocCompresseCalcaire::StaticClass(), UPFRecipe_BlocCompresseCharbon::StaticClass(), UPFRecipe_Neutronium::StaticClass(),
-		  UPFRecipe_PlaqueNeutronium::StaticClass(), UPFRecipe_AltPateBlocs::StaticClass() },
+		  UPFRecipe_PlaqueNeutronium::StaticClass() },
 		900.f);
 	CDO<UPFSchematic_MatiereDegeneree>()->PFSetDependencies({ UPFSchematic_HautesEnergies::StaticClass() });
 
@@ -1466,8 +1457,7 @@ void FPFContent::Apply()
 		LOCTEXT("S_Prospection_D", "Sondes d'extraction : lancées par la catapulte, elles reviennent après 10 minutes avec de l'iridium, de la poussière d'étoile ou de l'hélium-3."),
 		11,
 		{ Amt(CapsuleOrbitale, 10), Amt(BatteriePhotonique, 100), Amt(ChargePropulsion, 20) },
-		{ UPFRecipe_SondeExtraction::StaticClass(), UPFRecipe_MissionIridium::StaticClass(), UPFRecipe_MissionPoussiere::StaticClass(), UPFRecipe_MissionHelium3::StaticClass(),
-		  UPFRecipe_AltPlasmaHelium3::StaticClass(), UPFRecipe_AltCapsuleIridium::StaticClass(), UPFRecipe_AltExotiqueEtoile::StaticClass() },
+		{ UPFRecipe_SondeExtraction::StaticClass(), UPFRecipe_MissionIridium::StaticClass(), UPFRecipe_MissionPoussiere::StaticClass(), UPFRecipe_MissionHelium3::StaticClass() },
 		1200.f);
 	CDO<UPFSchematic_Prospection>()->PFSetDependencies({ UPFSchematic_Catapulte::StaticClass() });
 
@@ -1477,7 +1467,7 @@ void FPFContent::Apply()
 		10,
 		{ Amt(Neutronium, 10), Amt(AimantSupra, 100), Amt(TemporalProcessor, 50) },
 		{ UPFRecipe_Monopole::StaticClass(), UPFRecipe_BobineMonopolaire::StaticClass(), UPFRecipe_MatiereEtrange::StaticClass(),
-		  UPFRecipe_BlindageEtrange::StaticClass(), UPFRecipe_AltBlindageComposite::StaticClass(), UPFRecipe_ProcesseurQuarks::StaticClass(), UPFRecipe_StabilisateurChamp::StaticClass() },
+		  UPFRecipe_BlindageEtrange::StaticClass(), UPFRecipe_ProcesseurQuarks::StaticClass(), UPFRecipe_StabilisateurChamp::StaticClass() },
 		900.f);
 	CDO<UPFSchematic_Magnetisme>()->PFSetDependencies({ UPFSchematic_MatiereDegeneree::StaticClass() });
 
@@ -1486,7 +1476,7 @@ void FPFContent::Apply()
 		LOCTEXT("S_Spatiaux_D", "Alliage iridium-neutronium, cristal stellaire et pastille D-³He, à partir des ressources rapportées par les sondes."),
 		11,
 		{ Amt(BlindageEtrange, 20), Amt(BobineMonopolaire, 20), Amt(ProcesseurQuarks, 10) },
-		{ UPFRecipe_AlliageIrNeutronium::StaticClass(), UPFRecipe_CristalStellaire::StaticClass(), UPFRecipe_PastilleDHe3::StaticClass(), UPFRecipe_AltEclatStellaire::StaticClass() },
+		{ UPFRecipe_AlliageIrNeutronium::StaticClass(), UPFRecipe_CristalStellaire::StaticClass(), UPFRecipe_PastilleDHe3::StaticClass() },
 		900.f);
 	CDO<UPFSchematic_MateriauxSpatiaux>()->PFSetDependencies({ UPFSchematic_Prospection::StaticClass() }); // iridium, poussière d'étoile, hélium-3 des sondes
 
@@ -1508,9 +1498,6 @@ void FPFContent::Apply()
 		UFGSchematic* S_8_1 = Schematic(TEXT("Schematic_8-1"));
 		UFGSchematic* S_8_2 = Schematic(TEXT("Schematic_8-2"));
 		UFGSchematic* S_8_4 = Schematic(TEXT("Schematic_8-4"));
-		UFGSchematic* S_8_5 = Schematic(TEXT("Schematic_8-5"));
-		UFGSchematic* S_9_1 = Schematic(TEXT("Schematic_9-1"));
-		UFGSchematic* S_9_2 = Schematic(TEXT("Schematic_9-2"));
 		UFGSchematic* S_9_4 = Schematic(TEXT("Schematic_9-4"));
 		UFGSchematic* S_9_5 = Schematic(TEXT("Schematic_9-5"));
 
@@ -1527,29 +1514,20 @@ void FPFContent::Apply()
 		// refroidissement du jeu demande de l'azote liquide) et le conditionnement des gaz.
 		// 7-5 : le mélangeur du jeu, donc tout ce qui s'y fabrique et ce qui en dépend (2026-12-24).
 		UPFSchematicBase::PFAddUnlockedRecipes(S_7_5, {
-			UPFRecipe_CarbonateLithium::StaticClass(), UPFRecipe_LingotLithium::StaticClass(), UPFRecipe_AltSaumureEauChaude::StaticClass(),
-			UPFRecipe_AltBatterieLithium::StaticClass(), UPFRecipe_AltOscillateurLithium::StaticClass(), UPFRecipe_AltAlcladLithium::StaticClass(),
-			UPFRecipe_AltLingotLithiumMethane::StaticClass(), UPFRecipe_AltAcierOxygene::StaticClass(), UPFRecipe_AltPoutreArgon::StaticClass(),
-			UPFRecipe_AltPlastiqueMethane::StaticClass(), UPFRecipe_AltPlastiqueCO2::StaticClass(), UPFRecipe_AltCarburantSynthese::StaticClass(),
-			UPFRecipe_AltCarburantHydrocraquage::StaticClass(), UPFRecipe_CarburantOxygene::StaticClass(), UPFRecipe_ConditionnerCarburantOxygene::StaticClass(),
-			UPFRecipe_DeconditionnerCarburantOxygene::StaticClass(), UPFRecipe_AltTuyauOxycoupe::StaticClass(), UPFRecipe_AltAluminiumOxycoupe::StaticClass(),
-			UPFRecipe_AltDissipateurArgon::StaticClass(), UPFRecipe_AltBoitierArgon::StaticClass(), UPFRecipe_MullerKuehne::StaticClass(),
-			UPFRecipe_AltHydrogeneReformage::StaticClass(), UPFRecipe_AltBatterieGraphite::StaticClass(), UPFRecipe_AltUniteRadioAimants::StaticClass() });
-		// 8-1 : la centrale nucléaire, donc les barres, les barres de contrôle et la vitrification des déchets.
-		UPFSchematicBase::PFAddUnlockedRecipes(S_8_1, { UPFRecipe_AltBarreControleBore::StaticClass(), UPFRecipe_AltBarreUranium::StaticClass(), UPFRecipe_AltBarreThorium::StaticClass(),
-			UPFRecipe_VitrificationUranium::StaticClass(), UPFRecipe_AltVerreBorosilicate::StaticClass() });
-		// 8-4 : la foreuse Mk3, donc son module et tout ce qui recycle ses sous-produits ; le turbomoteur, donc son alternative.
+			UPFRecipe_CarbonateLithium::StaticClass(), UPFRecipe_LingotLithium::StaticClass(),
+			UPFRecipe_CarburantOxygene::StaticClass(), UPFRecipe_ConditionnerCarburantOxygene::StaticClass(),
+			UPFRecipe_DeconditionnerCarburantOxygene::StaticClass(), UPFRecipe_MullerKuehne::StaticClass() });
+		// 8-1 : la centrale nucléaire, donc la vitrification des déchets.
+		UPFSchematicBase::PFAddUnlockedRecipes(S_8_1, { UPFRecipe_VitrificationUranium::StaticClass() });
+		// 8-4 : la foreuse Mk3, donc son module et tout ce qui recycle ses sous-produits .
 		UPFSchematicBase::PFAddUnlockedRecipes(S_8_4, {
 			UPFBuild_ModuleForeuse::StaticClass(),
 			UPFRecipe_FerRecupere::StaticClass(), UPFRecipe_BetonLaitier::StaticClass(), UPFRecipe_LaineRoche::StaticClass(),
-			UPFRecipe_FerMagnetique::StaticClass(), UPFRecipe_FerBoueRouge::StaticClass(), UPFRecipe_AltAlumineBoue::StaticClass(),
-			UPFRecipe_TerresRaresSecours::StaticClass(), UPFRecipe_AltTurbomoteurNeodyme::StaticClass() });
-		// 9-1 et 9-2 : diamants et oscillateurs de superposition du jeu.
-		UPFSchematicBase::PFAddUnlockedRecipes(S_9_1, { UPFRecipe_AltDiamantGraphite::StaticClass() });
-		UPFSchematicBase::PFAddUnlockedRecipes(S_9_2, { UPFRecipe_AltOscillateurThorium::StaticClass() });
+			UPFRecipe_FerMagnetique::StaticClass(), UPFRecipe_FerBoueRouge::StaticClass(),
+			UPFRecipe_TerresRaresSecours::StaticClass() });
 		UPFSchematicBase::PFAddUnlockedRecipes(S_8_2, {
 			UPFRecipe_LiquefactionAzote::StaticClass(), UPFRecipe_VaporisationAzote::StaticClass(), UPFRecipe_Refroid_Azote::StaticClass(),
-			UPFRecipe_SyntheseAmmoniac::StaticClass(), UPFRecipe_Refroid_Ammoniac::StaticClass(), UPFRecipe_AltCadreHelium::StaticClass(), UPFRecipe_AltRefroidissementCarbo::StaticClass(),
+			UPFRecipe_SyntheseAmmoniac::StaticClass(), UPFRecipe_Refroid_Ammoniac::StaticClass(),
 			UPFRecipe_ConditionnerAzoteLiquide::StaticClass(), UPFRecipe_DeconditionnerAzoteLiquide::StaticClass(),
 			UPFRecipe_ConditionnerOxygene::StaticClass(), UPFRecipe_DeconditionnerOxygene::StaticClass(),
 			UPFRecipe_ConditionnerArgon::StaticClass(), UPFRecipe_DeconditionnerArgon::StaticClass(),
@@ -1557,8 +1535,8 @@ void FPFContent::Apply()
 			UPFRecipe_ConditionnerHelium::StaticClass(), UPFRecipe_DeconditionnerHelium::StaticClass(),
 			UPFRecipe_ConditionnerDeuterium::StaticClass(), UPFRecipe_DeconditionnerDeuterium::StaticClass(),
 			UPFRecipe_ConditionnerTritium::StaticClass(), UPFRecipe_DeconditionnerTritium::StaticClass() });
-		// Carburant de fusée à l'oxygène : au même jalon que celui du jeu (acide nitrique), pour ne pas l'avancer.
-		UPFSchematicBase::PFAddUnlockedRecipes(S_8_5, { UPFRecipe_AltCarburantFusee::StaticClass(), UPFRecipe_AltAcideOstwald::StaticClass(), UPFRecipe_AltCellulePlutoniumThorium::StaticClass() });
+		// Les alternatives ne viennent plus des jalons mais des disques durs (2026-12-24) : PFAlternates.cpp.
+		PFAlternates::Apply();
 
 		SchematicsWithModRecipes = {
 			UPFSchematic_Refroidissement::StaticClass(), UPFSchematic_Thermodynamique::StaticClass(), UPFSchematic_Chimie::StaticClass(), UPFSchematic_Gaz::StaticClass(),
@@ -1566,10 +1544,11 @@ void FPFContent::Apply()
 			UPFSchematic_HautesEnergies::StaticClass(), UPFSchematic_MatiereDegeneree::StaticClass(), UPFSchematic_Magnetisme::StaticClass(),
 			UPFSchematic_MateriauxSpatiaux::StaticClass(), UPFSchematic_Arche::StaticClass(), UPFSchematic_ExtractionLaser1::StaticClass(),
 			UPFSchematic_Antimatiere::StaticClass(), UPFSchematic_ExtractionLaser2::StaticClass(), UPFSchematic_Catapulte::StaticClass(), UPFSchematic_Prospection::StaticClass() };
-		for (UFGSchematic* Vanilla : { S_7_5, S_8_1, S_8_2, S_8_4, S_8_5, S_9_1, S_9_2 })
+		for (UFGSchematic* Vanilla : { S_7_5, S_8_1, S_8_2, S_8_4 })
 		{
 			if (Vanilla) { SchematicsWithModRecipes.Add(Vanilla->GetClass()); }
 		}
+		SchematicsWithModRecipes.Append(PFAlternates::AllSchematics());
 	}
 
 	// ------------------------------------------- Catégorie et icône des jalons

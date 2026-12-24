@@ -1,5 +1,6 @@
 ﻿#include "Commands/PFTestCommands.h"
 #include "PFBalance.h"
+#include "PFText.h"
 #include "Command/CommandSender.h"
 #include "Content/PFContentBase.h"
 #include "Content/PFCodex.h"
@@ -153,49 +154,51 @@ namespace
 			const TSubclassOf<UFGItemDescriptor> Item = Stack.Item.GetItemClass();
 			Parts.Add(AmountText(Item, Stack.NumItems) + TEXT(" ") + ItemName(Item));
 		}
-		return Parts.Num() > 0 ? FString::Join(Parts, TEXT(", ")) : TEXT("vide");
+		return Parts.Num() > 0 ? FString::Join(Parts, TEXT(", ")) : FString(PF_TR(TEXT("vide"), TEXT("empty")));
 	}
 
+	struct FCommandHelp { const TCHAR* Name; const TCHAR* French; const TCHAR* English; };
+
 	/** Toutes les commandes du mod, pour /pf_aide. */
-	const TArray<TPair<const TCHAR*, const TCHAR*>>& AllCommands()
+	const TArray<FCommandHelp>& AllCommands()
 	{
-		static const TArray<TPair<const TCHAR*, const TCHAR*>> List = {
-			{ TEXT("/pf_aide"), TEXT("cette liste") },
-			{ TEXT("/pf_verifier [blueprints | <nom>]"), TEXT("contrôle du mod ; Blueprints : parent, connexions selon les recettes, prise, widget, clearance") },
-			{ TEXT("/pf_jalon liste | tous | <nom>"), TEXT("débloquer des jalons sans les payer du mod, ou du jeu par numéro (9-5) ou nom") },
-			{ TEXT("/pf_jalon palier <n>"), TEXT("tous les jalons du HUB (jeu + mod) jusqu'au palier n") },
-			{ TEXT("/pf_jalon mam liste | tout | <arbre>"), TEXT("recherches M.A.M. du jeu et du mod (ex. /pf_jalon mam quartz)") },
-			{ TEXT("/pf_jalon alternatives"), TEXT("toutes les recettes alternatives (disques durs)") },
-			{ TEXT("/pf_kit liste | <nom> [n]"), TEXT("ingrédients pour fabriquer n fois un bâtiment, équipement ou objet (mod ou jeu)") },
-			{ TEXT("/pf_donner <objet> [n]"), TEXT("donner un objet solide (mod ou jeu)") },
-			{ TEXT("/pf_remplir [cycles]"), TEXT("remplir l'entrée de la machine la plus proche (fluides compris) ou le réservoir de froid") },
-			{ TEXT("/pf_vider"), TEXT("vider la sortie de la machine la plus proche") },
-			{ TEXT("/pf_temperature <°C>"), TEXT("imposer la température de la machine qui chauffe la plus proche") },
-			{ TEXT("/pf_chaleur"), TEXT("chaleur, refroidissement, rendement et réservoir de froid à côté de toi") },
-			{ TEXT("/pf_difficulte [facile|difficile|extreme]"), TEXT("mode de chaleur de la partie") },
-			{ TEXT("/pf_aspirer [carte|dehors]"), TEXT("simuler l'aspiration par un trou noir") },
-			{ TEXT("/pf_vitesse <x>"), TEXT("accélérer le temps (1 = normal ; tests de production)") },
-			{ TEXT("/pf_codex"), TEXT("messages du codex du mod, joués ou non") },
-			{ TEXT("/pf_info"), TEXT("tout sur la machine la plus proche : recette, overclock, électricité, chaleur, inventaires") },
-			{ TEXT("/pf_reseau"), TEXT("réseau thermique de la machine la plus proche : chaleur, froid, câbles") },
-			{ TEXT("/pf_electricite [reset]"), TEXT("réseau électrique du bâtiment le plus proche ; reset = réarmer le disjoncteur") },
-			{ TEXT("/pf_overclock <pourcent>"), TEXT("overclock de la machine la plus proche, éclats ajoutés automatiquement") },
-			{ TEXT("/pf_recette [nom]"), TEXT("recettes de la machine la plus proche, ou en choisir une") },
-			{ TEXT("/pf_soin"), TEXT("soin complet (tests du gaz du marais, des radiations)") },
-			{ TEXT("/pf_aller X Y [Z]"), TEXT("téléportation aux coordonnées du jeu (cm, comme Satisfactory Calculator)") },
-			{ TEXT("/pf_inventaire vider"), TEXT("vide ton inventaire") },
-			{ TEXT("/pf_points <objet>"), TEXT("points AWESOME d'un objet") },
-			{ TEXT("/pf_traces on|off"), TEXT("traces détaillées du mod dans le log") },
-			{ TEXT("/pf_stats"), TEXT("bâtiments du mod posés dans la partie") },
-			{ TEXT("/pf_phases [n]"), TEXT("phases de l'ascenseur ; n = passer à une phase (sauvegarde de test)") },
-			{ TEXT("/pf_arche [montage|depart]"), TEXT("Arche de la phase 6 : état, aperçu du montage ou du départ") },
-			{ TEXT("/pf_tp [type] [n]"), TEXT("se téléporter vers un site (lithium, terres rares, hélium)") },
-			{ TEXT("/pf_zone"), TEXT("région de la carte et brouillard à ta position") },
-			{ TEXT("/pf_position, /pf_viser"), TEXT("coordonnées (sites, Blueprints)") },
-			{ TEXT("/pf_port [annuler]"), TEXT("port thermique de ce type de machine au point visé") },
-			{ TEXT("/pf_son [0-400]"), TEXT("volume des sons des machines du mod en % (100 = normal)") },
-			{ TEXT("/pf_fluide [s|stop]"), TEXT("mesure le réseau de tuyaux visé (contenu, débordements, tuyaux Mk3)") },
-			{ TEXT("/pf_ajouter, /pf_retirer"), TEXT("poser ou retirer un site") },
+		static const TArray<FCommandHelp> List = {
+			{ TEXT("/pf_aide"), TEXT("cette liste"), TEXT("this list") },
+			{ TEXT("/pf_verifier [blueprints | <nom>]"), TEXT("contrôle du mod ; Blueprints : parent, connexions selon les recettes, prise, widget, clearance"), TEXT("checks the mod; Blueprints: parent, connections against recipes, power socket, widget, clearance") },
+			{ TEXT("/pf_jalon liste | tous | <nom>"), TEXT("débloquer des jalons sans les payer du mod, ou du jeu par numéro (9-5) ou nom"), TEXT("unlock milestones for free: the mod's, or the game's by number (9-5) or name") },
+			{ TEXT("/pf_jalon palier <n>"), TEXT("tous les jalons du HUB (jeu + mod) jusqu'au palier n"), TEXT("every HUB milestone (game + mod) up to tier n") },
+			{ TEXT("/pf_jalon mam liste | tout | <arbre>"), TEXT("recherches M.A.M. du jeu et du mod (ex. /pf_jalon mam quartz)"), TEXT("M.A.M. research of the game and the mod (e.g. /pf_jalon mam quartz)") },
+			{ TEXT("/pf_jalon alternatives"), TEXT("toutes les recettes alternatives (disques durs)"), TEXT("every alternate recipe (hard drives), game and mod") },
+			{ TEXT("/pf_kit liste | <nom> [n]"), TEXT("ingrédients pour fabriquer n fois un bâtiment, équipement ou objet (mod ou jeu)"), TEXT("ingredients to make a building, equipment or item n times (mod or game)") },
+			{ TEXT("/pf_donner <objet> [n]"), TEXT("donner un objet solide (mod ou jeu)"), TEXT("give a solid item (mod or game)") },
+			{ TEXT("/pf_remplir [cycles]"), TEXT("remplir l'entrée de la machine la plus proche (fluides compris) ou le réservoir de froid"), TEXT("fill the input of the nearest machine (fluids included) or the cold reservoir") },
+			{ TEXT("/pf_vider"), TEXT("vider la sortie de la machine la plus proche"), TEXT("empty the output of the nearest machine") },
+			{ TEXT("/pf_temperature <°C>"), TEXT("imposer la température de la machine qui chauffe la plus proche"), TEXT("set the temperature of the nearest machine producing heat") },
+			{ TEXT("/pf_chaleur"), TEXT("chaleur, refroidissement, rendement et réservoir de froid à côté de toi"), TEXT("heat, cooling, efficiency and cold reservoir near you") },
+			{ TEXT("/pf_difficulte [facile|difficile|extreme]"), TEXT("mode de chaleur de la partie"), TEXT("heat mode of this game (easy, hard, extreme also work)") },
+			{ TEXT("/pf_aspirer [carte|dehors]"), TEXT("simuler l'aspiration par un trou noir"), TEXT("simulate being pulled in by a black hole") },
+			{ TEXT("/pf_vitesse <x>"), TEXT("accélérer le temps (1 = normal ; tests de production)"), TEXT("speed up time (1 = normal; production tests)") },
+			{ TEXT("/pf_codex"), TEXT("messages du codex du mod, joués ou non"), TEXT("the mod's codex messages, played or not") },
+			{ TEXT("/pf_info"), TEXT("tout sur la machine la plus proche : recette, overclock, électricité, chaleur, inventaires"), TEXT("everything about the nearest machine: recipe, overclock, power, heat, inventories") },
+			{ TEXT("/pf_reseau"), TEXT("réseau thermique de la machine la plus proche : chaleur, froid, câbles"), TEXT("thermal network of the nearest machine: heat, cooling, cables") },
+			{ TEXT("/pf_electricite [reset]"), TEXT("réseau électrique du bâtiment le plus proche ; reset = réarmer le disjoncteur"), TEXT("power grid of the nearest building; reset = reset the fuse") },
+			{ TEXT("/pf_overclock <pourcent>"), TEXT("overclock de la machine la plus proche, éclats ajoutés automatiquement"), TEXT("overclock the nearest machine, power shards added automatically") },
+			{ TEXT("/pf_recette [nom]"), TEXT("recettes de la machine la plus proche, ou en choisir une"), TEXT("recipes of the nearest machine, or pick one") },
+			{ TEXT("/pf_soin"), TEXT("soin complet (tests du gaz du marais, des radiations)"), TEXT("full heal (swamp gas and radiation tests)") },
+			{ TEXT("/pf_aller X Y [Z]"), TEXT("téléportation aux coordonnées du jeu (cm, comme Satisfactory Calculator)"), TEXT("teleport to game coordinates (cm, as in Satisfactory Calculator)") },
+			{ TEXT("/pf_inventaire vider"), TEXT("vide ton inventaire"), TEXT("empties your inventory") },
+			{ TEXT("/pf_points <objet>"), TEXT("points AWESOME d'un objet"), TEXT("AWESOME points of an item") },
+			{ TEXT("/pf_traces on|off"), TEXT("traces détaillées du mod dans le log"), TEXT("detailed mod traces in the log") },
+			{ TEXT("/pf_stats"), TEXT("bâtiments du mod posés dans la partie"), TEXT("mod buildings placed in this game") },
+			{ TEXT("/pf_phases [n]"), TEXT("phases de l'ascenseur ; n = passer à une phase (sauvegarde de test)"), TEXT("Space Elevator phases; n = jump to a phase (test save)") },
+			{ TEXT("/pf_arche [montage|depart]"), TEXT("Arche de la phase 6 : état, aperçu du montage ou du départ"), TEXT("Phase 6 Ark: status, preview of the assembly or the departure") },
+			{ TEXT("/pf_tp [type] [n]"), TEXT("se téléporter vers un site (lithium, terres rares, hélium)"), TEXT("teleport to a site (lithium, rare earths, helium)") },
+			{ TEXT("/pf_zone"), TEXT("région de la carte et brouillard à ta position"), TEXT("map region and fog at your position") },
+			{ TEXT("/pf_position, /pf_viser"), TEXT("coordonnées (sites, Blueprints)"), TEXT("coordinates (sites, Blueprints)") },
+			{ TEXT("/pf_port [annuler]"), TEXT("port thermique de ce type de machine au point visé"), TEXT("thermal port of this type of machine at the point you aim at") },
+			{ TEXT("/pf_son [0-400]"), TEXT("volume des sons des machines du mod en % (100 = normal)"), TEXT("volume of the mod's machine sounds in % (100 = normal)") },
+			{ TEXT("/pf_fluide [s|stop]"), TEXT("mesure le réseau de tuyaux visé (contenu, débordements, tuyaux Mk3)"), TEXT("measures the pipe network you aim at (content, overflows, Mk.3 pipes)") },
+			{ TEXT("/pf_ajouter, /pf_retirer"), TEXT("poser ou retirer un site"), TEXT("place or remove a site") },
 		};
 		return List;
 	}
@@ -212,9 +215,9 @@ APFCommand_Aide::APFCommand_Aide()
 
 EExecutionStatus APFCommand_Aide::PFRun(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
-	for (const TPair<const TCHAR*, const TCHAR*>& Command : AllCommands())
+	for (const FCommandHelp& Command : AllCommands())
 	{
-		Sender->SendChatMessage(FString::Printf(TEXT("%s : %s"), Command.Key, Command.Value));
+		Sender->SendChatMessage(PF_PRINTF(TEXT("%s : %s"), TEXT("%s: %s"), Command.Name, PF_TR(Command.French, Command.English)));
 	}
 	return EExecutionStatus::COMPLETED;
 }
@@ -244,12 +247,20 @@ EExecutionStatus APFCommand_Jalon::PFRun(UCommandSender* Sender, const TArray<FS
 
 	if (Wanted == TEXT("liste"))
 	{
+		int32 Alternates = 0, OwnedAlternates = 0;
 		for (UClass* Class : Mod)
 		{
 			const TSubclassOf<UFGSchematic> Schematic(Class);
+			if (UFGSchematic::GetType(Schematic) == ESchematicType::EST_Alternate)
+			{
+				++Alternates;
+				if (Schematics->IsSchematicPurchased(Schematic)) { ++OwnedAlternates; }
+				continue;
+			}
 			Sender->SendChatMessage(FString::Printf(TEXT("%s %s (%s)"), Schematics->IsSchematicPurchased(Schematic) ? TEXT("[x]") : TEXT("[ ]"),
 				*UFGSchematic::GetSchematicDisplayName(Schematic).ToString(), *Class->GetName().Replace(TEXT("PFSchematic_"), TEXT("")).Replace(TEXT("PFResearch_"), TEXT("M.A.M. "))));
 		}
+		Sender->SendChatMessage(FString::Printf(TEXT("Alternatives du mod (disques durs) : %d / %d"), OwnedAlternates, Alternates));
 		Sender->SendChatMessage(TEXT("Jeu : /pf_jalon palier <n>, /pf_jalon mam liste, /pf_jalon alternatives, /pf_jalon 9-5"));
 		return EExecutionStatus::COMPLETED;
 	}
@@ -260,7 +271,7 @@ EExecutionStatus APFCommand_Jalon::PFRun(UCommandSender* Sender, const TArray<FS
 	if (Wanted == TEXT("tous"))
 	{
 		for (UClass* Class : Mod) { ToGive.Add(Class); }
-		What = TEXT("jalons et recherches du mod");
+		What = TEXT("jalons, recherches et alternatives du mod");
 	}
 	// /pf_jalon palier <n> : tous les jalons du HUB (jeu + mod) jusqu'au palier n.
 	else if (First == TEXT("palier"))
@@ -1133,7 +1144,7 @@ EExecutionStatus APFCommand_Verifier::PFRun(UCommandSender* Sender, const TArray
 			++Total;
 			if (Schematics->IsSchematicPurchased(TSubclassOf<UFGSchematic>(Class))) { ++Bought; }
 		}
-		Report.Add(FString::Printf(TEXT("Jalons et recherches du mod : %d, débloqués : %d"), Total, Bought));
+		Report.Add(FString::Printf(TEXT("Jalons, recherches et alternatives du mod : %d, débloqués : %d"), Total, Bought));
 	}
 
 	// 4. Codex.
@@ -1183,7 +1194,7 @@ EExecutionStatus APFCommand_Codex::PFRun(UCommandSender* Sender, const TArray<FS
 	for (UFGMessage* Message : PFCodex::AllMessages())
 	{
 		if (!Message) { continue; }
-		Sender->SendChatMessage(FString::Printf(TEXT("%s %s"), Played.Contains(Message) ? TEXT("[joué]") : TEXT("[ — ]"), *Message->GetName().Replace(TEXT("PFCodex_"), TEXT(""))));
+		Sender->SendChatMessage(FString::Printf(TEXT("%s %s"), Played.Contains(Message) ? PF_TR(TEXT("[joué]"), TEXT("[played]")) : TEXT("[ — ]"), *Message->GetName().Replace(TEXT("PFCodex_"), TEXT(""))));
 	}
 	return EExecutionStatus::COMPLETED;
 }
@@ -1201,32 +1212,32 @@ EExecutionStatus APFCommand_Info::PFRun(UCommandSender* Sender, const TArray<FSt
 {
 	APawn* Pawn = SenderPawn(Sender);
 	AFGBuildableFactory* Target = NearestFactory(Pawn, [](const AFGBuildableFactory*) { return true; });
-	if (!Target) { Sender->SendChatMessage(TEXT("Aucun bâtiment à moins de 30 m.")); return EExecutionStatus::UNCOMPLETED; }
+	if (!Target) { Sender->SendChatMessage(PF_TR(TEXT("Aucun bâtiment à moins de 30 m."), TEXT("No building within 30 m."))); return EExecutionStatus::UNCOMPLETED; }
 	TArray<FString> Lines;
 	Lines.Add(FString::Printf(TEXT("%s (%s)"), *Target->GetName(), *Target->GetClass()->GetName()));
 	if (const AFGBuildableManufacturer* Machine = Cast<AFGBuildableManufacturer>(Target))
 	{
 		const TSubclassOf<UFGRecipe> Recipe = Machine->GetCurrentRecipe();
-		Lines.Add(FString::Printf(TEXT("Recette : %s, progression %.0f %%"), Recipe ? *UFGRecipe::GetRecipeName(Recipe).ToString() : TEXT("aucune"), Machine->GetProductionProgress() * 100.f));
-		Lines.Add(TEXT("Entrée : ") + InventoryText(Machine->GetInputInventory()));
-		Lines.Add(TEXT("Sortie : ") + InventoryText(Machine->GetOutputInventory()));
+		Lines.Add(PF_PRINTF(TEXT("Recette : %s, progression %.0f %%"), TEXT("Recipe: %s, progress %.0f%%"), Recipe ? *UFGRecipe::GetRecipeName(Recipe).ToString() : PF_TR(TEXT("aucune"), TEXT("none")), Machine->GetProductionProgress() * 100.f));
+		Lines.Add(FString(PF_TR(TEXT("Entrée : "), TEXT("Input: "))) + InventoryText(Machine->GetInputInventory()));
+		Lines.Add(FString(PF_TR(TEXT("Sortie : "), TEXT("Output: "))) + InventoryText(Machine->GetOutputInventory()));
 	}
 	else if (const AFGBuildableResourceExtractor* Extractor = Cast<AFGBuildableResourceExtractor>(Target))
 	{
-		Lines.Add(TEXT("Sortie : ") + InventoryText(Extractor->GetOutputInventory()));
+		Lines.Add(FString(PF_TR(TEXT("Sortie : "), TEXT("Output: "))) + InventoryText(Extractor->GetOutputInventory()));
 	}
-	Lines.Add(FString::Printf(TEXT("Overclock : %.0f %% (demandé %.0f %%, max %.0f %%), productivité %.0f %%, en production : %s"),
+	Lines.Add(PF_PRINTF(TEXT("Overclock : %.0f %% (demandé %.0f %%, max %.0f %%), productivité %.0f %%, en production : %s"), TEXT("Overclock: %.0f%% (requested %.0f%%, max %.0f%%), productivity %.0f%%, producing: %s"),
 		Target->GetCurrentPotential() * 100.f, Target->GetPendingPotential() * 100.f, Target->GetCurrentMaxPotential() * 100.f,
-		Target->GetProductivity() * 100.f, Target->IsProducing() ? TEXT("oui") : TEXT("non")));
+		Target->GetProductivity() * 100.f, Target->IsProducing() ? PF_TR(TEXT("oui"), TEXT("yes")) : PF_TR(TEXT("non"), TEXT("no"))));
 	if (const UFGPowerInfoComponent* Power = Target->GetPowerInfo())
 	{
-		Lines.Add(FString::Printf(TEXT("Électricité : %.1f MW (cible %.1f MW), courant : %s"), Power->GetActualConsumption(), Power->GetTargetConsumption(), Power->HasPower() ? TEXT("oui") : TEXT("NON")));
+		Lines.Add(PF_PRINTF(TEXT("Électricité : %.1f MW (cible %.1f MW), courant : %s"), TEXT("Power: %.1f MW (target %.1f MW), powered: %s"), Power->GetActualConsumption(), Power->GetTargetConsumption(), Power->HasPower() ? PF_TR(TEXT("oui"), TEXT("yes")) : PF_TR(TEXT("NON"), TEXT("NO"))));
 	}
 	if (APFHeatSubsystem* Heat = APFHeatSubsystem::Get(Pawn); Heat && APFHeatSubsystem::IsThermalLoad(Target))
 	{
 		const FPFMachineHeat State = Heat->GetHeat(Target);
-		Lines.Add(FString::Printf(TEXT("Chaleur : %.0f °C (vers %.0f °C), refroidissement %.0f °C, rendement %.0f %%%s"),
-			State.Temperature, State.TargetTemperature, State.Cooling, State.SpeedMultiplier * 100.f, State.bShutdown ? TEXT(", ARRÊT D'URGENCE") : TEXT("")));
+		Lines.Add(PF_PRINTF(TEXT("Chaleur : %.0f °C (vers %.0f °C), refroidissement %.0f °C, rendement %.0f %%%s"), TEXT("Heat: %.0f °C (heading to %.0f °C), cooling %.0f °C, efficiency %.0f%%%s"),
+			State.Temperature, State.TargetTemperature, State.Cooling, State.SpeedMultiplier * 100.f, State.bShutdown ? PF_TR(TEXT(", ARRÊT D'URGENCE"), TEXT(", EMERGENCY SHUTDOWN")) : TEXT("")));
 	}
 	for (const FString& Line : Lines)
 	{
@@ -1255,11 +1266,11 @@ EExecutionStatus APFCommand_Reseau::PFRun(UCommandSender* Sender, const TArray<F
 		return APFHeatSubsystem::IsThermalLoad(Factory) || APFHeatSubsystem::IsCoolerDevice(Factory) || Factory->IsA<APFColdReservoir>();
 	});
 	const FPFThermalNetwork* Network = (Heat && Target) ? Heat->GetNetworkOf(Target) : nullptr;
-	if (!Network) { Sender->SendChatMessage(TEXT("Pas de réseau thermique à moins de 30 m (machine non reliée ?).")); return EExecutionStatus::UNCOMPLETED; }
-	Sender->SendChatMessage(FString::Printf(TEXT("Réseau de %s : chaleur à évacuer %.0f °C, froid disponible %.0f °C, transmis %.0f °C"),
+	if (!Network) { Sender->SendChatMessage(PF_TR(TEXT("Pas de réseau thermique à moins de 30 m (machine non reliée ?)."), TEXT("No thermal network within 30 m (machine not connected?)."))); return EExecutionStatus::UNCOMPLETED; }
+	Sender->SendChatMessage(PF_PRINTF(TEXT("Réseau de %s : chaleur à évacuer %.0f °C, froid disponible %.0f °C, transmis %.0f °C"), TEXT("Network of %s: heat to remove %.0f °C, cooling available %.0f °C, transferred %.0f °C"),
 		*Target->GetName(), Network->Demand, Network->Supply, Network->Flow));
-	Sender->SendChatMessage(FString::Printf(TEXT("%d machine(s), %d refroidisseur(s), %d câble(s) ; %s"), Network->Machines.Num(), Network->Coolers.Num(), Network->CableCount,
-		Network->Supply + 0.5f >= Network->Demand ? TEXT("assez de froid") : TEXT("PAS ASSEZ de froid")));
+	Sender->SendChatMessage(PF_PRINTF(TEXT("%d machine(s), %d refroidisseur(s), %d câble(s) ; %s"), TEXT("%d machine(s), %d cooler(s), %d cable(s); %s"), Network->Machines.Num(), Network->Coolers.Num(), Network->CableCount,
+		Network->Supply + 0.5f >= Network->Demand ? PF_TR(TEXT("assez de froid"), TEXT("enough cooling")) : PF_TR(TEXT("PAS ASSEZ de froid"), TEXT("NOT ENOUGH cooling"))));
 	return EExecutionStatus::COMPLETED;
 }
 
@@ -1469,6 +1480,12 @@ EExecutionStatus APFCommand_Stats::PFRun(UCommandSender* Sender, const TArray<FS
 	if (!Buildables) { return EExecutionStatus::UNCOMPLETED; }
 	TArray<AFGBuildable*> All;
 	Buildables->GetTypedBuildable<AFGBuildable>(All);
+	// Nom affiché dans la langue du jeu, par nom de Blueprint (Build_<Nom>).
+	TMap<FString, FString> Names;
+	for (UClass* Class : ModClasses(UPFBuildingDescBase::StaticClass()))
+	{
+		Names.Add(Class->GetDefaultObject<UPFBuildingDescBase>()->AssetName, UFGItemDescriptor::GetItemName(TSubclassOf<UFGItemDescriptor>(Class)).ToString());
+	}
 	TMap<FString, int32> Counts;
 	for (const AFGBuildable* Buildable : All)
 	{
@@ -1478,8 +1495,8 @@ EExecutionStatus APFCommand_Stats::PFRun(UCommandSender* Sender, const TArray<FS
 		}
 	}
 	Counts.KeySort([](const FString& A, const FString& B) { return A < B; });
-	if (Counts.Num() == 0) { Sender->SendChatMessage(TEXT("Aucun bâtiment du mod posé.")); }
-	for (const TPair<FString, int32>& Pair : Counts) { Sender->SendChatMessage(FString::Printf(TEXT("%s : %d"), *Pair.Key, Pair.Value)); }
+	if (Counts.Num() == 0) { Sender->SendChatMessage(PF_TR(TEXT("Aucun bâtiment du mod posé."), TEXT("No mod building placed."))); }
+	for (const TPair<FString, int32>& Pair : Counts) { Sender->SendChatMessage(PF_PRINTF(TEXT("%s : %d"), TEXT("%s: %d"), Names.Contains(Pair.Key) ? *Names[Pair.Key] : *Pair.Key, Pair.Value)); }
 	return EExecutionStatus::COMPLETED;
 }
 

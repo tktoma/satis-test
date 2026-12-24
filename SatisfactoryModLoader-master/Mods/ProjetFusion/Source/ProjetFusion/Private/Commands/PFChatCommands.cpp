@@ -1,6 +1,7 @@
 ﻿#include "Commands/PFChatCommands.h"
 #include "PFBalance.h"
 #include "PFSettings.h"
+#include "PFText.h"
 #include "Command/CommandSender.h"
 #include "World/PFSitesSubsystem.h"
 #include "Heat/PFHeatSubsystem.h"
@@ -152,29 +153,29 @@ EExecutionStatus APFCommand_Difficulte::PFRun(UCommandSender* Sender, const TArr
 	APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
 	if (!Heat) { return EExecutionStatus::UNCOMPLETED; }
 
-	static const TCHAR* const Names[] = { TEXT("désactivée"), TEXT("facile"), TEXT("difficile"), TEXT("extrême") };
+	const TCHAR* const Names[] = { PF_TR(TEXT("désactivée"), TEXT("off")), PF_TR(TEXT("facile"), TEXT("easy")), PF_TR(TEXT("difficile"), TEXT("hard")), PF_TR(TEXT("extrême"), TEXT("extreme")) };
 	if (Arguments.Num() == 0)
 	{
-		Sender->SendChatMessage(FString::Printf(TEXT("Chaleur : %s"), Names[FMath::Clamp(static_cast<int32>(Heat->GetDifficulty()), 0, 3)]));
+		Sender->SendChatMessage(PF_PRINTF(TEXT("Chaleur : %s"), TEXT("Heat: %s"), Names[FMath::Clamp(static_cast<int32>(Heat->GetDifficulty()), 0, 3)]));
 		return EExecutionStatus::COMPLETED;
 	}
 	// La difficulté se choisit avant de créer la partie : la changer ensuite est une commande de test.
 	const AFGPlayerController* Player = Sender->GetPlayer();
 	if ((Player && !Player->IsLocalController()) || !PFSettings::AreTestCommandsAllowed(GetWorld()))
 	{
-		Sender->SendChatMessage(TEXT("La difficulté se choisit avant de créer la partie."), FLinearColor::Red);
+		Sender->SendChatMessage(PF_TR(TEXT("La difficulté se choisit avant de créer la partie."), TEXT("The difficulty is chosen before creating the game.")), FLinearColor::Red);
 		return EExecutionStatus::INSUFFICIENT_PERMISSIONS;
 	}
 	const FString Arg = Arguments[0].ToLower();
 	EPFHeatDifficulty Level = EPFHeatDifficulty::Realistic;
 	if (Arg == TEXT("off") || Arg == TEXT("desactive")) { Level = EPFHeatDifficulty::Off; }
-	else if (Arg == TEXT("facile")) { Level = EPFHeatDifficulty::Easy; }
-	else if (Arg == TEXT("realiste") || Arg == TEXT("réaliste") || Arg == TEXT("difficile")) { Level = EPFHeatDifficulty::Realistic; }
+	else if (Arg == TEXT("facile") || Arg == TEXT("easy")) { Level = EPFHeatDifficulty::Easy; }
+	else if (Arg == TEXT("realiste") || Arg == TEXT("réaliste") || Arg == TEXT("difficile") || Arg == TEXT("hard")) { Level = EPFHeatDifficulty::Realistic; }
 	else if (Arg == TEXT("extreme") || Arg == TEXT("extrême")) { Level = EPFHeatDifficulty::Extreme; }
 	else { return EExecutionStatus::BAD_ARGUMENTS; }
 
 	Heat->SetDifficulty(Level);
-	Sender->SendChatMessage(FString::Printf(TEXT("Chaleur : %s"), *Arg));
+	Sender->SendChatMessage(PF_PRINTF(TEXT("Chaleur : %s"), TEXT("Heat: %s"), Names[FMath::Clamp(static_cast<int32>(Level), 0, 3)]));
 	return EExecutionStatus::COMPLETED;
 }
 
@@ -221,47 +222,47 @@ EExecutionStatus APFCommand_Chaleur::PFRun(UCommandSender* Sender, const TArray<
 		if (APFHeatSubsystem::IsThermalLoad(Factory) && DistSq < BestSq) { BestSq = DistSq; Nearest = Factory; }
 	}
 
-	Sender->SendChatMessage(FString::Printf(TEXT("Machines suivies : %d"), Heat->GetTrackedCount()));
+	Sender->SendChatMessage(PF_PRINTF(TEXT("Machines suivies : %d"), TEXT("Machines tracked: %d"), Heat->GetTrackedCount()));
 
 	if (NearestCooler)
 	{
 		float Capacity = 0.f;
 		if (const APFRadiator* Radiator = Cast<APFRadiator>(NearestCooler)) { Capacity = Radiator->GetCoolingCapacity(); }
 		else if (const APFFluidCooler* Cooler = Cast<APFFluidCooler>(NearestCooler)) { Capacity = Cooler->GetCoolingCapacity(); }
-		Sender->SendChatMessage(FString::Printf(TEXT("%s : refroidit de %.0f °C (%s)"), *NearestCooler->GetName(), Capacity,
-			NearestCooler->IsProducing() ? TEXT("en marche") : TEXT("à l'arrêt : électricité ?")));
+		Sender->SendChatMessage(PF_PRINTF(TEXT("%s : refroidit de %.0f °C (%s)"), TEXT("%s: cools by %.0f °C (%s)"), *NearestCooler->GetName(), Capacity,
+			NearestCooler->IsProducing() ? PF_TR(TEXT("en marche"), TEXT("running")) : PF_TR(TEXT("à l'arrêt : électricité ?"), TEXT("stopped: power?"))));
 	}
 
 	if (NearestReservoir)
 	{
 		const float Exchange = NearestReservoir->GetLastExchange();
-		Sender->SendChatMessage(FString::Printf(TEXT("Réservoir de froid : %.0f %% (%s)"), NearestReservoir->GetFillRatio() * 100.f,
-			Exchange > 0.5f ? *FString::Printf(TEXT("se charge de %.0f °C"), Exchange)
-			: Exchange < -0.5f ? *FString::Printf(TEXT("rend %.0f °C"), -Exchange)
-			: TEXT("au repos")));
+		Sender->SendChatMessage(PF_PRINTF(TEXT("Réservoir de froid : %.0f %% (%s)"), TEXT("Cold reservoir: %.0f%% (%s)"), NearestReservoir->GetFillRatio() * 100.f,
+			Exchange > 0.5f ? *PF_PRINTF(TEXT("se charge de %.0f °C"), TEXT("storing %.0f °C"), Exchange)
+			: Exchange < -0.5f ? *PF_PRINTF(TEXT("rend %.0f °C"), TEXT("releasing %.0f °C"), -Exchange)
+			: PF_TR(TEXT("au repos"), TEXT("idle"))));
 	}
 
 	if (!Nearest)
 	{
-		Sender->SendChatMessage(TEXT("Aucune machine qui chauffe à moins de 30 m."), FLinearColor::Yellow);
+		Sender->SendChatMessage(PF_TR(TEXT("Aucune machine qui chauffe à moins de 30 m."), TEXT("No machine producing heat within 30 m.")), FLinearColor::Yellow);
 		return EExecutionStatus::COMPLETED;
 	}
 
 	const FPFMachineHeat State = Heat->GetHeat(Nearest);
-	Sender->SendChatMessage(FString::Printf(TEXT("%s : %.0f °C (cible %.0f °C, refroidissement %.0f °C), rendement %.0f %%%s"),
+	Sender->SendChatMessage(PF_PRINTF(TEXT("%s : %.0f °C (cible %.0f °C, refroidissement %.0f °C), rendement %.0f %%%s"), TEXT("%s: %.0f °C (target %.0f °C, cooling %.0f °C), efficiency %.0f%%%s"),
 		*Nearest->GetName(), State.Temperature, State.TargetTemperature, State.Cooling, State.SpeedMultiplier * 100.f,
-		State.bShutdown ? TEXT(", ARRÊT DE SÉCURITÉ") : TEXT("")));
+		State.bShutdown ? PF_TR(TEXT(", ARRÊT DE SÉCURITÉ"), TEXT(", SAFETY SHUTDOWN")) : TEXT("")));
 
 	// Réseau thermique de la machine
 	const FPFThermalNetwork* Network = Heat->GetNetworkOf(Nearest);
 	if (Network && (Network->CableCount > 0 || Network->Coolers.Num() > 0))
 	{
-		Sender->SendChatMessage(FString::Printf(TEXT("Réseau thermique : %d machine(s), %d refroidisseur(s), %d câble(s) — chaleur %.0f °C, refroidissement dispo %.0f °C, évacué %.0f °C"),
+		Sender->SendChatMessage(PF_PRINTF(TEXT("Réseau thermique : %d machine(s), %d refroidisseur(s), %d câble(s) — chaleur %.0f °C, refroidissement dispo %.0f °C, évacué %.0f °C"), TEXT("Thermal network: %d machine(s), %d cooler(s), %d cable(s) — heat %.0f °C, cooling available %.0f °C, removed %.0f °C"),
 			Network->Machines.Num(), Network->Coolers.Num(), Network->CableCount, Network->Demand, Network->Supply, Network->Flow));
 	}
 	else
 	{
-		Sender->SendChatMessage(TEXT("Réseau thermique : aucun (branche un câble thermique sur le port du côté droit de la machine)."), FLinearColor::Yellow);
+		Sender->SendChatMessage(PF_TR(TEXT("Réseau thermique : aucun (branche un câble thermique sur le port du côté droit de la machine)."), TEXT("Thermal network: none (connect a thermal cable to the port on the machine's right side).")), FLinearColor::Yellow);
 	}
 
 	// Emplacements de shards (diagnostic de l'amélioration « 2 shards par emplacement »).
@@ -273,7 +274,7 @@ EExecutionStatus APFCommand_Chaleur::PFRun(UCommandSender* Sender, const TArray<
 		{
 			Sizes += FString::Printf(TEXT("%s%d"), Sizes.IsEmpty() ? TEXT("") : TEXT(", "), Inventory->GetSlotSize(Index, ShardClass));
 		}
-		Sender->SendChatMessage(FString::Printf(TEXT("Emplacements shards (tailles) : %s — max %.0f %%"), *Sizes, Nearest->GetCurrentMaxPotential() * 100.f));
+		Sender->SendChatMessage(PF_PRINTF(TEXT("Emplacements shards (tailles) : %s — max %.0f %%"), TEXT("Power shard slots (sizes): %s — max %.0f%%"), *Sizes, Nearest->GetCurrentMaxPotential() * 100.f));
 	}
 	return EExecutionStatus::COMPLETED;
 }
@@ -416,12 +417,12 @@ EExecutionStatus APFCommand_Son::PFRun(UCommandSender* Sender, const TArray<FStr
 	{
 		if (!Arguments[0].IsNumeric())
 		{
-			Sender->SendChatMessage(TEXT("Donne un nombre : /pf_son 100 = normal, 50 = moitié, 0 = coupé."), FLinearColor::Yellow);
+			Sender->SendChatMessage(PF_TR(TEXT("Donne un nombre : /pf_son 100 = normal, 50 = moitié, 0 = coupé."), TEXT("Enter a number: /pf_son 100 = normal, 50 = half, 0 = muted.")), FLinearColor::Yellow);
 			return EExecutionStatus::BAD_ARGUMENTS;
 		}
 		FPFSoundBank::SetUserPercent(FCString::Atof(*Arguments[0]));
 	}
-	Sender->SendChatMessage(FString::Printf(TEXT("Sons des machines du mod : %.0f %%"), FPFSoundBank::GetUserPercent()));
+	Sender->SendChatMessage(PF_PRINTF(TEXT("Sons des machines du mod : %.0f %%"), TEXT("Mod machine sounds: %.0f%%"), FPFSoundBank::GetUserPercent()));
 	return EExecutionStatus::COMPLETED;
 }
 
@@ -944,8 +945,8 @@ EExecutionStatus APFCommand_Zone::PFRun(UCommandSender* Sender, const TArray<FSt
 	{
 		const TSubclassOf<UFGMapArea> Area = PFGetMapAreaAt(World, Here);
 		const bool bHelium = Area && GetNameSafe(Area).Contains(PFBalance::HeliumAreaKeyword);
-		Sender->SendChatMessage(FString::Printf(TEXT("Région : %s (%s)%s"), Area ? *UFGMapArea::GetAreaDisplayName(Area).ToString() : TEXT("aucune"),
-			*GetNameSafe(Area), bHelium ? TEXT(" — riche en hélium") : TEXT("")));
+		Sender->SendChatMessage(PF_PRINTF(TEXT("Région : %s (%s)%s"), TEXT("Region: %s (%s)%s"), Area ? *UFGMapArea::GetAreaDisplayName(Area).ToString() : PF_TR(TEXT("aucune"), TEXT("none")),
+			*GetNameSafe(Area), bHelium ? PF_TR(TEXT(" — riche en hélium"), TEXT(" — rich in helium")) : TEXT("")));
 	}
 
 	// Volumes d'atmosphère (brouillard local) : ceux qui contiennent le joueur, et le relevé de tous dans le log.
@@ -957,15 +958,15 @@ EExecutionStatus APFCommand_Zone::PFRun(UCommandSender* Sender, const TArray<FSt
 		Volume->GetSettings(Fog);
 		const FBox Box = Volume->GetComponentsBoundingBox(true);
 		const bool bInside = Volume->EncompassesPoint(Here);
-		const FString Line = FString::Printf(TEXT("%s%s : biome %s, priorité %.0f, brouillard densité %.4f%s (%s), hauteur %.0f, X %.0f à %.0f, Y %.0f à %.0f, Z %.0f à %.0f"),
-			bInside ? TEXT("ICI → ") : TEXT(""), *Volume->GetName(), *GetNameSafe(Volume->mBiome), Volume->GetPriority(),
-			Fog.FogDensity, Fog.EnableFogDensity ? TEXT("") : TEXT(" (non réglée)"), Fog.EnableFogDensity ? TEXT("réglée") : TEXT("défaut"),
+		const FString Line = PF_PRINTF(TEXT("%s%s : biome %s, priorité %.0f, brouillard densité %.4f%s (%s), hauteur %.0f, X %.0f à %.0f, Y %.0f à %.0f, Z %.0f à %.0f"), TEXT("%s%s: biome %s, priority %.0f, fog density %.4f%s (%s), height %.0f, X %.0f to %.0f, Y %.0f to %.0f, Z %.0f to %.0f"),
+			bInside ? PF_TR(TEXT("ICI → "), TEXT("HERE → ")) : TEXT(""), *Volume->GetName(), *GetNameSafe(Volume->mBiome), Volume->GetPriority(),
+			Fog.FogDensity, Fog.EnableFogDensity ? TEXT("") : PF_TR(TEXT(" (non réglée)"), TEXT(" (not set)")), Fog.EnableFogDensity ? PF_TR(TEXT("réglée"), TEXT("set")) : PF_TR(TEXT("défaut"), TEXT("default")),
 			Fog.FogHeight, Box.Min.X, Box.Max.X, Box.Min.Y, Box.Max.Y, Box.Min.Z, Box.Max.Z);
 		UE_LOG(LogProjetFusion, Display, TEXT("[Zone] %s"), *Line);
 		if (bInside) { Sender->SendChatMessage(Line); }
 		++Count;
 	}
-	Sender->SendChatMessage(FString::Printf(TEXT("%d volume(s) d'atmosphère sur la carte, relevé dans le log ([Zone])."), Count));
+	Sender->SendChatMessage(PF_PRINTF(TEXT("%d volume(s) d'atmosphère sur la carte, relevé dans le log ([Zone])."), TEXT("%d atmosphere volume(s) on the map, listed in the log ([Zone])."), Count));
 	return EExecutionStatus::COMPLETED;
 }
 

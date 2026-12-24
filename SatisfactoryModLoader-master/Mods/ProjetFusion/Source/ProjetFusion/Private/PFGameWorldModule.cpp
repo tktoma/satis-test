@@ -1,4 +1,5 @@
 ﻿#include "PFGameWorldModule.h"
+#include "Content/PFAlternates.h"
 #include "Content/PFContent.h"
 #include "Engine/DataTable.h"
 #include "Content/PFRecipes.h"
@@ -59,6 +60,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mChatCommands.Add(APFCommand_Stats::StaticClass());
 	// Arbre M.A.M. « thermique » (2026-12-11)
 	mSchematics.Append(PFResearch::AllSchematics());
+	mSchematics.Append(PFAlternates::AllSchematics()); // alternatives dans les disques durs (2026-12-24)
 	mResearchTrees.Add(UPFResearchTree::StaticClass());
 	mResearchTrees.Add(UPFResearchTree_Materiaux::StaticClass()); // gaz toxique, munitions, poudre, verre (2026-12-24)
 	mResearchTrees.Add(UPFResearchTree_Energies::StaticClass()); // équipements sur batterie (2026-12-24)

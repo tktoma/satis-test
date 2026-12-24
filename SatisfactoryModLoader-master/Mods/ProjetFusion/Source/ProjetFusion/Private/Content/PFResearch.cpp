@@ -186,8 +186,8 @@ void UPFResearchTree_Materiaux::PFBuild()
 
 	// Les coûts tiennent l'ordre : la batterie (7-5) vient avec le mélangeur du laveur, la bouteille de gaz (8-2) avec l'ammoniac, le verre (8-1) avec les déchets.
 	CDO<UPFResearch_GazToxique>()->PFSetResearchRecipes(LOCTEXT("MAM_Toxique", "Gaz toxique"),
-		LOCTEXT("MAM_Toxique_D", "Le scanner d'objets montre les piliers de gaz toxique, et un collecteur posé à moins de 30 m capte ce gaz. Lavé au mélangeur, il donne de l'acide sulfurique et du gypse ; avec de l'oxygène, du soufre."),
-		{ Amt(Filter, 20), Amt(Battery, 20), Amt(Sulfur, 100) }, 180.f, IconOf(Toxic), { UPFRecipe_GazToxique::StaticClass(), UPFRecipe_Laveur::StaticClass(), UPFRecipe_AltSoufreClaus::StaticClass() });
+		LOCTEXT("MAM_Toxique_D", "Le scanner d'objets montre les piliers de gaz toxique, et un collecteur posé à moins de 30 m capte ce gaz. Lavé au mélangeur, il donne de l'acide sulfurique et du gypse."),
+		{ Amt(Filter, 20), Amt(Battery, 20), Amt(Sulfur, 100) }, 180.f, IconOf(Toxic), { UPFRecipe_GazToxique::StaticClass(), UPFRecipe_Laveur::StaticClass() });
 	CDO<UPFResearch_Munitions>()->PFSetResearchRecipes(LOCTEXT("MAM_Munitions", "Cartouches perforantes"),
 		LOCTEXT("MAM_Munitions_D", "Un noyau en carbure de bore : trois fois plus de cartouches de fusil avec la même poudre, et plus de cuivre."),
 		{ Amt(Carbide, 50), Amt(Cartridge, 100) }, 180.f, IconOf(Cartridge), { UPFRecipe_AltCartoucheBore::StaticClass() });

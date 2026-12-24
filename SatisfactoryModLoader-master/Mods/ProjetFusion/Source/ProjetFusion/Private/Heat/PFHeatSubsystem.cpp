@@ -1,6 +1,7 @@
 ﻿#include "Heat/PFHeatSubsystem.h"
 #include "PFText.h"
 #include "Buildables/PFUpgrade.h"
+#include "Content/PFAlternates.h"
 #include "Content/PFContent.h"
 #include "Content/PFItems.h"
 #include "FGInventoryComponent.h"
@@ -280,6 +281,19 @@ void APFHeatSubsystem::ApplyModUnlocks()
 		}
 	}
 	UE_LOG(LogProjetFusion, Display, TEXT("Recettes du mod rattrapées sur les jalons déjà achetés : %d"), Added);
+
+	// Alternatives passées dans les disques durs (2026-12-24) : celles qu'une partie a déjà reçues de ses jalons lui restent,
+	// et leur schéma est marqué acquis, sinon un disque dur proposerait une recette qu'on a déjà.
+	TArray<TSubclassOf<UFGSchematic>> Owned;
+	const TArray<TSubclassOf<UFGSchematic>> Alternates = PFAlternates::AllSchematics();
+	for (const TSubclassOf<UFGSchematic>& Schematic : Alternates)
+	{
+		if (!Schematic || Schematics->IsSchematicPurchased(Schematic)) { continue; }
+		const TArray<TSubclassOf<UFGRecipe>> Unlocked = UPFSchematicBase::PFGetModRecipes(Schematic);
+		if (Unlocked.Num() > 0 && Recipes->IsRecipeAvailable(Unlocked[0])) { Owned.Add(Schematic); }
+	}
+	if (Owned.Num() > 0) { Schematics->GiveAccessToSchematics(Owned, nullptr, ESchematicUnlockFlags::Force | ESchematicUnlockFlags::BlockTelemetry | ESchematicUnlockFlags::SuppressNarrativeMessages); }
+	UE_LOG(LogProjetFusion, Display, TEXT("[Disques durs] alternatives du mod : %d, déjà dans cette partie : %d"), Alternates.Num(), Owned.Num());
 }
 
 void APFHeatSubsystem::ApplyScannableResources()
