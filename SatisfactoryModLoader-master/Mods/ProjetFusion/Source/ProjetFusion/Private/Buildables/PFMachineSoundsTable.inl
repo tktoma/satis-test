@@ -216,6 +216,25 @@ static const FPFMachineSoundDef GPFSounds_Arche[] = {
 	{ EPFSoundKind::Mouvement, 3, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 20 Propulseur éteint
 	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 90000.0f },   // 21 Vapeur des culasses
 };
+static const FPFMachineSoundDef GPFSounds_HoverMk2[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4500.0f },   // 1 Turbines en vol
+	{ EPFSoundKind::Depart, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4500.0f },   // 2 Décollage
+	{ EPFSoundKind::Arret, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4500.0f },   // 3 Fin du vol
+	{ EPFSoundKind::Mouvement, 2, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4500.0f },   // 4 Poussée
+};
+static const FPFMachineSoundDef GPFSounds_Bouclier[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 2000.0f },   // 1 Recharge
+	{ EPFSoundKind::Evenement, 4, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 4000.0f },   // 2 Impact
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 5000.0f },   // 3 Bouclier tombé
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 1500.0f },   // 4 Bouclier plein
+};
+static const FPFMachineSoundDef GPFSounds_PistoletLaser[] = {
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 7000.0f },   // 1 Rayon
+	{ EPFSoundKind::Depart, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 7000.0f },   // 2 Allumage
+	{ EPFSoundKind::Arret, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 5000.0f },   // 3 Extinction
+	{ EPFSoundKind::Fond, 1, true, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::AlaMain, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 6000.0f },   // 4 Matière qui fond
+	{ EPFSoundKind::Evenement, 1, false, EPFSoundTrigger::Aucun, 0.0f, 0.0f, 0.0f, 0.0f, EPFSoundFollow::Marche, 0.0f, EPFSoundPlace::Fixe, FVector(0, 0, 0), 1500.0f },   // 5 Batterie vide
+};
 
 static const FPFMachineSoundSetDef GPFMachineSounds[] = {
 	{ TEXT("Accumulateur"), GPFSounds_Accumulateur, 8 },
@@ -243,4 +262,7 @@ static const FPFMachineSoundSetDef GPFMachineSounds[] = {
 	{ TEXT("QuaiFretMk2"), GPFSounds_QuaiFretMk2, 4 },
 	{ TEXT("GareMk2"), GPFSounds_GareMk2, 2 },
 	{ TEXT("Arche"), GPFSounds_Arche, 21 },
+	{ TEXT("HoverMk2"), GPFSounds_HoverMk2, 4 },
+	{ TEXT("Bouclier"), GPFSounds_Bouclier, 4 },
+	{ TEXT("PistoletLaser"), GPFSounds_PistoletLaser, 5 },
 };

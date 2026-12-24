@@ -31,6 +31,7 @@
 #include "FGHealthComponent.h"
 #include "FGResourceSinkSubsystem.h"
 #include "Content/PFItems.h"
+#include "Equipment/PFEquipment.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "EngineUtils.h"
@@ -122,7 +123,7 @@ namespace
 	/** Objet par son nom court (même règle que /pf_donner) : PFDesc_<Nom> du mod, sinon Desc_<Nom> du jeu. */
 	TSubclassOf<UFGItemDescriptor> FindItem(const FString& Name)
 	{
-		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass(), UPFEquipmentDescBase::StaticClass() })
 		{
 			TArray<UClass*> Classes;
 			GetDerivedClasses(Base, Classes);

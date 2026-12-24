@@ -23,7 +23,7 @@ if os.path.exists(os.path.join(racine, "fonds.txt")):
 else:
     lignes.append("ERREUR  wav/fonds.txt introuvable : les fonds ne seraient pas en boucle")
 
-TOTAL = 307                                                                   # machines 240, train 33, phase 6 34
+TOTAL = 324                                                                   # machines 240, train 33, phase 6 34, équipements 17
 fichiers = sorted(glob.glob(os.path.join(racine, "*", "SW_*.wav")))
 contenu = os.path.join(projet, "Mods", "ProjetFusion", "Content", "Sounds")
 

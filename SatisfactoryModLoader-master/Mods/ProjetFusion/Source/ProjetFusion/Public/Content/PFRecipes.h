@@ -441,6 +441,22 @@ class PROJETFUSION_API UPFRecipe_BatteriePhotonique : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+// Équipements sur batterie (2026-12-24), à l'atelier d'équipement
+UCLASS()
+class PROJETFUSION_API UPFRecipe_HoverMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_Bouclier : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_PistoletLaser : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
 UCLASS()
 class PROJETFUSION_API UPFRecipe_AltSingulariteTrouNoir : public UPFRecipeBase
 {

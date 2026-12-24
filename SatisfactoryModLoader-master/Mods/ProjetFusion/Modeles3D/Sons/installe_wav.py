@@ -1,6 +1,6 @@
 """python3 installe_wav.py <dossier de fabrique_jeu.py> [Machine ...] : copie les sons dans wav/<Nom>/SW_<Nom>_<NN>[_<variante>].wav et refait wav/fonds.txt."""
 import sys, os, glob, shutil
-from train_jeu import MACHINES
+from equipements_jeu import MACHINES
 ICI = os.path.dirname(os.path.abspath(__file__)); src = sys.argv[1]
 for nom in sys.argv[2:] or [m[0] for m in MACHINES]:
     d = os.path.join(ICI, "wav", nom); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)

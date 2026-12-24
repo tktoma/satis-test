@@ -134,6 +134,8 @@ public:
 
 	/** Recherche du M.A.M. (2026-12-11) : pas de recette, un déblocage « information » qui décrit l'effet. */
 	void PFSetResearch(const FText& Name, const FText& Desc, const TArray<FItemAmount>& Cost, float TimeToComplete, UTexture2D* Icon);
+	/** Recherche du M.A.M. qui débloque des recettes (2026-12-24, équipements). */
+	void PFSetResearchRecipes(const FText& Name, const FText& Desc, const TArray<FItemAmount>& Cost, float TimeToComplete, UTexture2D* Icon, const TArray<TSubclassOf<UFGRecipe>>& Recipes);
 };
 
 /** Déblocage sans effet propre, qui affiche un nom et une description (recherches du M.A.M.). */

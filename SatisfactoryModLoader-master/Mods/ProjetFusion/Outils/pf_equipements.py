@@ -1,0 +1,250 @@
+# -*- coding: utf-8 -*-
+"""
+Projet Fusion — ÉQUIPEMENTS SUR BATTERIE (2026-12-24) : hover pack Mk2, bouclier électrique, pistolet laser.
+
+Lancer dans l'éditeur, APRÈS le Build de Visual Studio et après pf_objets.py (déjà fait) :
+Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_equipements.py
+  1. textures et modèles de Modeles3D/Equipements -> /ProjetFusion/Equipment/Textures et /Mesh, icônes -> /ProjetFusion/Icons ;
+  2. matériaux : une instance de M_PFObjetJeu par équipement, et les effets M_PFBouclier (dôme), M_PFRayonLaser, M_PFJetHover ;
+  3. Blueprint Equip_HoverPackMk2, enfant de celui du hover pack du jeu (ses réglages sont posés par le C++).
+Relançable sans risque. Les fichiers du jeu ne sont jamais modifiés. Rapport : Saved/ProjetFusion_equipements.txt
+"""
+import glob
+import os
+import unreal
+
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+outils = unreal.AssetToolsHelpers.get_asset_tools()
+MODELES = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Mods", "ProjetFusion", "Modeles3D")
+SOURCE = os.path.join(MODELES, "Equipements")
+DEST = "/ProjetFusion/Equipment"
+MAT, TEX, MESH = DEST + "/Materials", DEST + "/Textures", DEST + "/Mesh"
+NOMS = ("HoverMk2", "Bouclier", "PistoletLaser")
+HOVER_JEU = "/Game/FactoryGame/Equipment/HoverPack/Equip_HoverPack"
+lignes = []
+erreurs = 0
+
+
+def dit(etat, texte):
+    global erreurs
+    if etat == "ERREUR":
+        erreurs += 1
+    lignes.append("%-8s%s" % (etat, texte))
+
+
+def importe(chemin, dest, nom, options=None):
+    if not os.path.exists(chemin):
+        dit("ERREUR", "fichier absent : " + chemin)
+        return None
+    t = unreal.AssetImportTask()
+    for k, v in (("filename", chemin), ("destination_path", dest), ("destination_name", nom), ("replace_existing", True), ("automated", True), ("save", False)):
+        t.set_editor_property(k, v)
+    if options is not None:
+        t.set_editor_property("options", options)
+    outils.import_asset_tasks([t])
+    p = dest + "/" + nom
+    return unreal.load_asset(p) if eal.does_asset_exist(p) else None
+
+
+# ---------------------------------------------------------------- 1. textures et icônes
+textures = {}
+for chemin in sorted(glob.glob(os.path.join(SOURCE, "T_*.png"))):
+    nom = os.path.splitext(os.path.basename(chemin))[0]
+    x = importe(chemin, TEX, nom)
+    if not isinstance(x, unreal.Texture2D):
+        dit("ERREUR", "texture pas importée : " + nom)
+        continue
+    couleur = nom.endswith("_BC")
+    x.set_editor_property("srgb", couleur)
+    x.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT if couleur else unreal.TextureCompressionSettings.TC_MASKS)
+    x.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD)
+    eal.save_loaded_asset(x, False)
+    textures[nom] = x
+    dit("OK", nom)
+for nom in NOMS:
+    x = importe(os.path.join(MODELES, "Icones", "T_%s.png" % nom), "/ProjetFusion/Icons", "T_" + nom)
+    if not isinstance(x, unreal.Texture2D):
+        dit("ERREUR", "icône pas importée : T_" + nom)
+        continue
+    for k, v in (("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON), ("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS),
+                 ("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI), ("srgb", True)):
+        x.set_editor_property(k, v)
+    eal.save_loaded_asset(x, False)
+    dit("OK", "icône T_" + nom)
+
+# ---------------------------------------------------------------- 2. matériaux
+instances = {}
+parent = unreal.load_asset("/ProjetFusion/Items/M_PFObjetJeu") if eal.does_asset_exist("/ProjetFusion/Items/M_PFObjetJeu") else None
+if not parent:
+    dit("ERREUR", "M_PFObjetJeu absent : lancer d'abord Outils/pf_objets.py, puis relancer ce script")
+else:
+    for nom in NOMS:
+        chemin = MAT + "/MI_" + nom
+        mi = unreal.load_asset(chemin) if eal.does_asset_exist(chemin) else None
+        if mi is None:
+            mi = outils.create_asset("MI_" + nom, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, parent)
+        mel.clear_all_material_instance_parameters(mi)
+        for p, t in (("Couleur", "T_%s_BC" % nom), ("Reflexion", "T_%s_MRE" % nom)):
+            if textures.get(t):
+                mel.set_material_instance_texture_parameter_value(mi, p, textures[t])
+        mel.set_material_instance_scalar_parameter_value(mi, "AvecReflexion", 1.0)
+        mel.set_material_instance_scalar_parameter_value(mi, "Lumiere", 4.0)
+        mel.update_material_instance(mi)
+        eal.save_loaded_asset(mi, False)
+        instances[nom] = mi
+        dit("OK", "MI_" + nom)
+
+
+def noeud(m, classe, x, y, **props):
+    e = mel.create_material_expression(m, getattr(unreal, "MaterialExpression" + classe), x, y)
+    for k, v in props.items():
+        e.set_editor_property(k, v)
+    return e
+
+
+def lie(a, sa, b, sb):
+    if not mel.connect_material_expressions(a, sa, b, sb):
+        dit("ERREUR", "lien de matériau %s.%s -> %s.%s" % (a.get_class().get_name(), sa, b.get_class().get_name(), sb))
+
+
+def effet(nom, code, scalaires, vecteurs):
+    """Matériau additif sans éclairage, visible des deux côtés, dont l'image vient d'un bout de HLSL :
+    UV, T (temps), F (1 face à la caméra, 0 sur le bord), N (normale du modèle), + paramètres."""
+    chemin = MAT + "/" + nom
+    m = unreal.load_asset(chemin) if eal.does_asset_exist(chemin) else None
+    if m is None:
+        m = outils.create_asset(nom, MAT, unreal.Material, unreal.MaterialFactoryNew())
+    else:
+        mel.delete_all_material_expressions(m)
+    for k, v in (("blend_mode", unreal.BlendMode.BLEND_ADDITIVE), ("shading_model", unreal.MaterialShadingModel.MSM_UNLIT), ("two_sided", True), ("use_translucency_vertex_fog", False)):
+        try:
+            m.set_editor_property(k, v)
+        except Exception as e:
+            dit("NOTE", "%s.%s ignoré : %s" % (nom, k, e))
+    n = noeud(m, "Custom", -400, 0)
+    n.set_editor_property("code", code)
+    n.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    entrees = []
+    for e in ["UV", "T", "F", "N"] + [k for k, _ in vecteurs] + [k for k, _ in scalaires]:
+        c = unreal.CustomInput()
+        c.set_editor_property("input_name", e)
+        entrees.append(c)
+    n.set_editor_property("inputs", entrees)
+    lie(noeud(m, "TextureCoordinate", -900, -300), "", n, "UV")
+    lie(noeud(m, "Time", -900, -200), "", n, "T")
+    d = noeud(m, "DotProduct", -900, -80)
+    lie(noeud(m, "PixelNormalWS", -1100, -110), "", d, "A")
+    lie(noeud(m, "CameraVectorWS", -1100, -30), "", d, "B")
+    a = noeud(m, "Abs", -760, -80)
+    lie(d, "", a, "")
+    lie(a, "", n, "F")
+    lie(noeud(m, "VertexNormalWS", -900, 40), "", n, "N")
+    y = 140
+    for k, v in vecteurs:
+        lie(noeud(m, "VectorParameter", -900, y, parameter_name=k, default_value=unreal.LinearColor(*v)), "", n, k)
+        y += 180
+    for k, v in scalaires:
+        lie(noeud(m, "ScalarParameter", -900, y, parameter_name=k, default_value=v), "", n, k)
+        y += 80
+    s = noeud(m, "Multiply", -150, 0)
+    lie(n, "", s, "A")
+    lie(noeud(m, "ScalarParameter", -400, 200, parameter_name="Intensite", default_value=1.0), "", s, "B")
+    if not mel.connect_material_property(s, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+        dit("ERREUR", nom + " : sortie lumineuse pas reliée")
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    dit("OK", nom)
+    return m
+
+
+# Dôme : cellules (UV.x = 0 au centre, 1 au bord ; UV.y = numéro au hasard). L'onde part du point d'impact (Direction) et fait le tour.
+dome = effet("M_PFBouclier", """
+float3 dir = normalize(N + float3(0, 0, 1e-4));
+float angle = acos(clamp(dot(dir, normalize(Direction.xyz + float3(0, 0, 1e-4))), -1, 1)) / 3.14159265;
+float front = Age * 1.2;
+float ecart = (angle - front) * 8.0;
+float onde = exp(-ecart * ecart) * Onde;
+float tache = exp(-angle * angle * 26.0) * saturate(1.0 - Age * 2.2) * Onde;
+float bord = smoothstep(0.78, 0.97, UV.x);
+float cell = 0.5 + 0.5 * sin(UV.y * 97.0 + T * (3.0 + UV.y * 7.0));
+float rive = pow(1.0 - saturate(F), 2.0);
+float v = bord * (onde * 1.7 + tache * 2.6 + Fond * (0.35 + 1.2 * rive + 0.8 * cell * cell));
+v += onde * 0.28 * cell + tache * 0.9 + rive * (Fond * 0.5 + onde * 0.6);
+return (Couleur.rgb + tache * 0.6) * v * lerp(1.0, saturate(1.25 - Age), saturate(Onde * 4.0));
+""", (("Age", 0.3), ("Onde", 1.0), ("Fond", 0.1)), (("Couleur", (0.18, 0.6, 1.0, 1.0)), ("Direction", (0.0, 0.0, 1.0, 0.0))))
+# Rayon : cœur blanc, gaine rouge, frémissement qui court vers la cible. UV.y = 0 au canon, 1 à l'impact ; Longueur en mètres.
+rayon = effet("M_PFRayonLaser", """
+float x = UV.y * max(Longueur, 0.1);
+float court = 0.72 + 0.28 * sin(x * 9.0 - T * 95.0) * sin(x * 2.3 - T * 31.0);
+float coeur = pow(saturate(F), 6.0);
+float gaine = pow(saturate(F), 1.4);
+return (Couleur.rgb * gaine * 9.0 + float3(1.0, 0.75, 0.6) * coeur * 26.0) * court;
+""", (("Longueur", 10.0),), (("Couleur", (1.0, 0.08, 0.02, 1.0)),))
+# Jet d'une turbine : bleu clair au bord de l'anneau, qui se déchire vers le bas. UV.y = 0 en haut, 1 à la pointe.
+jet = effet("M_PFJetHover", """
+float v = saturate(UV.y);
+float a = UV.x * 6.2831853;
+float n = 0.5 + 0.5 * sin(a * 3.0 + T * 9.0 + sin(v * 14.0 - T * 26.0) * 1.7);
+float m = 0.5 + 0.5 * sin(v * 34.0 - T * 60.0 + a * 2.0);
+float fin = pow(1.0 - v, 1.6) * smoothstep(0.0, 0.04, v);
+float bord = pow(saturate(F), 0.8);
+return lerp(Couleur.rgb, float3(0.75, 0.95, 1.0), pow(1.0 - v, 5.0)) * fin * bord * (0.35 + 0.65 * n) * (0.7 + 0.3 * m) * 2.2;
+""", (), (("Couleur", (0.05, 0.42, 1.0, 1.0)),))
+SPECIAUX = {"SM_PF_Dome": dome, "SM_PF_Rayon": rayon, "SM_PF_Jet": jet}
+
+# ---------------------------------------------------------------- 3. modèles
+for chemin in sorted(glob.glob(os.path.join(SOURCE, "SM_*.fbx"))):
+    nom = os.path.splitext(os.path.basename(chemin))[0]
+    ui = unreal.FbxImportUI()
+    for k, v in (("import_mesh", True), ("import_materials", False), ("import_textures", False), ("import_as_skeletal", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)):
+        ui.set_editor_property(k, v)
+    sm = ui.get_editor_property("static_mesh_import_data")
+    au_sol = nom[3:] in NOMS                    # l'ensemble monté : objet lâché, il lui faut une collision
+    for k, v in (("combine_meshes", True), ("auto_generate_collision", au_sol), ("generate_lightmap_u_vs", False), ("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)):
+        sm.set_editor_property(k, v)
+    mesh = importe(chemin, MESH, nom, ui)
+    if not isinstance(mesh, unreal.StaticMesh):
+        dit("ERREUR", "modèle pas importé : " + nom)
+        continue
+    m = SPECIAUX.get(nom) or next((i for n, i in instances.items() if nom.startswith("SM_" + n)), None)
+    if m:
+        for k in range(len(mesh.get_editor_property("static_materials"))):
+            mesh.set_material(k, m)
+    else:
+        dit("ERREUR", nom + " : pas de matériau")
+    eal.save_loaded_asset(mesh, False)
+    d = mesh.get_bounding_box().max - mesh.get_bounding_box().min
+    dit("OK", "%s  %.0f x %.0f x %.0f, %d triangles" % (nom, d.x, d.y, d.z, mesh.get_num_triangles(0)))
+
+# ---------------------------------------------------------------- 4. Blueprint du hover Mk2
+asset = "Equip_HoverPackMk2"
+classe = unreal.load_class(None, "%s.%s_C" % (HOVER_JEU, HOVER_JEU.rsplit("/", 1)[1]))
+if not classe:
+    dit("ERREUR", "Blueprint du jeu introuvable : " + HOVER_JEU)
+else:
+    chemin = DEST + "/" + asset
+    if eal.does_asset_exist(chemin):
+        bp = unreal.load_asset(chemin)
+        dit("OK", asset + " existe déjà")
+    else:
+        f = unreal.BlueprintFactory()
+        f.set_editor_property("parent_class", classe)
+        bp = outils.create_asset(asset, DEST, unreal.Blueprint, f)
+        dit("NOUVEAU" if bp else "ERREUR", asset + (", enfant de Equip_HoverPack" if bp else " pas créé. À la main : clic droit sur Equip_HoverPack > Create Child Blueprint Class, nom %s, rangé dans ProjetFusion Content/Equipment" % asset))
+    if bp:
+        unreal.BlueprintEditorLibrary.compile_blueprint(bp)
+        g = unreal.load_class(None, "%s.%s_C" % (chemin, asset))
+        if not g or not isinstance(unreal.get_default_object(g), type(unreal.get_default_object(classe))):
+            dit("ERREUR", asset + " n'est pas un enfant de Equip_HoverPack")
+        if not eal.save_loaded_asset(bp, False):
+            dit("ERREUR", asset + " pas enregistré")
+
+lignes.append("")
+lignes.append("TOUT EST BON" if not erreurs else "%d erreur(s)" % erreurs)
+rapport = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), "ProjetFusion_equipements.txt")
+with open(rapport, "w", encoding="utf-8") as f:
+    f.write("\n".join(lignes) + "\n")
+for l in lignes:
+    (unreal.log_error if l.startswith("ERREUR") else unreal.log)("[ProjetFusion équipements] " + l)

@@ -114,6 +114,13 @@ void UPFSchematicBase::PFSetResearch(const FText& Name, const FText& Desc, const
 	}
 }
 
+void UPFSchematicBase::PFSetResearchRecipes(const FText& Name, const FText& Desc, const TArray<FItemAmount>& Cost, float TimeToComplete, UTexture2D* Icon, const TArray<TSubclassOf<UFGRecipe>>& Recipes)
+{
+	PFSetResearch(Name, Desc, Cost, TimeToComplete, Icon);
+	mUnlocks.Reset();
+	mUnlocks.Add(UPFUnlockRecipe::PFCreate(this, Recipes));
+}
+
 void UPFSchematicBase::PFSetLook(TSubclassOf<UFGSchematicCategory> Category, const UFGSchematic* IconSource, UTexture2D* CustomIcon)
 {
 	PFKeepAlive(Category);

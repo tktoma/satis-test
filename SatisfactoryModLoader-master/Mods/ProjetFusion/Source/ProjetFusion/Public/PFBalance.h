@@ -279,6 +279,20 @@ namespace PFBalance
 	// ---------------------------------------------------------- Palier « Hautes énergies » (2026-12-11 soir)
 	/** Batterie photonique : énergie (MJ), 4 fois la batterie du jeu (6 000). */
 	constexpr float BatteriePhotoniqueMJ = 24000.f;
+
+	// Équipements du joueur sur batterie (2026-12-24, choix de tktoma du 11/12) : batterie du jeu 6 000 MJ, photonique 24 000 MJ.
+	constexpr float HoverBatteryMW = 100.f;            // hover du jeu hors réseau : 1 min par batterie, 4 min par photonique
+	constexpr float HoverMk2MW = 200.f;                // hover Mk2, sur le réseau comme sur batterie : 30 s / 2 min
+	constexpr float HoverMk2Speed = 1640.f;            // cm/s : 59 km/h (jeu 820), sprint x1,9 = 112 km/h
+	constexpr float HoverMk2Acceleration = 2.f;        // fois l'accélération du hover du jeu : même temps pour atteindre la vitesse
+	constexpr float ShieldMax = 200.f;                 // points de dégâts absorbés (un pionnier en a 100)
+	constexpr float ShieldRechargeDelay = 5.f;         // s sans coup avant la recharge
+	constexpr float ShieldRechargeRate = 25.f;         // points par seconde
+	constexpr float ShieldMJPerPoint = 100.f;          // 60 points par batterie, 240 par photonique
+	constexpr float LaserPistolDPS = 50.f;             // fusil du jeu, cartouches standard : 25
+	constexpr float LaserPistolMJPerSecond = 500.f;    // 12 s par batterie, 48 s par photonique
+	constexpr float LaserPistolRange = 15000.f;        // cm
+	constexpr float LaserPistolHitInterval = 0.1f;     // s entre deux coups comptés
 	/** Accumulateur : charge de neutrons à puissance fixe ; trou noir de Min à Min + Plage MW au fil du cycle. */
 	/** Fenêtre d'ADA des messages du mod : durée d'affichage d'une ligne (s), selon sa longueur. */
 	constexpr float CodexMinLineSeconds = 4.f;

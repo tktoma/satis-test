@@ -16,6 +16,7 @@
 #include "GameFramework/Pawn.h"
 #include "FGCharacterPlayer.h"
 #include "Content/PFItems.h"
+#include "Equipment/PFEquipment.h"
 #include "UObject/UObjectHash.h"
 #include "Engine/World.h"
 #include "Engine/HitResult.h"
@@ -279,7 +280,7 @@ namespace
 		const FString* Alias = Aliases.Find(Input.ToLower());
 		const FString Name = Alias ? *Alias : Input;
 
-		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass() })
+		for (UClass* Base : { UPFItemBase::StaticClass(), UPFResourceBase::StaticClass(), UPFEquipmentDescBase::StaticClass() })
 		{
 			TArray<UClass*> Classes;
 			GetDerivedClasses(Base, Classes);

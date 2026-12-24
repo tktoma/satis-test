@@ -4,6 +4,7 @@
 #include "UI/PFRemoteCallObject.h"
 #include "UI/PFOverclockWidget.h"
 #include "UI/PFPortFilterWidget.h"
+#include "UI/PFBatteryWidgets.h"
 #include "Patching/WidgetBlueprintHookManager.h"
 
 namespace
@@ -12,6 +13,8 @@ namespace
 	const TCHAR* const GameOverclockWidget = TEXT("/Game/FactoryGame/Interface/UI/InGame/-Shared/Widget_Overclock.Widget_Overclock_C");
 	/** Fenêtre des quais de fret du jeu (le quai Mk2 a la même). */
 	const TCHAR* const GamePlatformWidget = TEXT("/Game/FactoryGame/Buildable/-Shared/Widgets/Widget_Train_DockingStation.Widget_Train_DockingStation_C");
+	/** Page d'équipement de l'inventaire du joueur. */
+	const TCHAR* const GameEquipmentWidget = TEXT("/Game/FactoryGame/Character/Player/Widget_PlayerEquipmentInventory.Widget_PlayerEquipmentInventory_C");
 	/** Panneau de la centrale à fusion dans l'écran de générateur du jeu (facultatif). */
 	const TCHAR* const FusionHookObject = TEXT("/ProjetFusion/UI/WBH_Fusion.WBH_Fusion");
 }
@@ -69,6 +72,25 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 			HookSlot->LayoutData.Offsets = FMargin(444.f, 0.f, 380.f, 661.f);
 			HookSlot->LayoutData.Anchors = FAnchors(0.f, 0.f, 0.f, 0.f);
 			HookSlot->LayoutData.Alignment = FVector2D::ZeroVector;
+			HookSlot->bAutoSize = true;
+			HookSlot->ZOrder = 5;
+			Hook->SlotConfiguration = HookSlot;
+			WidgetBlueprintHooks.AddUnique(Hook);
+		}
+
+		// Emplacement de batterie dans la page d'équipement du joueur (2026-12-24) : la case libre, en bas à droite, face aux jambes.
+		{
+			UWidgetBlueprintHookData* Hook = NewObject<UWidgetBlueprintHookData>(this);
+			Hook->DeveloperComment = TEXT("Projet Fusion : emplacement de batterie du joueur");
+			Hook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(GameEquipmentWidget));
+			Hook->NewWidgetClass = UPFBatterySlotWidget::StaticClass();
+			Hook->NewWidgetName = TEXT("PF_BatterySlot");
+			Hook->ParentWidgetType = EWidgetBlueprintHookParentType::Direct;
+			Hook->ParentWidgetName = TEXT("CanvasPanel_1");
+			UWidgetBlueprintHookSlot_Canvas* HookSlot = NewObject<UWidgetBlueprintHookSlot_Canvas>(Hook);
+			HookSlot->LayoutData.Offsets = FMargin(160.f, 160.f, 170.f, 70.f);
+			HookSlot->LayoutData.Anchors = FAnchors(0.5f, 0.5f, 0.5f, 0.5f);
+			HookSlot->LayoutData.Alignment = FVector2D(1.0, 0.5);
 			HookSlot->bAutoSize = true;
 			HookSlot->ZOrder = 5;
 			Hook->SlotConfiguration = HookSlot;

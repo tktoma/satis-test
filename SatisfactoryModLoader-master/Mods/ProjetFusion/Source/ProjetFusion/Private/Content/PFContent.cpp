@@ -3,6 +3,7 @@
 #include "Content/PFItems.h"
 #include "Content/PFCodex.h"
 #include "Content/PFResearch.h"
+#include "Equipment/PFEquipment.h"
 #include "Content/PFRecipes.h"
 #include "PFBalance.h"
 #include "FGConveyorChainSubsystem.h"
@@ -1729,8 +1730,23 @@ void FPFContent::Apply()
 	AddByproduct(TerresRares, Thorium, false);
 	// SAM : aucun sous-produit.
 
+	// ------------------------------------- Équipements sur batterie (2026-12-24) : objets, recettes de l'atelier d'équipement
+	{
+		const auto GameHover = LoadItem(TEXT("/Game/FactoryGame/Resource/Equipment/HoverPack/BP_EquipmentDescriptorHoverPack.BP_EquipmentDescriptorHoverPack_C"));
+		PFEquipment::Apply(GameHover ? UFGItemDescriptor::GetCategory(GameHover) : TSubclassOf<UFGCategory>());
+		const TArray<TSoftClassPtr<UObject>> M_Workshop = { In(TEXT("/Game/FactoryGame/Buildable/-Shared/WorkBench/BP_WorkshopComponent.BP_WorkshopComponent_C")) };
+		const auto Supra = TSubclassOf<UFGItemDescriptor>(UPFDesc_AimantSupra::StaticClass());
+		const auto Laser = TSubclassOf<UFGItemDescriptor>(UPFDesc_EmetteurLaser::StaticClass());
+		const auto Photonic = TSubclassOf<UFGItemDescriptor>(UPFDesc_BatteriePhotonique::StaticClass());
+		const FText NoTitle;
+		CDO<UPFRecipe_HoverMk2>()->PFSet(NoTitle, { Amt(GameHover, 1), Amt(TurboMotor, 8), Amt(Supra, 10), Amt(Photonic, 2) }, { Amt(UPFDesc_HoverMk2::StaticClass(), 1) }, 60.f, M_Workshop);
+		CDO<UPFRecipe_Bouclier>()->PFSet(NoTitle, { Amt(Supra, 8), Amt(ComputerSuper, 2), Amt(Battery, 20), Amt(AluminumCasing, 40) }, { Amt(UPFDesc_Bouclier::StaticClass(), 1) }, 60.f, M_Workshop);
+		CDO<UPFRecipe_PistoletLaser>()->PFSet(NoTitle, { Amt(Laser, 2), Amt(Photonic, 2), Amt(HSConnector, 20), Amt(RadioControl, 2) }, { Amt(UPFDesc_PistoletLaser::StaticClass(), 1) }, 60.f, M_Workshop);
+	}
+
 	PFFluid::CheckRecipeCapacities();
 	UPFResearchTree::PFBuild();
+	UPFResearchTree_Energies::PFBuild();
 	PFCodex::CreateMessages();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : données appliquées"));
 }

@@ -2,7 +2,7 @@
 import sys, os, json, wave
 from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from train_jeu import *; import pf_sons_jeu as P
+from equipements_jeu import *; import pf_sons_jeu as P
 BANDES = np.array([50, 110, 220, 450, 900, 1800, 3600, 8000.])
 def mesure(x):
     m = x.mean(1); S = np.zeros(4097)

@@ -9,6 +9,7 @@
 #include "World/PFMagneticBeltSubsystem.h"
 #include "World/PFArcheSubsystem.h"
 #include "World/PFPortFilterSubsystem.h"
+#include "Equipment/PFPlayerBattery.h"
 #include "Commands/PFChatCommands.h"
 #include "Commands/PFTestCommands.h"
 
@@ -59,12 +60,14 @@ UPFGameWorldModule::UPFGameWorldModule()
 	// Arbre M.A.M. « thermique » (2026-12-11)
 	mSchematics.Append(PFResearch::AllSchematics());
 	mResearchTrees.Add(UPFResearchTree::StaticClass());
+	mResearchTrees.Add(UPFResearchTree_Energies::StaticClass()); // équipements sur batterie (2026-12-24)
 
 	ModSubsystems.Add(APFHeatSubsystem::StaticClass());
 	ModSubsystems.Add(APFSitesSubsystem::StaticClass());
 	ModSubsystems.Add(APFSpaceSubsystem::StaticClass()); // lasers, antimatière, capsules (2026-12-12)
 	ModSubsystems.Add(APFMagneticBeltSubsystem::StaticClass()); // convoyeur magnétique : champ, dégâts, repousse (2026-12-21)
 	ModSubsystems.Add(APFPortFilterSubsystem::StaticClass()); // quai de fret Mk2 : ressource de chaque sortie, sauvegardée (2026-12-23)
+	ModSubsystems.Add(APFEquipmentSubsystem::StaticClass()); // batterie de chaque joueur et jauge à l'écran (2026-12-24)
 	ModSubsystems.Add(APFArcheSubsystem::StaticClass()); // phase 6 : structure de l'Arche, lasers, faille (2026-12-22)
 
 	mChatCommands.Add(APFCommand_Position::StaticClass());

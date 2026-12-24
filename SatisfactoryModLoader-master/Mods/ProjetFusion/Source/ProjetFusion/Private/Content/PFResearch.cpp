@@ -6,6 +6,8 @@
 #include "FGSchematicManager.h"
 #include "Resources/FGItemDescriptor.h"
 #include "PFBalance.h"
+#include "Engine/Texture2D.h"
+#include "Equipment/PFEquipment.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -158,10 +160,58 @@ void UPFResearchTree::PFBuild()
 	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « thermique » : %d nœud(s), %d rempli(s)"), Tree->mNodes.Num(), Filled);
 }
 
+void UPFResearchTree_Energies::PFBuild()
+{
+	UPFResearchTree_Energies* Tree = CDO<UPFResearchTree_Energies>();
+	if (Tree->mNodes.Num() > 0) { return; }
+	const auto Magnet = TSubclassOf<UFGItemDescriptor>(UPFDesc_AimantSupra::StaticClass());
+	const auto Emitter = TSubclassOf<UFGItemDescriptor>(UPFDesc_EmetteurLaser::StaticClass());
+	const auto Photonic = TSubclassOf<UFGItemDescriptor>(UPFDesc_BatteriePhotonique::StaticClass());
+	const auto Battery = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery.Desc_Battery_C"));
+	const auto TurboMotor = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/MotorLightweight/Desc_MotorLightweight.Desc_MotorLightweight_C"));
+	const auto SuperComputer = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/ComputerSuper/Desc_ComputerSuper.Desc_ComputerSuper_C"));
+
+	auto Fill = [](UPFSchematicBase* Research, TSubclassOf<UFGItemDescriptor> Item, TSubclassOf<UFGRecipe> Recipe, const TArray<FItemAmount>& Cost, float Seconds)
+	{
+		const UFGItemDescriptor* Descriptor = Item.GetDefaultObject();
+		Research->PFSetResearchRecipes(UFGItemDescriptor::GetItemName(Item), UFGItemDescriptor::GetItemDescription(Item), Cost, Seconds, Descriptor ? UFGItemDescriptor::GetBigIcon(Item) : nullptr, { Recipe });
+	};
+	Fill(CDO<UPFResearch_HoverMk2>(), UPFDesc_HoverMk2::StaticClass(), UPFRecipe_HoverMk2::StaticClass(), { Amt(Magnet, 20), Amt(TurboMotor, 20) }, 300.f);
+	Fill(CDO<UPFResearch_Bouclier>(), UPFDesc_Bouclier::StaticClass(), UPFRecipe_Bouclier::StaticClass(), { Amt(Magnet, 20), Amt(Battery, 100), Amt(SuperComputer, 5) }, 300.f);
+	Fill(CDO<UPFResearch_PistoletLaser>(), UPFDesc_PistoletLaser::StaticClass(), UPFRecipe_PistoletLaser::StaticClass(), { Amt(Emitter, 3), Amt(Photonic, 10) }, 300.f);
+
+	Tree->mDisplayName = LOCTEXT("MAM_Energies", "Projet Fusion : hautes énergies");
+	Tree->mPreUnlockDisplayName = Tree->mDisplayName;
+	Tree->mPreUnlockDescription = LOCTEXT("MAM_Energies_Pre", "Débloqué par le jalon « Projet Fusion IV : Hautes énergies ».");
+	Tree->mPostUnlockDescription = LOCTEXT("MAM_Energies_D", "Équipements du pionnier alimentés par la batterie de son emplacement : hover pack Mk2, bouclier électrique, pistolet laser.");
+	if (UTexture2D* Icon = UFGItemDescriptor::GetBigIcon(Photonic)) { PFKeepAlive(Icon); Tree->mResearchTreeIcon.SetResourceObject(Icon); }
+	UPFSchematicPurchasedDependency* Unlock = NewObject<UPFSchematicPurchasedDependency>(Tree);
+	PFKeepAlive(Unlock);
+	Unlock->PFSetSchematics({ UPFSchematic_HautesEnergies::StaticClass() });
+	Tree->mUnlockDependencies = { Unlock };
+
+	UClass* NodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	PFKeepAlive(NodeClass);
+	if (!NodeClass) { return; }   // déjà signalé par l'arbre thermique
+	int32 Filled = 0;
+	struct FPlace { TSubclassOf<UFGSchematic> Schematic; FVector2D At; };
+	const TArray<FPlace> Places = {
+		{ UPFResearch_HoverMk2::StaticClass(), FVector2D(2, 0) }, { UPFResearch_Bouclier::StaticClass(), FVector2D(4, 0) }, { UPFResearch_PistoletLaser::StaticClass(), FVector2D(6, 0) } };
+	for (const FPlace& Place : Places)
+	{
+		UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
+		PFKeepAlive(Node);
+		if (FillNode(Node, Place.Schematic, Place.At, {})) { ++Filled; }
+		Tree->mNodes.Add(Node);
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « hautes énergies » : %d nœud(s), %d rempli(s)"), Tree->mNodes.Num(), Filled);
+}
+
 TArray<TSubclassOf<UFGSchematic>> PFResearch::AllSchematics()
 {
 	return { UPFResearch_Dissipation1::StaticClass(), UPFResearch_Dissipation2::StaticClass(), UPFResearch_Dissipation3::StaticClass(), UPFResearch_Dissipation4::StaticClass(),
-		UPFResearch_Seuil1::StaticClass(), UPFResearch_Seuil2::StaticClass(), UPFResearch_Seuil3::StaticClass(), UPFResearch_Seuil4::StaticClass() };
+		UPFResearch_Seuil1::StaticClass(), UPFResearch_Seuil2::StaticClass(), UPFResearch_Seuil3::StaticClass(), UPFResearch_Seuil4::StaticClass(),
+		UPFResearch_HoverMk2::StaticClass(), UPFResearch_Bouclier::StaticClass(), UPFResearch_PistoletLaser::StaticClass() };
 }
 
 void PFResearch::GetHeatModifiers(UWorld* World, float& OutReduction, float& OutThreshold)

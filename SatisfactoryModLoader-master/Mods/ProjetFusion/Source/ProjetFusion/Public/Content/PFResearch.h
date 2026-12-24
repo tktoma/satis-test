@@ -30,6 +30,18 @@ UCLASS() class PROJETFUSION_API UPFResearch_Seuil2 : public UPFSchematicBase { G
 UCLASS() class PROJETFUSION_API UPFResearch_Seuil3 : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_Seuil4 : public UPFSchematicBase { GENERATED_BODY() };
 
+/** Arbre M.A.M. « Projet Fusion : hautes énergies » (2026-12-24) : équipements sur batterie, après le jalon IV. */
+UCLASS()
+class PROJETFUSION_API UPFResearchTree_Energies : public UFGResearchTree
+{
+	GENERATED_BODY()
+public:
+	static void PFBuild();
+};
+UCLASS() class PROJETFUSION_API UPFResearch_HoverMk2 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Bouclier : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_PistoletLaser : public UPFSchematicBase { GENERATED_BODY() };
+
 namespace PFResearch
 {
 	/** Recherches du M.A.M. à enregistrer (module de monde). */
