@@ -44,6 +44,7 @@ namespace PFSettings
 				LOCTEXT("Set_Difficulty_D", "Se choisit avant de créer la partie, puis ne change plus.\nDésactivée : aucune machine ne chauffe.\nFacile : seul l'overclock chauffe.\nDifficile : toute la charge chauffe, même à 100 %.\nExtrême : comme Difficile, mais 50 % plus chaud. Sans refroidissement, une machine ne dépasse pas 118 %."), 0.f);
 			UFGUserSetting_IntSelector* Choice = NewObject<UFGUserSetting_IntSelector>(Setting);
 			PFKeepAlive(Choice);
+			Choice->IntegerSelectionValues.Reset(); // le jeu le crée déjà rempli avec ses 4 niveaux de qualité graphique
 			auto Add = [Choice](const FText& Name, EPFHeatDifficulty Level)
 			{
 				FIntegerSelection Entry;
