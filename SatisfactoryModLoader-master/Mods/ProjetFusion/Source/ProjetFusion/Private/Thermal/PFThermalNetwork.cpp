@@ -190,30 +190,32 @@ namespace
 	 */
 	struct FPFPortSpot { const TCHAR* ClassName; FVector Location; float Yaw; };
 	const FPFPortSpot GamePortSpots[] = {
-		{ TEXT("Build_ConstructorMk1_C"), FVector(234.f, 153.f, 250.f), 0.f },
+		// 25/12 : les deux ports jugés ensemble, avec la vraie taille des plaques (cherche_ports_v3.py) ; avant, fonderie derrière ses ailettes,
+		// 2e port de la foreuse Mk1 / Mk2, de l'extracteur de pétrole et du pressuriseur en partie dans le vide.
+		{ TEXT("Build_ConstructorMk1_C"), FVector(124.f, 357.f, 148.f), 0.f },
 		// 17/12 : maillages placés avec le décalage / la rotation de leur composant dans le Blueprint du jeu (cherche_ports_v2.py) ;
 		// avant, assembleuse décalée de 50 cm (port dans le vide), raffinerie et conditionneur tournés de 180° (port dans le mur / à 1,9 m).
-		{ TEXT("Build_AssemblerMk1_C"), FVector(-356.f, 495.f, 170.f), 180.f },
+		{ TEXT("Build_AssemblerMk1_C"), FVector(-356.f, 500.f, 170.f), 180.f },
 		{ TEXT("Build_ManufacturerMk1_C"), FVector(-790.f, 2.f, 150.f), 180.f },
 		{ TEXT("Build_SmelterMk1_C"), FVector(199.f, -51.f, 250.f), 0.f },
-		{ TEXT("Build_FoundryMk1_C"), FVector(281.f, -53.f, 170.f), 0.f },
+		{ TEXT("Build_FoundryMk1_C"), FVector(325.f, -231.f, 164.f), 0.f },
 		{ TEXT("Build_OilRefinery_C"), FVector(379.f, 697.f, 150.f), 0.f },
 		{ TEXT("Build_Blender_C"), FVector(783.f, 3.f, 150.f), 0.f },
 		{ TEXT("Build_Packager_C"), FVector(-344.f, 46.f, 150.f), 180.f },
-		{ TEXT("Build_HadronCollider_C"), FVector(1796.f, 95.f, 150.f), 0.f },
-		{ TEXT("Build_Converter_C"), FVector(722.f, -38.f, 150.f), 0.f },
+		{ TEXT("Build_HadronCollider_C"), FVector(1796.f, 95.f, 155.f), 0.f },
+		{ TEXT("Build_Converter_C"), FVector(722.f, -38.f, 155.f), 0.f },
 		{ TEXT("Build_QuantumEncoder_C"), FVector(1020.f, -4.f, 150.f), 0.f },
-		{ TEXT("Build_MinerMk1_C"), FVector(-131.f, 369.f, 130.f), 180.f },
-		{ TEXT("Build_MinerMk2_C"), FVector(-131.f, 369.f, 130.f), 180.f },
+		{ TEXT("Build_MinerMk1_C"), FVector(-188.f, 597.f, 164.f), 180.f },
+		{ TEXT("Build_MinerMk2_C"), FVector(-188.f, 597.f, 164.f), 180.f },
 		{ TEXT("Build_MinerMk3_C"), FVector(-188.f, 599.f, 170.f), 180.f },
-		{ TEXT("Build_OilPump_C"), FVector(-231.f, -28.f, 150.f), 180.f },
+		{ TEXT("Build_OilPump_C"), FVector(-227.f, 12.f, 166.f), 180.f },
 		{ TEXT("Build_WaterPump_C"), FVector(818.f, -4.f, 110.f), 0.f },
-		{ TEXT("Build_FrackingExtractor_C"), FVector(161.f, 0.f, 200.f), 0.f },
+		{ TEXT("Build_FrackingExtractor_C"), FVector(-148.f, 2.f, 290.f), 180.f },
 		// Centrales et pressuriseur (2026-12-24, cherche_ports_centrales.py, contrôlés en image)
 		{ TEXT("Build_GeneratorCoal_C"), FVector(361.f, 446.f, 150.f), 0.f },
-		{ TEXT("Build_GeneratorFuel_C"), FVector(-1008.f, 152.f, 150.f), 180.f },
+		{ TEXT("Build_GeneratorFuel_C"), FVector(-1008.f, 62.f, 190.f), 180.f },
 		{ TEXT("Build_GeneratorNuclear_C"), FVector(541.f, -1604.f, 120.f), 0.f },
-		{ TEXT("Build_FrackingSmasher_C"), FVector(-98.f, -713.f, 150.f), 180.f },
+		{ TEXT("Build_FrackingSmasher_C"), FVector(-479.f, -63.f, 156.f), 180.f },
 		// Machines du mod modélisées le 2026-12-15, v2 agrandie (claude/PLAN_MODELES.md) : embase sur la face +Y, point 24 cm devant.
 		{ TEXT("Build_Refroidisseur_C"), FVector(0.f, 374.f, 150.f), 90.f },
 		{ TEXT("Build_CollecteurGaz_C"), FVector(0.f, 374.f, 150.f), 90.f },
@@ -227,22 +229,25 @@ namespace
 
 	/**
 	 * Deuxième port : à 78 cm du premier, dans le même plan, au bout d'un collecteur qui les relie. Le côté est choisi pour chaque machine
-	 * par lancer de rayons sur les maillages du jeu (Modeles3D/PortsJeu/double_port.py) : mur juste derrière, rien devant le câble.
+	 * par lancer de rayons sur les maillages du jeu (Modeles3D/PortsJeu/cherche_ports_v3.py) : mur juste derrière, rien devant le câble.
 	 * Roulis autour de la sortie du câble : 0 = au-dessus, 90 = côté +Y du port, -90 = côté -Y. Absente de la table : au-dessus.
 	 */
 	constexpr float SecondPortGap = 78.f;
 	struct FPFSecondPort { const TCHAR* ClassName; float Roll; };
 	const FPFSecondPort SecondPorts[] = {
-		{ TEXT("Build_ConstructorMk1_C"), 90.f },
-		{ TEXT("Build_AssemblerMk1_C"), 90.f },
 		{ TEXT("Build_SmelterMk1_C"), -90.f },
 		{ TEXT("Build_Blender_C"), 90.f },
-		{ TEXT("Build_Converter_C"), 90.f },
 		{ TEXT("Build_QuantumEncoder_C"), 90.f },
 		{ TEXT("Build_MinerMk3_C"), -90.f },
 		{ TEXT("Build_WaterPump_C"), 90.f },
-		{ TEXT("Build_GeneratorFuel_C"), 90.f },
 		{ TEXT("Build_GeneratorNuclear_C"), -90.f },
+		{ TEXT("Build_AssemblerMk1_C"), 90.f },
+		{ TEXT("Build_FoundryMk1_C"), -90.f },
+		{ TEXT("Build_Converter_C"), 90.f },
+		{ TEXT("Build_MinerMk1_C"), -90.f },
+		{ TEXT("Build_MinerMk2_C"), -90.f },
+		{ TEXT("Build_OilPump_C"), 90.f },
+		{ TEXT("Build_GeneratorFuel_C"), -90.f },
 	};
 
 	float SecondPortRoll(const UClass* Class)

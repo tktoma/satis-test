@@ -1,0 +1,101 @@
+{
+ "Build_ConstructorMk1_C": {
+  "pos": [
+   124,
+   357,
+   148
+  ],
+  "yaw": 0,
+  "roll": 0
+ },
+ "Build_AssemblerMk1_C": {
+  "pos": [
+   -356,
+   500,
+   170
+  ],
+  "yaw": 180,
+  "roll": 90
+ },
+ "Build_FoundryMk1_C": {
+  "pos": [
+   325,
+   -231,
+   164
+  ],
+  "yaw": 0,
+  "roll": -90
+ },
+ "Build_HadronCollider_C": {
+  "pos": [
+   1796,
+   95,
+   155
+  ],
+  "yaw": 0,
+  "roll": 0
+ },
+ "Build_Converter_C": {
+  "pos": [
+   722,
+   -38,
+   155
+  ],
+  "yaw": 0,
+  "roll": 90
+ },
+ "Build_MinerMk1_C": {
+  "pos": [
+   -188,
+   597,
+   164
+  ],
+  "yaw": 180,
+  "roll": -90
+ },
+ "Build_MinerMk2_C": {
+  "pos": [
+   -188,
+   597,
+   164
+  ],
+  "yaw": 180,
+  "roll": -90
+ },
+ "Build_OilPump_C": {
+  "pos": [
+   -227,
+   12,
+   166
+  ],
+  "yaw": 180,
+  "roll": 90
+ },
+ "Build_GeneratorFuel_C": {
+  "pos": [
+   -1008,
+   62,
+   190
+  ],
+  "yaw": 180,
+  "roll": -90
+ },
+ "Build_FrackingSmasher_C": {
+  "pos": [
+   -479,
+   -63,
+   156
+  ],
+  "yaw": 180,
+  "roll": 0
+ },
+ "Build_FrackingExtractor_C": {
+  "pos": [
+   -148,
+   2,
+   290
+  ],
+  "yaw": 180,
+  "roll": 0
+ }
+}
