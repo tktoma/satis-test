@@ -167,11 +167,21 @@ for chemin in INUTILES:
 
 
 # ---------------------------------------------------------------- 7. matériaux refusés par Unreal (25/12 : objets en damier gris dans le jeu)
+def accepte(m):
+    return unreal.MaterialEditingLibrary.get_statistics(m).get_editor_property("num_pixel_shader_instructions") > 0
+
+
+commun = unreal.load_asset("/ProjetFusion/Items/M_PFObjetJeu") if eal.does_asset_exist("/ProjetFusion/Items/M_PFObjetJeu") else None
+if isinstance(commun, unreal.Material) and not accepte(commun):      # le matériau de tous les objets : réparé tout de suite
+    with open(os.path.join(MOD, "Outils", "pf_materiau_objets.py"), encoding="utf-8-sig") as f:
+        exec(compile(f.read(), "pf_materiau_objets.py", "exec"), {"__name__": "pf_materiau_objets"})
+    dit("OK" if accepte(commun) else "NOTE", "M_PFObjetJeu était refusé par Unreal : refait")
+
 bons = 0
 for m in assets("", unreal.Material):
     if m.get_editor_property("material_domain") != unreal.MaterialDomain.MD_SURFACE:
         continue
-    if unreal.MaterialEditingLibrary.get_statistics(m).get_editor_property("num_pixel_shader_instructions") > 0:
+    if accepte(m):
         bons += 1
     else:
         dit("ERREUR", "matériau refusé par Unreal, damier gris dans le jeu : " + m.get_path_name())

@@ -74,9 +74,9 @@ def niveaux(mesh, reglages):
 
 
 # ---------------------------------------------------------------- sons
-# Compression Bink : 40 par défaut, bien au-dessus du niveau conseillé par le format (environ 265 kb/s en stéréo). 20 = un cran plus bas.
-# Pour revenir au son d'avant : remettre 40 et relancer pf_optimise.py.
-QUALITE_SON = 20
+# Compression Bink : 40, la valeur normale d'Unreal (environ 265 kb/s en stéréo). Essayée à 20 le 24/12 pour gagner 40 Mo ; tktoma a
+# demandé de revenir à la bonne qualité le 25/12. Ne plus baisser.
+QUALITE_SON = 40
 SON_COURT = 2.0      # secondes : en dessous, le son est rangé avec sa fiche (un fichier de moins à ouvrir, aucun retard au départ)
 
 
