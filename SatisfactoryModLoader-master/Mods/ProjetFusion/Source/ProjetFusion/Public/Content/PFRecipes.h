@@ -1370,7 +1370,7 @@ class PROJETFUSION_API UPFDescV_LocomotiveMk2 : public UPFVehicleDescBase
 public:
 	UPFDescV_LocomotiveMk2();
 };
-/** Wagon Mk2 (2026-12-24) : 64 emplacements ou 4 800 m³, deux fois le wagon du jeu. */
+/** Wagon Mk2 (2026-12-24) : 64 emplacements ou 4 cuves de 1 200 m³, deux fois le wagon du jeu. */
 UCLASS()
 class PROJETFUSION_API UPFBuild_WagonMk2 : public UPFRecipeBase
 {

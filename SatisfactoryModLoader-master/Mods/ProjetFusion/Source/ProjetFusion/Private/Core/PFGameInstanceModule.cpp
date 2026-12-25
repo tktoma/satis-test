@@ -8,12 +8,21 @@
 #include "UI/PFPortFilterWidget.h"
 #include "UI/PFBatteryWidgets.h"
 #include "UI/PFPhaseTitle.h"
+#include "UI/PFTankPanelWidget.h"
 #include "Patching/WidgetBlueprintHookManager.h"
 
 namespace
 {
 	/** Panneau d'overclock du jeu, dans lequel on insère le nôtre. */
 	const TCHAR* const GameOverclockWidget = TEXT("/Game/FactoryGame/Interface/UI/InGame/-Shared/Widget_Overclock.Widget_Overclock_C");
+	/** Poignée de purge des tuyaux, réservoirs, quais et wagons. */
+	const TCHAR* const GameFlushWidget = TEXT("/Game/FactoryGame/Buildable/Factory/Pipeline/UI/BPW_FlushHandle.BPW_FlushHandle_C");
+	/** Fenêtres du quai à fluide et du wagon, et place du panneau des cuves (juste après la fenêtre du jeu). */
+	struct FTankScreen { const TCHAR* Widget; float Left; };
+	const FTankScreen TankScreens[] = {
+		{ TEXT("/Game/FactoryGame/Buildable/-Shared/Widgets/BPW_Train_DockingStation_Fluid.BPW_Train_DockingStation_Fluid_C"), 763.f },
+		{ TEXT("/Game/FactoryGame/Buildable/Vehicle/Train/Wagon/Widget_FreightWagon.Widget_FreightWagon_C"), 619.f },
+	};
 	/** Fenêtre des quais de fret du jeu (le quai Mk2 a la même). */
 	const TCHAR* const GamePlatformWidget = TEXT("/Game/FactoryGame/Buildable/-Shared/Widgets/Widget_Train_DockingStation.Widget_Train_DockingStation_C");
 	/** Page d'équipement de l'inventaire du joueur. */
@@ -84,6 +93,42 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 			HookSlot->LayoutData.Alignment = FVector2D::ZeroVector;
 			HookSlot->bAutoSize = true;
 			HookSlot->ZOrder = 5;
+			Hook->SlotConfiguration = HookSlot;
+			WidgetBlueprintHooks.AddUnique(Hook);
+		}
+
+		// Quatre cuves (2026-12-25) : à droite de la fenêtre du quai à fluide et de celle du wagon. Le panneau se cache sur ceux du jeu.
+		for (const FTankScreen& Screen : TankScreens)
+		{
+			UWidgetBlueprintHookData* Hook = NewObject<UWidgetBlueprintHookData>(this);
+			Hook->DeveloperComment = TEXT("Projet Fusion : les quatre cuves du quai à fluide et du wagon Mk2");
+			Hook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(Screen.Widget));
+			Hook->NewWidgetClass = UPFTankPanelWidget::StaticClass();
+			Hook->NewWidgetName = TEXT("PF_TankPanel");
+			Hook->ParentWidgetType = EWidgetBlueprintHookParentType::Direct;
+			Hook->ParentWidgetName = TEXT("CanvasPanel_0");
+			UWidgetBlueprintHookSlot_Canvas* HookSlot = NewObject<UWidgetBlueprintHookSlot_Canvas>(Hook);
+			HookSlot->LayoutData.Offsets = FMargin(Screen.Left, 0.f, 330.f, 486.f);
+			HookSlot->LayoutData.Anchors = FAnchors(0.f, 0.f, 0.f, 0.f);
+			HookSlot->LayoutData.Alignment = FVector2D::ZeroVector;
+			HookSlot->bAutoSize = true;
+			HookSlot->ZOrder = 5;
+			Hook->SlotConfiguration = HookSlot;
+			WidgetBlueprintHooks.AddUnique(Hook);
+		}
+
+		// Poignée de purge : bloquée quand le contenu est radioactif (2026-12-25).
+		{
+			UWidgetBlueprintHookData* Hook = NewObject<UWidgetBlueprintHookData>(this);
+			Hook->DeveloperComment = TEXT("Projet Fusion : pas de purge des fluides radioactifs");
+			Hook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(GameFlushWidget));
+			Hook->NewWidgetClass = UPFFlushGuard::StaticClass();
+			Hook->NewWidgetName = TEXT("PF_FlushGuard");
+			Hook->ParentWidgetType = EWidgetBlueprintHookParentType::Direct;
+			Hook->ParentWidgetName = TEXT("Overlay_1");
+			UWidgetBlueprintHookSlot_Generic* HookSlot = NewObject<UWidgetBlueprintHookSlot_Generic>(Hook);
+			HookSlot->HorizontalAlignment = HAlign_Fill;
+			HookSlot->VerticalAlignment = VAlign_Fill;
 			Hook->SlotConfiguration = HookSlot;
 			WidgetBlueprintHooks.AddUnique(Hook);
 		}

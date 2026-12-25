@@ -202,9 +202,10 @@ namespace PFBalance
 	/** Vitesse de la locomotive Mk2 : le double du jeu (120 km/h). Les wagons du jeu l'acceptent aussi. */
 	constexpr float TrainMk2MaxSpeedKmH = 240.f;
 	constexpr int32 WagonMk2Slots = 64;                // 2026-12-24 (tktoma) : deux fois le wagon du jeu (32)
-	constexpr int32 WagonMk2FluidMultiplier = 96;      // piles de 50 m³ : 4 800 m³ (jeu : 48 = 2 400 m³)
+	constexpr int32 WagonMk2FluidMultiplier = 24;      // par cuve, en piles de 50 m³ : 4 cuves de 1 200 m³ (jeu : une seule de 2 400 m³)
+	constexpr float WagonMk2MaxPayloadKg = 140000.f;   // 2026-12-25 (tktoma) : 30 t à vide + 140 t = 170 t plein (jeu : 30 + 70 = 100 t)
 	constexpr int32 PlatformMk2Slots = 96;             // stock du quai de fret Mk2 (jeu : 48) : un wagon Mk2 plein (64) doit y tenir
-	constexpr int32 PlatformMk2FluidMultiplier = 128;  // quai à fluide Mk2 : 6 400 m³ (jeu : 64 = 3 200 m³)
+	constexpr int32 PlatformMk2FluidMultiplier = 32;   // par cuve : 4 cuves de 1 600 m³ (jeu : une seule de 3 200 m³)
 	constexpr float TrainMk2SpeedFactor = 2.f;      // courbes de traction et de frein étirées d'autant
 	constexpr float TrainMk2TractionFactor = 2.f;
 	constexpr float TrainMk2BrakeFactor = 2.5f;     // il faut s'arrêter depuis une vitesse double
@@ -292,6 +293,11 @@ namespace PFBalance
 	constexpr float Radio_VerreNucleaire = 4.f;
 	/** Déchets irradiés par la chambre (2026-12-11) : plus actifs que les déchets d'uranium (10). */
 	constexpr float Radio_DechetsIrradies = 30.f;
+	/** Part des radiations d'un fluide qui traverse la paroi d'un tuyau ou d'un réservoir (2026-12-25) : un tuyau de tritium plein vaut un tapis de minerai d'uranium bien chargé. */
+	constexpr float PipeRadiationShare = 0.1f;
+	/** En dessous, un tuyau ou un réservoir radioactif peut être démonté : un réseau ne se vide jamais tout à fait. m³ et part de la contenance. */
+	constexpr float RadioactiveResidueM3 = 1.f;
+	constexpr float RadioactiveResidueShare = 0.05f;
 	/** Trou noir nu (2026-12-11 soir) : bien plus que les déchets de plutonium (200). */
 	constexpr float Radio_TrouNoir = 500.f;
 

@@ -5,6 +5,7 @@
 #include "Space/PFArche.h"
 #include "Content/PFContent.h"
 #include "MachineEffects/PFMachineFx.h"
+#include "Machines/PFRadioactivePipes.h"
 #include "Machines/PFUpgrade.h"
 #include "Trains/PFTrains.h"
 #include "Equipment/PFEquipment.h"
@@ -26,6 +27,7 @@ void FProjetFusionModule::StartupModule()
 	FPFContent::InstallHooks();
 	UPFMachineFxComponent::InstallHooks();
 	FPFUpgrade::InstallHooks();
+	PFRadioactivePipes::InstallHooks();
 	FPFTrains::InstallHooks();
 	PFEquipment::InstallHooks();
 	PFNobelisks::InstallHooks();

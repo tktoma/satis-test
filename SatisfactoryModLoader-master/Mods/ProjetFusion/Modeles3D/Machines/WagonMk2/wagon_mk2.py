@@ -5,7 +5,8 @@ mêmes bogies, roues et attelages que la locomotive Mk2 (locomotive_mk2.py, repr
   Conteneur   objets : coque de la locomotive, arceaux, trappes de toit            Citerne   fluide : cuve cerclée sous arceaux, tubes de niveau
   Verrou      6 griffes qui tiennent le conteneur (ouvertes à quai)                 Volet     4 aérofreins sur les têtes
   Volant      2 volants de stabilisation, sur les flancs                            Barre     lumières de remplissage (épine du conteneur)
-  Niveau      niveau du fluide dans les tubes de la citerne (s'allonge avec le remplissage)
+  Niveau      niveau du fluide dans les tubes de la citerne : un tube par cuve (s'allonge avec le remplissage)
+  Prises      8 crochets de levage où se logent les pinces de la grue du quai (25/12) ; maillage à part, car le conteneur se resserre sur la grue
 Sorties : SM_WagonMk2_<Piece>.fbx, SM_WagonMk2.fbx (tout assemblé), pieces.json → genere_wagon.py → PFWagonMk2Table.inl.
 PF_CITERNE=1 : rendus avec la citerne."""
 import os, sys
@@ -18,6 +19,7 @@ _bogies = _s[_s.index("# --- bogie magnétique"):_s.index(MARQUE + "assemblage")
 _fin = _s[_s.index(MARQUE + "assemblage"):]
 __file__ = LOCO
 exec(compile(_outils, "loco_outils", "exec"))
+import bmesh
 
 # ---------------------------------------------------------------- profils : têtes (celui de la queue de la locomotive, aux deux bouts) et conteneur
 def profil_de(xs, **k): return {n: (PchipInterpolator(xs, v[0]), PchipInterpolator(xs, v[1])) for n, v in k.items()}
@@ -111,6 +113,39 @@ def epine(g):
     box((1040, 60, 6), (0, 0, 638), "acier", 0.5, group=g)
     for s in (-1, 1): box((1050, 9, 13), (0, s * 34, 640), "gris", 2.5, group=g)
 
+# Pinces de la grue du jeu (SK_DockingPlatform_01, anim Load_01, conteneur tenu), dans le repère du conteneur : x -411 à -362, -205 à -156, 186 à 235,
+# 391 à 440 ; bec y 194 à 206, z 602 à 629 ; semelle y 206 à 250, z 602 à 616. Un wagon peut arriver dans les deux sens : tout est symétrique.
+XP = (-401, -195.5, 195.5, 401); LP = 42                      # centres et demi-largeur des logements
+ZP, SP_ = 547, 771                                            # fond du logement : z >= ZP et |y| + z >= SP_
+def logements(g):
+    """Creuse l'épaule du conteneur devant chaque pince (sinon elle passe à travers en se fermant) et pose les parois."""
+    bpy.context.view_layer.update()
+    for o in g:
+        w = o.matrix_world.copy(); wi = w.inverted(); q = [w @ Vector(c) for c in o.bound_box]
+        if max(v.z for v in q) < ZP or max(abs(v.y) + v.z for v in q) < SP_: continue
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(w)
+        for x in XP:
+            for s in (-1, 1):
+                plans = [((x - LP, 0, 0), (1, 0, 0)), ((x + LP, 0, 0), (-1, 0, 0)), ((0, 0, ZP), (0, 0, 1)), ((0, 0, SP_), (0, s, 1))]
+                dedans = lambda c: all((c - Vector(p)).dot(Vector(n)) > 0 for p, n in plans) and c.y * s > 0
+                proche = lambda f: all(max((v.co - Vector(p)).dot(Vector(n)) for v in f.verts) > 1e-3 for p, n in plans) and max(v.co.y * s for v in f.verts) > 0
+                for p, n in plans:
+                    F_ = [f for f in bm.faces if proche(f)]
+                    if F_: bmesh.ops.bisect_plane(bm, geom=F_ + list({e for f in F_ for e in f.edges}) + list({v for f in F_ for v in f.verts}), plane_co=p, plane_no=n, dist=1e-4)
+                bmesh.ops.delete(bm, geom=[f for f in bm.faces if dedans(f.calc_center_median())], context="FACES")
+        bm.transform(wi); bm.to_mesh(o.data); bm.free(); o.data.update()
+    for x in XP:
+        for s in (-1, 1):
+            a, b = x - LP, x + LP
+            quads = [[(a, 249, ZP), (b, 249, ZP), (b, 224, ZP), (a, 224, ZP)], [(a, 224, ZP), (b, 224, ZP), (b, 163, 608), (a, 163, 608)],
+                     [(a, 249, ZP), (a, 224, ZP), (a, 163, 608), (a, 167, 612), (a, 226, 585)], [(b, 249, ZP), (b, 226, 585), (b, 167, 612), (b, 163, 608), (b, 224, ZP)]]
+            for k, c in enumerate(quads):
+                me = bpy.data.meshes.new("logement"); me.from_pydata([(p[0], s * p[1], p[2]) for p in c], [], [tuple(range(len(c)))]); me.update(); me.uv_layers.new(name="UVMap")
+                n = me.polygons[0].normal; m = Vector((x, s * 260, 640)) - Vector(me.polygons[0].center)
+                if n.dot(m) < 0: me.flip_normals()
+                o = bpy.data.objects.new("logement", me); C.sc.collection.objects.link(o); C.finish(o, "acier" if k > 1 else "caoutchouc", 0, g)
+            box((2 * LP - 16, 3, 5), (x, s * 247, ZP - 4), "lumiere_vive", 0.5, group=g)
+
 # ----------------------------------------------------------------- conteneur (objets) : coque fermée, posée sur le berceau
 g = []
 T = lambda *a, **k: surf_sur(BOITE, *a, group=g, **k)
@@ -149,6 +184,7 @@ for s in (-1, 1):
 epine(g)
 for e in (-1, 1):                                             # bouts : portes à glissières, contacts face aux têtes
     for s in (-1, 1): box((7, 178, 250), (e * (XC + 1), s * 96, 420), "gris", 4, group=g); box((5, 8, 214), (e * (XC + 3), s * 12, 420), "acier", 1, group=g); cyl(19, 6, (e * (XC + 3), s * 150, 330), "acier", 1, rot=RX, verts=20, group=g); cyl(19, 6, (e * (XC + 3), s * 150, 510), "acier", 1, rot=RX, verts=20, group=g)
+logements(g)
 piece("Conteneur", g)
 pose_("Conteneur", "conteneur", "Conteneur", (0, 0, 0))
 
@@ -166,7 +202,7 @@ for s in (-1, 1): box((1186, 44, 34), (0, s * 256, 289), "gris", 4, group=g); bo
 for x in (-500, -234, 0, 234, 500):                           # berceaux de la cuve
     prisme([(x + d, y, 290) for d in (-16, 16) for y in (-210, 210)], [(x + d, y, 372) for d in (-14, 14) for y in (-150, 150)], "secondaire", 2, group=g)
 SP = BOITE
-for x in (-585, -200, 200, 585):                              # arceaux : la silhouette de la locomotive
+for x in (-585, -285, 285, 585):                              # arceaux (pas sous les pinces de la grue) : la silhouette de la locomotive
     pr = [point(x, i, 0.0) for i in range(3, 11)] + [point(x, 10, 1.0)]
     for s in (-1, 1):
         for i in range(len(pr) - 1): poutre((x, s * pr[i][0], pr[i][1]), (x, s * pr[i + 1][0], pr[i + 1][1]), 20, "acier", 1.5, group=g)
@@ -174,12 +210,12 @@ for x in (-585, -200, 200, 585):                              # arceaux : la sil
         poutre((x, s * pr[0][0], pr[0][1]), (x, s * 268, 292), 20, "acier", 1.5, group=g)
 for s in (-1, 1):                                             # lisses entre les arceaux, ligne de lumière à la même hauteur que la locomotive
     y5, z5 = point(0, 5, .5); box((1172, 11, 22), (0, s * y5, z5), "primaire", 3, group=g); box((1160, 4, 9), (0, s * (y5 + 6), z5), "lumiere_vive", 0.5, group=g)
-    y7, z7 = point(0, 7, .5); box((1172, 14, 14), (0, s * y7, z7), "gris", 3, group=g)
+    box((1172, 34, 22), (0, s * 158, 588), "gris", 3, group=g)                                                    # poutre qui porte les crochets de levage
 SP = TETES
 box((1060, 92, 12), (0, 0, 629), "gris", 3, group=g)                                                              # passerelle du dôme, qui porte l'épine
 for x in (-468, -234, 0, 234, 468): box((26, 70, 26), (x, 0, 618), "acier", 2, group=g)
 epine(g)
-for x in (-300, 300):                                         # trous d'homme et soupapes
+for x in (-335, 335):                                         # trous d'homme et soupapes
     for s in (-1, 1): cyl(24, 34, (x, s * 62, 606), "primaire", 2.5, verts=24, group=g); cyl(27, 6, (x, s * 62, 625), "acier", 1, verts=24, group=g); tore(17, 2.6, (x, s * 62, 634), "chrome", segs=(24, 6), group=g)
 for s in (-1, 1):                                             # tubes de niveau : verre, bagues ; le liquide est la pièce « Niveau »
     y = 214; z = 398
@@ -198,6 +234,19 @@ for s in (-1, 1):                                             # tubes de niveau 
 piece("Citerne", g)
 if CIT: POSES.pop()
 pose_("Citerne", "conteneur", "Citerne", (0, 0, 0))
+
+# --- crochets de levage : pied sur le toit, deux joues, dessus et lèvre qui retient le bec de la pince (pas resserrés avec le conteneur)
+g = []
+for x in XP:
+    for s in (-1, 1):
+        for e in (-1, 1):
+            c = [(118, 575), (118, 640), (150, 652), (211, 650), (215, 631), (204, 618), (168, 602), (168, 575)]
+            for q in ([0, 1, 2, 6, 7], [2, 3, 4, 5, 6]): prisme([(x + e * (LP + 3), s * c[i][0], c[i][1]) for i in q], [(x + e * (LP + 11), s * c[i][0], c[i][1]) for i in q], "acier", 0, group=g)
+        prisme([(x - LP - 4, s * y, z) for y, z in ((120, 578), (120, 639), (150, 649), (184, 648), (184, 634), (166, 578))], [(x + LP + 4, s * y, z) for y, z in ((120, 578), (120, 639), (150, 649), (184, 648), (184, 634), (166, 578))], "gris", 0, group=g)
+        box((2 * LP + 8, 62, 9), (x, s * 183, 645), "primaire", 1.5, group=g); box((2 * LP + 8, 7, 26), (x, s * 211.5, 633), "primaire", 1.5, group=g)
+        box((2 * LP - 24, 3, 6), (x, s * 215.6, 636), "lumiere_vive", 0.5, group=g)
+        for e in (-1, 1): cyl(6, 5, (x + e * (LP + 12), s * 140, 622), "chrome", 0.5, rot=RX, verts=12, group=g)
+piece("Prises", g); pose_("Prises", "conteneur", "Prises", (0, 0, 0))
 
 # --- liquide des tubes de niveau : 1 cm de long, étiré le long de X par le C++ (origine au bout du tube)
 g = []; cyl(12.5, 1.0, (0.5, 0, 0), "lumiere_vive", 0, rot=RX, verts=16, group=g); piece("Niveau", g)

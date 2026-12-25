@@ -1,6 +1,7 @@
 #include "Trains/PFWagonMk2.h"
 #include "MachineEffects/PFMachineSounds.h"
 #include "Core/PFBalance.h"
+#include "Trains/PFFluidTanks.h"
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -186,8 +187,18 @@ void UPFWagonFxComponent::UpdateFill(const AFGFreightWagon* Wagon)
 		const int32 Size = Inventory->GetSlotSize(i, Stack.Item.GetItemClass());
 		if (Size > 0) { Total += FMath::Min(1.f, static_cast<float>(Stack.NumItems) / Size); }
 	}
-	if (Total > 0.f) { Fill = bLiquid ? FMath::Min(Total, 1.f) : Total / FMath::Max(Counted, 1); }
-	else { Fill = bCargo && !Wagon->HasAuthority() ? 1.f : 0.f; }        // invité : l'inventaire n'est pas toujours envoyé
+	if (bLiquid)
+	{
+		// Quatre cuves, un tube de niveau pour chacune.
+		const FPFFluidTanks::FView Tanks = FPFFluidTanks::Read(Wagon);
+		for (int32 i = 0; i < 4; ++i) { TankFill[i] = Tanks.Capacity > 0 ? FMath::Clamp(static_cast<float>(Tanks.Tanks[i].Amount) / Tanks.Capacity, 0.f, 1.f) : 0.f; }
+	}
+	if (Total > 0.f) { Fill = FMath::Min(1.f, Total / FMath::Max(Counted, 1)); }
+	else
+	{
+		Fill = bCargo && !Wagon->HasAuthority() ? 1.f : 0.f;        // invité : l'inventaire n'est pas toujours envoyé
+		for (float& Tank : TankFill) { Tank = Fill; }
+	}
 }
 
 void UPFWagonFxComponent::UpdatePieces(float DeltaTime)
@@ -196,6 +207,8 @@ void UPFWagonFxComponent::UpdatePieces(float DeltaTime)
 	SpinAngle = FMath::Fmod(SpinAngle + 360.f * Spin * DeltaTime, 360.f);
 	Grip = FMath::FInterpConstantTo(Grip, bGripWanted ? 1.f : 0.f, DeltaTime, 1.7f);
 	ShownFill = FMath::FInterpTo(ShownFill, Fill, DeltaTime, 1.5f);
+	for (int32 i = 0; i < 4; ++i) { ShownTank[i] = FMath::FInterpTo(ShownTank[i], TankFill[i], DeltaTime, 1.5f); }
+	int32 Gauge = 0;
 
 	const float Ratio = FMath::Clamp(SpeedKmH / PFBalance::TrainMk2MaxSpeedKmH, 0.f, 1.f);
 	const float WantFlaps = PFWagon::FlapMaxAngle * PFWagon::Ease((Braking - 0.15f) / 0.5f) * PFWagon::Ease((SpeedKmH - 35.f) / 90.f);
@@ -219,9 +232,13 @@ void UPFWagonFxComponent::UpdatePieces(float DeltaTime)
 		case EPFWagonRole::Conteneur: bShow = bCargo && !bLiquid; break;
 		case EPFWagonRole::Citerne: bShow = bCargo && bLiquid; break;
 		case EPFWagonRole::Niveau:
-			bShow = bCargo && bLiquid && ShownFill > 0.01f;
-			Place.SetScale3D(FVector(FMath::Max(1.f, Piece.Def->Value * ShownFill), 1.0, 1.0));
+		{
+			const float Level = ShownTank[Gauge++ % 4];              // les 4 tubes sont dans l'ordre des cuves
+			bShow = bCargo && bLiquid && Level > 0.01f;
+			Place.SetScale3D(FVector(FMath::Max(1.f, Piece.Def->Value * Level), 1.0, 1.0));
 			break;
+		}
+		case EPFWagonRole::Prises: bShow = bCargo; break;
 		case EPFWagonRole::Barre:
 			// Remplissage, avec un reflet qui court d'un bout à l'autre quand le train roule.
 			bShow = bCargo && ShownFill > 0.004f && Piece.Def->Value <= ShownFill + 1.f / 12.f - 0.001f;
@@ -274,6 +291,8 @@ void UPFWagonFxComponent::UpdateCrane(const AFGFreightWagon* Wagon, bool bDocked
 			CraneLoads[i] = AddPiece(*(FString(PFWagon::Folder) + (i == 0 ? TEXT("SM_WagonMk2_Conteneur") : TEXT("SM_WagonMk2_Citerne"))), FString::Printf(TEXT("PFWagonGrue_%d_%d"), i, ++CraneCount), Load, NAME_None, FTransform::Identity);
 			if (CraneLoads[i]) { CraneLoads[i]->SetVisibility(false, false); }
 		}
+		CraneHooks = AddPiece(*(FString(PFWagon::Folder) + TEXT("SM_WagonMk2_Prises")), FString::Printf(TEXT("PFWagonPrises_%d"), CraneCount), Load, NAME_None, FTransform::Identity);
+		if (CraneHooks) { CraneHooks->SetVisibility(false, false); }
 		Colors.Reset();                          // à repeindre aux couleurs du train
 		Load->SetHiddenInGame(true, false);
 		return;
@@ -288,6 +307,7 @@ void UPFWagonFxComponent::MoveCraneLoad()
 	const bool bTank = Load->GetStaticMesh() && Load->GetStaticMesh()->GetName().Contains(TEXT("Fuel"));
 	// Notre conteneur est plus large que la trappe du quai (6 m contre 4,8) : il se resserre pendant que la grue l'y emmène.
 	const float Away = static_cast<float>(FVector::Dist2D(Load->GetComponentLocation(), Mesh->GetComponentLocation()));
+	if (CraneHooks && CraneHooks->GetVisibleFlag() != Load->GetVisibleFlag()) { CraneHooks->SetVisibility(Load->GetVisibleFlag(), false); }
 	const float Width = FMath::Lerp(1.f, 0.78f, PFWagon::Ease((Away - 200.f) / 600.f));
 	for (int32 i = 0; i < 2; ++i)
 	{
@@ -306,6 +326,12 @@ void UPFWagonFxComponent::ReleaseCrane()
 		AllMeshes.Remove(Load);
 		if (IsValid(Load)) { Load->DestroyComponent(); }
 		Load = nullptr;
+	}
+	if (CraneHooks)
+	{
+		AllMeshes.Remove(CraneHooks);
+		if (IsValid(CraneHooks)) { CraneHooks->DestroyComponent(); }
+		CraneHooks = nullptr;
 	}
 	if (CraneCargo.IsValid()) { CraneCargo->SetHiddenInGame(false, false); }
 	CraneCargo = nullptr;

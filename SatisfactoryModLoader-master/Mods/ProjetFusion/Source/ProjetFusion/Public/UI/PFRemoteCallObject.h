@@ -33,6 +33,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SetPortFilter(AFGBuildableTrainPlatformCargo* Platform, int32 Port, TSubclassOf<UFGItemDescriptor> Item);
 
+	/** Wagon ou quai à fluide Mk2 : vide une cuve (jamais si le contenu est radioactif). */
+	UFUNCTION(Server, Reliable)
+	void Server_FlushTank(AActor* Holder, int32 Tank);
+
 	/** Inventaire du joueur propriétaire de cet objet (serveur). */
 	class UFGInventoryComponent* GetPlayerInventory() const;
 

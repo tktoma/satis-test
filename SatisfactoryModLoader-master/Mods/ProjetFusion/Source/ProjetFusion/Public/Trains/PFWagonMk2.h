@@ -11,7 +11,7 @@ class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
 /** Ce que fait une pièce du wagon (table générée PFWagonMk2Table.inl). Os : suit simplement son os du jeu. */
-enum class EPFWagonRole : uint8 { Os, Conteneur, Citerne, Niveau, Verrou, Volet, Volant, Barre };
+enum class EPFWagonRole : uint8 { Os, Conteneur, Citerne, Niveau, Verrou, Volet, Volant, Barre, Prises };
 
 struct FPFWagonPieceDef
 {
@@ -79,6 +79,9 @@ private:
 	/** Conteneur au bout de la grue du quai où le wagon est arrêté : [0] objets, [1] fluide. */
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> CraneLoads[2];
+	/** Crochets de levage tenus par la grue (25/12) : à part, car ils ne se resserrent pas avec le conteneur. */
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> CraneHooks;
 	TWeakObjectPtr<UStaticMeshComponent> CraneCargo;
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> Paint;
@@ -97,6 +100,8 @@ private:
 	float SpinAngle = 0.f;
 	float Fill = 0.f;               // 0 à 1
 	float ShownFill = 0.f;
+	float TankFill[4] = {};         // chaque cuve, 0 à 1
+	float ShownTank[4] = {};
 	float RollLevel = 0.f;
 	float Age = 0.f;
 	float SlowTimer = 1.f;

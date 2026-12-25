@@ -19,7 +19,7 @@ Codex_ThermoAv_T|Each overclock slot now takes 2 Power Shards: up to 6 shards an
 Codex_Nucl|Projet Fusion: advanced nuclear
 Codex_Nucl_T|Encased uranium cells now need enriched uranium: ore + acid → UF6 → centrifugation.\n\n• A uranium fuel rod lasts 4 minutes instead of 5: nuclear is still strong, but fusion will do better.\n• Uranium waste can be vitrified (silica) into glass blocks, accepted by the AWESOME Sink.\n• Thorium and boron: thorium cells, boron carbide for control rods and the nuclear power plant.\nThis milestone is required for "Nuclear Power".
 Codex_Transport|Projet Fusion: fast transport
-Codex_Transport_T|FICSIT has removed the speed limit. Stay away from the tracks.\n\n• Locomotive Mk.2: 240 km/h instead of 120, twice the pulling power, 60 to 250 MW. Your current freight cars will do.\n• Freight car Mk.2: 64 slots or 4,800 m³, twice the ordinary car.\n• Mixed train: the fastest locomotive facing the direction of travel sets the speed. One Mk.2 at each end: 240 km/h both ways.\n• Platforms Mk.2 (freight and fluid): 4 inputs and 4 outputs instead of 2.\n• Freight platform Mk.2: in its window, pick the resource of each output. With no choice, it follows the inventory order.\n• Station Mk.2: all of its platforms, old or Mk.2, load and unload trains twice as fast.\n• A fast train needs a long distance to brake: space out your signals.
+Codex_Transport_T|FICSIT has removed the speed limit. Stay away from the tracks.\n\n• Locomotive Mk.2: 240 km/h instead of 120, twice the pulling power, 60 to 250 MW. Your current freight cars will do.\n• Freight car Mk.2: 64 slots, or 4 tanks of 1,200 m³. Twice the ordinary car, but heavier: 170 t when full.\n• Mixed train: the fastest locomotive facing the direction of travel sets the speed. One Mk.2 at each end: 240 km/h both ways.\n• Platforms Mk.2 (freight and fluid): 4 inputs and 4 outputs instead of 2.\n• Fluid platform Mk.2: four tanks, one per input and output, so up to 4 different fluids. A tank without a pipe is shared between the connected pipes.\n• Freight platform Mk.2: in its window, pick the resource of each output. With no choice, it follows the inventory order.\n• Station Mk.2: all of its platforms, old or Mk.2, load and unload trains twice as fast.\n• A fast train needs a long distance to brake: space out your signals.
 Codex_Fusion|Projet Fusion: fusion
 Codex_Fusion_T|The fusion power plant produces 7,500 MW.\n\n• Ignition: 60 s at 1,500 MW, then one D-T pellet every 2 minutes and 20 m³/min of helium for its magnets.\n• Tritium: irradiation chamber (lithium ingots + uranium waste, which comes out irradiated: half as much plutonium) or plutonium waste (less lithium).\n• Deuterium: heavy water → electrolysis. Deuterium-deuterium variant: no tritium, but more deuterium and boron.\n• Later on, helium-3 from the probes gives the D-³He pellet: twice the energy, and magnets that wear half as fast.\n• Superconducting magnets wear out, faster when overheated. Construction: 10 plasma stabilizers.
 Codex_HE|Projet Fusion: high energies
@@ -83,13 +83,13 @@ B_Fusion_D|7,500 MW. Burns D-T or D-³He pellets, cools its magnets with helium.
 V_LocomotiveMk2|Electric Locomotive Mk.2
 V_LocomotiveMk2_D|Magnetic propulsion: 240 km/h, twice the first locomotive, and twice the pulling power. 60 to 250 MW. The game's freight cars keep up. In a mixed train, the fastest locomotive facing the direction of travel sets the speed.
 V_WagonMk2|Freight Car Mk.2
-V_WagonMk2_D|Streamlined container on magnetic bogies, in the style of the Locomotive Mk.2. Carries items or a fluid, like the game's freight car, but twice as much: 64 slots or 4,800 m³. Runs at 240 km/h behind Mk.2 locomotives.
+V_WagonMk2_D|Streamlined container on magnetic bogies, in the style of the Locomotive Mk.2. Carries items or a fluid, like the game's freight car, but twice as much: 64 slots, or 4 tanks of 1,200 m³ that can carry 4 different fluids. Runs at 240 km/h behind Mk.2 locomotives.
 B_GareMk2|Train Station Mk.2
 B_GareMk2_D|All the platforms of this station, from the game or Mk.2, load and unload trains twice as fast. 100 MW.
 B_QuaiFretMk2|Freight Platform Mk.2
 B_QuaiFretMk2_D|Loads and unloads freight cars, with 4 conveyor inputs and 4 outputs instead of 2. Each output can be reserved for one resource (in the platform's window); otherwise, inventory order. Doubled storage: 96 slots, enough to empty a Mk.2 car in one go. 100 MW.
 B_QuaiFluideMk2|Fluid Freight Platform Mk.2
-B_QuaiFluideMk2_D|Loads and unloads liquids and gases, with 4 pipe inputs and 4 outputs instead of 2. Doubled storage: 6,400 m³. 100 MW.
+B_QuaiFluideMk2_D|Loads and unloads liquids and gases, with 4 pipe inputs and 4 outputs instead of 2. Four tanks of 1,600 m³, one per input and output: up to 4 different fluids. 100 MW.
 B_CabMk1|Thermal Cable Mk.1
 B_CabMk1_D|Carries heat from machines to coolers. Max flow: 100 °C. Above that: overload, the cable cuts out.
 B_CabMk2|Thermal Cable Mk.2
@@ -677,4 +677,5 @@ Usage_Info|/pf_info: recipe, overclock, power, heat and inventories of the neare
 Usage_Reseau|/pf_reseau: thermal network of the nearest machine (or cooler)
 Usage_Stats|/pf_stats: number of mod buildings placed, by type
 CDCeilingOnly|Attach it to a ceiling: for a wall, use the wall support
+CDRadioactivePipe|Radioactive contents: have it consumed or store it before dismantling
 CDWallOnly|Attach it to a wall: for a ceiling, use the ceiling support

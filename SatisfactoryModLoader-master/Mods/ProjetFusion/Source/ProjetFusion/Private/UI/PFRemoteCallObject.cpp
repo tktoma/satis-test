@@ -6,6 +6,7 @@
 #include "FGCharacterPlayer.h"
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
 #include "Resources/FGItemDescriptor.h"
+#include "Trains/PFFluidTanks.h"
 #include "Trains/PFPortFilterSubsystem.h"
 
 void UPFRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -37,6 +38,11 @@ UFGInventoryComponent* UPFRemoteCallObject::GetPlayerInventory() const
 void UPFRemoteCallObject::Server_SetPortFilter_Implementation(AFGBuildableTrainPlatformCargo* Platform, int32 Port, TSubclassOf<UFGItemDescriptor> Item)
 {
 	if (APFPortFilterSubsystem* Filters = APFPortFilterSubsystem::Get(this)) { Filters->SetFilter(Platform, Port, Item); }
+}
+
+void UPFRemoteCallObject::Server_FlushTank_Implementation(AActor* Holder, int32 Tank)
+{
+	FPFFluidTanks::Flush(Holder, Tank);
 }
 
 void UPFRemoteCallObject::Server_AddShard_Implementation(AFGBuildableFactory* Factory)

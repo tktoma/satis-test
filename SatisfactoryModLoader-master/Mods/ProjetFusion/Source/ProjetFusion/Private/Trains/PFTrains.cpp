@@ -1,5 +1,6 @@
 #include "Trains/PFTrains.h"
 #include "Trains/PFLocoMk2.h"
+#include "Trains/PFFluidTanks.h"
 #include "Trains/PFWagonMk2.h"
 #include "Core/PFBalance.h"
 #include "Buildables/FGBuildableRailroadStation.h"
@@ -34,6 +35,7 @@ namespace
 	struct FPFRailAccess : public UFGRailroadVehicleMovementComponent
 	{
 		static float& MaxVelocity(UFGRailroadVehicleMovementComponent* Move) { return Move->*(&FPFRailAccess::mMaxVelocity); }
+		static float& MaxPayload(UFGRailroadVehicleMovementComponent* Move) { return Move->*(&FPFRailAccess::mMaxPayloadMass); }
 		static float& AirBraking(UFGRailroadVehicleMovementComponent* Move) { return Move->*(&FPFRailAccess::mMaxAirBrakingEffort); }
 	};
 	struct FPFLocoAccess : public UFGLocomotiveMovementComponent
@@ -267,6 +269,7 @@ void FPFTrains::InstallHooks()
 	FPFPlatformHook::Install();
 	UPFLocomotiveFxComponent::InstallHologramHook();
 	APFPortFilterSubsystem::InstallHooks();
+	FPFFluidTanks::InstallHooks();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : train Mk2 installé (%.0f km/h)"), PFBalance::TrainMk2MaxSpeedKmH);
 }
 
@@ -297,6 +300,7 @@ void FPFTrains::ApplyWagon(AFGFreightWagon* Wagon)
 	}
 	Slots->SetPropertyValue_InContainer(Wagon, PFBalance::WagonMk2Slots);
 	Fluid->SetPropertyValue_InContainer(Wagon, PFBalance::WagonMk2FluidMultiplier);
+	if (UFGRailroadVehicleMovementComponent* Move = Wagon->GetRailroadVehicleMovementComponent()) { FPFRailAccess::MaxPayload(Move) = PFBalance::WagonMk2MaxPayloadKg; }
 }
 
 void FPFTrains::ApplyPlatform(AFGBuildableTrainPlatformCargo* Platform)

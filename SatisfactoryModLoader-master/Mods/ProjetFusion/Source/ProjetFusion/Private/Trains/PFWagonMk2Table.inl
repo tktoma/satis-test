@@ -3,6 +3,7 @@
 static const FPFWagonPieceDef GPFWagonPieces[] = {
 	{ TEXT("WagonMk2/mesh/SM_WagonMk2_Conteneur"), TEXT("conteneur"), EPFWagonRole::Conteneur, FVector(0.000, -0.000, 0.000), FVector(1.000, -0.000, 0.000), FVector(0.000, -0.000, 1.000), 0.000f },
 	{ TEXT("WagonMk2/mesh/SM_WagonMk2_Citerne"), TEXT("conteneur"), EPFWagonRole::Citerne, FVector(0.000, -0.000, 0.000), FVector(1.000, -0.000, 0.000), FVector(0.000, -0.000, 1.000), 0.000f },
+	{ TEXT("WagonMk2/mesh/SM_WagonMk2_Prises"), TEXT("conteneur"), EPFWagonRole::Prises, FVector(0.000, -0.000, 0.000), FVector(1.000, -0.000, 0.000), FVector(0.000, -0.000, 1.000), 0.000f },
 	{ TEXT("WagonMk2/mesh/SM_WagonMk2_Niveau"), TEXT("conteneur"), EPFWagonRole::Niveau, FVector(-440.000, 214.000, 398.000), FVector(1.000, -0.000, 0.000), FVector(0.000, -0.000, 1.000), 428.000f },
 	{ TEXT("WagonMk2/mesh/SM_WagonMk2_Niveau"), TEXT("conteneur"), EPFWagonRole::Niveau, FVector(12.000, 214.000, 398.000), FVector(1.000, -0.000, 0.000), FVector(0.000, -0.000, 1.000), 428.000f },
 	{ TEXT("WagonMk2/mesh/SM_WagonMk2_Niveau"), TEXT("conteneur"), EPFWagonRole::Niveau, FVector(-440.000, -214.000, 398.000), FVector(1.000, -0.000, 0.000), FVector(0.000, -0.000, 1.000), 428.000f },

@@ -185,9 +185,10 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Transport", "Projet Fusion : transport rapide"),
 		LOCTEXT("Codex_Transport_T", "FICSIT a retiré la limite de vitesse. Restez loin des voies.\n\n"
 			"• Locomotive Mk2 : 240 km/h au lieu de 120, deux fois plus de traction, de 60 à 250 MW. Vos wagons actuels conviennent.\n"
-			"• Wagon Mk2 : 64 emplacements ou 4 800 m³, deux fois le wagon ordinaire.\n"
+			"• Wagon Mk2 : 64 emplacements, ou 4 cuves de 1 200 m³. Deux fois le wagon ordinaire, mais plus lourd : 170 t plein.\n"
 			"• Train mixte : la plus rapide des locomotives tournées dans le sens de la marche donne la vitesse. Une Mk2 à chaque bout : 240 km/h à l'aller et au retour.\n"
 			"• Quais Mk2 (fret et fluide) : 4 entrées et 4 sorties au lieu de 2.\n"
+			"• Quai à fluide Mk2 : quatre cuves, une par entrée et par sortie, donc jusqu'à 4 fluides différents. Une cuve sans tuyau est partagée entre les tuyaux branchés.\n"
 			"• Quai de fret Mk2 : dans sa fenêtre, choisissez la ressource de chaque sortie. Sans choix, elle suit l'ordre de l'inventaire.\n"
 			"• Gare Mk2 : tous ses quais, anciens ou Mk2, chargent et déchargent les trains deux fois plus vite.\n"
 			"• Un train rapide freine de loin : espacez vos signaux."));
