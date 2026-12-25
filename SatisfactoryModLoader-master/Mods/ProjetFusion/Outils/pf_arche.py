@@ -216,6 +216,32 @@ sort(fois(fx, -300, 0, ci, "", puis, ""), "", "MP_EMISSIVE_COLOR")
 mel.recompile_material(fx)
 eal.save_loaded_asset(fx, False)
 
+def effrite(tour, travers, nom):
+    """HLSL : bruit en morceaux de 0 à 1, sans couture sur un tour (tour de 0 à 1). Sert à ronger l'onde, la faille et son bord (Usure)."""
+    return """
+float NOM = 0;
+{
+    float poids = 0.55;
+    float2 cases[3] = { float2(36, 3), float2(110, 7), float2(300, 15) };
+    for (int e = 0; e < 3; e++)
+    {
+        float2 g = float2(frac(TOUR) * cases[e].x, (TRAVERS) * cases[e].y + T * 0.12);
+        float2 i = floor(g);
+        float2 f = g - i;
+        f = f * f * (3 - 2 * f);
+        float j = fmod(i.x + 1, cases[e].x);
+        float h00 = frac(abs(sin(i.x * 12.9898 + i.y * 78.233)) * 43758.5453);
+        float h10 = frac(abs(sin(j * 12.9898 + i.y * 78.233)) * 43758.5453);
+        float h01 = frac(abs(sin(i.x * 12.9898 + (i.y + 1) * 78.233)) * 43758.5453);
+        float h11 = frac(abs(sin(j * 12.9898 + (i.y + 1) * 78.233)) * 43758.5453);
+        NOM += poids * lerp(lerp(h00, h10, f.x), lerp(h01, h11, f.x), f.y);
+        poids *= 0.6;
+    }
+    NOM = saturate((NOM / 1.078 - 0.2) / 0.6);
+}
+""".replace("NOM", nom).replace("TOUR", tour).replace("TRAVERS", travers)
+
+
 fa = materiau("M_PFArcheFaille", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True,
               use_translucency_vertex_fog=False)
 uv = noeud(fa, "TextureCoordinate", -1000, 0)
@@ -247,17 +273,24 @@ for (int k = 0; k < 3; k++)
     c += lerp(float3(1, 0.85, 0.65), float3(0.7, 0.85, 1), h.y) * e * 3.5 * (1 - 0.7 * bras) * smoothstep(0.02, 0.2, r);
 }
 c += float3(0.02, 0.005, 0.06);
-return float4(c, 1 - smoothstep(0.80, 1.06, r + 0.05 * sin(5 * a + T) + 0.03 * sin(13 * a - 2 * T)));
+// 25/12 : à la fermeture, elle s'effrite du bord vers le centre (Usure)
+""" + effrite("a / 6.2831853", "r", "usee") + """
+usee = 0.68 * usee + 0.32 * (1 - r);
+float seuil = Usure * 1.12 - 0.06;
+float reste = smoothstep(-0.05, 0.05, usee - seuil);
+c += float3(0.45, 0.75, 1.0) * exp(-pow((usee - seuil) * 16, 2)) * saturate(Usure * 6) * 0.8;
+return float4(c, reste * (1 - smoothstep(0.80, 1.06, r + 0.05 * sin(5 * a + T) + 0.03 * sin(13 * a - 2 * T))));
 """)
 code.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
 entrees = []
-for n in ("UV", "T"):
+for n in ("UV", "T", "Usure"):
     c = unreal.CustomInput()
     c.set_editor_property("input_name", n)
     entrees.append(c)
 code.set_editor_property("inputs", entrees)
 lie(uv, "", code, "UV")
 lie(tv, "", code, "T")
+lie(scal(fa, "Usure", -1000, 300, 0.0), "", code, "Usure")
 rgb = noeud(fa, "ComponentMask", -450, -50, r=True, g=True, b=True, a=False)
 alp = noeud(fa, "ComponentMask", -450, 100, r=False, g=False, b=False, a=True)
 lie(code, "", rgb, "")
@@ -338,33 +371,19 @@ float d = v < 0.5 ? (0.5 - v) * 2 : (v - 0.5) * 2;
 float flam = 0.55 + 0.25 * sin(9 * a + T * 2.0 + 2 * sin(4 * a - T)) + 0.20 * sin(23 * a - T * 3.1);
 float l = exp(-d * (v < 0.5 ? 4.5 : lerp(7.0, 3.2, flam))) * (1 - d) ;
 float vif = exp(-d * 26) * (0.35 + 0.65 * flam);
-return C * l * (0.45 + 0.55 * flam) + float3(0.85, 0.95, 1) * vif * 0.8;
-""", {}, 0.7)
+""" + effrite("UV.x", "v", "n") + """
+float seuil = Usure * 1.12 - 0.06;
+float reste = smoothstep(-0.05, 0.05, n - seuil);
+float braise = exp(-pow((n - seuil) * 14, 2)) * saturate(Usure * 6) * (1 - Usure);
+return (C * l * (0.45 + 0.55 * flam) + float3(0.85, 0.95, 1) * vif * 0.8) * reste + C * braise * (l + vif);
+""", {"Usure": 0.0}, 0.7)
 # Onde de choc (22/12, deuxième revue) : front mince et vif, traîne qui s'efface vers l'intérieur, stries ; UV.y = 0 traîne → 1 front.
 # L'image derrière est poussée dans le sens de la marche (réfraction en décalage 2D ; sans ce réglage l'onde reste visible, sans déformer).
 # 25/12 (tktoma : « fait ce désagréger petit à petit ») : Usure de 0 à 1, un bruit en morceaux ronge l'anneau, le bord des morceaux luit encore un peu.
 on = lumineux("M_PFArcheOnde", """
 float a = UV.x * 6.2831853;
 float v = saturate(UV.y);
-float n = 0;
-float poids = 0.55;
-float2 cases[3] = { float2(36, 3), float2(110, 7), float2(300, 15) };
-for (int k = 0; k < 3; k++)
-{
-    float2 g = float2(frac(UV.x) * cases[k].x, v * cases[k].y + T * 0.12);
-    float2 i = floor(g);
-    float2 f = g - i;
-    f = f * f * (3 - 2 * f);
-    float j = fmod(i.x + 1, cases[k].x);
-    float h00 = frac(abs(sin(i.x * 12.9898 + i.y * 78.233)) * 43758.5453);
-    float h10 = frac(abs(sin(j * 12.9898 + i.y * 78.233)) * 43758.5453);
-    float h01 = frac(abs(sin(i.x * 12.9898 + (i.y + 1) * 78.233)) * 43758.5453);
-    float h11 = frac(abs(sin(j * 12.9898 + (i.y + 1) * 78.233)) * 43758.5453);
-    n += poids * lerp(lerp(h00, h10, f.x), lerp(h01, h11, f.x), f.y);
-    poids *= 0.6;
-}
-n = saturate((n / 1.078 - 0.2) / 0.6);
-float seuil = Usure * 1.12 - 0.06;
+""" + effrite("UV.x", "v", "n") + """float seuil = Usure * 1.12 - 0.06;
 float reste = smoothstep(-0.05, 0.05, n - seuil);
 float braise = exp(-pow((n - seuil) * 14, 2)) * saturate(Usure * 6) * (1 - Usure);
 float front = exp(-pow((1 - v) * 26, 2)) * 1.6;

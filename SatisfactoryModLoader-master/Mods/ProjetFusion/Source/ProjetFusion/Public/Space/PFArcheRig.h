@@ -64,7 +64,8 @@ private:
 	void PoseEtoile(UStaticMeshComponent* Comp, const FVector& Place, float Rayon, float Tourne);
 	void Capsules(const FPFArcheEtat& E);
 	void Debris(const FPFArcheEtat& E);
-	/** Le trou de ver du jeu (NS_PA_Wormhole), que sa séquence supprime d'un coup à 231,7 s : il se referme juste avant, avec notre faille. */
+	/** Le trou de ver du jeu (NS_PA_Wormhole), que sa séquence supprime d'un coup à 231,7 s (25/12) :
+	 *  caché dès l'éclair du passage du vaisseau, il ne reste que notre faille, qui s'effrite. Réduire son échelle ne fait rien : ses particules sont dans le repère du monde. */
 	void FermeTrouDeVer(float T);
 	void Sons(const FPFArcheEtat& E);
 	void SonsDuJeu(float Avant, float T);
@@ -112,7 +113,6 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInterface> MatMontage;
 	UPROPERTY() TObjectPtr<UTexture> Plaques;
 	TWeakObjectPtr<UFXSystemComponent> TrouDeVer;
-	FVector EchelleTrouDeVer = FVector::OneVector;
 	UPROPERTY() TMap<FName, TObjectPtr<UMaterialInstanceDynamic>> Lampes;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatCoeur;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatHalo;

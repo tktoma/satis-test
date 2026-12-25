@@ -554,20 +554,21 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 {
 	const float T = E.Lancement;
 	// Les missiles du jeu arrivent vers 190 s, sa faille (NS_PA_Wormhole) vit de 191,8 à 231,7 s, le vaisseau y entre vers 226 s.
-	const bool bOuverte = T >= 190.f && T < 232.6f;
+	// Après le passage du vaisseau (25/12) : elle ne se referme plus en fente, elle s'effrite du bord vers le centre jusqu'à 237,5 s.
+	const bool bOuverte = T >= 190.f && T < 237.6f;
 	Montre(FailleRacine, bOuverte);
 	if (bOuverte)
 	{
 		constexpr float Taille = 1.9f * PFK;                          // rayon 190 m de la démo ; maillage : rayon 100
-		const float X = Cles(T, { {190.f, 0.002f}, {192.f, 0.03f}, {194.f, 0.06f}, {198.f, 0.85f}, {200.f, 1.f}, {225.5f, 1.05f}, {227.f, 1.25f}, {229.5f, 0.8f}, {231.7f, 0.05f}, {232.5f, 0.002f} });
-		const float Y = Cles(T, { {190.f, 0.01f}, {192.f, 0.9f}, {194.f, 1.15f}, {198.f, 1.02f}, {200.f, 1.f}, {225.5f, 1.05f}, {227.f, 1.25f}, {229.5f, 1.1f}, {231.7f, 1.f}, {232.5f, 0.01f} });
+		const float X = Cles(T, { {190.f, 0.002f}, {192.f, 0.03f}, {194.f, 0.06f}, {198.f, 0.85f}, {200.f, 1.f}, {225.5f, 1.05f}, {227.f, 1.25f}, {230.f, 1.f}, {237.5f, 0.82f} });
+		const float Y = Cles(T, { {190.f, 0.01f}, {192.f, 0.9f}, {194.f, 1.15f}, {198.f, 1.02f}, {200.f, 1.f}, {225.5f, 1.05f}, {227.f, 1.25f}, {230.f, 1.f}, {237.5f, 0.82f} });
 		const float Vit = 1.f + 0.015f * FMath::Sin(Temps * 3.1f);
 		FailleRacine->SetRelativeScale3D(FVector(X * Vit, Y * Vit, FMath::Max(X, 0.05f)) * Taille);
 		MinuterieEclairs -= GetWorld()->GetDeltaSeconds();
 		if (MinuterieEclairs <= 0.f)
 		{
 			MinuterieEclairs = FMath::FRandRange(0.05f, 0.14f);
-			for (UStaticMeshComponent* Arc : FailleEclairs) { Arc->SetVisibility(FMath::FRand() < 0.4f); }
+			for (UStaticMeshComponent* Arc : FailleEclairs) { Arc->SetVisibility(T < 231.5f && FMath::FRand() < 0.4f); }
 		}
 	}
 	// Boule d'énergie au point de convergence, puis éclair du passage du vaisseau.
@@ -581,12 +582,12 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 		PoseEtoile(BouleHalo, PointFaille, 5.f * RayonBoule * Bat, 0.1f * Temps);
 	}
 	// Passage du vaisseau et fermeture : éclair en étoile avec halo.
-	const float RayonEclair = T >= 0.f ? Cles(T, { {225.8f, 0.f}, {226.7f, 260.f}, {227.2f, 620.f}, {229.8f, 60.f}, {231.4f, 90.f}, {231.9f, 520.f}, {237.f, 760.f} }) * PFK : 0.f;
+	const float RayonEclair = T >= 0.f ? Cles(T, { {225.8f, 0.f}, {226.7f, 260.f}, {227.2f, 720.f}, {229.8f, 60.f}, {231.4f, 90.f}, {232.2f, 360.f}, {237.f, 560.f} }) * PFK : 0.f;
 	// Fermeture : l'éclair ne rétrécit plus d'un coup, il pâlit en s'étalant pendant cinq secondes (son intensité est dans Lumieres).
 	Montre(Eclair, RayonEclair > 2.f && T < 237.f);
 	if (RayonEclair > 2.f) { PoseEtoile(Eclair, PointFaille, RayonEclair, 0.f); }
 	// Lumière de la faille : elle suit son ouverture, tremble avec les éclairs et claque au passage du vaisseau.
-	const float Eclaire = T >= 0.f ? Cles(T, { {179.f, 0.f}, {189.f, 0.4f}, {191.5f, 1.4f}, {198.f, 1.f}, {225.5f, 1.f}, {227.f, 3.f}, {230.f, 0.7f}, {231.8f, 3.5f}, {233.f, 2.2f}, {238.f, 0.f} }) : 0.f;
+	const float Eclaire = T >= 0.f ? Cles(T, { {179.f, 0.f}, {189.f, 0.4f}, {191.5f, 1.4f}, {198.f, 1.f}, {225.5f, 1.f}, {227.f, 3.f}, {230.f, 1.f}, {231.8f, 1.8f}, {238.f, 0.f} }) : 0.f;
 	Montre(LumiereFaille, Eclaire > 0.01f);
 	if (Eclaire > 0.01f)
 	{
@@ -601,7 +602,7 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 	{
 		// Front mince et vif, traîne transparente vers l'intérieur (M_PFArcheOnde) ; elle pâlit en s'éloignant.
 		const float Part = Rampe(T, 231.7f, 250.f);
-		const float Rayon = FMath::Lerp(5.f, 900.f, 1.f - FMath::Pow(1.f - Part, 2.2f)) * PFK;
+		const float Rayon = FMath::Lerp(170.f, 900.f, 1.f - FMath::Pow(1.f - Part, 2.2f)) * PFK;
 		const float Usure = FMath::Pow(Rampe(T, 232.6f, 249.f), 0.8f);
 		if (MatOnde)
 		{
@@ -628,13 +629,16 @@ void APFArcheRig::FermeTrouDeVer(float T)
 			if (Effet && Effet->GetFName() == FName(TEXT("NS_PA_Wormhole")))
 			{
 				TrouDeVer = *It;
-				EchelleTrouDeVer = It->GetRelativeScale3D();
 				UE_LOG(LogProjetFusion, Display, TEXT("[Arche] trou de ver du jeu trouvé à %.1f s"), T);
 				break;
 			}
 		}
 	}
-	if (UFXSystemComponent* Comp = TrouDeVer.Get()) { Comp->SetRelativeScale3D(EchelleTrouDeVer * FMath::Max(0.002f, 1.f - Doux(Rampe(T, 229.2f, 231.5f)))); }
+	if (UFXSystemComponent* Comp = TrouDeVer.Get(); Comp && T >= 227.15f && Comp->GetVisibleFlag())
+	{
+		Comp->SetVisibility(false, true);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Arche] trou de ver du jeu caché à %.1f s, dans l'éclair"), T);
+	}
 }
 
 void APFArcheRig::Debris(const FPFArcheEtat& E)
@@ -820,20 +824,27 @@ void APFArcheRig::Lumieres(const FPFArcheEtat& E)
 		(*Mat)->SetScalarParameterValue(TEXT("Vague"), T >= 163.f && T < 221.f ? 1.f : 0.6f);     // la lumière court de la base vers la pointe
 	}
 	Fx(MatPanache, 2.2f * Regime);
-	Fx(MatLueur, 5.f + 0.8f * FMath::Sin(Temps * 2.3f));
+	Fx(MatLueur, (5.f + 0.8f * FMath::Sin(Temps * 2.3f)) * (1.f - 0.6f * Rampe(T, 228.f, 237.5f)));
 	Fx(MatImpulsion, 12.f);
 	Fx(MatSoudure, 10.f);
 	Fx(MatVapeur, 0.35f);
 	// Fermeture : décroissance exponentielle, car une lumière bien plus forte que le blanc reste blanche puis s'éteint d'un coup. Le rond autour s'efface aussi.
 	const float Ferme = FMath::Max(0.f, T - 231.9f);
-	Fx(MatEclair, (Ferme > 0.f ? 6.f : 9.f) * FMath::Exp(-1.3f * Ferme) * (1.f - Rampe(T, 235.5f, 237.f)));
+	Fx(MatEclair, FMath::Lerp(9.f, 3.f, Rampe(T, 228.f, 230.f)) * FMath::Exp(-0.9f * Ferme) * (1.f - Rampe(T, 235.5f, 237.f)));
 	if (MatEclair) { MatEclair->SetScalarParameterValue(TEXT("Branches"), FMath::Lerp(1.f, 0.2f, Rampe(T, 231.4f, 232.2f))); }
 	Fx(MatCoeur, 14.f);
 	Fx(MatHalo, 3.f + 1.4f * FMath::Sin(Temps * 31.f));
-	Fx(MatBord, 2.2f);
+	// Le cercle blanc du bord pâlit après l'éclair ; la lueur et la faille s'effritent.
+	const float UsureFaille = T >= 0.f ? FMath::Pow(Rampe(T, 228.f, 237.5f), 0.9f) : 0.f;
+	Fx(MatBord, 2.2f * FMath::Exp(-1.1f * FMath::Max(0.f, T - 227.4f)));
+	if (MatLueur) { MatLueur->SetScalarParameterValue(TEXT("Usure"), UsureFaille); }
 	Fx(MatBoule, 6.f);
-	Fx(MatOnde, 1.7f * FMath::Exp(-0.16f * FMath::Max(0.f, T - 231.7f)) * (1.f - Rampe(T, 243.f, 250.f)));
-	if (const TObjectPtr<UMaterialInstanceDynamic>* Mat = Lampes.Find(FName(TEXT("MI_PFArche_faille")))) { (*Mat)->SetScalarParameterValue(TEXT("Intensite"), 3.f * L); }
+	Fx(MatOnde, 1.7f * Rampe(T, 231.7f, 232.3f) * FMath::Exp(-0.16f * FMath::Max(0.f, T - 231.7f)) * (1.f - Rampe(T, 243.f, 250.f)));
+	if (const TObjectPtr<UMaterialInstanceDynamic>* Mat = Lampes.Find(FName(TEXT("MI_PFArche_faille")))) 
+	{
+		(*Mat)->SetScalarParameterValue(TEXT("Intensite"), 3.f * L * (1.f - 0.4f * UsureFaille));
+		(*Mat)->SetScalarParameterValue(TEXT("Usure"), UsureFaille);
+	}
 }
 
 void APFArcheRig::Avance(float DeltaSeconds, const FPFArcheEtat& Etat)
