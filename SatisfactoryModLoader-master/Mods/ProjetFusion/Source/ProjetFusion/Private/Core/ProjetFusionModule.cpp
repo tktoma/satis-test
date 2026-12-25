@@ -12,6 +12,7 @@
 #include "Equipment/PFEquipment.h"
 #include "Equipment/PFNobelisks.h"
 #include "Core/PFText.h"
+#include "Vehicles/PFVehicleDrive.h"
 
 DEFINE_LOG_CATEGORY(LogProjetFusion);
 
@@ -33,6 +34,7 @@ void FProjetFusionModule::StartupModule()
 	FPFTrains::InstallHooks();
 	PFEquipment::InstallHooks();
 	PFNobelisks::InstallHooks();
+	PFVehicle::InstallHooks();
 #endif
 }
 

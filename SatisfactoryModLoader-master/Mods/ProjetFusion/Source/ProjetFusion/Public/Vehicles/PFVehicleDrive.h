@@ -31,4 +31,6 @@ namespace PFVehicle
 	float FullThrottleMW(const AFGWheeledVehicle* Vehicle, int32 Gear);
 	/** Accélérateur, de 0 à 1. */
 	float GetThrottle(const AFGWheeledVehicle* Vehicle);
+	/** Évite un plantage d'Unreal quand la physique d'un véhicule est retirée ou refaite. */
+	void InstallHooks();
 }

@@ -10,6 +10,8 @@
 #include "FGInventoryComponent.h"
 #include "FGPlayerController.h"
 #include "InputCoreTypes.h"
+#include "Patching/NativeHookManager.h"
+#include "Physics/Experimental/PhysScene_Chaos.h"
 #include "Physics/PhysicsInterfaceCore.h"
 #include "PhysicsEngine/BodyInstance.h"
 #include "SimpleVehicle.h"
@@ -75,6 +77,27 @@ namespace PFVehicle
 			Simulation->PVehicle->GetAerodynamics().SetDragCoefficient(Drag);
 		});
 	}
+}
+
+/**
+ * Plantage du 26/12 (tktoma, 00:33, Explorer garé et joueur parti) : Unreal libère les suspensions d'un véhicule dont la physique est retirée ou
+ * refaite, mais sa simulation en garde l'adresse. Un calcul de physique déjà lancé ou en attente les lisait alors dans de la mémoire rendue
+ * (FSuspensionConstraintPhysicsProxy::UpdateTargetOnPhysicsThread). Avant de les libérer : finir le calcul en cours et vider cette liste. Un
+ * calcul resté en attente saute alors les suspensions, et un véhicule refait reçoit les nouvelles.
+ */
+void PFVehicle::InstallHooks()
+{
+	UChaosWheeledVehicleMovementComponent* Sample = GetMutableDefault<UFGWheeledVehicleMovementComponent>();
+	SUBSCRIBE_METHOD_VIRTUAL(UChaosWheeledVehicleMovementComponent::OnDestroyPhysicsState, Sample, [](auto& Scope, UChaosWheeledVehicleMovementComponent* Movement)
+	{
+		UChaosVehicleSimulation* Simulation = Movement ? FSimulationAccess::Get(Movement) : nullptr;
+		if (!Simulation) { return; }
+		UWorld* World = Movement->GetWorld();
+		if (FPhysScene* Scene = World ? World->GetPhysicsScene() : nullptr) { Scene->WaitPhysScenes(); }
+		TArray<FPhysicsConstraintHandle> NoConstraint;
+		Simulation->UpdateConstraintHandles(NoConstraint);
+	});
+	UE_LOG(LogProjetFusion, Display, TEXT("[Véhicule] protection des suspensions posée"));
 }
 
 PFVehicle::FFuel PFVehicle::GetFuel(const AFGWheeledVehicle* Vehicle)
