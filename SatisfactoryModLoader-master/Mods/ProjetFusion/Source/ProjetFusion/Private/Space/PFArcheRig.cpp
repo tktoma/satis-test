@@ -62,7 +62,7 @@ namespace
 		return FMath::Clamp((Avancement * (Nombre + Chevauchement) - Index) / (1.f + Chevauchement), 0.f, 1.f);
 	}
 
-	/** Un bras (pylône puis propulseur) : trois se construisent en même temps, environ 18 s chacun. */
+	/** Un bras (pylône puis propulseur) ou une antenne : trois se construisent en même temps, environ 18 s chacun. */
 	constexpr float ChevauchementBras = 3.f;
 
 	void Montre(USceneComponent* Comp, bool bVisible)
@@ -479,9 +479,12 @@ void APFArcheRig::Bras(const FPFArcheEtat& E)
 		}
 
 		// Antenne laser : fourche (cap) et tête (inclinaison). Au repos elle balaie lentement le ciel.
-		const float Ant = Prop > 0.99f ? Doux(Piece(E.Montage[2], Index, NbBras, 0.f)) : 0.f;
+		// Construite plaque par plaque comme le bras (25/12) : fourche, puis tête, dressée ; une fois finie, elle s'incline et se met à balayer.
+		const float SAnt = Prop > 0.99f ? Piece(E.Montage[2], Index, NbBras, ChevauchementBras) : 0.f;
+		const float Pose1 = Rampe(SAnt, 0.f, 0.4f), Pose2 = Rampe(SAnt, 0.3f, 0.85f);
+		const float Ant = Doux(Rampe(SAnt, 0.85f, 1.f));
 		const FVector Pied = Radial * (278.f * PFK) + FVector(0.0, 0.0, PiedAntenne * PFK);
-		const FVector Axe = Pied + FVector(0.0, 0.0, 20.f * PFK * Ant);
+		const FVector Axe = Pied + FVector(0.0, 0.0, 20.f * PFK);
 		const FVector Tir = (Cible - Axe).GetSafeNormal();
 		const float CapRepos = FMath::DegreesToRadians(60.f * Index) + 0.6f * FMath::Sin(Temps * 0.05f + Index);
 		const float PenteRepos = 0.5f + 0.25f * FMath::Sin(Temps * 0.08f + Index * 2.f);
@@ -489,14 +492,16 @@ void APFArcheRig::Bras(const FPFArcheEtat& E)
 		const float Pente = FMath::Lerp(PenteRepos, static_cast<float>(FMath::Acos(Tir.Z)), Visee) * Ant;
 		const FQuat TourneCap(FVector::ZAxisVector, Cap);
 		const FQuat TourneTete = TourneCap * FQuat(FVector::YAxisVector, Pente);
-		Montre(Fourches[Index], Ant > 0.001f);
-		Fourches[Index]->SetRelativeTransform(FTransform(TourneCap, Pied, FVector(1.0, 1.0, FMath::Max(0.001f, Ant))));
-		Montre(Tetes[Index], Ant > 0.001f);
+		Montre(Fourches[Index], Pose1 > 0.f);
+		Construit(Fourches[Index], Pose1, FVector::ZAxisVector, -5.f, 48.f);
+		Fourches[Index]->SetRelativeTransform(FTransform(TourneCap, Pied, FVector::OneVector));
+		Montre(Tetes[Index], Pose2 > 0.f);
+		Construit(Tetes[Index], Pose2, FVector::ZAxisVector, -36.f, 184.f);
 
 		// Rayon : de la pointe à la faille, un propulseur après l'autre. Recul sec au départ du tir, puis retour lent.
 		const float Debut = 178.f + 0.35f * Index;
 		const float Recul = T >= Debut && T < 221.f ? 11.f * Rampe(T, Debut, Debut + 0.08f) * (1.f - 0.75f * Doux(Rampe(T, Debut + 0.1f, Debut + 1.6f))) + 0.5f * FMath::Sin(Temps * 47.f + Index) : 0.f;
-		Tetes[Index]->SetRelativeTransform(FTransform(TourneTete, Axe - TourneTete.GetAxisZ() * (Recul * PFK), FVector(FMath::Max(0.001f, Ant))));
+		Tetes[Index]->SetRelativeTransform(FTransform(TourneTete, Axe - TourneTete.GetAxisZ() * (Recul * PFK), FVector::OneVector));
 		const float Allume = T >= Debut && T < 221.f && Ant > 0.99f ? Doux(Rampe(T, Debut, Debut + 1.2f)) : 0.f;
 		const float Coupe = 1.f - Doux(Rampe(T, 219.6f, 221.f));
 		const FVector Pointe = Axe + TourneTete.GetAxisZ() * ((86.f - Recul) * PFK);

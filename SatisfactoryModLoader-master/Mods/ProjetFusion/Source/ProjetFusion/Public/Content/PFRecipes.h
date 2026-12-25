@@ -1234,7 +1234,7 @@ class PROJETFUSION_API UPFRecipe_RecycleCapsuleTri : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
-class PROJETFUSION_API UPFRecipe_RecycleCapsuleBatterie : public UPFRecipeBase
+class PROJETFUSION_API UPFRecipe_RecycleCapsuleElectronique : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };

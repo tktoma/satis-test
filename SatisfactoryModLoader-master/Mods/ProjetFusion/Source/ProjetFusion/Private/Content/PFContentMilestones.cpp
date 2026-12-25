@@ -177,10 +177,10 @@ void PFData::ApplyMilestones()
 		11,
 		{ Amt(ChargePropulsion, 20), Amt(BlindageEtrange, 50), Amt(StabilisateurChamp, 20) },
 		{ UPFBuild_CatapulteOrbitale::StaticClass(), UPFRecipe_SondeExtraction::StaticClass(), UPFRecipe_Balise::StaticClass(), UPFRecipe_CapsuleOrbitale::StaticClass(),
-		  UPFRecipe_SondeRemiseEnEtat::StaticClass(), UPFRecipe_RecycleCapsuleTri::StaticClass(), UPFRecipe_RecycleCapsuleBatterie::StaticClass() },
+		  UPFRecipe_SondeRemiseEnEtat::StaticClass(), UPFRecipe_RecycleCapsuleTri::StaticClass(), UPFRecipe_RecycleCapsuleElectronique::StaticClass() },
 		1200.f);
 	CDO<UPFSchematic_Catapulte>()->PFAddRecipeWithoutProduct(UPFRecipe_LancementCapsule::StaticClass(), LOCTEXT("R_Lancement_Jalon", "Lancement d'une capsule"),
-		LOCTEXT("R_Lancement_Jalon_D", "Recette de la catapulte : la capsule orbitale retombe au hasard sur la carte quelques minutes après le tir, avec une balise et un butin extraterrestre."), LoadIcon(TEXT("CapsuleOrbitale")));
+		LOCTEXT("R_Lancement_Jalon_D", "Recette de la catapulte : la capsule orbitale retombe au hasard sur la carte dix minutes après le tir, avec une balise et un butin extraterrestre."), LoadIcon(TEXT("CapsuleOrbitale")));
 	CDO<UPFSchematic_Catapulte>()->PFSetDependencies({ UPFSchematic_Antimatiere::StaticClass() });
 
 	CDO<UPFSchematic_Prospection>()->PFSet(

@@ -742,6 +742,7 @@ void UPFMachineFxComponent::TickLauncher(const AFGBuildableFactory* Machine, boo
 	const APFOrbitalCatapult::FFlightPlan Plan = APFOrbitalCatapult::PlanFlight(Cycle, bReturn);
 	const float TLaunch = Plan.Launch, TDescent = Plan.Descent, TSlide = Plan.Slide, TReturn = Plan.Return;
 	const float TFlight = FMath::Clamp(TReturn - TLaunch, 0.5f, 4.f);
+	const float TRise = FMath::Min(TLaunch, 45.f);      // montée dans le tube, juste avant le tir (lancement de 10 min : elle attend au fond d'abord)
 	const float Land = L.MouthZ + 120.f;      // capsule juste au-dessus de la bouche quand le parachute retombe
 
 	FVector BallPos = L.Breech;
@@ -755,10 +756,10 @@ void UPFMachineFxComponent::TickLauncher(const AFGBuildableFactory* Machine, boo
 	}
 	else if (T < TLaunch)
 	{
-		const float U = T / TLaunch;
+		const float U = FMath::Max(0.f, (T - (TLaunch - TRise)) / TRise);
 		BallPos.Z = L.Breech.Z + (L.MouthZ - L.Breech.Z) * U * U;
 		Mode = 1;
-		bCharge = true;
+		bCharge = U > 0.f;
 		Iris = SmoothStep01((U - 0.86f) / 0.1f);
 	}
 	else if (T < TLaunch + TFlight)
@@ -805,13 +806,13 @@ void UPFMachineFxComponent::TickLauncher(const AFGBuildableFactory* Machine, boo
 	}
 
 	// Pour les sons : où en est le tir.
-	LaunchState.Phase = !bHasRecipe ? EPFLaunchPhase::None
+	LaunchState.Phase = !bHasRecipe || T < TLaunch - TRise ? EPFLaunchPhase::None
 		: T < TLaunch ? EPFLaunchPhase::Rise
 		: T < TLaunch + TFlight ? EPFLaunchPhase::Flight
 		: (!bReturn || T < TReturn) ? EPFLaunchPhase::Away
 		: T < TReturn + TDescent ? EPFLaunchPhase::Descent : EPFLaunchPhase::Slide;
-	LaunchState.Share = LaunchState.Phase == EPFLaunchPhase::Rise ? T / TLaunch : 0.f;
-	LaunchState.RiseTime = TLaunch;
+	LaunchState.Share = LaunchState.Phase == EPFLaunchPhase::Rise ? (T - (TLaunch - TRise)) / TRise : 0.f;
+	LaunchState.RiseTime = TRise;
 	LaunchState.CapsuleZ = static_cast<float>(BallPos.Z);
 	LaunchState.TimeToReturn = bReturn ? TReturn - T : 0.f;
 

@@ -427,7 +427,7 @@ namespace PFBalance
 	constexpr float CapsuleLandingOffsetMax = 8000.f;
 	/** 25/12 (tktoma) : jamais à moins de 100 m du tir, et seulement après ce temps passé en orbite (s). */
 	constexpr float CapsuleMinDistance = 10000.f;
-	constexpr float CapsuleFlightSeconds = 240.f;
+	constexpr float CapsuleFlightSeconds = 600.f;
 
 	// ---------------------------------------------------------- Phase 6 « L'Arche » (prototype, 2026-12-11)
 	/** Dernier palier ouvert par la phase de l'Arche (paliers 10 et 11 du mod). */
@@ -564,7 +564,7 @@ namespace PFBalance
 			{ TEXT("AlliageIrNeutronium"), 800000 },
 			{ TEXT("CristalStellaire"), 690000 },
 			{ TEXT("PastilleDHe3"), 87000 },
-			{ TEXT("CapsuleOrbitale"), 12000000 },
+			{ TEXT("CapsuleOrbitale"), 24000000 },
 			{ TEXT("SondeExtraction"), 3800000 },
 			{ TEXT("CapsuleRessources"), 11500000 },
 			{ TEXT("CapsuleDisque"), 11800000 },

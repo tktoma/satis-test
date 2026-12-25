@@ -627,7 +627,7 @@ UPFDesc_ChargePropulsion::UPFDesc_ChargePropulsion()
 UPFDesc_CapsuleOrbitale::UPFDesc_CapsuleOrbitale()
 {
 	IconName = TEXT("CapsuleOrbitale");
-	PFSetup(LOCTEXT("CapsuleOrbitale", "Capsule orbitale"), LOCTEXT("CapsuleOrbitale_D", "Capsule à balise pour la catapulte. Elle ne revient pas : après quelques minutes en orbite, elle retombe à 100 m du tir ou bien plus loin, avec des Somersloops et des sphères de Mercer. Suivez sa balise."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+	PFSetup(LOCTEXT("CapsuleOrbitale", "Capsule orbitale"), LOCTEXT("CapsuleOrbitale_D", "Capsule à balise pour la catapulte. Elle ne revient pas : après dix minutes en orbite, elle retombe à 100 m du tir ou bien plus loin, avec des Somersloops et des sphères de Mercer. Suivez sa balise."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
 }
 
 UPFDesc_SondeExtraction::UPFDesc_SondeExtraction()
@@ -657,7 +657,7 @@ UPFDesc_CapsuleDisque::UPFDesc_CapsuleDisque()
 UPFDesc_CapsuleCassee::UPFDesc_CapsuleCassee()
 {
 	IconName = TEXT("CapsuleCassee");
-	PFSetup(LOCTEXT("CapsuleCassee", "Capsule cassée"), LOCTEXT("CapsuleCassee_D", "Ce qui reste d'une capsule après la rentrée. La machine de tri, le constructeur ou l'assembleuse en récupèrent une partie ; le reste va au broyeur AWESOME."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+	PFSetup(LOCTEXT("CapsuleCassee", "Capsule cassée"), LOCTEXT("CapsuleCassee_D", "Ce qui reste d'une capsule après la rentrée. La machine de tri ou l'assembleuse en récupère une partie ; le reste va au broyeur AWESOME."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
 }
 
 #undef LOCTEXT_NAMESPACE

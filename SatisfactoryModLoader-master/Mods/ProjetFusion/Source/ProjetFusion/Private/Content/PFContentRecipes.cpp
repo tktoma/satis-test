@@ -180,7 +180,7 @@ void PFData::ApplyRecipes()
 	CDO<UPFRecipe_AltChargeNeutronsTritium>()->PFSet(LOCTEXT("R_AltChargeNeutronsTritium", "Alternative : charge de neutrons au tritium"), { Amt(ControlRod, 1), Amt(EncasedBeam, 4), Amt(Tritium, 2) }, { Amt(ChargeNeutrons, 3) }, 20.f, M_Accu); // sans SAM ni plasma
 	CDO<UPFRecipe_AltPateBlocs>()->PFSet(LOCTEXT("R_AltPateBlocs", "Alternative : pâte nucléaire de blocs compressés"), { Amt(BlocCompresse, 10), Amt(PressureCube, 1), Amt(AzoteLiquide, 10) }, { Amt(NuclearPasta, 1) }, 120.f, M_Accelerator); // jeu : 200 poudre de cuivre
 	CDO<UPFRecipe_AltPlasmaHelium3>()->PFSet(LOCTEXT("R_AltPlasmaHelium3", "Alternative : plasma quark-gluon à l'hélium-3"), { Amt(Helium3, 4), Amt(ChargeNeutrons, 1) }, { Amt(PlasmaQG, 40) }, 30.f, M_Accu); // collisions de noyaux légers
-	CDO<UPFRecipe_AltCapsuleIridium>()->PFSet(LOCTEXT("R_AltCapsuleIridium", "Alternative : capsule orbitale à bouclier d'iridium"), { Amt(Balise, 1), Amt(Iridium, 40), Amt(ProcesseurQuarks, 1), Amt(ChargePropulsion, 1) }, { Amt(CapsuleOrbitale, 1) }, 90.f, M_Manufacturer); // sans sonde
+	CDO<UPFRecipe_AltCapsuleIridium>()->PFSet(LOCTEXT("R_AltCapsuleIridium", "Alternative : capsule orbitale à bouclier d'iridium"), { Amt(Balise, 1), Amt(Iridium, 80), Amt(ProcesseurQuarks, 2), Amt(ChargePropulsion, 2) }, { Amt(CapsuleOrbitale, 1) }, 180.f, M_Manufacturer); // sans sonde
 	CDO<UPFRecipe_AltExotiqueEtoile>()->PFSet(LOCTEXT("R_AltExotiqueEtoile", "Alternative : matière exotique de poussière d'étoile"), { Amt(PoussiereEtoile, 1), Amt(DarkMatter, 2) }, { Amt(MatiereExotique, 4) }, 30.f, M_Accelerator); // sans SAM
 	CDO<UPFRecipe_AltEclatStellaire>()->PFSet(LOCTEXT("R_AltEclatStellaire", "Alternative : éclats de puissance stellaires"), { Amt(CristalStellaire, 1), Amt(QuartzCrystal, 12), Amt(QuantumEnergy, 12) }, { Amt(PowerShard, 10), Amt(DarkEnergy, 12) }, 12.f, M_Encoder); // usage du cristal stellaire avant l'Arche
 	CDO<UPFRecipe_AltCartoucheBore>()->PFSet(LOCTEXT("R_AltCartoucheBore", "Alternative : cartouches perforantes au carbure de bore"), { Amt(CarbureBore, 1), Amt(GunpowderMK2, 2) }, { Amt(Cartridge, 50) }, 12.f, M_Assembler); // jeu : 3 tôles de cuivre + 2 poudre → 15
@@ -326,21 +326,22 @@ void PFData::ApplyRecipes()
 	CDO<UPFRecipe_SondeExtraction>()->PFSet(FText::GetEmpty(), { Amt(PlaqueNeutronium, 4), Amt(ProcesseurQuarks, 1), Amt(TurboMotor, 2), Amt(BatteriePhotonique, 10) }, { Amt(SondeExtraction, 1) }, 120.f, M_Manufacturer);
 	// Capsules (25/12, tktoma) : sonde + charge de propulsion, plus une balise (butin extraterrestre) ou des batteries photoniques (disques durs).
 	CDO<UPFRecipe_Balise>()->PFSet(FText::GetEmpty(), { Amt(RadioControl, 1), Amt(AluminumCasing, 5) }, { Amt(Balise, 2) }, 30.f, M_Assembler);
-	CDO<UPFRecipe_CapsuleOrbitale>()->PFSet(FText::GetEmpty(), { Amt(Balise, 1), Amt(SondeExtraction, 1), Amt(ChargePropulsion, 1) }, { Amt(CapsuleOrbitale, 1) }, 60.f, M_Manufacturer);
+	CDO<UPFRecipe_CapsuleOrbitale>()->PFSet(FText::GetEmpty(), { Amt(Balise, 1), Amt(SondeExtraction, 2), Amt(ChargePropulsion, 2) }, { Amt(CapsuleOrbitale, 1) }, 120.f, M_Manufacturer); // 25/12, tktoma : Somersloops plus chers et plus longs
 	CDO<UPFRecipe_CapsuleRessources>()->PFSet(FText::GetEmpty(), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 1) }, { Amt(CapsuleRessources, 1) }, 60.f, M_Assembler);
 	CDO<UPFRecipe_CapsuleDisque>()->PFSet(FText::GetEmpty(), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 1), Amt(BatteriePhotonique, 5) }, { Amt(CapsuleDisque, 1) }, 60.f, M_Manufacturer);
 	// Lancements. La récolte d'abord, la capsule cassée ensuite : le HUB et la liste des recettes ne montrent que le premier produit.
-	CDO<UPFRecipe_LancementCapsule>()->PFSet(LOCTEXT("R_Lancement", "Lancement d'une capsule orbitale"), { Amt(CapsuleOrbitale, 1) }, {}, 60.f, M_Catapulte);
+	CDO<UPFRecipe_LancementCapsule>()->PFSet(LOCTEXT("R_Lancement", "Lancement d'une capsule orbitale"), { Amt(CapsuleOrbitale, 1) }, {}, 600.f, M_Catapulte); // aussi long qu'une mission
 	CDO<UPFRecipe_MissionIridium>()->PFSet(LOCTEXT("R_MissionIr", "Mission : iridium"), { Amt(CapsuleRessources, 1) }, { Amt(Iridium, 200), Amt(CapsuleCassee, 1) }, 600.f, M_Catapulte);
 	CDO<UPFRecipe_MissionPoussiere>()->PFSet(LOCTEXT("R_MissionPous", "Mission : poussière d'étoile"), { Amt(CapsuleRessources, 1) }, { Amt(PoussiereEtoile, 100), Amt(CapsuleCassee, 1) }, 600.f, M_Catapulte);
 	CDO<UPFRecipe_MissionHelium3>()->PFSet(LOCTEXT("R_MissionHe3", "Mission : hélium-3"), { Amt(CapsuleRessources, 1) }, { Amt(Helium3, 300), Amt(CapsuleCassee, 1) }, 600.f, M_Catapulte);
 	// Épaves en orbite (2026-12-24) : 5 disques durs. Avec nos alternatives, les 118 disques de la carte ne suffisent plus ; le jeu en vend aussi à la boutique (100 coupons).
 	const auto DisqueDur = LoadItem(TEXT("/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C"));
 	CDO<UPFRecipe_MissionEpaves>()->PFSet(LOCTEXT("R_MissionEpaves", "Mission : épaves en orbite"), { Amt(CapsuleDisque, 1) }, { Amt(DisqueDur, 5), Amt(CapsuleCassee, 1) }, 600.f, M_Catapulte);
-	// Capsules cassées : une partie de la sonde (4 plaques, 1 processeur, 2 turbomoteurs, 10 batteries), ou une sonde remise en état avec deux épaves.
+	// Capsules cassées, réparties par l'essai du 25/12 (100 missions, coût des sondes rendu : 30 %, 20 %, 32 % ; 65 % au plus avec des Somersloops,
+	// donc jamais de sonde gratuite). Métaux ou électronique : la moitié de ce que la sonde contenait, d'un seul côté. Remise en état : un tiers de tout.
 	CDO<UPFRecipe_RecycleCapsuleTri>()->PFSet(LOCTEXT("R_RecycleTri", "Recyclage de capsule : métaux"), { Amt(CapsuleCassee, 1) }, { Amt(PlaqueNeutronium, 2), Amt(TurboMotor, 1) }, 30.f, M_Tri);
-	CDO<UPFRecipe_RecycleCapsuleBatterie>()->PFSet(LOCTEXT("R_RecycleBatterie", "Recyclage de capsule : batteries"), { Amt(CapsuleCassee, 1) }, { Amt(BatteriePhotonique, 5) }, 30.f, M_Constructor);
-	CDO<UPFRecipe_SondeRemiseEnEtat>()->PFSet(LOCTEXT("R_SondeRemise", "Sonde remise en état"), { Amt(CapsuleCassee, 2), Amt(BatteriePhotonique, 10) }, { Amt(SondeExtraction, 1) }, 90.f, M_Assembler);
+	CDO<UPFRecipe_RecycleCapsuleElectronique>()->PFSet(LOCTEXT("R_RecycleElectronique", "Recyclage de capsules : électronique"), { Amt(CapsuleCassee, 2) }, { Amt(ProcesseurQuarks, 1), Amt(BatteriePhotonique, 10) }, 60.f, M_Tri);
+	CDO<UPFRecipe_SondeRemiseEnEtat>()->PFSet(LOCTEXT("R_SondeRemise", "Sonde remise en état"), { Amt(CapsuleCassee, 3), Amt(BatteriePhotonique, 10) }, { Amt(SondeExtraction, 1) }, 120.f, M_Assembler);
 	for (UPFRecipeBase* Launch : { (UPFRecipeBase*)CDO<UPFRecipe_LancementCapsule>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionIridium>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionPoussiere>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionHelium3>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionEpaves>() })
 	{
 		Launch->PFSetVariablePower(PFBalance::CatapultMinMW, PFBalance::CatapultPlageMW);
