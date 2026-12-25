@@ -342,16 +342,38 @@ return C * l * (0.45 + 0.55 * flam) + float3(0.85, 0.95, 1) * vif * 0.8;
 """, {}, 0.7)
 # Onde de choc (22/12, deuxième revue) : front mince et vif, traîne qui s'efface vers l'intérieur, stries ; UV.y = 0 traîne → 1 front.
 # L'image derrière est poussée dans le sens de la marche (réfraction en décalage 2D ; sans ce réglage l'onde reste visible, sans déformer).
+# 25/12 (tktoma : « fait ce désagréger petit à petit ») : Usure de 0 à 1, un bruit en morceaux ronge l'anneau, le bord des morceaux luit encore un peu.
 on = lumineux("M_PFArcheOnde", """
 float a = UV.x * 6.2831853;
 float v = saturate(UV.y);
-float front = exp(-pow((1 - v) * 26, 2)) * 3.2;
-float second = exp(-pow((v - 0.80 - 0.02 * sin(9 * a + T)) * 30, 2)) * 0.45;
+float n = 0;
+float poids = 0.55;
+float2 cases[3] = { float2(36, 3), float2(110, 7), float2(300, 15) };
+for (int k = 0; k < 3; k++)
+{
+    float2 g = float2(frac(UV.x) * cases[k].x, v * cases[k].y + T * 0.12);
+    float2 i = floor(g);
+    float2 f = g - i;
+    f = f * f * (3 - 2 * f);
+    float j = fmod(i.x + 1, cases[k].x);
+    float h00 = frac(abs(sin(i.x * 12.9898 + i.y * 78.233)) * 43758.5453);
+    float h10 = frac(abs(sin(j * 12.9898 + i.y * 78.233)) * 43758.5453);
+    float h01 = frac(abs(sin(i.x * 12.9898 + (i.y + 1) * 78.233)) * 43758.5453);
+    float h11 = frac(abs(sin(j * 12.9898 + (i.y + 1) * 78.233)) * 43758.5453);
+    n += poids * lerp(lerp(h00, h10, f.x), lerp(h01, h11, f.x), f.y);
+    poids *= 0.6;
+}
+n = saturate((n / 1.078 - 0.2) / 0.6);
+float seuil = Usure * 1.12 - 0.06;
+float reste = smoothstep(-0.05, 0.05, n - seuil);
+float braise = exp(-pow((n - seuil) * 14, 2)) * saturate(Usure * 6) * (1 - Usure);
+float front = exp(-pow((1 - v) * 26, 2)) * 1.6;
+float second = exp(-pow((v - 0.80 - 0.02 * sin(9 * a + T)) * 30, 2)) * 0.35;
 float stries = 0.6 + 0.4 * sin(61 * a + 7 * sin(5 * a + T * 1.7)) * sin(23 * a - T * 2.3);
-float traine = pow(v, 3.2) * 0.22 * stries;
-float3 vif = lerp(C, float3(0.92, 0.97, 1), saturate(front));
-return (vif * (front + second) + C * traine) * saturate(v * 6);
-""", {}, 1.0)
+float traine = pow(v, 3.2) * 0.16 * stries;
+float3 vif = lerp(C, float3(0.92, 0.97, 1), saturate(front * 0.5));
+return ((vif * (front + second) + C * traine) * reste + C * braise * (1.1 * front + 3 * traine)) * saturate(v * 6);
+""", {"Usure": 0.0}, 1.0)
 try:
     modes = [n for n in dir(unreal.RefractionMode) if "2D" in n.upper()]
     on.set_editor_property("refraction_method", getattr(unreal.RefractionMode, modes[0]))

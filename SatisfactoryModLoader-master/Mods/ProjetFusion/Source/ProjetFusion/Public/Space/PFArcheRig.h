@@ -14,6 +14,7 @@ class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture;
+class UFXSystemComponent;
 
 /** Ce que l'Arche doit montrer à cet instant (calculé par APFArcheSubsystem). */
 struct FPFArcheEtat
@@ -63,6 +64,8 @@ private:
 	void PoseEtoile(UStaticMeshComponent* Comp, const FVector& Place, float Rayon, float Tourne);
 	void Capsules(const FPFArcheEtat& E);
 	void Debris(const FPFArcheEtat& E);
+	/** Le trou de ver du jeu (NS_PA_Wormhole), que sa séquence supprime d'un coup à 231,7 s : il se referme juste avant, avec notre faille. */
+	void FermeTrouDeVer(float T);
 	void Sons(const FPFArcheEtat& E);
 	void SonsDuJeu(float Avant, float T);
 	/** Son en boucle : Rang dans VoixFond, Numero dans la table. */
@@ -108,6 +111,8 @@ private:
 	UPROPERTY() TSet<TObjectPtr<UStaticMeshComponent>> EnChantier;
 	UPROPERTY() TObjectPtr<UMaterialInterface> MatMontage;
 	UPROPERTY() TObjectPtr<UTexture> Plaques;
+	TWeakObjectPtr<UFXSystemComponent> TrouDeVer;
+	FVector EchelleTrouDeVer = FVector::OneVector;
 	UPROPERTY() TMap<FName, TObjectPtr<UMaterialInstanceDynamic>> Lampes;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatCoeur;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatHalo;
@@ -129,6 +134,7 @@ private:
 
 	float Temps = 0.f;
 	float Rotation[3] = { 0.f, 0.f, 0.f };
+	float TempsPose = -1.f;           // temps du lancement pour les poses : continue après la fin de la séquence, le temps que tout reprenne sa place
 	float ColonneTir = 1.f;           // 1 déployée, 0,5 à demi repliée pendant le tir : le grand anneau passe dessous en pivotant
 	float DernierMontage = -1.f;      // coque et porte au dernier calcul des segments
 	float DernierePorte = -1.f;

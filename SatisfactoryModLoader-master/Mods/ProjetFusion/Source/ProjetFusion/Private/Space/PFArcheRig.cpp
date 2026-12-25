@@ -3,6 +3,9 @@
 #include "AkAudioEvent.h"
 #include "AkGameplayStatics.h"
 #include "MachineEffects/PFMachineSounds.h"
+#include "Particles/ParticleSystem.h"
+#include "Particles/ParticleSystemComponent.h"
+#include "UObject/UObjectIterator.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -367,7 +370,10 @@ void APFArcheRig::Anneaux(float Dt, const FPFArcheEtat& E)
 		FQuat::Identity,
 		QuatBlender(FVector::ZAxisVector, -30.f) * QuatBlender(FVector::XAxisVector, 62.f),
 		QuatBlender(FVector::ZAxisVector, 60.f) * QuatBlender(FVector::YAxisVector, 62.f) };
-	const float Aligne = T >= 0.f ? Doux(Rampe(T, 163.f, 184.f)) * (1.f - Doux(Rampe(T, 236.f, 252.f))) : 0.f;
+	const float Aligne = Doux(Rampe(TempsPose, 163.f, 184.f)) * (1.f - Doux(Rampe(TempsPose, 236.f, 252.f)));
+	// Aligné, le grand anneau passait dans une antenne laser et frôlait un propulseur (tktoma, 25/12) : il s'ouvre de 16 % pendant le tir.
+	const float Ouvre = 1.f + 0.16f * Doux(Rampe(TempsPose, 150.f, 172.f)) * (1.f - Doux(Rampe(TempsPose, 247.f, 263.f)));
+	Pivots[2]->SetRelativeScale3D(FVector(Ouvre));
 	// Vitesse (degrés / s) : lente au repos dès que le cœur est livré, montée en régime pour le tir.
 	const float Vitesse = E.Montage[3] * (T >= 0.f ? Cles(T, { {150.f, 2.f}, {178.f, 20.f}, {221.f, 60.f}, {230.f, 50.f}, {250.f, 2.f} }) : 2.f);
 	for (int32 Anneau = 0; Anneau < 3; ++Anneau)
@@ -449,7 +455,9 @@ void APFArcheRig::Bras(const FPFArcheEtat& E)
 {
 	const float T = E.Lancement;
 	const FVector Cible = PointFaille - CentreArche;                  // tout est dans le repère de Centre
-	const float Visee = T >= 0.f ? Doux(Rampe(T, 100.f, 124.f)) * (1.f - Doux(Rampe(T, 238.f, 250.f))) : 0.f;
+	// Visée en deux temps, retour après celui des anneaux : aucune antenne ne traverse un cerceau (calculé sur toute la séquence, 25/12).
+	const float Visee = 0.7f * Doux(Rampe(TempsPose, 100.f, 124.f)) * (1.f - Doux(Rampe(TempsPose, 253.f, 269.f)))
+		+ 0.3f * Doux(Rampe(TempsPose, 166.f, 177.f)) * (1.f - Doux(Rampe(TempsPose, 242.f, 251.f)));
 	const float Souffle = E.Montage[3] * (T >= 0.f ? Cles(T, { {0.f, 0.45f}, {118.f, 0.6f}, {178.f, 1.f}, {220.f, 1.5f}, {226.f, 0.4f} }) : 0.45f);
 	for (int32 Index = 0; Index < NbBras; ++Index)
 	{
@@ -573,7 +581,7 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 		PoseEtoile(BouleHalo, PointFaille, 5.f * RayonBoule * Bat, 0.1f * Temps);
 	}
 	// Passage du vaisseau et fermeture : éclair en étoile avec halo.
-	const float RayonEclair = T >= 0.f ? Cles(T, { {225.8f, 0.f}, {226.7f, 260.f}, {227.2f, 620.f}, {229.8f, 60.f}, {231.4f, 90.f}, {231.9f, 700.f}, {237.f, 980.f} }) * PFK : 0.f;
+	const float RayonEclair = T >= 0.f ? Cles(T, { {225.8f, 0.f}, {226.7f, 260.f}, {227.2f, 620.f}, {229.8f, 60.f}, {231.4f, 90.f}, {231.9f, 520.f}, {237.f, 760.f} }) * PFK : 0.f;
 	// Fermeture : l'éclair ne rétrécit plus d'un coup, il pâlit en s'étalant pendant cinq secondes (son intensité est dans Lumieres).
 	Montre(Eclair, RayonEclair > 2.f && T < 237.f);
 	if (RayonEclair > 2.f) { PoseEtoile(Eclair, PointFaille, RayonEclair, 0.f); }
@@ -585,15 +593,48 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 		LumiereFaille->SetAttenuationRadius(static_cast<float>(2600.0 * GetActorScale3D().X));
 		LumiereFaille->SetIntensity(9.f * Eclaire * E.Lumiere * (0.9f + 0.1f * FMath::Sin(Temps * 23.f) + 0.08f * FMath::Sin(Temps * 57.f)));
 	}
-	const bool bOnde = T >= 231.7f && T < 240.f;
+	// Onde de choc (25/12, tktoma : « fais-le se désagréger petit à petit, et moins dérangeant ») : plus fine et moins blanche, elle s'effrite
+	// par morceaux en s'éloignant pendant 18 s (Usure, dans M_PFArcheOnde).
+	const bool bOnde = T >= 231.7f && T < 250.f;
 	Montre(Onde, bOnde);
 	if (bOnde)
 	{
 		// Front mince et vif, traîne transparente vers l'intérieur (M_PFArcheOnde) ; elle pâlit en s'éloignant.
-		const float Part = Rampe(T, 231.7f, 240.f);
-		const float Rayon = FMath::Lerp(5.f, 1100.f, 1.f - FMath::Square(1.f - Part)) * PFK;
+		const float Part = Rampe(T, 231.7f, 250.f);
+		const float Rayon = FMath::Lerp(5.f, 900.f, 1.f - FMath::Pow(1.f - Part, 2.2f)) * PFK;
+		const float Usure = FMath::Pow(Rampe(T, 232.6f, 249.f), 0.8f);
+		if (MatOnde)
+		{
+			MatOnde->SetScalarParameterValue(TEXT("Usure"), Usure);
+			MatOnde->SetScalarParameterValue(TEXT("Deforme"), 0.05f * FMath::Square(1.f - Usure));
+		}
 		Onde->SetRelativeScale3D(FVector(Rayon, Rayon, Rayon * FMath::Lerp(1.6f, 0.7f, Part)));
 	}
+}
+
+void APFArcheRig::FermeTrouDeVer(float T)
+{
+	if (T < 226.f || T >= 231.8f)
+	{
+		TrouDeVer.Reset();
+		return;
+	}
+	if (!TrouDeVer.IsValid())
+	{
+		if (T > 229.f) { return; }                    // aperçu sans la séquence du jeu : il n'y en a pas, on ne cherche plus
+		for (TObjectIterator<UFXSystemComponent> It; It; ++It)
+		{
+			const UFXSystemAsset* Effet = It->GetWorld() == GetWorld() ? It->GetFXSystemAsset() : nullptr;
+			if (Effet && Effet->GetFName() == FName(TEXT("NS_PA_Wormhole")))
+			{
+				TrouDeVer = *It;
+				EchelleTrouDeVer = It->GetRelativeScale3D();
+				UE_LOG(LogProjetFusion, Display, TEXT("[Arche] trou de ver du jeu trouvé à %.1f s"), T);
+				break;
+			}
+		}
+	}
+	if (UFXSystemComponent* Comp = TrouDeVer.Get()) { Comp->SetRelativeScale3D(EchelleTrouDeVer * FMath::Max(0.002f, 1.f - Doux(Rampe(T, 229.2f, 231.5f)))); }
 }
 
 void APFArcheRig::Debris(const FPFArcheEtat& E)
@@ -783,12 +824,15 @@ void APFArcheRig::Lumieres(const FPFArcheEtat& E)
 	Fx(MatImpulsion, 12.f);
 	Fx(MatSoudure, 10.f);
 	Fx(MatVapeur, 0.35f);
-	Fx(MatEclair, 9.f * FMath::Square(1.f - Doux(Rampe(T, 231.9f, 237.f))));
+	// Fermeture : décroissance exponentielle, car une lumière bien plus forte que le blanc reste blanche puis s'éteint d'un coup. Le rond autour s'efface aussi.
+	const float Ferme = FMath::Max(0.f, T - 231.9f);
+	Fx(MatEclair, (Ferme > 0.f ? 6.f : 9.f) * FMath::Exp(-1.3f * Ferme) * (1.f - Rampe(T, 235.5f, 237.f)));
+	if (MatEclair) { MatEclair->SetScalarParameterValue(TEXT("Branches"), FMath::Lerp(1.f, 0.2f, Rampe(T, 231.4f, 232.2f))); }
 	Fx(MatCoeur, 14.f);
 	Fx(MatHalo, 3.f + 1.4f * FMath::Sin(Temps * 31.f));
 	Fx(MatBord, 2.2f);
 	Fx(MatBoule, 6.f);
-	Fx(MatOnde, 3.f * FMath::Square(1.f - Doux(Rampe(T, 231.7f, 240.f))));
+	Fx(MatOnde, 1.7f * FMath::Exp(-0.16f * FMath::Max(0.f, T - 231.7f)) * (1.f - Rampe(T, 243.f, 250.f)));
 	if (const TObjectPtr<UMaterialInstanceDynamic>* Mat = Lampes.Find(FName(TEXT("MI_PFArche_faille")))) { (*Mat)->SetScalarParameterValue(TEXT("Intensite"), 3.f * L); }
 }
 
@@ -798,6 +842,8 @@ void APFArcheRig::Avance(float DeltaSeconds, const FPFArcheEtat& Etat)
 	Temps += DeltaSeconds;
 	// Pendant le tir, le grand anneau bascule et passait au travers de la colonne : le vaisseau parti (126 s), elle remonte de moitié, et
 	// redescend quand les anneaux ont repris leur place (252 s).
+	if (Etat.Lancement >= 0.f) { TempsPose = Etat.Lancement; }
+	else if (TempsPose >= 0.f) { TempsPose = TempsPose < 100.f || TempsPose > 270.f ? -1.f : FMath::Max(TempsPose, 236.f) + DeltaSeconds; }
 	const bool bTir = Etat.Lancement >= 128.f && Etat.Lancement < 252.f;
 	ColonneTir = FMath::FInterpConstantTo(ColonneTir, bTir ? 0.5f : 1.f, DeltaSeconds, 0.1f);
 	FPFArcheEtat EtatTour = Etat;
@@ -807,6 +853,7 @@ void APFArcheRig::Avance(float DeltaSeconds, const FPFArcheEtat& Etat)
 	Anneaux(DeltaSeconds, Etat);
 	Bras(Etat);
 	Faille(Etat);
+	FermeTrouDeVer(Etat.Lancement);
 	Debris(Etat);
 	Lumieres(Etat);
 	Sons(Etat);
