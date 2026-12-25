@@ -1,6 +1,7 @@
 ﻿#include "Space/PFSpaceSubsystem.h"
 #include "Core/PFText.h"
 #include "Space/PFSpaceBuildables.h"
+#include "Space/PFLandedCapsule.h"
 #include "MachineEffects/PFMachineSounds.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Machines/PFDrillModule.h"
@@ -421,21 +422,24 @@ void APFSpaceSubsystem::UpdateCatapults()
 {
 	for (TActorIterator<APFOrbitalCatapult> It(GetWorld()); It; ++It)
 	{
-		const int32 Launches = It->TakePendingLaunches();
-		for (int32 i = 0; i < Launches; ++i) { LandCapsule(); }
+		for (int32 Landed = It->UpdateFlights(UpdateInterval); Landed > 0; --Landed) { LandCapsule(It->GetActorLocation()); }
 	}
 }
 
-FVector APFSpaceSubsystem::LandCapsule()
+FVector APFSpaceSubsystem::LandCapsule(const FVector& LaunchSite)
 {
 	UWorld* World = GetWorld();
 	// Un gisement au hasard : toujours sur la terre ferme, partout sur la carte.
 	TArray<FVector> Nodes;
 	for (TActorIterator<AFGResourceNode> It(World); It; ++It) { Nodes.Add(It->GetActorLocation()); }
-	FVector Where = Nodes.Num() > 0 ? Nodes[FMath::RandRange(0, Nodes.Num() - 1)] : FVector::ZeroVector;
-	const float Angle = FMath::FRandRange(0.f, 2.f * PI);
-	const float Distance = FMath::FRandRange(PFBalance::CapsuleLandingOffsetMin, PFBalance::CapsuleLandingOffsetMax);
-	Where += FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
+	FVector Where = LaunchSite;
+	for (int32 Try = 0; Try < 40 && (Try == 0 || FVector::DistXY(Where, LaunchSite) < PFBalance::CapsuleMinDistance); ++Try)
+	{
+		Where = Nodes.Num() > 0 ? Nodes[FMath::RandRange(0, Nodes.Num() - 1)] : LaunchSite + FVector(2.f * PFBalance::CapsuleMinDistance, 0.f, 0.f);
+		const float Angle = FMath::FRandRange(0.f, 2.f * PI);
+		const float Distance = FMath::FRandRange(PFBalance::CapsuleLandingOffsetMin, PFBalance::CapsuleLandingOffsetMax);
+		Where += FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
+	}
 
 	FHitResult Hit;
 	const FCollisionObjectQueryParams Objects(ECC_WorldStatic);
@@ -460,19 +464,17 @@ FVector APFSpaceSubsystem::LandCapsule()
 	Crate->SetCrateType(EFGCrateType::CT_DismantleCrate);
 	Crate->SetAllowAddingItems(true);
 
-	// Butin extraterrestre.
+	// Butin extraterrestre (les disques durs ont leur propre capsule depuis le 25/12), et la capsule elle-même, cassée.
 	struct FLoot { const TCHAR* Path; int32 Min; int32 Max; };
 	static const FLoot Loot[] = {
 		{ TEXT("/Game/FactoryGame/Prototype/WAT/Desc_WAT1.Desc_WAT1_C"), 1, 2 },                          // Somersloop
 		{ TEXT("/Game/FactoryGame/Prototype/WAT/Desc_WAT2.Desc_WAT2_C"), 2, 5 },                          // sphère de Mercer
-		{ TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_Crystal_mk3.Desc_Crystal_mk3_C"), 3, 6 }, // limace violette
-		{ TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_Crystal_mk2.Desc_Crystal_mk2_C"), 5, 10 },// limace jaune
-		{ TEXT("/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C"), 1, 1 },  // disque dur
 	};
 	UFGInventoryComponent* Inventory = Crate->GetInventory();
 	if (Inventory)
 	{
-		Inventory->Resize(static_cast<int32>(UE_ARRAY_COUNT(Loot)));
+		Inventory->Resize(static_cast<int32>(UE_ARRAY_COUNT(Loot)) + 1);
+		Inventory->AddStack(FInventoryStack(1, UPFDesc_CapsuleCassee::StaticClass()), true);
 		for (const FLoot& Entry : Loot)
 		{
 			if (const TSubclassOf<UFGItemDescriptor> Item = LoadGameItem(Entry.Path))
@@ -485,7 +487,11 @@ FVector APFSpaceSubsystem::LandCapsule()
 			}
 		}
 	}
-	Announce(PF_PRINTF(TEXT("Capsule orbitale retombée en X %.0f, Y %.0f (m) : caisse sur la boussole et la carte."), TEXT("Orbital capsule landed at X %.0f, Y %.0f (m): the crate is on the compass and the map."), Where.X / 100.f, Where.Y / 100.f), FLinearColor(0.4f, 0.8f, 1.f));
+	if (APFLandedCapsule* Wreck = World->SpawnActor<APFLandedCapsule>(APFLandedCapsule::StaticClass(), FTransform(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), Where - FVector(0.f, 0.f, 50.f)), Params))
+	{
+		Wreck->SetCrate(Crate);
+	}
+	Announce(PF_PRINTF(TEXT("Capsule orbitale retombée en X %.0f, Y %.0f (m) : suivez sa balise. Caisse sur la boussole et la carte."), TEXT("Orbital capsule landed at X %.0f, Y %.0f (m): follow its beacon. The crate is on the compass and the map."), Where.X / 100.f, Where.Y / 100.f), FLinearColor(0.4f, 0.8f, 1.f));
 	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] caisse posée en %s"), *Where.ToString());
 	return Where;
 }

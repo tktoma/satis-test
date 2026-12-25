@@ -6,6 +6,7 @@ Lancer dans l'éditeur : Tools > Execute Python Script... > Mods/ProjetFusion/Ou
 1. Importe la texture de panneaux T_PFArche_Panneaux (R = ton du panneau, G = rugosité, B = petites fenêtres).
 2. Crée dans /ProjetFusion/Arche :
      M_PFArche        opaque : Couleur, Metal, Rugosite, Lumiere (tout s'allume), Fenetres (petites lumières)
+     M_PFArcheMontage pièces en construction, plaque par plaque (bras, propulseurs, colonne) : Plaques, Avance, Axe, Debut, Longueur
      M_PFArcheFx      lumière additive (rayons, panaches, éclairs, onde) : Couleur, Intensite, Doux
      M_PFArcheFaille  tourbillon violet et bleu : Intensite, Vitesse
    et une instance par emplacement dans /ProjetFusion/Arche/Materiaux (MI_PFArche_<emplacement>).
@@ -91,39 +92,110 @@ if isinstance(tex, unreal.Texture2D):
 else:
     lignes.append("ÉCHEC  T_PFArche_Panneaux")
 
+plaques = importe(os.path.join(source, "T_PFArche_Plaques.png"), "T_PFArche_Plaques")
+if isinstance(plaques, unreal.Texture2D):
+    plaques.set_editor_property("srgb", False)
+    plaques.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    eal.save_loaded_asset(plaques, False)
+    lignes.append("OK     T_PFArche_Plaques")
+else:
+    plaques = None
+    lignes.append("ÉCHEC  T_PFArche_Plaques")
+
 # ---------------------------------------------------------------- 2. matériaux
+def surface(mat):
+    """Couleur, panneaux et lumières communs à M_PFArche et M_PFArcheMontage ; rend le nœud de lumière, à brancher."""
+    pan = noeud(mat, "TextureSampleParameter2D", -1000, 0, parameter_name="Panneaux", sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    if tex:
+        pan.set_editor_property("texture", tex)
+    coul = noeud(mat, "VectorParameter", -1000, -250, parameter_name="Couleur", default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1))
+    base = fois(mat, -600, -200, coul, "", pan, "R")
+    sort(base, "", "MP_BASE_COLOR")
+    sort(scal(mat, "Metal", -600, 0, 0.3), "", "MP_METALLIC")
+    sort(fois(mat, -400, 100, pan, "G", scal(mat, "Rugosite", -700, 120, 0.8), ""), "", "MP_ROUGHNESS")
+    # Vague : 0 = lumière égale, 1 = elle court le long de la pièce (bobines des antennes, de la base vers la pointe ; UV.y = hauteur)
+    vag = noeud(mat, "Custom", -1000, 700)
+    vag.set_editor_property("code", "float x = frac(UV.y * 0.2 - T * 0.9); return lerp(1.0, 0.25 + 1.9 * pow(1 - x, 3.0), saturate(V));")
+    vag.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    ent = []
+    for n in ("UV", "T", "V"):
+        c = unreal.CustomInput()
+        c.set_editor_property("input_name", n)
+        ent.append(c)
+    vag.set_editor_property("inputs", ent)
+    lie(noeud(mat, "TextureCoordinate", -1300, 650), "", vag, "UV")
+    lie(noeud(mat, "Time", -1300, 750), "", vag, "T")
+    lie(scal(mat, "Vague", -1300, 850, 0.0), "", vag, "V")
+    lum = fois(mat, -500, 250, fois(mat, -600, 250, coul, "", scal(mat, "Lumiere", -800, 300, 0.0), ""), "", vag, "")
+    teinte = noeud(mat, "Constant3Vector", -1000, 400, constant=unreal.LinearColor(1.0, 0.75, 0.45, 1))
+    fen = fois(mat, -800, 450, teinte, "", pan, "B")
+    fen2 = fois(mat, -600, 450, fen, "", scal(mat, "Fenetres", -800, 600, 0.0), "")
+    som = noeud(mat, "Add", -300, 300)
+    lie(lum, "", som, "A")
+    lie(fen2, "", som, "B")
+    return som
+
+
 mat = materiau("M_PFArche", used_with_instanced_static_meshes=True)
-pan = noeud(mat, "TextureSampleParameter2D", -1000, 0, parameter_name="Panneaux", sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
-if tex:
-    pan.set_editor_property("texture", tex)
-coul = noeud(mat, "VectorParameter", -1000, -250, parameter_name="Couleur", default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1))
-base = fois(mat, -600, -200, coul, "", pan, "R")
-sort(base, "", "MP_BASE_COLOR")
-sort(scal(mat, "Metal", -600, 0, 0.3), "", "MP_METALLIC")
-sort(fois(mat, -400, 100, pan, "G", scal(mat, "Rugosite", -700, 120, 0.8), ""), "", "MP_ROUGHNESS")
-# Vague : 0 = lumière égale, 1 = elle court le long de la pièce (bobines des antennes, de la base vers la pointe ; UV.y = hauteur)
-vag = noeud(mat, "Custom", -1000, 700)
-vag.set_editor_property("code", "float x = frac(UV.y * 0.2 - T * 0.9); return lerp(1.0, 0.25 + 1.9 * pow(1 - x, 3.0), saturate(V));")
-vag.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+sort(surface(mat), "", "MP_EMISSIVE_COLOR")
+mel.recompile_material(mat)
+eal.save_loaded_asset(mat, False)
+
+# Chantier (25/12) : les pièces apparaissent plaque par plaque, comme Project Assembly aux phases 1 à 5 (matériau du jeu MM_BuildEffect_PA :
+# chaque plaque du masque se pose quand l'avancement dépasse son gris, avec un liseré lumineux). Ici les plaques avancent aussi le long de la
+# pièce (Axe, Debut, Longueur, dans le repère du maillage). En jeu, le code remplace T_PFArche_Plaques par le masque du jeu.
+mo = materiau("M_PFArcheMontage", blend_mode=unreal.BlendMode.BLEND_MASKED, two_sided=True)
+lumiere = surface(mo)
+plq = noeud(mo, "TextureSampleParameter2D", -1000, 1000, parameter_name="Plaques", sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+if plaques:
+    plq.set_editor_property("texture", plaques)
+lie(fois(mo, -1200, 1000, noeud(mo, "TextureCoordinate", -1400, 1000), "", scal(mo, "Echelle", -1400, 1100, 0.17), ""), "", plq, "")
+sources = unreal.MaterialPositionTransformSource
+monde = [n for n in dir(sources) if n.upper().endswith("SOURCE_WORLD")]
+local = [n for n in dir(sources) if n.upper().endswith("SOURCE_LOCAL")]
+pos = noeud(mo, "TransformPosition", -1200, 1250)
+if monde and local:
+    pos.set_editor_property("transform_source_type", getattr(sources, monde[0]))
+    pos.set_editor_property("transform_type", getattr(sources, local[0]))
+else:
+    lignes.append("ÉCHEC  M_PFArcheMontage : repères de TransformPosition introuvables")
+lie(noeud(mo, "WorldPosition", -1400, 1250), "", pos, "")
+axe = noeud(mo, "VectorParameter", -1400, 1400, parameter_name="Axe", default_value=unreal.LinearColor(1, 0, 0, 0))
+axe3 = noeud(mo, "ComponentMask", -1200, 1400, r=True, g=True, b=True, a=False)
+lie(axe, "", axe3, "")
+pl = noeud(mo, "Custom", -800, 1150)
+# x : la plaque est posée ; y : liseré, vif quand elle vient de se poser
+pl.set_editor_property("code", """
+float d = saturate((dot(P, A) - D) / max(L, 0.001));
+float seuil = 0.62 * d + 0.36 * M;
+float r = V * 1.06 - 0.02 - seuil;
+return float2(step(0.0, r), pow(saturate(1 - r * 18), 3));
+""")
+pl.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
 ent = []
-for n in ("UV", "T", "V"):
+for n in ("M", "P", "A", "D", "L", "V"):
     c = unreal.CustomInput()
     c.set_editor_property("input_name", n)
     ent.append(c)
-vag.set_editor_property("inputs", ent)
-lie(noeud(mat, "TextureCoordinate", -1300, 650), "", vag, "UV")
-lie(noeud(mat, "Time", -1300, 750), "", vag, "T")
-lie(scal(mat, "Vague", -1300, 850, 0.0), "", vag, "V")
-lum = fois(mat, -500, 250, fois(mat, -600, 250, coul, "", scal(mat, "Lumiere", -800, 300, 0.0), ""), "", vag, "")
-teinte = noeud(mat, "Constant3Vector", -1000, 400, constant=unreal.LinearColor(1.0, 0.75, 0.45, 1))
-fen = fois(mat, -800, 450, teinte, "", pan, "B")
-fen2 = fois(mat, -600, 450, fen, "", scal(mat, "Fenetres", -800, 600, 0.0), "")
-som = noeud(mat, "Add", -300, 300)
-lie(lum, "", som, "A")
-lie(fen2, "", som, "B")
-sort(som, "", "MP_EMISSIVE_COLOR")
-mel.recompile_material(mat)
-eal.save_loaded_asset(mat, False)
+pl.set_editor_property("inputs", ent)
+lie(plq, "R", pl, "M")
+lie(pos, "", pl, "P")
+lie(axe3, "", pl, "A")
+lie(scal(mo, "Debut", -1200, 1500, 0.0), "", pl, "D")
+lie(scal(mo, "Longueur", -1200, 1600, 100.0), "", pl, "L")
+lie(scal(mo, "Avance", -1200, 1700, 0.5), "", pl, "V")
+pose = noeud(mo, "ComponentMask", -550, 1100, r=True, g=False, b=False, a=False)
+vif = noeud(mo, "ComponentMask", -550, 1200, r=False, g=True, b=False, a=False)
+lie(pl, "", pose, "")
+lie(pl, "", vif, "")
+sort(pose, "", "MP_OPACITY_MASK")
+soudure = fois(mo, -350, 1200, noeud(mo, "Constant3Vector", -550, 1300, constant=unreal.LinearColor(10.0, 3.0, 0.3, 1)), "", vif, "")
+tot = noeud(mo, "Add", -150, 1000)
+lie(lumiere, "", tot, "A")
+lie(soudure, "", tot, "B")
+sort(tot, "", "MP_EMISSIVE_COLOR")
+mel.recompile_material(mo)
+eal.save_loaded_asset(mo, False)
 
 fx = materiau("M_PFArcheFx", blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True,
               use_translucency_vertex_fog=False, used_with_instanced_static_meshes=True)
@@ -306,7 +378,7 @@ return g * p * Force;
     lignes.append("OK     déformation de l'image par l'onde (%s)" % modes[0])
 except Exception as e:
     lignes.append("INFO   onde sans déformation de l'image : %s" % e)
-lignes.append("OK     M_PFArche, M_PFArcheFx, M_PFArcheFaille, M_PFArchePanache, M_PFArcheEtoile, M_PFArcheHalo, M_PFArcheOnde")
+lignes.append("OK     M_PFArche, M_PFArcheMontage, M_PFArcheFx, M_PFArcheFaille, M_PFArchePanache, M_PFArcheEtoile, M_PFArcheHalo, M_PFArcheOnde")
 
 # emplacement : (parent, couleur, paramètres)
 EMPLACEMENTS = {

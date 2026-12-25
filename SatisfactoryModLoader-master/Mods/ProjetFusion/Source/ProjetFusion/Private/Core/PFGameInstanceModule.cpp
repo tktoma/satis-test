@@ -6,6 +6,7 @@
 #include "UI/PFRemoteCallObject.h"
 #include "UI/PFOverclockWidget.h"
 #include "UI/PFLaserPanelWidget.h"
+#include "UI/PFOrbitWidget.h"
 #include "UI/PFPortFilterWidget.h"
 #include "UI/PFBatteryWidgets.h"
 #include "UI/PFPhaseTitle.h"
@@ -14,6 +15,8 @@
 
 namespace
 {
+	/** Fenêtre des machines à recettes. */
+	const TCHAR* const GameManufacturingWidget = TEXT("/Game/FactoryGame/Buildable/-Shared/Widgets/Widget_Manufacturing.Widget_Manufacturing_C");
 	/** Panneau d'overclock du jeu, dans lequel on insère le nôtre. */
 	const TCHAR* const GameOverclockWidget = TEXT("/Game/FactoryGame/Interface/UI/InGame/-Shared/Widget_Overclock.Widget_Overclock_C");
 	/** Poignée de purge des tuyaux, réservoirs, quais et wagons. */
@@ -91,6 +94,24 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 			HookSlot->Padding = FMargin(16.f, 10.f, 16.f, 33.f);
 			HookSlot->HorizontalAlignment = HAlign_Fill;
 			HookSlot->VerticalAlignment = VAlign_Fill;
+			Hook->SlotConfiguration = HookSlot;
+			WidgetBlueprintHooks.AddUnique(Hook);
+		}
+
+		// Catapulte orbitale (2026-12-25) : suivi du vol, à la place de l'affichage de production du jeu. Se cache sur les autres machines.
+		{
+			UWidgetBlueprintHookData* Hook = NewObject<UWidgetBlueprintHookData>(this);
+			Hook->DeveloperComment = TEXT("Projet Fusion : suivi du vol des capsules de la catapulte");
+			Hook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(GameManufacturingWidget));
+			Hook->NewWidgetClass = UPFOrbitWidget::StaticClass();
+			Hook->NewWidgetName = TEXT("PF_Orbit");
+			Hook->ParentWidgetType = EWidgetBlueprintHookParentType::Direct;
+			Hook->ParentWidgetName = TEXT("CanvasPanel_0");
+			UWidgetBlueprintHookSlot_Canvas* HookSlot = NewObject<UWidgetBlueprintHookSlot_Canvas>(Hook);
+			HookSlot->LayoutData.Offsets = FMargin(346.f, 120.f, 158.f, 300.f);
+			HookSlot->LayoutData.Anchors = FAnchors(0.f, 0.f, 0.f, 0.f);
+			HookSlot->LayoutData.Alignment = FVector2D::ZeroVector;
+			HookSlot->bAutoSize = false;
 			Hook->SlotConfiguration = HookSlot;
 			WidgetBlueprintHooks.AddUnique(Hook);
 		}

@@ -53,6 +53,8 @@ private:
 	float ApercuTemps = 0.f;
 	float Montage[4] = { 0.f, 0.f, 0.f, 0.f };
 	float Cible[4] = { 0.f, 0.f, 0.f, 0.f };
+	/** Ce qui est montré : suit Montage, mais ne saute jamais (fin d'aperçu ou de lancement : l'Arche se démonte au lieu de disparaître). */
+	float Affiche[4] = { 0.f, 0.f, 0.f, 0.f };
 	float Deploye = 1.f;            // colonne entre l'ascenseur et l'Arche
 	bool bAscenseur = true;
 	float Lumiere = 1.f;

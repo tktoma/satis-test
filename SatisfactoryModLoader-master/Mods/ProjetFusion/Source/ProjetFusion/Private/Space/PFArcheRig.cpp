@@ -10,6 +10,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -60,6 +61,9 @@ namespace
 	{
 		return FMath::Clamp((Avancement * (Nombre + Chevauchement) - Index) / (1.f + Chevauchement), 0.f, 1.f);
 	}
+
+	/** Un bras (pylône puis propulseur) : trois se construisent en même temps, environ 18 s chacun. */
+	constexpr float ChevauchementBras = 3.f;
 
 	void Montre(USceneComponent* Comp, bool bVisible)
 	{
@@ -169,6 +173,11 @@ bool APFArcheRig::Construire()
 	MatVapeur = Effet(TEXT("rayon"), FLinearColor(0.75f, 0.85f, 1.f), 3.f);
 	MatEclair = Effet(TEXT("etoile"), FLinearColor(0.6f, 0.82f, 1.f));
 
+	MatMontage = LoadObject<UMaterialInterface>(nullptr, TEXT("/ProjetFusion/Arche/M_PFArcheMontage.M_PFArcheMontage"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!MatMontage) { UE_LOG(LogProjetFusion, Warning, TEXT("[Arche] M_PFArcheMontage absent : les bras et la colonne apparaîtront d'un coup (relancer Outils/pf_arche.py)")); }
+	// Les plaques de Project Assembly (MM_BuildEffect_PA) ; absente, le matériau garde celles du mod.
+	Plaques = LoadObject<UTexture>(nullptr, TEXT("/Game/Developers/deHulluB/PA/PA_Build_Effect_Mask_Mask.PA_Build_Effect_Mask_Mask"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+
 	Centre = Vide(Racine);
 	Centre->SetRelativeLocation(CentreArche);
 	// Colonne : du dessous de Project Assembly jusqu'à environ 1 km au-dessus de l'ascenseur (pas de tour dans la base).
@@ -263,21 +272,66 @@ FVector APFArcheRig::PositionFaille() const
 	return GetActorTransform().TransformPosition(PointFaille);
 }
 
+void APFArcheRig::Construit(UStaticMeshComponent* Comp, float Avancement, const FVector& Axe, float Debut, float Longueur)
+{
+	const bool bPose = EnChantier.Contains(Comp);
+	if (Avancement >= 1.f || Avancement <= 0.f)
+	{
+		if (bPose)
+		{
+			Comp->EmptyOverrideMaterials();
+			BrancheLumieres(Comp);
+			EnChantier.Remove(Comp);
+		}
+		return;
+	}
+	if (!MatMontage) { return; }
+	if (!bPose)
+	{
+		// Une instance par emplacement, aux couleurs du matériau fini. Les lampes restent éteintes jusqu'à la fin du chantier.
+		static const FName Copies[] = { FName(TEXT("Metal")), FName(TEXT("Rugosite")) };
+		for (int32 Index = 0; Index < Comp->GetNumMaterials(); ++Index)
+		{
+			const UMaterialInterface* Fini = Comp->GetMaterial(Index);
+			UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(MatMontage, this);
+			FLinearColor Teinte(0.3f, 0.3f, 0.3f);
+			if (Fini && Fini->GetVectorParameterValue(FHashedMaterialParameterInfo(FName(TEXT("Couleur"))), Teinte)) { Mat->SetVectorParameterValue(TEXT("Couleur"), Teinte); }
+			for (const FName& Nom : Copies)
+			{
+				float Valeur = 0.f;
+				if (Fini && Fini->GetScalarParameterValue(FHashedMaterialParameterInfo(Nom), Valeur)) { Mat->SetScalarParameterValue(Nom, Valeur); }
+			}
+			if (Plaques) { Mat->SetTextureParameterValue(TEXT("Plaques"), Plaques); }
+			Mat->SetVectorParameterValue(TEXT("Axe"), FLinearColor(static_cast<float>(Axe.X), static_cast<float>(Axe.Y), static_cast<float>(Axe.Z), 0.f));
+			Mat->SetScalarParameterValue(TEXT("Debut"), Debut);
+			Mat->SetScalarParameterValue(TEXT("Longueur"), Longueur);
+			Comp->SetMaterial(Index, Mat);
+		}
+		EnChantier.Add(Comp);
+	}
+	for (int32 Index = 0; Index < Comp->GetNumMaterials(); ++Index)
+	{
+		if (UMaterialInstanceDynamic* Mat = Cast<UMaterialInstanceDynamic>(Comp->GetMaterial(Index))) { Mat->SetScalarParameterValue(TEXT("Avance"), Avancement); }
+	}
+}
+
 void APFArcheRig::Colonne(const FPFArcheEtat& E)
 {
-	const float Pousse = Doux(E.Montage[0] / 0.15f);
+	// Construite plaque par plaque depuis Project Assembly vers le sol, pendant la première moitié des anneaux.
+	const float Pousse = Rampe(E.Montage[0], 0.f, 0.5f);
+	Construit(Tour, Pousse, FVector(0.0, 0.0, -1.0), -400.f, 400.f);
 	// Ascenseur démonté : elle se replie vers le haut, dans l'Arche (E.Colonne de 1 à 0).
 	const float Deploye = Doux(E.Colonne);
-	Montre(Tour, Pousse * Deploye > 0.001f);
+	Montre(Tour, Pousse > 0.f && Deploye > 0.001f);
 	Tour->SetRelativeLocation(FVector(0.0, 0.0, -HauteurTour * Deploye));
-	Tour->SetRelativeScale3D(FVector(1.0, 1.0, FMath::Max(0.001f, Pousse * Deploye * HauteurTour / 400.f)));
+	Tour->SetRelativeScale3D(FVector(1.0, 1.0, FMath::Max(0.001f, Deploye * HauteurTour / 400.f)));
 }
 
 void APFArcheRig::Capsules(const FPFArcheEtat& E)
 {
 	// Cabines qui montent sans arrêt le long de la colonne, chacune sur sa face ; plus nombreuses quand le cœur est livré.
 	const float Deploye = Doux(E.Colonne);
-	const bool bTour = E.Montage[0] > 0.16f && Deploye > 0.05f;
+	const bool bTour = E.Montage[0] >= 0.5f && Deploye > 0.05f;
 	const int32 Nombre = E.Montage[3] > 0.f ? NbCapsules : 3;
 	for (int32 Index = 0; Index < CapsulesTour.Num(); ++Index)
 	{
@@ -401,14 +455,16 @@ void APFArcheRig::Bras(const FPFArcheEtat& E)
 	{
 		const FQuat Azimut(FVector::ZAxisVector, FMath::DegreesToRadians(60.f * Index));
 		const FVector Radial = Azimut.GetAxisX();
-		// Pylône puis propulseur : la première moitié de la pièce déploie le treillis, la seconde amène le propulseur.
-		const float S = Piece(E.Montage[1], Index, NbBras, 0.f);
-		const float Bras1 = Doux(S / 0.55f), Prop = Doux((S - 0.45f) / 0.55f);
-		Montre(Pylones[Index], Bras1 > 0.001f);
-		Pylones[Index]->SetRelativeTransform(FTransform(Azimut, Radial * (118.f * PFK) + FVector(0.0, 0.0, -18.f * PFK), FVector(FMath::Max(0.001f, Bras1), 1.0, 1.0)));
-		Montre(Propulseurs[Index], Prop > 0.001f);
+		// Pylône puis propulseur, plaque par plaque et déjà à leur place, comme les morceaux de Project Assembly aux phases précédentes.
+		const float S = Piece(E.Montage[1], Index, NbBras, ChevauchementBras);
+		const float Bras1 = Rampe(S, 0.f, 0.6f), Prop = Rampe(S, 0.4f, 1.f);
+		Montre(Pylones[Index], Bras1 > 0.f);
+		Construit(Pylones[Index], Bras1, FVector::XAxisVector, -5.f, 260.f);
+		Pylones[Index]->SetRelativeTransform(FTransform(Azimut, Radial * (118.f * PFK) + FVector(0.0, 0.0, -18.f * PFK), FVector::OneVector));
+		Montre(Propulseurs[Index], Prop > 0.f);
+		Construit(Propulseurs[Index], Prop, FVector::XAxisVector, -90.f, 160.f);
 		const FVector Place = Radial * (278.f * PFK) + FVector(0.0, 0.0, -18.f * PFK);
-		Propulseurs[Index]->SetRelativeTransform(FTransform(Azimut, Place + (Radial * 180.0 + FVector(0.0, 0.0, -220.0)) * FMath::Square(1.f - Prop), FVector(FMath::Clamp(Prop * 4.f, 0.001f, 1.f))));
+		Propulseurs[Index]->SetRelativeTransform(FTransform(Azimut, Place, FVector::OneVector));
 
 		const float Tremble = 1.f + 0.05f * FMath::Sin(Temps * 23.f + Index * 1.7f) + 0.04f * FMath::Sin(Temps * 41.f + Index);
 		// Après le passage du vaisseau, les propulseurs s'éteignent un par un, puis se rallument en veille.
@@ -512,23 +568,24 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 		PoseEtoile(BouleHalo, PointFaille, 5.f * RayonBoule * Bat, 0.1f * Temps);
 	}
 	// Passage du vaisseau et fermeture : éclair en étoile avec halo.
-	const float RayonEclair = T >= 0.f ? Cles(T, { {225.8f, 0.f}, {226.7f, 260.f}, {227.2f, 620.f}, {229.8f, 60.f}, {231.4f, 90.f}, {231.8f, 760.f}, {234.f, 0.f} }) * PFK : 0.f;
-	Montre(Eclair, RayonEclair > 2.f);
+	const float RayonEclair = T >= 0.f ? Cles(T, { {225.8f, 0.f}, {226.7f, 260.f}, {227.2f, 620.f}, {229.8f, 60.f}, {231.4f, 90.f}, {231.9f, 700.f}, {237.f, 980.f} }) * PFK : 0.f;
+	// Fermeture : l'éclair ne rétrécit plus d'un coup, il pâlit en s'étalant pendant cinq secondes (son intensité est dans Lumieres).
+	Montre(Eclair, RayonEclair > 2.f && T < 237.f);
 	if (RayonEclair > 2.f) { PoseEtoile(Eclair, PointFaille, RayonEclair, 0.f); }
 	// Lumière de la faille : elle suit son ouverture, tremble avec les éclairs et claque au passage du vaisseau.
-	const float Eclaire = T >= 0.f ? Cles(T, { {179.f, 0.f}, {189.f, 0.4f}, {191.5f, 1.4f}, {198.f, 1.f}, {225.5f, 1.f}, {227.f, 3.f}, {230.f, 0.7f}, {231.8f, 3.5f}, {234.f, 0.f} }) : 0.f;
+	const float Eclaire = T >= 0.f ? Cles(T, { {179.f, 0.f}, {189.f, 0.4f}, {191.5f, 1.4f}, {198.f, 1.f}, {225.5f, 1.f}, {227.f, 3.f}, {230.f, 0.7f}, {231.8f, 3.5f}, {233.f, 2.2f}, {238.f, 0.f} }) : 0.f;
 	Montre(LumiereFaille, Eclaire > 0.01f);
 	if (Eclaire > 0.01f)
 	{
 		LumiereFaille->SetAttenuationRadius(static_cast<float>(2600.0 * GetActorScale3D().X));
 		LumiereFaille->SetIntensity(9.f * Eclaire * E.Lumiere * (0.9f + 0.1f * FMath::Sin(Temps * 23.f) + 0.08f * FMath::Sin(Temps * 57.f)));
 	}
-	const bool bOnde = T >= 231.7f && T < 237.5f;
+	const bool bOnde = T >= 231.7f && T < 240.f;
 	Montre(Onde, bOnde);
 	if (bOnde)
 	{
 		// Front mince et vif, traîne transparente vers l'intérieur (M_PFArcheOnde) ; elle pâlit en s'éloignant.
-		const float Part = Rampe(T, 231.7f, 237.5f);
+		const float Part = Rampe(T, 231.7f, 240.f);
 		const float Rayon = FMath::Lerp(5.f, 1100.f, 1.f - FMath::Square(1.f - Part)) * PFK;
 		Onde->SetRelativeScale3D(FVector(Rayon, Rayon, Rayon * FMath::Lerp(1.6f, 0.7f, Part)));
 	}
@@ -542,7 +599,7 @@ void APFArcheRig::Debris(const FPFArcheEtat& E)
 	Montre(Cailloux, bActif);
 	if (!bActif) { return; }
 	const FQuat Plan = FQuat::FindBetweenNormals(FVector::UpVector, AxeDepart);
-	const float Force = Rampe(T, 193.f, 199.f);
+	const float Force = Rampe(T, 193.f, 199.f) * (1.f - Rampe(T, 229.5f, 231.8f));
 	TArray<FTransform> Poses;
 	Poses.Reserve(NbCailloux);
 	for (int32 Index = 0; Index < NbCailloux; ++Index)
@@ -653,7 +710,7 @@ void APFArcheRig::Sons(const FPFArcheEtat& E)
 		for (int32 Etape = 1; Etape <= 2; ++Etape)
 		{
 			if (!Avancee(Etape)) { continue; }
-			const float A = MontagePrecedent[Etape] * NbBras, B = E.Montage[Etape] * NbBras;
+			const float A = MontagePrecedent[Etape] * NbBras, B = E.Montage[Etape] * NbBras;       // un bras commence ou finit à chaque sixième, à peu près
 			const bool bDebut = A <= 0.f || (FMath::FloorToInt(B) > FMath::FloorToInt(A) && B < NbBras);
 			if (bDebut) { Joue(Etape == 1 ? 4 : 6, Pres, FMath::FRandRange(0.95f, 1.05f)); }
 			if (Etape == 1 && FMath::FloorToInt(B + 0.01f) > FMath::FloorToInt(A + 0.01f)) { Joue(5, Pres, FMath::FRandRange(0.94f, 1.04f)); }
@@ -721,12 +778,12 @@ void APFArcheRig::Lumieres(const FPFArcheEtat& E)
 	Fx(MatImpulsion, 12.f);
 	Fx(MatSoudure, 10.f);
 	Fx(MatVapeur, 0.35f);
-	Fx(MatEclair, 9.f);
+	Fx(MatEclair, 9.f * FMath::Square(1.f - Doux(Rampe(T, 231.9f, 237.f))));
 	Fx(MatCoeur, 14.f);
 	Fx(MatHalo, 3.f + 1.4f * FMath::Sin(Temps * 31.f));
 	Fx(MatBord, 2.2f);
 	Fx(MatBoule, 6.f);
-	Fx(MatOnde, 3.f * FMath::Square(1.f - Rampe(T, 231.7f, 237.5f)));
+	Fx(MatOnde, 3.f * FMath::Square(1.f - Doux(Rampe(T, 231.7f, 240.f))));
 	if (const TObjectPtr<UMaterialInstanceDynamic>* Mat = Lampes.Find(FName(TEXT("MI_PFArche_faille")))) { (*Mat)->SetScalarParameterValue(TEXT("Intensite"), 3.f * L); }
 }
 
@@ -734,8 +791,14 @@ void APFArcheRig::Avance(float DeltaSeconds, const FPFArcheEtat& Etat)
 {
 	if (!Tour) { return; }
 	Temps += DeltaSeconds;
-	Colonne(Etat);
-	Capsules(Etat);
+	// Pendant le tir, le grand anneau bascule et passait au travers de la colonne : le vaisseau parti (126 s), elle remonte de moitié, et
+	// redescend quand les anneaux ont repris leur place (252 s).
+	const bool bTir = Etat.Lancement >= 128.f && Etat.Lancement < 252.f;
+	ColonneTir = FMath::FInterpConstantTo(ColonneTir, bTir ? 0.5f : 1.f, DeltaSeconds, 0.1f);
+	FPFArcheEtat EtatTour = Etat;
+	EtatTour.Colonne = FMath::Min(Etat.Colonne, ColonneTir);
+	Colonne(EtatTour);
+	Capsules(EtatTour);
 	Anneaux(DeltaSeconds, Etat);
 	Bras(Etat);
 	Faille(Etat);

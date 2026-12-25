@@ -13,6 +13,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Misc/ScopeRWLock.h"
 #include "UI/PFThermalWindow.h"
+#include "Space/PFSpaceSubsystem.h"
 #include "UObject/UnrealType.h"
 
 namespace
@@ -274,6 +275,54 @@ void APFOrbitalCatapult::Factory_TickProducing(float dt)
 		PendingLaunches.Increment();
 	}
 	LastProgress = Progress;
+}
+
+void APFOrbitalCatapult::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(APFOrbitalCatapult, Flights);
+}
+
+APFOrbitalCatapult::FFlightPlan APFOrbitalCatapult::PlanFlight(float Cycle, bool bReturns)
+{
+	FFlightPlan Plan;
+	Plan.Return = Cycle;
+	if (!bReturns)
+	{
+		Plan.Launch = FMath::Max(0.5f * Cycle, Cycle - 8.f);
+		return Plan;
+	}
+	Plan.Launch = FMath::Clamp(0.25f * Cycle, 6.f, 45.f);
+	Plan.Descent = FMath::Clamp(0.3f * Cycle, 6.f, 40.f);
+	Plan.Slide = FMath::Min(5.f, 0.05f * Cycle);
+	Plan.Return = Cycle - Plan.Slide - Plan.Descent;
+	return Plan;
+}
+
+int32 APFOrbitalCatapult::UpdateFlights(float Dt)
+{
+	int32 Landed = 0;
+	for (int32 Index = Flights.Num() - 1; Index >= 0; --Index)
+	{
+		Flights[Index] -= Dt;
+		if (Flights[Index] <= 0.f) { Flights.RemoveAt(Index); ++Landed; }
+	}
+	for (int32 New = PendingLaunches.Set(0); New > 0; --New) { Flights.Add(PFBalance::CapsuleFlightSeconds); }
+	return Landed;
+}
+
+void APFOrbitalCatapult::Dismantle_Implementation()
+{
+	// Capsules en l'air quand on démonte la catapulte : elles retombent tout de suite, rien n'est perdu.
+	if (HasAuthority())
+	{
+		if (APFSpaceSubsystem* Space = APFSpaceSubsystem::Get(this))
+		{
+			for (int32 Left = Flights.Num() + PendingLaunches.Set(0); Left > 0; --Left) { Space->LandCapsule(GetActorLocation()); }
+		}
+		Flights.Reset();
+	}
+	Super::Dismantle_Implementation();
 }
 
 bool APFOrbitalCatapult::AssignOutputAccessIndices(TSubclassOf<UFGRecipe> Recipe)

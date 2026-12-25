@@ -112,7 +112,7 @@ namespace PFData
 	extern TSubclassOf<UFGItemDescriptor> CarbureBore, CelluleTh, Gypse, Verre, Saumure, SolutionTR, AcideBorique, CarbOxy, Electrode, PlaqueComposite;
 	extern TSubclassOf<UFGItemDescriptor> BobineAimants, MethaneBrut, DechetsIrr, TigeCu, Graphite, NitrureBore, Stabilisateur, BidonAzote, LaineRoche, Hydrogene;
 	extern TSubclassOf<UFGItemDescriptor> Ammoniac, MatiereExotique, ChargeNeutrons, CapsuleTrouNoir, TrouNoir, TrouNoirEncapsule, EmetteurLaser;
-	extern TSubclassOf<UFGItemDescriptor> BatteriePhotonique, Plasma, ArcheCoque, CapsuleOrbitale, SondeExtraction, ArchePropulseur, ArcheMoteur, ArcheCoeur;
+	extern TSubclassOf<UFGItemDescriptor> BatteriePhotonique, Plasma, ArcheCoque, CapsuleOrbitale, SondeExtraction, Balise, CapsuleRessources, CapsuleDisque, CapsuleCassee, ArchePropulseur, ArcheMoteur, ArcheCoeur;
 	extern TSubclassOf<UFGItemDescriptor> PlasmaQG, BlocCompresse, Neutronium, PlaqueNeutronium, Monopole, BobineMonopolaire, MatiereEtrange, BlindageEtrange;
 	extern TSubclassOf<UFGItemDescriptor> ProcesseurQuarks, StabilisateurChamp, Iridium, PoussiereEtoile, Helium3, AlliageIrNeutronium, CristalStellaire;
 	extern TSubclassOf<UFGItemDescriptor> PastilleDHe3, Antimatiere, ChargePropulsion;

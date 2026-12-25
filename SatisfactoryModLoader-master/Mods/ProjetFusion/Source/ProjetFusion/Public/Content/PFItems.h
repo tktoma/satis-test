@@ -727,3 +727,31 @@ class PROJETFUSION_API UPFDesc_SondeExtraction : public UPFItemBase
 public:
 	UPFDesc_SondeExtraction();
 };
+UCLASS()
+class PROJETFUSION_API UPFDesc_Balise : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_Balise();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_CapsuleRessources : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CapsuleRessources();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_CapsuleDisque : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CapsuleDisque();
+};
+UCLASS()
+class PROJETFUSION_API UPFDesc_CapsuleCassee : public UPFItemBase
+{
+	GENERATED_BODY()
+public:
+	UPFDesc_CapsuleCassee();
+};

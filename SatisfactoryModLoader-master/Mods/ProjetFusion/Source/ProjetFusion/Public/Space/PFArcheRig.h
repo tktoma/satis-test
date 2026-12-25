@@ -13,6 +13,7 @@ class UPointLightComponent;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UTexture;
 
 /** Ce que l'Arche doit montrer à cet instant (calculé par APFArcheSubsystem). */
 struct FPFArcheEtat
@@ -66,6 +67,11 @@ private:
 	void SonsDuJeu(float Avant, float T);
 	/** Son en boucle : Rang dans VoixFond, Numero dans la table. */
 	void Fond(int32 Rang, int32 Numero, float Volume, float Hauteur, float Dt);
+	/**
+	 * Construction plaque par plaque, comme Project Assembly aux phases 1 à 5 (25/12) : même texture de plaques et même durée que le jeu.
+	 * Pendant le chantier, la pièce porte M_PFArcheMontage ; les plaques avancent le long de Axe, de Debut sur Longueur (repère du maillage).
+	 */
+	void Construit(UStaticMeshComponent* Comp, float Avancement, const FVector& Axe, float Debut, float Longueur);
 	void Colonne(const FPFArcheEtat& E);
 	void Anneaux(float Dt, const FPFArcheEtat& E);
 	void Bras(const FPFArcheEtat& E);
@@ -98,6 +104,10 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Eclair;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Onde;
 
+	/** Pièces en cours de construction (matériaux de chantier posés). */
+	UPROPERTY() TSet<TObjectPtr<UStaticMeshComponent>> EnChantier;
+	UPROPERTY() TObjectPtr<UMaterialInterface> MatMontage;
+	UPROPERTY() TObjectPtr<UTexture> Plaques;
 	UPROPERTY() TMap<FName, TObjectPtr<UMaterialInstanceDynamic>> Lampes;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatCoeur;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MatHalo;
@@ -119,6 +129,7 @@ private:
 
 	float Temps = 0.f;
 	float Rotation[3] = { 0.f, 0.f, 0.f };
+	float ColonneTir = 1.f;           // 1 déployée, 0,5 à demi repliée pendant le tir : le grand anneau passe dessous en pivotant
 	float DernierMontage = -1.f;      // coque et porte au dernier calcul des segments
 	float DernierePorte = -1.f;
 	float MinuterieEclairs = 0.f;

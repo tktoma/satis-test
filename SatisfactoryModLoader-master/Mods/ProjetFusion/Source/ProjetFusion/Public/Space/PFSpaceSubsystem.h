@@ -25,7 +25,7 @@ struct FPFLaserInfo
  * Bâtiments des paliers 10 et 11 (2026-12-12), sur le serveur, toutes les 0,5 s :
  *  - foreuse et extracteur laser : débit selon le nombre de sorties, électricité et chaleur selon le gisement ;
  *  - antimatière : pièges magnétiques sans courant, antimatière hors du circuit magnétique → explosion ;
- *  - catapulte orbitale : chute des capsules (caisse au hasard sur la carte).
+ *  - catapulte orbitale : vol et chute des capsules (caisse et balise au hasard sur la carte).
  */
 UCLASS()
 class PROJETFUSION_API APFSpaceSubsystem : public AModSubsystem
@@ -48,8 +48,8 @@ public:
 
 	/** Explosion d'antimatière : flash blanc, tous les joueurs meurent. Faux si une explosion vient d'avoir lieu. */
 	bool TriggerAntimatterExplosion(const FString& Cause, bool bSoundAlreadyPlaying = false);
-	/** Une capsule orbitale retombe : caisse de butin au hasard sur la carte. Renvoie sa position. */
-	FVector LandCapsule();
+	/** Une capsule orbitale retombe : caisse de butin et balise, au hasard sur la carte, à CapsuleMinDistance du tir ou plus. Renvoie sa position. */
+	FVector LandCapsule(const FVector& LaunchSite);
 
 private:
 	void Update();

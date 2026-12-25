@@ -969,3 +969,112 @@ def BidonCarburantOxygene():
     cyl(4.6, 34, loc=(-25.5, 0, 30), mat=o2, n=24, bevel=1.2); sphere(4.6, loc=(-25.5, 0, 47), mat=o2, n=20); cyl(1.7, 6, loc=(-25.5, 0, 53), mat=ACIER, n=12)
     for z in (18, 40): boite(13, 11, 3.4, loc=(-23.5, 0, z), mat=SOMBRE, bevel=0.6)
     cable([(-25.5, 0, 56), (-23, 0, 62), (-12, 0, 63.5), (-8, 0, 63)], 1.2, ACIER)
+
+# ================================================================== Capsules de la catapulte (25/12, tktoma)
+ECHELLE.update(Balise=1.9, CapsuleRessources=2.1, CapsuleDisque=2.1, CapsuleCassee=2.2)
+PULSE.update(Balise=0.8)
+
+def _cap_r(z): return 24.5 - (z - 13) * (24.5 - 10.5) / 27
+def _cap_pose(az, z, ec=0.0):
+    pente = math.atan2(14, 27); a = math.radians(az)
+    n = Vector((math.cos(a) * math.cos(pente), math.sin(a) * math.cos(pente), math.sin(pente))); t = Vector((-math.sin(a), math.cos(a), 0)); u = n.cross(t)
+    return Matrix.Translation(Vector((_cap_r(z) * math.cos(a), _cap_r(z) * math.sin(a), z)) + n * ec) @ Matrix((t, u, n)).transposed().to_4x4()
+def _tuiles(mat, trous=()):
+    k_ = 0
+    for r0, z0, r1, z1, n in ((24.9, 11.2, 21.6, 7.2, 20), (21.4, 7.0, 15.4, 4.9, 16), (15.2, 4.8, 7.5, 3.8, 10)):
+        for k in range(n):
+            k_ += 1
+            if k_ in trous: continue
+            a0, a1 = 2 * math.pi * (k + .04) / n, 2 * math.pi * (k + .96) / n; P = [(r * math.cos(a), r * math.sin(a), z) for r, z, a in ((r0, z0, a0), (r0, z0, a1), (r1, z1, a1), (r1, z1, a0))]
+            H_ = [(x * .93, y * .93, z + 1.8) for x, y, z in P]; me = bpy.data.meshes.new("t"); me.from_pydata(P + H_, [], [(3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); o = bpy.data.objects.new("t", me); SC.collection.objects.link(o); fin(o, mat)
+
+@design
+def Balise():
+    """Balise de repérage : trépied court, corps jaune à bandes, feu à éclats sous cage, fouet d'antenne, poignée."""
+    feu = matiere("feu", (255, 120, 24), met=0.0, rug=0.15, lum=3.4, usure=0, salete=0)
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + .5; barre((5 * math.cos(a), 5 * math.sin(a), 11), (17 * math.cos(a), 17 * math.sin(a), 1.2), 1.5, ACIER, n=8)
+        cyl(4.2, 2, loc=(17 * math.cos(a), 17 * math.sin(a), 1), mat=CAOUTCHOUC, n=12, bevel=0.4); barre((6 * math.cos(a), 6 * math.sin(a), 5), (12.5 * math.cos(a), 12.5 * math.sin(a), 5.2), .8, SOMBRE, n=6)
+    cyl(9.5, 5, loc=(0, 0, 10), mat=SOMBRE, n=24, bevel=0.8); cyl(8.6, 17, loc=(0, 0, 20.5), mat=JAUNE, n=24, bevel=0.6)
+    for z in (15.6, 25.4): anneau_plat(7.6, 9.2, 1.8, (0, 0, z), SOMBRE, n=24)
+    boite(9.5, 3.4, 12, loc=(0, -8.4, 20.5), mat=SOMBRE, bevel=0.7); etiquette("", 7.4, 4.6, (0, -10.2, 23), fond=(16, 22, 18), lum=2.6, sale=0, dessin=lambda d, W, H: [d.arc((W * .5 - r, H * 1.0 - r, W * .5 + r, H * 1.0 + r), 200, 340, fill=(110, 255, 130), width=9) for r in (H * .3, H * .58, H * .86)])
+    etiquette("SOS", 7.4, 3.6, (0, -10.2, 17.6), fond=(250, 149, 73), encre=(30, 30, 34))
+    cyl(9.4, 2.4, loc=(0, 0, 30), mat=SOMBRE, n=24, bevel=0.5); cyl(5.6, 8, loc=(0, 0, 35), mat=feu, n=20, bevel=1.6, r2=4.6)
+    for k in range(4): a = k * math.pi / 2 + .4; barre((7.6 * math.cos(a), 7.6 * math.sin(a), 31), (6.4 * math.cos(a), 6.4 * math.sin(a), 40.4), .7, ACIER, n=6)
+    cyl(7.6, 1.8, loc=(0, 0, 41), mat=ORANGE, n=20, bevel=0.5)
+    boite(5, 5, 9, loc=(9.6, 3, 24), mat=GRIS, bevel=0.8); cyl(1.3, 5, loc=(9.6, 3, 31), mat=SOMBRE, n=10); barre((9.6, 3, 33), (10.6, 3, 60), .55, ACIER, n=6); sphere(1.3, loc=(10.6, 3, 60), mat=ORANGE, n=10)
+    cable([(9.6, 5.6, 21), (8, 8.6, 17), (4, 8.8, 15)], .8, NOIR)
+
+@design
+def CapsuleRessources():
+    """Capsule de prélèvement : même famille que la capsule orbitale, bandes bleu acier, trois fûts d'échantillons à hublot, couronne de forage."""
+    blanc = matiere("peinture_cap", (208, 210, 212), met=0.15, rug=0.5, usure=0.6, salete=0.5, bruit=0.15, sombre=(70, 66, 62), rayures=0.6); bleu = matiere("bande_cap", (62, 116, 170), met=0.25, rug=0.45, usure=0.55, rayures=0.5)
+    tuile = matiere("tuile_th", (56, 46, 42), met=0.0, rug=0.85, bruit=0.35, usure=0.7, sombre=(18, 14, 12), relief=0.4); lueur = matiere("echantillon", (120, 214, 255), rug=0.2, lum=2.4, usure=0, salete=0)
+    fin(profil_revolution([(24.7, 11), (24.5, 13), (10.5, 40), (9.6, 42.5), (0, 42.5)], 32), blanc); fin(profil_revolution([(0, 5.4), (15, 6.2), (22, 9), (24, 12)], 24), tuile); _tuiles(tuile)
+    for zz, r in ((13.4, 25), (36, _cap_r(36) + .5)): anneau_plat(r - 2, r + .3, 2.0, (0, 0, zz), bleu, n=32)
+    # couronne de forage au sommet (la capsule se retourne pour forer), 6 dents
+    cyl(10.2, 4, loc=(0, 0, 44), mat=SOMBRE, n=24, bevel=0.7); anneau_plat(5.6, 9.4, 5.5, (0, 0, 48.6), ACIER, n=24); cyl(5.4, 3, loc=(0, 0, 47), mat=NOIR, n=16)
+    for k in range(6):
+        a = k * math.pi / 3; o = boite(3.6, 4.4, 5, loc=(0, 0, 0), mat=ORANGE, bevel=0.6); o.data.transform(Matrix.Translation((7.6 * math.cos(a), 7.6 * math.sin(a), 53)) @ Matrix.Rotation(a + .35, 4, "Z"))
+    # trois fûts d'échantillons
+    for az in (-150, -30, 90):
+        a = math.radians(az); c = Vector((21.5 * math.cos(a), 21.5 * math.sin(a), 24)); cyl(6.8, 19, loc=c, mat=GRIS, n=20, bevel=0.8)
+        for dz in (-8.6, 8.6): cyl(7.5, 2.4, loc=c + Vector((0, 0, dz)), mat=bleu, n=20, bevel=0.5)
+        o = boite(5.4, 1.6, 9, mat=SOMBRE, bevel=0.6); o.data.transform(Matrix.Translation(c + Vector((6.7 * math.cos(a), 6.7 * math.sin(a), 0))) @ Matrix.Rotation(a + math.pi / 2, 4, "Z"))
+        o = boite(3.6, 1.6, 7, mat=lueur, bevel=0.4); o.data.transform(Matrix.Translation(c + Vector((7.2 * math.cos(a), 7.2 * math.sin(a), 0))) @ Matrix.Rotation(a + math.pi / 2, 4, "Z"))
+        cable([c + Vector((0, 0, 9)), c + Vector((-3 * math.cos(a), -3 * math.sin(a), 13)), Vector((11.6 * math.cos(a), 11.6 * math.sin(a), 38.5))], 1.0, NOIR)
+    etiquette("FICSIT", 14, 4.4, None, fond=(208, 210, 212), encre=(214, 110, 40), M=_cap_pose(-90, 21, .5)); etiquette("ORE", 9, 5, None, fond=(62, 116, 170), encre=(240, 242, 244), M=_cap_pose(-90, 28.6, .5))
+    for k in range(4): a = k * math.pi / 2 + .5; barre((20 * math.cos(a), 20 * math.sin(a), 8), (25 * math.cos(a), 25 * math.sin(a), 1.4), 1.2, ACIER, n=8); cyl(3.6, 1.4, loc=(25.5 * math.cos(a), 25.5 * math.sin(a), .7), mat=SOMBRE, n=12)
+
+@design
+def CapsuleDisque():
+    """Capsule de récupération : pince à trois doigts repliée sur un disque dur, batterie photonique dans la coque, bandes violettes."""
+    blanc = matiere("peinture_cap", (74, 78, 90), met=0.35, rug=0.45, usure=0.7, salete=0.4, bruit=0.12, rayures=0.7); violet = matiere("bande_cap", (150, 96, 214), met=0.2, rug=0.4, usure=0.4)
+    tuile = matiere("tuile_th", (56, 46, 42), met=0.0, rug=0.85, bruit=0.35, usure=0.7, sombre=(18, 14, 12), relief=0.4); lueur = matiere("photon", (190, 130, 255), rug=0.2, lum=3.0, usure=0, salete=0); vert = matiere("led", (110, 255, 130), lum=3.4, usure=0, salete=0)
+    fin(profil_revolution([(24.7, 11), (24.5, 13), (12.6, 36), (12, 38), (0, 38)], 32), blanc); fin(profil_revolution([(0, 5.4), (15, 6.2), (22, 9), (24, 12)], 24), tuile); _tuiles(tuile)
+    anneau_plat(23, 25.3, 2.0, (0, 0, 13.4), violet, n=32); cyl(12.4, 3, loc=(0, 0, 39), mat=SOMBRE, n=24, bevel=0.7)
+    # batterie photonique visible : trois barres lumineuses dans une niche
+    o = boite(15, 12, 2.2, mat=SOMBRE, bevel=0.8); o.data.transform(_cap_pose(-90, 25, .3))
+    for x in (-4.4, 0, 4.4): o = boite(2.8, 9, 2.6, mat=lueur, bevel=0.7); o.data.transform(_cap_pose(-90, 25, .6) @ Matrix.Translation((x, 0, 0)))
+    # disque dur, debout dans la pince
+    boite(17, 6, 13, loc=(0, 0, 49), mat=ACIER, bevel=0.9); boite(14, 6.6, 9.6, loc=(0, 0, 49), mat=SOMBRE, bevel=0.6); cyl(3.8, 7, loc=(-2.4, 0, 49.4), rot=(math.pi / 2, 0, 0), mat=ACIER, n=20); boite(2, 7, 1.6, loc=(4.8, 0, 46.4), mat=vert, bevel=0.2); boite(2, 7, 1.6, loc=(4.8, 0, 52), mat=ORANGE, bevel=0.2)
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + math.pi / 2; u = Vector((math.cos(a), math.sin(a), 0)); p = [u * 9.6 + Vector((0, 0, 39)), u * 15.4 + Vector((0, 0, 47)), u * 11.8 + Vector((0, 0, 56.5)), u * 7.4 + Vector((0, 0, 57.6))]
+        for q0, q1 in zip(p, p[1:]): barre(q0, q1, 1.7, ORANGE, n=10)
+        for q in p[1:3]: o = cyl(2.5, 4.2, mat=SOMBRE, n=14); o.data.transform(Matrix.Translation(q) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    etiquette("FICSIT", 14, 4.4, None, fond=(74, 78, 90), encre=(250, 149, 73), M=_cap_pose(-28, 21, .5)); etiquette("DATA", 11, 5, None, fond=(150, 96, 214), encre=(240, 242, 244), M=_cap_pose(-28, 28, .5))
+    for k in range(4): a = k * math.pi / 2 - .1; barre((20 * math.cos(a), 20 * math.sin(a), 8), (25 * math.cos(a), 25 * math.sin(a), 1.4), 1.2, ACIER, n=8); cyl(3.6, 1.4, loc=(25.5 * math.cos(a), 25.5 * math.sin(a), .7), mat=SOMBRE, n=12)
+
+@design
+def CapsuleCassee():
+    """Capsule après la rentrée : penchée, noircie, un quart de la coque arraché sur les couples et l'électronique, tuiles manquantes, câbles qui pendent."""
+    suie = matiere("suie", (88, 72, 62), met=0.15, rug=0.75, usure=0.9, salete=1.0, bruit=0.5, sombre=(16, 12, 10), rayures=1.0, relief=0.5); blanc = matiere("peinture_brulee", (168, 156, 142), met=0.15, rug=0.6, usure=1.0, salete=1.0, bruit=0.45, sombre=(40, 28, 20), rayures=1.0)
+    tuile = matiere("tuile_th", (44, 34, 30), met=0.0, rug=0.9, bruit=0.5, usure=0.9, sombre=(10, 8, 7), relief=0.7); braise = matiere("braise", (255, 96, 20), rug=0.6, lum=1.8, usure=0, salete=0); dedans = matiere("dedans", (30, 30, 34), met=0.5, rug=0.7)
+    debut = len(OBJS); n = 32; trou = range(21, 28)      # secteurs arrachés, face à l'icône
+    rnd = random.Random(7)
+    def coque(z0, z1, mat, bord=0.0):
+        P, F = [], []
+        for k in range(n):
+            if k in trou: continue
+            i = len(P); h = z1 - (rnd.uniform(0, 4.5) if (k + 1) in trou or (k - 1) in trou else 0)
+            for z, e in ((z0, 0), (h, 0), (h, 1.5), (z0, 1.5)):
+                for j in (k, k + 1): a = 2 * math.pi * j / n; r = _cap_r(z) - e + (bord * rnd.uniform(-1, 1) if (j in trou or j - 1 in trou) else 0); P.append((r * math.cos(a), r * math.sin(a), z))
+            F += [(i, i + 1, i + 3, i + 2), (i + 2, i + 3, i + 5, i + 4), (i + 4, i + 5, i + 7, i + 6), (i, i + 2, i + 4, i + 6), (i + 1, i + 7, i + 5, i + 3)]
+        me = bpy.data.meshes.new("c"); me.from_pydata(P, [], F); o = bpy.data.objects.new("c", me); SC.collection.objects.link(o); fin(o, mat)
+    coque(12, 22, suie, 1.2); coque(22, 40, blanc, 1.2)
+    fin(profil_revolution([(0, 5.4), (15, 6.2), (22, 9), (24, 12)], 24), tuile); _tuiles(tuile, (3, 4, 9, 14, 15, 16, 24, 25, 33))
+    cyl(21, 2, loc=(0, 0, 13), mat=dedans, n=24); cyl(8, 24, loc=(0, 0, 26), mat=dedans, n=16, r2=5)
+    for k in (21, 24, 28):                                   # couples mis à nu, le deuxième tordu
+        a = 2 * math.pi * k / n; t = .16 if k == 24 else 0; barre((22.4 * math.cos(a), 22.4 * math.sin(a), 13), (15.4 * math.cos(a + t), 15.4 * math.sin(a + t), 28), 1.2, ACIER, n=8); barre((15.4 * math.cos(a + t), 15.4 * math.sin(a + t), 28), (9.8 * math.cos(a), 9.8 * math.sin(a), 40), 1.2, ACIER, n=8)
+    for z in (20, 30): 
+        for k in range(21, 28): a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n; r = _cap_r(z) - 1.6; barre((r * math.cos(a0), r * math.sin(a0), z), (r * math.cos(a1), r * math.sin(a1), z), .9, SOMBRE, n=6)
+    am = 2 * math.pi * 24.5 / n; u = Vector((math.cos(am), math.sin(am), 0)); t_ = Vector((-u.y, u.x, 0))
+    for dz, dt, m in ((16.5, -5, GRIS), (17, 4, SOMBRE), (24, 0, GRIS)): o = boite(7, 6, 6, mat=m, bevel=0.6); o.data.transform(Matrix.Translation(u * 11 + t_ * dt + Vector((0, 0, dz))) @ Matrix.Rotation(am + dt * .06, 4, "Z"))
+    for dt, dz in ((-3, 20), (2.4, 27.4)): sphere(1.3, loc=u * 14 + t_ * dt + Vector((0, 0, dz)), mat=braise, n=8)
+    cable([u * 12 + t_ * 3 + Vector((0, 0, 26)), u * 22 + t_ * 5 + Vector((0, 0, 22)), u * 25 + t_ * 4 + Vector((0, 0, 12)), u * 27 + t_ * 6 + Vector((0, 0, 6))], .8, NOIR); cable([u * 11 - t_ * 5 + Vector((0, 0, 28)), u * 19 - t_ * 7 + Vector((0, 0, 24)), u * 22 - t_ * 6 + Vector((0, 0, 17))], .7, ORANGE)
+    anneau_plat(8, 10.6, 1.8, (0, 0, 40.4), ORANGE, n=24); cyl(8.6, 3.4, loc=(1, 0, 42), rot=(0, .14, 0), mat=SOMBRE, n=18, bevel=0.5)
+    etiquette("FICSIT", 15, 4.6, None, fond=(168, 156, 142), encre=(150, 80, 34), M=_cap_pose(-30, 24, .5))
+    R = Matrix.Translation((0, 0, 3.6)) @ Matrix.Rotation(math.radians(13), 4, u.cross(Vector((0, 0, 1))).normalized() * -1)      # posée de travers
+    for o in OBJS[debut:]: o.data.transform(R)
+    # le panneau arraché, à ses pieds
+    o = boite(15, 11, 1.4, mat=blanc, bevel=0.4); o.data.transform(Matrix.Translation(u * 34 + t_ * -7 + Vector((0, 0, 2.4))) @ Matrix.Rotation(am + .5, 4, "Z") @ Matrix.Rotation(.2, 4, "X"))

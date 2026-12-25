@@ -1212,6 +1212,37 @@ class PROJETFUSION_API UPFRecipe_MissionHelium3 : public UPFRecipeBase
 {
 	GENERATED_BODY()
 };
+/** Capsules de la catapulte (2026-12-25) : balise, capsules, et recyclage des capsules cassées. */
+UCLASS()
+class PROJETFUSION_API UPFRecipe_Balise : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CapsuleRessources : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_CapsuleDisque : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_RecycleCapsuleTri : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_RecycleCapsuleBatterie : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
+class PROJETFUSION_API UPFRecipe_SondeRemiseEnEtat : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
 /** Disques durs récupérés sur les épaves restées en orbite (2026-12-24, choix de tktoma). */
 UCLASS()
 class PROJETFUSION_API UPFRecipe_MissionEpaves : public UPFRecipeBase

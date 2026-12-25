@@ -425,6 +425,9 @@ namespace PFBalance
 	/** Capsule orbitale : retombe à cette distance (cm) d'un gisement tiré au hasard. */
 	constexpr float CapsuleLandingOffsetMin = 3000.f;
 	constexpr float CapsuleLandingOffsetMax = 8000.f;
+	/** 25/12 (tktoma) : jamais à moins de 100 m du tir, et seulement après ce temps passé en orbite (s). */
+	constexpr float CapsuleMinDistance = 10000.f;
+	constexpr float CapsuleFlightSeconds = 240.f;
 
 	// ---------------------------------------------------------- Phase 6 « L'Arche » (prototype, 2026-12-11)
 	/** Dernier palier ouvert par la phase de l'Arche (paliers 10 et 11 du mod). */
@@ -563,6 +566,10 @@ namespace PFBalance
 			{ TEXT("PastilleDHe3"), 87000 },
 			{ TEXT("CapsuleOrbitale"), 12000000 },
 			{ TEXT("SondeExtraction"), 3800000 },
+			{ TEXT("CapsuleRessources"), 11500000 },
+			{ TEXT("CapsuleDisque"), 11800000 },
+			{ TEXT("CapsuleCassee"), 900000 },
+			{ TEXT("Balise"), 12000 },
 			// Pièces communes et pièces de l'Arche (2026-12-24)
 			{ TEXT("ElectrodeGraphite"), 13 },
 			{ TEXT("PlaqueComposite"), 920 },

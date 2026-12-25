@@ -173,21 +173,22 @@ void PFData::ApplyMilestones()
 
 	CDO<UPFSchematic_Catapulte>()->PFSet(
 		LOCTEXT("S_Catapulte", "Projet Fusion X : Catapulte orbitale"),
-		LOCTEXT("S_Catapulte_D", "Catapulte orbitale et capsules : chaque capsule retombe au hasard sur la carte avec un butin extraterrestre (Somersloops, sphères de Mercer, limaces, disque dur)."),
+		LOCTEXT("S_Catapulte_D", "Catapulte, sonde d'extraction, balise et capsules orbitales : chaque capsule retombe au hasard sur la carte, loin du tir, avec des Somersloops et des sphères de Mercer. Les capsules cassées se recyclent."),
 		11,
 		{ Amt(ChargePropulsion, 20), Amt(BlindageEtrange, 50), Amt(StabilisateurChamp, 20) },
-		{ UPFBuild_CatapulteOrbitale::StaticClass(), UPFRecipe_CapsuleOrbitale::StaticClass() },
+		{ UPFBuild_CatapulteOrbitale::StaticClass(), UPFRecipe_SondeExtraction::StaticClass(), UPFRecipe_Balise::StaticClass(), UPFRecipe_CapsuleOrbitale::StaticClass(),
+		  UPFRecipe_SondeRemiseEnEtat::StaticClass(), UPFRecipe_RecycleCapsuleTri::StaticClass(), UPFRecipe_RecycleCapsuleBatterie::StaticClass() },
 		1200.f);
 	CDO<UPFSchematic_Catapulte>()->PFAddRecipeWithoutProduct(UPFRecipe_LancementCapsule::StaticClass(), LOCTEXT("R_Lancement_Jalon", "Lancement d'une capsule"),
-		LOCTEXT("R_Lancement_Jalon_D", "Recette de la catapulte : 1 capsule et 1 charge de propulsion. La capsule retombe au hasard sur la carte, avec un butin extraterrestre."), LoadIcon(TEXT("CapsuleOrbitale")));
+		LOCTEXT("R_Lancement_Jalon_D", "Recette de la catapulte : la capsule orbitale retombe au hasard sur la carte quelques minutes après le tir, avec une balise et un butin extraterrestre."), LoadIcon(TEXT("CapsuleOrbitale")));
 	CDO<UPFSchematic_Catapulte>()->PFSetDependencies({ UPFSchematic_Antimatiere::StaticClass() });
 
 	CDO<UPFSchematic_Prospection>()->PFSet(
 		LOCTEXT("S_Prospection", "Projet Fusion XI : Prospection spatiale"),
-		LOCTEXT("S_Prospection_D", "Sondes d'extraction : lancées par la catapulte, elles reviennent après 10 minutes avec de l'iridium, de la poussière d'étoile, de l'hélium-3 ou des disques durs."),
+		LOCTEXT("S_Prospection_D", "Capsules de ressources (iridium, poussière d'étoile, hélium-3) et capsules de récupération (disques durs) : lancées par la catapulte, elles reviennent cassées après 10 minutes."),
 		11,
 		{ Amt(CapsuleOrbitale, 10), Amt(BatteriePhotonique, 100), Amt(ChargePropulsion, 20) },
-		{ UPFRecipe_SondeExtraction::StaticClass(), UPFRecipe_MissionIridium::StaticClass(), UPFRecipe_MissionPoussiere::StaticClass(), UPFRecipe_MissionHelium3::StaticClass(),
+		{ UPFRecipe_CapsuleRessources::StaticClass(), UPFRecipe_CapsuleDisque::StaticClass(), UPFRecipe_MissionIridium::StaticClass(), UPFRecipe_MissionPoussiere::StaticClass(), UPFRecipe_MissionHelium3::StaticClass(),
 		  UPFRecipe_MissionEpaves::StaticClass() },
 		1200.f);
 	CDO<UPFSchematic_Prospection>()->PFSetDependencies({ UPFSchematic_Catapulte::StaticClass() });

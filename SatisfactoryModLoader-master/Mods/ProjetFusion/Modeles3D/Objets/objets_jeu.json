@@ -1435,5 +1435,81 @@
    104.3
   ],
   "triangles": 802
+ },
+ "Balise": {
+  "base": "design",
+  "emplacements": [
+   {
+    "nom": "PF_Balise_0",
+    "texture": "T_Balise_BC",
+    "refl_mod": "T_Balise_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "pulsation": 0.8
+   }
+  ],
+  "taille_cm": [
+   69.8,
+   65.1,
+   116.5
+  ],
+  "triangles": 1124
+ },
+ "CapsuleRessources": {
+  "base": "design",
+  "emplacements": [
+   {
+    "nom": "PF_CapsuleRessources_0",
+    "texture": "T_CapsuleRessources_BC",
+    "refl_mod": "T_CapsuleRessources_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_CapsuleRessources_N"
+   }
+  ],
+  "taille_cm": [
+   111.2,
+   116.5,
+   116.5
+  ],
+  "triangles": 2356
+ },
+ "CapsuleDisque": {
+  "base": "design",
+  "emplacements": [
+   {
+    "nom": "PF_CapsuleDisque_0",
+    "texture": "T_CapsuleDisque_BC",
+    "refl_mod": "T_CapsuleDisque_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_CapsuleDisque_N"
+   }
+  ],
+  "taille_cm": [
+   119.7,
+   121.7,
+   124.4
+  ],
+  "triangles": 1488
+ },
+ "CapsuleCassee": {
+  "base": "design",
+  "emplacements": [
+   {
+    "nom": "PF_CapsuleCassee_0",
+    "texture": "T_CapsuleCassee_BC",
+    "refl_mod": "T_CapsuleCassee_MRE",
+    "lumiere": 4.0,
+    "mode": "design",
+    "normal_mod": "T_CapsuleCassee_N"
+   }
+  ],
+  "taille_cm": [
+   110.1,
+   144.3,
+   105.3
+  ],
+  "triangles": 2140
  }
 }

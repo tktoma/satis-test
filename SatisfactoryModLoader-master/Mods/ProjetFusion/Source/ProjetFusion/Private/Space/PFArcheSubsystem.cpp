@@ -169,7 +169,7 @@ void APFArcheSubsystem::Tick(float DeltaSeconds)
 			{
 				bPremierReleve = false;
 				Deploye = bAscenseur ? 1.f : 0.f;
-				for (int32 Index = 0; Index < 4; ++Index) { Montage[Index] = Cible[Index]; }
+				for (int32 Index = 0; Index < 4; ++Index) { Montage[Index] = Cible[Index]; Affiche[Index] = Cible[Index]; }
 			}
 		}
 	}
@@ -205,10 +205,10 @@ void APFArcheSubsystem::Tick(float DeltaSeconds)
 		ApercuTemps += DeltaSeconds;
 		const float T = ApercuTemps;
 		Etat.Montage[0] = FMath::Clamp(T / 25.f, 0.f, 1.f);
-		Etat.Montage[1] = FMath::Clamp((T - 18.f) / 18.f, 0.f, 1.f);
-		Etat.Montage[2] = FMath::Clamp((T - 36.f) / 12.f, 0.f, 1.f);
-		Etat.Montage[3] = FMath::Clamp((T - 48.f) / 5.f, 0.f, 1.f);
-		if (T > 120.f) { Apercu = EPFArcheApercu::Aucun; }
+		Etat.Montage[1] = FMath::Clamp((T - 18.f) / 30.f, 0.f, 1.f);
+		Etat.Montage[2] = FMath::Clamp((T - 48.f) / 12.f, 0.f, 1.f);
+		Etat.Montage[3] = FMath::Clamp((T - 60.f) / 5.f, 0.f, 1.f);
+		if (T > 132.f) { Apercu = EPFArcheApercu::Aucun; }
 	}
 	else if (Apercu == EPFArcheApercu::Depart)
 	{
@@ -222,6 +222,22 @@ void APFArcheSubsystem::Tick(float DeltaSeconds)
 	Etat.bParti = Etat.Lancement < 0.f && (bPartieFinie || bVaisseauParti); // pendant le lancement, la porte suit la séquence
 	DernierLancement = Etat.Lancement;
 
+	// Rien n'apparaît ni ne disparaît d'un coup (25/12). Quand il reste moins à montrer qu'avant, l'Arche se démonte dans l'ordre inverse :
+	// lumières, antennes, bras, puis anneaux et colonne, en une vingtaine de secondes.
+	static constexpr float DureeDemontage[4] = { 9.f, 6.f, 3.f, 2.f };
+	bool bAuDessus = false;                                             // une étape plus haute est encore en train de se démonter
+	for (int32 Index = 3; Index >= 0; --Index)
+	{
+		const float Voulu = Etat.Montage[Index];
+		if (Voulu >= Affiche[Index]) { Affiche[Index] = FMath::FInterpConstantTo(Affiche[Index], Voulu, DeltaSeconds, 0.2f); }
+		else
+		{
+			if (!bAuDessus) { Affiche[Index] = FMath::FInterpConstantTo(Affiche[Index], Voulu, DeltaSeconds, 1.f / DureeDemontage[Index]); }
+			bAuDessus = true;
+		}
+		Etat.Montage[Index] = Affiche[Index];
+		bVisible |= Affiche[Index] > 0.f;
+	}
 	if (!bVisible) { RetireRig(); return; }
 	if (AssureRig()) { Rig->Avance(DeltaSeconds, Etat); }
 }

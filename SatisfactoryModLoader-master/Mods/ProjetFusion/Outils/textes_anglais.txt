@@ -29,9 +29,9 @@ Codex_Laser_T|The laser miner takes no Power Shards: it delivers 1,200 items per
 Codex_Anti|Projet Fusion: antimatter
 Codex_Anti_T|Antimatter destroys any matter it touches. One mistake, and nobody is left.\n\n• The accumulator only makes it if a magnetic trap stands against it. It only comes out through the trap, never through the accumulator's belts.\n• After the trap, it only travels on a magnetic conveyor, to a machine or another trap.\n• A normal belt, a splitter, a container, your inventory: explosion, every pioneer dies.\n• The trap draws 500 MW at all times. If it loses power with antimatter inside: explosion.\n• Buildings are not destroyed; the antimatter disappears.
 Codex_Cata|Projet Fusion: orbital catapult
-Codex_Cata_T|The orbital catapult sends capsules into low orbit. They do not come back where you expect them.\n\n• Each launch uses 1 capsule and 1 propulsion charge.\n• The capsule lands at random on the map: the crate shows on the compass and the map, with its position in the chat.\n• Inside: Somersloops, Mercer Spheres, power slugs, a hard drive.
+Codex_Cata_T|The orbital catapult sends capsules into low orbit. They do not come back where you expect them.\n\n• One orbital capsule: 1 beacon, 1 extraction probe and 1 propulsion charge.\n• It stays 4 minutes in orbit, then lands anywhere on the map, at least 100 m from the launch.\n• Follow its light beacon: the crate is also on the compass and the map, with its position in the chat.\n• Inside: Somersloops, Mercer Spheres and the broken capsule.\n• A broken capsule can be recycled (sorting machine, constructor, assembler) or sunk.
 Codex_Prosp|Projet Fusion: space prospecting
-Codex_Prosp_T|Extraction probes fetch from the asteroids what the planet does not have.\n\n• A mission lasts 10 minutes and uses 2 propulsion charges; the probe comes back.\n• Iridium (200), stardust (100) or helium-3 (300 m³): pick the recipe of the catapult.\n• These resources open space materials, then the Ark.
+Codex_Prosp_T|Some capsules do come back to the catapult. In poor shape, but full.\n\n• Resource capsule (1 probe, 1 propulsion charge): iridium (200), stardust (100) or helium-3 (300 m³), depending on the mission you choose.\n• Salvage capsule (the same, with 5 photonic batteries): 5 hard drives taken from wrecks in orbit.\n• A mission lasts 10 minutes. The capsule returns under a parachute and comes out broken, to recycle or sink.\n• These resources open the way to space materials, then to the Ark.
 Codex_Degen|Projet Fusion: degenerate matter
 Codex_Degen_T|Beyond atoms: the matter the Ark will be made of.\n\n• Quark-gluon plasma: 20 plasma + 1 neutron charge in the accumulator (10,000 MW).\n• Compressed blocks: 100 ores (iron, copper, limestone or coal) in a constructor.\n• Neutronium: 25 blocks, 1 singularity cell and 10 quark-gluon plasma, in the accumulator (8,000 MW).\n• Neutronium plates: assembler, with encased beams.
 Codex_Magn|Projet Fusion: extreme magnetism
@@ -264,7 +264,7 @@ R_BlocCalcaire|Compressed Limestone Block
 R_BlocCharbon|Compressed Coal Block
 R_Lancement|Orbital Capsule Launch
 R_Lancement_Jalon|Capsule Launch
-R_Lancement_Jalon_D|Catapult recipe: 1 capsule and 1 propulsion charge. The capsule lands at random on the map, with alien loot.
+R_Lancement_Jalon_D|Catapult recipe: the orbital capsule lands at random on the map a few minutes after launch, with a beacon and alien loot.
 R_MissionIr|Mission: Iridium
 R_MissionPous|Mission: Stardust
 R_MissionHe3|Mission: Helium-3
@@ -316,9 +316,9 @@ S_Antimatiere_D|Antimatter (accumulator), magnetic trap, magnetic conveyor and p
 S_Laser2|Projet Fusion IX: Laser Extraction II
 S_Laser2_D|Miner Module Mk.3 (4,800 items/min with the laser miner) and Extractor Module Mk.2 (3,600 m³/min).
 S_Catapulte|Projet Fusion X: Orbital Catapult
-S_Catapulte_D|Orbital catapult and capsules: each capsule lands at random on the map with alien loot (Somersloops, Mercer Spheres, slugs, hard drive).
+S_Catapulte_D|Catapult, extraction probe, beacon and orbital capsules: each capsule lands at random on the map, far from the launch, with Somersloops and Mercer Spheres. Broken capsules can be recycled.
 S_Prospection|Projet Fusion XI: Space Prospecting
-S_Prospection_D|Extraction probes: launched by the catapult, they come back after 10 minutes with iridium, stardust, helium-3 or hard drives.
+S_Prospection_D|Resource capsules (iridium, stardust, helium-3) and salvage capsules (hard drives): launched by the catapult, they come back broken after 10 minutes.
 S_Magnetisme|Projet Fusion VII: Extreme Magnetism
 S_Magnetisme_D|Magnetic monopoles, monopole coils, strange matter and strange plating; quark processors and field stabilizers.
 S_Spatiaux|Projet Fusion XII: Space Materials
@@ -506,9 +506,20 @@ Antimatiere_D|Inverted matter: on contact with matter, everything vanishes in a 
 ChargePropulsion|Propulsion Charge
 ChargePropulsion_D|Antimatter confined between two neutronium plates: the fuel of the Ark's thruster.
 CapsuleOrbitale|Orbital Capsule
-CapsuleOrbitale_D|Armored capsule launched by the orbital catapult. It lands at random on the map with alien loot.
+CapsuleOrbitale_D|Beacon capsule for the catapult. It does not come back: after a few minutes in orbit it lands 100 m from the launch or much farther away, with Somersloops and Mercer Spheres. Follow its beacon.
 SondeExtraction|Extraction Probe
-SondeExtraction_D|Reusable probe: the catapult launches it to the asteroids or the orbital wrecks; it comes back with iridium, stardust, helium-3 or hard drives.
+SondeExtraction_D|The heart of the three catapult capsules: sensors, arm and drill. It does not survive the return, but part of it can be recycled.
+R_RecycleTri|Capsule Recycling: Metals
+R_RecycleBatterie|Capsule Recycling: Batteries
+R_SondeRemise|Refurbished Probe
+Balise|Orbital Beacon
+Balise_D|Strobe light and transmitter. Mounted on an orbital capsule, it lets you find it after it lands.
+CapsuleRessources|Resource Capsule
+CapsuleRessources_D|Sampling capsule for the catapult: iridium, stardust or helium-3, depending on the chosen mission. It comes back broken, with its haul.
+CapsuleDisque|Salvage Capsule
+CapsuleDisque_D|Capsule with a claw and photonic batteries for the catapult. It picks hard drives off wrecks in orbit and comes back broken.
+CapsuleCassee|Broken Capsule
+CapsuleCassee_D|What is left of a capsule after re-entry. The sorting machine, the constructor or the assembler recover part of it; the rest goes to the AWESOME Sink.
 MAM_Diss_D|All machines produce 5% less heat (cumulative: up to -20% with all four levels).
 MAM_Seuil_D|Load only produces heat 5% later (cumulative: +20% with all four levels). Overheating comes that much later.
 MAM_Diss1|Dissipation I

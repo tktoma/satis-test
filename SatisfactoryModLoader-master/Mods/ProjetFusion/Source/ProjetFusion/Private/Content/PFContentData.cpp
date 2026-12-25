@@ -47,7 +47,7 @@ namespace PFData
 	TSubclassOf<UFGItemDescriptor> CarbureBore, CelluleTh, Gypse, Verre, Saumure, SolutionTR, AcideBorique, CarbOxy, Electrode, PlaqueComposite;
 	TSubclassOf<UFGItemDescriptor> BobineAimants, MethaneBrut, DechetsIrr, TigeCu, Graphite, NitrureBore, Stabilisateur, BidonAzote, LaineRoche, Hydrogene;
 	TSubclassOf<UFGItemDescriptor> Ammoniac, MatiereExotique, ChargeNeutrons, CapsuleTrouNoir, TrouNoir, TrouNoirEncapsule, EmetteurLaser;
-	TSubclassOf<UFGItemDescriptor> BatteriePhotonique, Plasma, ArcheCoque, CapsuleOrbitale, SondeExtraction, ArchePropulseur, ArcheMoteur, ArcheCoeur;
+	TSubclassOf<UFGItemDescriptor> BatteriePhotonique, Plasma, ArcheCoque, CapsuleOrbitale, SondeExtraction, Balise, CapsuleRessources, CapsuleDisque, CapsuleCassee, ArchePropulseur, ArcheMoteur, ArcheCoeur;
 	TSubclassOf<UFGItemDescriptor> PlasmaQG, BlocCompresse, Neutronium, PlaqueNeutronium, Monopole, BobineMonopolaire, MatiereEtrange, BlindageEtrange;
 	TSubclassOf<UFGItemDescriptor> ProcesseurQuarks, StabilisateurChamp, Iridium, PoussiereEtoile, Helium3, AlliageIrNeutronium, CristalStellaire;
 	TSubclassOf<UFGItemDescriptor> PastilleDHe3, Antimatiere, ChargePropulsion;
@@ -218,6 +218,10 @@ namespace PFData
 		ArcheCoque = I<UPFDesc_ArcheCoque>();
 		CapsuleOrbitale = I<UPFDesc_CapsuleOrbitale>();
 		SondeExtraction = I<UPFDesc_SondeExtraction>();
+		Balise = I<UPFDesc_Balise>();
+		CapsuleRessources = I<UPFDesc_CapsuleRessources>();
+		CapsuleDisque = I<UPFDesc_CapsuleDisque>();
+		CapsuleCassee = I<UPFDesc_CapsuleCassee>();
 		ArchePropulseur = I<UPFDesc_ArchePropulseur>();
 		ArcheMoteur = I<UPFDesc_ArcheMoteur>();
 		ArcheCoeur = I<UPFDesc_ArcheCoeur>();

@@ -103,8 +103,12 @@ protected:
 
 /**
  * Catapulte orbitale (palier 11, 2026-12-12) : machine à recettes à électricité variable.
- *  - Lancement de capsule : la capsule retombe au hasard sur la carte, dans une caisse marquée (butin extraterrestre).
- *  - Missions de sonde : la sonde revient avec de l'iridium, de la poussière d'étoile ou de l'hélium-3.
+ * Trois capsules (25/12, tktoma), fabriquées à partir d'une sonde et d'une charge de propulsion :
+ *  - orbitale (avec une balise) : ne revient pas ici. Après CapsuleFlightSeconds, elle retombe à 100 m du tir ou plus, avec des
+ *    Somersloops et des sphères de Mercer (caisse du jeu + APFLandedCapsule) ;
+ *  - de ressources : 3 missions (iridium, poussière d'étoile, hélium-3), revient sous parachute ;
+ *  - de récupération (avec des batteries photoniques) : disques durs des épaves en orbite, revient aussi.
+ * Toutes reviennent cassées : UPFDesc_CapsuleCassee, à recycler ou à broyer.
  * Parent du Blueprint Build_CatapulteOrbitale (2 entrées tapis, 2 sorties tapis, 1 sortie tuyau, prise, courbe d'électricité).
  */
 UCLASS()
@@ -112,14 +116,25 @@ class PROJETFUSION_API APFOrbitalCatapult : public AFGBuildableManufacturerVaria
 {
 	GENERATED_BODY()
 public:
-	/** Lancements de capsule terminés depuis le dernier appel (thread de jeu, APFSpaceSubsystem). */
-	int32 TakePendingLaunches() { return PendingLaunches.Set(0); }
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void Dismantle_Implementation() override;
+
+	/** Étapes d'un cycle, en secondes : tir, retour au-dessus de la catapulte (parachute), pose, descente dans le tube. Partagé par les
+	 *  animations, les sons et la fenêtre. */
+	struct FFlightPlan { float Launch = 0.f; float Return = 0.f; float Descent = 0.f; float Slide = 0.f; };
+	static FFlightPlan PlanFlight(float Cycle, bool bReturns);
+	/** Capsules orbitales encore en l'air : secondes avant leur chute (répliqué). */
+	const TArray<float>& GetFlights() const { return Flights; }
+	/** Serveur, thread de jeu : nouveaux tirs, temps qui passe ; renvoie le nombre de capsules qui retombent maintenant. */
+	int32 UpdateFlights(float Dt);
 
 protected:
 	virtual void Factory_TickProducing(float dt) override;
 	/** Recette sans produit (lancement de capsule) : rien à répartir sur les sorties. */
 	virtual bool AssignOutputAccessIndices(TSubclassOf<UFGRecipe> Recipe) override;
 
+	/** Lancements terminés, comptés par le thread de l'usine. */
 	FThreadSafeCounter PendingLaunches;
+	UPROPERTY(SaveGame, Replicated) TArray<float> Flights;
 	float LastProgress = 0.f;
 };

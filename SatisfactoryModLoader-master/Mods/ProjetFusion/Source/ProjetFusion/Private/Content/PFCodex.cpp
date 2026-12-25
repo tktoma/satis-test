@@ -243,15 +243,18 @@ void PFCodex::CreateMessages()
 	AddMessage(TEXT("PFCodex_Catapulte"), UPFSchematic_Catapulte::StaticClass(),
 		LOCTEXT("Codex_Cata", "Projet Fusion : catapulte orbitale"),
 		LOCTEXT("Codex_Cata_T", "La catapulte orbitale envoie des capsules en orbite basse. Elles ne reviennent pas où on les attend.\n\n"
-			"• Chaque lancement consomme 1 capsule et 1 charge de propulsion.\n"
-			"• La capsule retombe au hasard sur la carte : la caisse apparaît sur la boussole et la carte, avec sa position dans le chat.\n"
-			"• Dedans : Somersloops, sphères de Mercer, limaces de puissance, un disque dur."));
+			"• Une capsule orbitale : 1 balise, 1 sonde d'extraction et 1 charge de propulsion.\n"
+			"• Elle reste 4 minutes en orbite, puis retombe n'importe où sur la carte, à 100 m du tir au moins.\n"
+			"• Suivez sa balise lumineuse : la caisse est aussi sur la boussole et la carte, avec sa position dans le chat.\n"
+			"• Dedans : des Somersloops, des sphères de Mercer et la capsule cassée.\n"
+			"• Une capsule cassée se recycle (machine de tri, constructeur, assembleuse) ou se broie."));
 
 	AddMessage(TEXT("PFCodex_Prospection"), UPFSchematic_Prospection::StaticClass(),
 		LOCTEXT("Codex_Prosp", "Projet Fusion : prospection spatiale"),
-		LOCTEXT("Codex_Prosp_T", "Les sondes d'extraction vont chercher dans les astéroïdes ce que la planète n'a pas.\n\n"
-			"• Une mission dure 10 minutes et consomme 2 charges de propulsion ; la sonde revient.\n"
-			"• Iridium (200), poussière d'étoile (100) ou hélium-3 (300 m³) : choisissez la recette de la catapulte.\n"
+		LOCTEXT("Codex_Prosp_T", "Certaines capsules reviennent à la catapulte. En mauvais état, mais pleines.\n\n"
+			"• Capsule de ressources (1 sonde, 1 charge de propulsion) : iridium (200), poussière d'étoile (100) ou hélium-3 (300 m³), selon la mission choisie.\n"
+			"• Capsule de récupération (la même, avec 5 batteries photoniques) : 5 disques durs pris sur les épaves en orbite.\n"
+			"• Une mission dure 10 minutes. La capsule revient sous parachute et ressort cassée, à recycler ou à broyer.\n"
 			"• Ces ressources ouvrent les matériaux spatiaux, puis l'Arche."));
 
 	AddMessage(TEXT("PFCodex_Degeneree"), UPFSchematic_MatiereDegeneree::StaticClass(),

@@ -724,7 +724,7 @@ void UPFMachineFxComponent::TickLauncher(const AFGBuildableFactory* Machine, boo
 	//  - montée : la capsule monte dans le tube en accélérant, les voyants des anneaux s'allument à sa hauteur et
 	//    s'éteignent derrière elle, arcs sur les isolateurs ; l'iris de la bouche s'ouvre juste avant la sortie ;
 	//  - éjection : elle file vers le ciel (800 m) et disparaît ; les voyants flashent ; l'iris se referme ;
-	//  - mission (la recette rend la sonde) : à la fin du cycle elle revient sous parachute (de 300 m), se pose dans la
+	//  - mission (la recette rend quelque chose) : à la fin du cycle elle revient sous parachute (de 300 m), se pose dans la
 	//    bouche et redescend au fond du tube. Lancement simple de capsule : elle ne revient pas (elle tombe ailleurs).
 	const FPFFxLauncherDef& L = *LauncherDef;
 	LauncherClock += DeltaTime;
@@ -739,18 +739,8 @@ void UPFMachineFxComponent::TickLauncher(const AFGBuildableFactory* Machine, boo
 	const bool bReturn = bHasRecipe && UFGRecipe::GetProducts(Recipe).Num() > 0;
 	const float T = Progress * Cycle;
 
-	float TLaunch, TDescent = 0.f, TSlide = 0.f, TReturn = Cycle;
-	if (bReturn)
-	{
-		TLaunch = FMath::Clamp(0.25f * Cycle, 6.f, 45.f);
-		TDescent = FMath::Clamp(0.3f * Cycle, 6.f, 40.f);
-		TSlide = FMath::Min(5.f, 0.05f * Cycle);
-		TReturn = Cycle - TSlide - TDescent;
-	}
-	else
-	{
-		TLaunch = FMath::Max(0.5f * Cycle, Cycle - 8.f);
-	}
+	const APFOrbitalCatapult::FFlightPlan Plan = APFOrbitalCatapult::PlanFlight(Cycle, bReturn);
+	const float TLaunch = Plan.Launch, TDescent = Plan.Descent, TSlide = Plan.Slide, TReturn = Plan.Return;
 	const float TFlight = FMath::Clamp(TReturn - TLaunch, 0.5f, 4.f);
 	const float Land = L.MouthZ + 120.f;      // capsule juste au-dessus de la bouche quand le parachute retombe
 

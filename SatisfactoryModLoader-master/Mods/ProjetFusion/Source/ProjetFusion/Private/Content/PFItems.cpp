@@ -627,13 +627,37 @@ UPFDesc_ChargePropulsion::UPFDesc_ChargePropulsion()
 UPFDesc_CapsuleOrbitale::UPFDesc_CapsuleOrbitale()
 {
 	IconName = TEXT("CapsuleOrbitale");
-	PFSetup(LOCTEXT("CapsuleOrbitale", "Capsule orbitale"), LOCTEXT("CapsuleOrbitale_D", "Capsule blindée lancée par la catapulte orbitale. Elle retombe au hasard sur la carte avec un butin extraterrestre."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+	PFSetup(LOCTEXT("CapsuleOrbitale", "Capsule orbitale"), LOCTEXT("CapsuleOrbitale_D", "Capsule à balise pour la catapulte. Elle ne revient pas : après quelques minutes en orbite, elle retombe à 100 m du tir ou bien plus loin, avec des Somersloops et des sphères de Mercer. Suivez sa balise."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
 }
 
 UPFDesc_SondeExtraction::UPFDesc_SondeExtraction()
 {
 	IconName = TEXT("SondeExtraction");
-	PFSetup(LOCTEXT("SondeExtraction", "Sonde d'extraction"), LOCTEXT("SondeExtraction_D", "Sonde réutilisable : la catapulte la lance vers les astéroïdes ou les épaves en orbite ; elle revient avec de l'iridium, de la poussière d'étoile, de l'hélium-3 ou des disques durs."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+	PFSetup(LOCTEXT("SondeExtraction", "Sonde d'extraction"), LOCTEXT("SondeExtraction_D", "Le cœur des trois capsules de la catapulte : capteurs, bras et foreuse. Elle ne survit pas au retour, mais une partie se recycle."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_Balise::UPFDesc_Balise()
+{
+	IconName = TEXT("Balise");
+	PFSetup(LOCTEXT("Balise", "Balise orbitale"), LOCTEXT("Balise_D", "Feu à éclats et émetteur. Montée sur une capsule orbitale, elle permet de la retrouver après sa chute."), EResourceForm::RF_SOLID, EStackSize::SS_MEDIUM);
+}
+
+UPFDesc_CapsuleRessources::UPFDesc_CapsuleRessources()
+{
+	IconName = TEXT("CapsuleRessources");
+	PFSetup(LOCTEXT("CapsuleRessources", "Capsule de ressources"), LOCTEXT("CapsuleRessources_D", "Capsule de prélèvement pour la catapulte : iridium, poussière d'étoile ou hélium-3, selon la mission choisie. Elle revient cassée, avec sa récolte."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_CapsuleDisque::UPFDesc_CapsuleDisque()
+{
+	IconName = TEXT("CapsuleDisque");
+	PFSetup(LOCTEXT("CapsuleDisque", "Capsule de récupération"), LOCTEXT("CapsuleDisque_D", "Capsule à pince et à batteries photoniques pour la catapulte. Elle décroche les disques durs des épaves en orbite et revient cassée."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
+}
+
+UPFDesc_CapsuleCassee::UPFDesc_CapsuleCassee()
+{
+	IconName = TEXT("CapsuleCassee");
+	PFSetup(LOCTEXT("CapsuleCassee", "Capsule cassée"), LOCTEXT("CapsuleCassee_D", "Ce qui reste d'une capsule après la rentrée. La machine de tri, le constructeur ou l'assembleuse en récupèrent une partie ; le reste va au broyeur AWESOME."), EResourceForm::RF_SOLID, EStackSize::SS_SMALL);
 }
 
 #undef LOCTEXT_NAMESPACE
