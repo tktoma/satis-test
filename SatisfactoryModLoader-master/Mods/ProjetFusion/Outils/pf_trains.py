@@ -43,7 +43,9 @@ REGLAGES = {"FGFactoryConnectionComponent": ("mDirection", "mConnector", "mConne
 # Niveaux de détail : (part des triangles gardée, taille à l'écran sous laquelle il sert), comme pf_machines.py.
 NIVEAUX = ((1.0, 1.0), (0.5, 0.15), (0.2, 0.05))
 # Caisse de la locomotive : allégée plus tard (vers 260 m au lieu de 100 m), sinon une fente s'ouvre dans l'anneau de queue.
-NIVEAUX_PAR_MODELE = {"SM_LocomotiveMk2_Caisse": ((1.0, 1.0), (0.6, 0.06), (0.3, 0.035))}
+NIVEAUX_PAR_MODELE = {"SM_LocomotiveMk2_Caisse": ((1.0, 1.0), (0.6, 0.06), (0.3, 0.035)),
+                      # roues et bogies (25/12) : une roue simplifiée tourne de travers ; réduite seulement vers 60 m
+                      "SM_LocomotiveMk2_Roue": ((1.0, 1.0), (0.5, 0.025), (0.25, 0.01)), "SM_LocomotiveMk2_Bogie": ((1.0, 1.0), (0.5, 0.06), (0.25, 0.03))}
 OBLIGATOIRES = ("mDirection", "mForwardPeekAndGrabToBuildable", "mPipeConnectionType")
 MATERIAUX = {"MI_Factory_Base_01": "/Game/FactoryGame/-Shared/Material/MI_Factory_Base_01",
              "DecalColor_Masked": "/Game/FactoryGame/Buildable/-Shared/Material/DecalColor_Masked",

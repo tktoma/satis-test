@@ -356,40 +356,94 @@ NB = 12
 for k in range(NB): pose_("Barre", "caisse", "Barre", (-270 + 51.5 * k, 0, ZT + 5.5), k=k / (NB - 1))
 
 # --- bogie magnétique (origine : axe du bogie au sol des rails, x = 389)
+# 25/12 (tktoma : « animation saccadée + clip de texture sur les roues, les retravailler ») : le haut des roues, inclinées de 30°, entrait dans le
+# flanc et dans les bras. Flanc découpé en passages de roue, bras de suspension à l'extérieur, garde-roue. Contrôle : PF_ROUES=1 (aucun contact).
+from shapely.geometry import Polygon
+c30, s30 = math.cos(math.radians(30)), math.sin(math.radians(30))
+DXR, YR, ZR, RR = 164.5, 205.0, 97.0, 74.0                    # place des roues du jeu (os), rayon
+def rep(x0, s, x, u, h): return Vector((x0 + x, s * (YR + s30 * u + c30 * h), ZR + c30 * u - s30 * h))   # repère d'une roue : x le long du train, u vers le haut dans son plan, h vers l'extérieur
+def solide(A_, B_, cel, g, nom="solide"):                     # deux contours semblables reliés (concaves permis)
+    bm = bmesh.new(); a = [bm.verts.new(v) for v in A_]; b = [bm.verts.new(v) for v in B_]; n = len(a); bm.faces.new(a); bm.faces.new(b)
+    for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new(nom); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap")
+    o = bpy.data.objects.new(nom, me); C.sc.collection.objects.link(o); C.finish(o, cel, 0, g); return o
 g = []
 box((120, 330, 46), (0, 0, 186), "acier", 5, group=g); cyl(62, 36, (0, 0, 222), "gris", 4, verts=32, group=g); cyl(50, 14, (0, 0, 240), "chrome", 1, verts=32, group=g); cyl(66, 7, (0, 0, 214), "lumiere_vive", 0.5, verts=32, group=g)
+arche = [(DXR + 84 * math.cos(math.radians(w)), 88 + 84 * math.sin(math.radians(w))) for w in range(30, 151, 10)]           # passage de roue
+demi = [(240, 224), (260, 212), (264, 176), (252, 138)] + arche + [(78, 110)]
+flanc = Polygon(demi + [(-x, z) for x, z in reversed(demi)])
+def contour_(d): q = flanc.buffer(-d, join_style=2, mitre_limit=2).simplify(.4); return list(q.exterior.coords)[:-1]
 for s in (-1, 1):
-    contour = [(-258, 212), (-262, 178), (-236, 118), (-98, 104), (-74, 132), (74, 132), (98, 104), (236, 118), (262, 178), (258, 212), (236, 224), (-236, 224)]
-    for y0, y1, cel, ec, dz in ((252, 268, "secondaire", 1.0, 0), (266, 276, "gris", .92, 2)):
-        bm = bmesh.new(); A_ = [bm.verts.new((x * ec, s * y0, 168 + (z - 168) * ec)) for x, z in contour]; B_ = [bm.verts.new((x * ec * .985, s * y1, 168 + (z - 168) * ec * .93)) for x, z in contour]
-        bm.faces.new(A_); bm.faces.new(B_); n = len(A_)
-        for i in range(n): bm.faces.new((A_[i], A_[(i + 1) % n], B_[(i + 1) % n], B_[i]))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new("carter"); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap"); o = bpy.data.objects.new("carter", me); C.sc.collection.objects.link(o); C.finish(o, cel, 0, g)
-    box((300, 4, 9), (0, s * 277, 206), "lumiere_vive", 0.5, group=g); box((330, 5, 15), (0, s * 276, 206), "acier", 0.5, group=g)
-    for x in (-165, 165):
-        cyl(30, 12, (x, s * 274, 168), "primaire", 2.5, rot=RY, verts=24, group=g); cyl(17, 16, (x, s * 274, 168), "chrome", 1, rot=RY, verts=20, group=g)
-        poutre((x, s * 246, 150), (x, s * 226, 109), 30, "acier", 2, group=g)                                  # bras de roue
-        tube((x * .62, s * 236, 196), (x * .30, s * 200, 118), 9, "chrome", verts=12, group=g)
+    for d0, d1, y0, y1, cel in ((0, 1.2, 252, 266, "secondaire"), (6, 9, 266.2, 274, "gris")):
+        a_ = contour_(d0); b_ = [Vector((x, 0, z)) for x, z in contour_(d1)]
+        # même nombre de points des deux côtés : on ramène le deuxième contour sur le premier, point par point
+        ext = Polygon(contour_(d1)).exterior; from shapely.geometry import Point
+        b_ = [ext.interpolate(ext.project(Point(p))) for p in a_]
+        solide([(x, s * y0, z) for x, z in a_], [(q.x, s * y1, q.y) for q in b_], cel, g, "carter")
+    box((300, 4, 9), (0, s * 276, 203), "lumiere_vive", 0.5, group=g); box((330, 5, 15), (0, s * 275, 203), "acier", 0.5, group=g)
+    for e in (-1, 1):
+        x0 = e * DXR
+        # bras de suspension : du pivot, sous le milieu du flanc, au moyeu ; il longe la roue par l'extérieur (h = 25 à 35, la roue s'arrête à 20)
+        P0, P1 = (-e * 98, 30), (0, 0)
+        d = Vector((P1[0] - P0[0], P1[1] - P0[1])); d.normalize(); q = Vector((-d.y, d.x))
+        def bout(P, l, h): return rep(x0, s, P[0] + q.x * l, P[1] + q.y * l, h)
+        A_ = [bout(P0, 15, 25), bout(P1, 11, 25), bout(P1, -11, 25), bout(P0, -15, 25)]; B_ = [bout(P0, 11, 35), bout(P1, 8, 35), bout(P1, -8, 35), bout(P0, -11, 35)]
+        solide(A_, B_, "gris", g, "bras")
+        rot_n = (math.radians(-120 if s > 0 else 120), 0, 0)  # axe Z du cylindre le long de l'axe de la roue
+        for r_, h0, h1, cel in ((19, 24, 37, "primaire"), (11, 37, 41, "chrome")): cyl(r_, h1 - h0, tuple(rep(x0, s, 0, 0, (h0 + h1) / 2)), cel, 1.2, rot=rot_n, verts=24, group=g)
+        xp = x0 - e * 98
+        cyl(19, 34, (xp, s * 251, 111), "acier", 1.5, rot=RY, verts=24, group=g)                       # pivot du bras, tenu par le flanc
+        cyl(15, 8, (xp, s * 276, 128), "primaire", 1.5, rot=RY, verts=24, group=g); cyl(8, 12, (xp, s * 276, 128), "chrome", 0.8, rot=RY, verts=16, group=g)
+        # garde-roue : coque fine autour du haut de la roue, tenue par une patte sous le flanc
+        n_ = 12; an = [math.radians(38 + 104 * k / n_) for k in range(n_ + 1)]
+        coupe = ((79, -15), (79, 13), (82, 13), (82, -15))
+        bm = bmesh.new(); rg = [[bm.verts.new(rep(x0, s, r * math.cos(a), r * math.sin(a), h)) for r, h in coupe] for a in an]
+        for k in range(n_):
+            for m_ in range(4): bm.faces.new((rg[k][m_], rg[k][(m_ + 1) % 4], rg[k + 1][(m_ + 1) % 4], rg[k + 1][m_]))
+        bm.faces.new(rg[0]); bm.faces.new(rg[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new("garde"); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap"); o = bpy.data.objects.new("garde", me); C.sc.collection.objects.link(o); C.finish(o, "secondaire", 0, g)
+        box((34, 26, 24), (x0, s * 239, 186), "acier", 2, group=g)
+        tube((x0 * .62, s * 236, 196), (x0 * .30, s * 200, 118), 9, "chrome", verts=12, group=g)
     box((40, 70, 40), (0, s * 226, 186), "acier", 3, group=g)
     # patin de sustentation : longue semelle lumineuse au-dessus du rail, tenue par 2 vérins
-    box((186, 46, 30), (0, s * 186, 62), "gris", 4, group=g); box((170, 34, 6), (0, s * 186, 45), "lumiere_vive", 0.5, group=g); box((120, 30, 18), (0, s * 186, 84), "primaire", 4, group=g)
+    box((166, 46, 30), (0, s * 186, 62), "gris", 4, group=g); box((150, 34, 6), (0, s * 186, 45), "lumiere_vive", 0.5, group=g); box((112, 30, 18), (0, s * 186, 84), "primaire", 4, group=g)
     for x in (-42, 42): tube((x, s * 186, 88), (x, s * 178, 170), 8, "chrome", verts=12, group=g); cyl(13, 40, (x, s * 179, 150), "acier", 0.5, verts=14, group=g)
-    decal((96, 13), (0, s * 276.8, 184), HAZARD, "+Y" if s > 0 else "-Y", group=g)
+    decal((96, 13), (0, s * 274.8, 182), HAZARD, "+Y" if s > 0 else "-Y", group=g)
 piece("Bogie", g)
 pose_("Bogie", "wheelbase_front", "Os", (389, 0, 0)); pose_("Bogie", "wheelbase_back", "Os", (-389, 0, 0))
 
-# --- roue : bandage chromé, anneau lumineux, voile ajouré à 6 branches (axe Z local, dehors = +Z)
+# --- roue (axe Z local, dehors = +Z) : disque plein tourné d'un seul tenant (aucune pièce qui se chevauche), 5 pales en virgule, anneau lumineux
+# continu. Peu de détails qui tournent : à 240 km/h, 6 rayons identiques donnaient une roue qui saute (90° par image). La vitesse visible est
+# plafonnée par UPFWheelSpin (PFTrainWheels.h).
+def tourne(profil, cel, g, n=40):                             # surface de révolution, normale à gauche du sens (h, r) du profil
+    bm = bmesh.new()
+    def cercle(h, r): return [bm.verts.new((r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n), h)) for k in range(n)] if r > 0 else [bm.verts.new((0, 0, h))]
+    for p_, q_ in zip(profil, profil[1:]):                     # sommets à part pour chaque bande : lisse autour, arête nette entre deux bandes
+        a, b = cercle(*p_), cercle(*q_)
+        for k in range(n):
+            k2 = (k + 1) % n
+            if len(b) == 1: bm.faces.new((a[k], a[k2], b[0]))
+            elif len(a) == 1: bm.faces.new((a[0], b[k2], b[k]))
+            else: bm.faces.new((a[k], a[k2], b[k2], b[k]))
+    for f_ in bm.faces: f_.smooth = True
+    me = bpy.data.meshes.new("tourne"); bm.to_mesh(me); bm.free(); me.uv_layers.new(name="UVMap"); o = bpy.data.objects.new("tourne", me); C.sc.collection.objects.link(o)
+    C.finish(o, cel, 0, g); return o
 g = []
-lathe([(-17, 60), (-17, 70), (-12, 74), (12, 74), (17, 70), (17, 60)], 36, "chrome", g, axe="Z"); lathe([(-17, 60), (17, 60)], 36, "acier", g, interieur=True, axe="Z")
-for z in (-10, 10): cyl(61, 6, (0, 0, z), "caoutchouc", 0.5, verts=32, group=g)
-for z in (-1, 1):
-    tore(50, 3.4, (0, 0, z * 13), "lumiere_vive", segs=(32, 6), group=g); cyl(20, 12, (0, 0, z * 14), "secondaire", 3, verts=24, group=g); cyl(9, 5, (0, 0, z * 21), "chrome", 1, verts=16, group=g)
-    for k in range(6): a = k * math.pi / 3; box((28, 11, 6), (33 * math.cos(a), 33 * math.sin(a), z * 14), "gris", 0.5, rot=(0, 0, a), group=g)
+tourne([(-16, 63), (-16, 70), (-13, 74), (-5, 74)], "chrome", g); tourne([(-5, 74), (-4, 72.5), (4, 72.5), (5, 74)], "caoutchouc", g); tourne([(5, 74), (13, 74), (16, 70), (16, 64)], "chrome", g)
+tourne([(16, 64), (11, 60)], "lumiere_vive", g); tourne([(11, 60), (8, 57), (10, 24)], "acier", g); tourne([(10, 24), (17, 22), (19, 19), (19, 0)], "primaire", g)
+tourne([(-19, 0), (-19, 16), (-16, 20), (-9, 22)], "gris", g); tourne([(-9, 22), (-9, 36)], "acier", g); tourne([(-9, 36), (-13, 36), (-13, 55), (-9, 55)], "chrome", g); tourne([(-9, 55), (-9, 60)], "acier", g); tourne([(-9, 60), (-16, 63)], "secondaire", g)
+for k in range(5):
+    a0 = k * 2 * math.pi / 5; bas_, haut_ = [], []
+    bord = [(r, w) for r, w in ((25, -17), (33, -8), (42, 4), (50, 15), (57.5, 25))]                                  # bord d'attaque, puis retour par le bord de fuite
+    fuite = [(57.5, 46), (50, 40), (42, 33), (33, 27), (25, 23)]
+    for r, w in bord + fuite: w_ = a0 + math.radians(w); bas_.append((r * math.cos(w_), r * math.sin(w_), 7.0))
+    for (r, w) in [(r + (1.5 if r < 30 else -2 if r > 55 else 0), w + 2.6 * 40 / r) for r, w in bord] + [(r + (1.5 if r < 30 else -2 if r > 55 else 0), w - 2.6 * 40 / r) for r, w in fuite]:
+        w_ = a0 + math.radians(w); haut_.append((r * math.cos(w_), r * math.sin(w_), 15.5))
+    solide(bas_, haut_, "secondaire", g, "pale")
 piece("Roue", g)
-c30, s30 = math.cos(math.radians(30)), math.sin(math.radians(30))
 for b_, x0 in (("av", 389), ("ar", -389)):
-    for dx in (-164.5, 164.5):
-        for s in (-1, 1): pose_("Roue", "roue", "Os", (x0 + dx, s * 205, 97), z=(0, s * c30, -s30))
+    for dx in (-DXR, DXR):
+        for s in (-1, 1): pose_("Roue", "wheelbase_front" if b_ == "av" else "wheelbase_back", "Roue", (x0 + dx, s * YR, ZR), z=(0, s * c30, -s30))
 
 # --- attelage magnétique (origine x = 681, sort vers +X)
 g = []
@@ -439,6 +493,18 @@ if not os.environ.get("PF_SANS_EXPORT"):
     json.dump([dict(piece=p["piece"], os=p["os"], role=p["role"], pos=ue(p["pos"]), x=ue(p["x"]), z=ue(p["z"]), k=p["k"]) for p in POSES], open(os.path.join(OUT, "pieces.json"), "w"), indent=0)
 for o in objs.values(): o.hide_render = True
 bilan(corps)
+if os.environ.get("PF_ROUES"):                               # contrôle : chaque roue tourne d'un demi-secteur, aucun contact avec son bogie
+    from mathutils.bvhtree import BVHTree
+    def arbre(o, mat): return BVHTree.FromPolygons([mat @ v.co for v in o.data.vertices], [tuple(q.vertices) for q in o.data.polygons])
+    bog = arbre(objs["Bogie"], Matrix.Translation((389, 0, 0))); pire = 1e9
+    for p in POSES:
+        if p["piece"] != "Roue" or p["pos"].x < 0: continue
+        nb = 0
+        for k in range(12):
+            m = matrice(p) @ Matrix.Rotation(math.radians(6 * k), 4, "Z"); nb += len(bog.overlap(arbre(objs["Roue"], m)))
+            for v in objs["Roue"].data.vertices: pire = min(pire, bog.find_nearest(m @ v.co)[3])
+        print("ROUE", tuple(round(c, 1) for c in p["pos"]), "contacts :", nb)
+    print("ROUE jeu minimal : %.1f cm" % pire)
 if os.environ.get("PF_ENVERS"):                               # contrôle : rayons tirés de partout ; une face vue de dos est invisible en jeu, donc un trou
     from mathutils.bvhtree import BVHTree
     import random

@@ -198,6 +198,12 @@ void UPFLocomotiveFxComponent::Build(AFGLocomotive* Locomotive)
 			AddPiece(Def.Mesh, Name, Mesh, Bone, Rest.GetRelativeTransform(BoneRef));
 			continue;
 		}
+		if (Def.Role == EPFLocoRole::Roue)
+		{
+			const FTransform OnBogie = Rest.GetRelativeTransform(BoneRef);
+			Wheels.Add(AddPiece(Def.Mesh, Name, Mesh, Bone, OnBogie), OnBogie);
+			continue;
+		}
 		UStaticMeshComponent* Component = AddPiece(Def.Mesh, Name, Chassis, NAME_None, Rest);
 		if (!Component) { continue; }
 		FPiece& Piece = Pieces.AddDefaulted_GetRef();
@@ -570,6 +576,7 @@ void UPFLocomotiveFxComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	}
 
 	UpdateState(Locomotive, Move, DeltaTime);
+	Wheels.Update(Mesh, DeltaTime, Distance < PFLoco::AnimDistance);
 	if (Distance < PFLoco::AnimDistance)
 	{
 		if (Locomotive->IsDerailed()) { Pitch = Roll = Heave = PitchSpeed = 0.f; Chassis->SetRelativeTransform(BoneInMesh.Inverse()); }

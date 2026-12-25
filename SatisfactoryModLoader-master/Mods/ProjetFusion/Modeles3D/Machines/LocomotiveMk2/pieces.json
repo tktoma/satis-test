@@ -799,8 +799,8 @@
 },
 {
 "piece": "Roue",
-"os": "roue",
-"role": "Os",
+"os": "wheelbase_front",
+"role": "Roue",
 "pos": [
 224.5,
 205.0,
@@ -820,8 +820,8 @@
 },
 {
 "piece": "Roue",
-"os": "roue",
-"role": "Os",
+"os": "wheelbase_front",
+"role": "Roue",
 "pos": [
 224.5,
 -205.0,
@@ -841,8 +841,8 @@
 },
 {
 "piece": "Roue",
-"os": "roue",
-"role": "Os",
+"os": "wheelbase_front",
+"role": "Roue",
 "pos": [
 553.5,
 205.0,
@@ -862,8 +862,8 @@
 },
 {
 "piece": "Roue",
-"os": "roue",
-"role": "Os",
+"os": "wheelbase_front",
+"role": "Roue",
 "pos": [
 553.5,
 -205.0,
@@ -883,8 +883,8 @@
 },
 {
 "piece": "Roue",
-"os": "roue",
-"role": "Os",
+"os": "wheelbase_back",
+"role": "Roue",
 "pos": [
 -553.5,
 205.0,
@@ -904,8 +904,8 @@
 },
 {
 "piece": "Roue",
-"os": "roue",
-"role": "Os",
+"os": "wheelbase_back",
+"role": "Roue",
 "pos": [
 -553.5,
 -205.0,
@@ -925,8 +925,8 @@
 },
 {
 "piece": "Roue",
-"os": "roue",
-"role": "Os",
+"os": "wheelbase_back",
+"role": "Roue",
 "pos": [
 -224.5,
 205.0,
@@ -946,8 +946,8 @@
 },
 {
 "piece": "Roue",
-"os": "roue",
-"role": "Os",
+"os": "wheelbase_back",
+"role": "Roue",
 "pos": [
 -224.5,
 -205.0,

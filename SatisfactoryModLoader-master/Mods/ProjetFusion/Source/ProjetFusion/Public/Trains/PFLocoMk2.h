@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Trains/PFTrainWheels.h"
 #include "PFLocoMk2.generated.h"
 
 class AFGHologram;
@@ -13,8 +14,8 @@ class UMaterialInterface;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
-/** Ce que fait une pièce (table générée PFLocoMk2Table.inl). Os : suit simplement son os du jeu. */
-enum class EPFLocoRole : uint8 { Os, Volet, Moteur, Turbine, TurbineToit, Aileron, Barre };
+/** Ce que fait une pièce (table générée PFLocoMk2Table.inl). Os : suit simplement son os du jeu ; Roue : suit son bogie et tourne (PFTrainWheels.h). */
+enum class EPFLocoRole : uint8 { Os, Roue, Volet, Moteur, Turbine, TurbineToit, Aileron, Barre };
 
 struct FPFLocoPieceDef
 {
@@ -93,6 +94,7 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UAudioComponent>> Loops;
 	TArray<FPiece> Pieces;
+	FPFTrainWheels Wheels;
 	TArray<float> LoopLevel;
 	TArray<float> Colors;           // ce que nous avons copié en dernier
 

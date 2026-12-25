@@ -138,6 +138,12 @@ void UPFWagonFxComponent::Build(AFGFreightWagon* Wagon)
 			AddPiece(Def.Mesh, Name, Mesh, Bone, Rest.GetRelativeTransform(PFWagon::RefPose(Asset, Bone)));
 			continue;
 		}
+		if (Def.Role == EPFWagonRole::Roue)
+		{
+			const FTransform OnBogie = Rest.GetRelativeTransform(PFWagon::RefPose(Asset, Bone));
+			Wheels.Add(AddPiece(Def.Mesh, Name, Mesh, Bone, OnBogie), OnBogie);
+			continue;
+		}
 		// Le conteneur du jeu est posé dans le repère du maillage du wagon (Blueprint : -253,856 sous l'os « body »).
 		USceneComponent* Parent = Bone == FName(TEXT("conteneur")) && Cargo.IsValid() ? static_cast<USceneComponent*>(Cargo.Get()) : Chassis.Get();
 		UStaticMeshComponent* Component = AddPiece(Def.Mesh, Name, Parent, NAME_None, Rest);
@@ -425,6 +431,7 @@ void UPFWagonFxComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 			PlayOnce(bHold ? PFWagon::SndGripClose : PFWagon::SndGripOpen);
 		}
 	}
+	Wheels.Update(Mesh, DeltaTime, Distance < PFWagon::AnimDistance);
 	if (Distance < PFWagon::AnimDistance || Age < 3.f) { UpdatePieces(DeltaTime); }
 	MoveCraneLoad();
 	UpdateSounds(DeltaTime);

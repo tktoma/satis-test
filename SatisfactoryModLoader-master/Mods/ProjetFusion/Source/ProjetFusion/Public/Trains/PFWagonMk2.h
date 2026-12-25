@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Trains/PFTrainWheels.h"
 #include "PFWagonMk2.generated.h"
 
 class AFGFreightWagon;
@@ -10,8 +11,8 @@ class UMaterialInterface;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
-/** Ce que fait une pièce du wagon (table générée PFWagonMk2Table.inl). Os : suit simplement son os du jeu. */
-enum class EPFWagonRole : uint8 { Os, Conteneur, Citerne, Niveau, Verrou, Volet, Volant, Barre, Prises };
+/** Ce que fait une pièce du wagon (table générée PFWagonMk2Table.inl). Os : suit simplement son os du jeu ; Roue : suit son bogie et tourne (PFTrainWheels.h). */
+enum class EPFWagonRole : uint8 { Os, Roue, Conteneur, Citerne, Niveau, Verrou, Volet, Volant, Barre, Prises };
 
 struct FPFWagonPieceDef
 {
@@ -88,6 +89,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UAudioComponent> RollVoice;
 	TArray<FPiece> Pieces;
+	FPFTrainWheels Wheels;
 	TArray<float> Colors;
 
 	FVector LastPlace = FVector::ZeroVector;
