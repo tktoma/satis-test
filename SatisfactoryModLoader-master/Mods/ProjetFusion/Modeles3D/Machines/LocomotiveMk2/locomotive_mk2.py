@@ -135,7 +135,7 @@ tour(-797, 797, "gris", ("bas", "ch_c"))
 surf("flanc", -797, BAIE[0], "secondaire"); surf("flanc", BAIE[1], 797, "secondaire")
 surf("flanc", *BAIE, "secondaire", 0, .05); surf("flanc", *BAIE, "secondaire", .95, 1)
 tour(-797, 797, "acier", ("ch_d",))
-tour(-797, 340, "primaire", ("epaule", "ch_e"))
+tour(-797, 340, "primaire", ("epaule",)); surf("ch_e", -797, 300, "primaire"); surf("ch_e", 300, 340, "primaire", biais=(0, 32))   # suit le montant incliné du coin
 surf("epaule", 340, 797, "primaire", 0, .34)                  # la couleur descend sous la verrière jusqu'à la pointe du nez
 surf("epaule", 700, 797, "primaire", .34, 1); tour(700, 797, "primaire", ("ch_e", "toit", "ch_f", "crete"))
 surf("toit", -797, VOLETS[0][0], "primaire")
@@ -147,10 +147,10 @@ section(-797, "secondaire", sens=-1); section(797, "primaire", sens=1)
 
 # --- verrière : une seule vitre noire, du toit au nez, sur un cockpit sombre ; montants fins
 surf("epaule", 340, 700, "gris", .34, 1, matiere=VITRE); tour(CAB, 700, "gris", ("toit", "ch_f", "crete"), matiere=VITRE)
-surf("ch_e", 340, 700, "gris", matiere=VITRE)
+surf("ch_e", 340, 700, "gris", matiere=VITRE, biais=(32, 0))
 surf("epaule", 340, 700, "caoutchouc", .30, 1, off=-7); tour(340, 700, "caoutchouc", ("ch_e", "toit", "ch_f", "crete"), off=-7)
 surf("toit", CAB - 16, CAB + 6, "acier", off=1.2, ep=2); surf("crete", CAB - 16, CAB + 6, "acier", off=1.2, ep=2)   # arceau arrière
-surf("epaule", 336, 352, "acier", .34, 1, off=0.5, ep=2); surf("epaule", 340, 706, "acier", .30, .36, off=.6, ep=1.6)   # cadre
+surf("epaule", 336, 352, "acier", .34, 1, off=0.5, ep=2); surf("ch_e", 336, 352, "acier", off=0.9, ep=2, biais=(20, 26)); surf("epaule", 340, 706, "acier", .30, .36, off=.6, ep=1.6)   # cadre
 surf("ch_f", CAB, 704, "acier", .15, .85, off=.8, ep=1.4)                                                           # 2 montants du pare-brise
 for b_, t_ in (("crete", 0), ("ch_f", 0), ("toit", 0), ("ch_e", 0), ("epaule", .30)): surf(b_, 696, 705, "acier", t_, 1, off=1.6)
 surf("epaule", 470, 486, "acier", .36, 1, off=.6, ep=1.4)

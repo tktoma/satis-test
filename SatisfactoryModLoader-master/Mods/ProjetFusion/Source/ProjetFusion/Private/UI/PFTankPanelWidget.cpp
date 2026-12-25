@@ -8,6 +8,7 @@
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
+#include "Components/ButtonSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
@@ -23,6 +24,7 @@
 #include "FGFreightWagon.h"
 #include "FGInventoryComponent.h"
 #include "FGPlayerController.h"
+#include "Core/PFBalance.h"
 #include "Resources/FGItemDescriptor.h"
 #include "TimerManager.h"
 #include "UI/FGInteractWidget.h"
@@ -40,6 +42,66 @@ namespace PFTankUi
 	const FLinearColor Dim = FLinearColor::FromSRGBColor(FColor(160, 166, 172));
 	const FLinearColor Orange = FLinearColor::FromSRGBColor(FColor(229, 147, 68));
 	constexpr float ConfirmSeconds = 3.f;
+
+	/** Cuve montrée par la fenêtre ouverte (une seule à la fois par joueur) : la poignée de purge doit savoir laquelle. */
+	TWeakObjectPtr<const AActor> ShownHolder;
+	int32 ShownTank = 0;
+	int32 TankShownFor(const AActor* Actor) { return Actor && ShownHolder.Get() == Actor ? ShownTank : 0; }
+
+	FButtonStyle CardStyle(bool bSelected)
+	{
+		const FLinearColor Edge = bSelected ? Orange : FLinearColor::Transparent;
+		const float Width = bSelected ? 2.f : 0.f;
+		const FLinearColor Over = FMath::Lerp(Card, Button, 0.6f);
+		FButtonStyle Style;
+		Style.SetNormal(FSlateRoundedBoxBrush(Card, 5.f, Edge, Width));
+		Style.SetHovered(FSlateRoundedBoxBrush(Over, 5.f, Edge, Width));
+		Style.SetPressed(FSlateRoundedBoxBrush(Button, 5.f, Orange, 2.f));
+		Style.SetNormalPadding(FMargin(8.f, 5.f));
+		Style.SetPressedPadding(FMargin(8.f, 5.f));
+		return Style;
+	}
+
+	/** Appelle une fonction Blueprint du jeu dont les paramètres sont exactement cette structure ; faux si elle a changé. */
+	template <typename ParamsType>
+	bool Call(UObject* Target, const TCHAR* Name, ParamsType Params)
+	{
+		UFunction* Function = Target ? Target->FindFunction(FName(Name)) : nullptr;
+		if (!Function || Function->ParmsSize != sizeof(ParamsType)) { return false; }
+		Target->ProcessEvent(Function, &Params);
+		return true;
+	}
+	struct FValues { double Current; double Max; double In; double Out; double MaxRate; };
+
+	void SetBool(UObject* Target, const TCHAR* Name, bool bValue)
+	{
+		const FBoolProperty* Property = Target ? FindFProperty<FBoolProperty>(Target->GetClass(), Name) : nullptr;
+		if (Property) { Property->SetPropertyValue_InContainer(Target, bValue); }
+	}
+	void SetDouble(UObject* Target, const TCHAR* Name, double Value)
+	{
+		const FDoubleProperty* Property = Target ? FindFProperty<FDoubleProperty>(Target->GetClass(), Name) : nullptr;
+		if (Property) { Property->SetPropertyValue_InContainer(Target, Value); }
+	}
+	/** Branche une de nos fonctions sur un événement Blueprint ; bAlone : à la place de ce qui y était. */
+	bool Listen(UObject* Source, const TCHAR* Event, UObject* Listener, FName Function, bool bAlone)
+	{
+		const FMulticastDelegateProperty* Property = Source ? FindFProperty<FMulticastDelegateProperty>(Source->GetClass(), Event) : nullptr;
+		const UFunction* Mine = Listener->FindFunction(Function);
+		if (!Property || !Property->SignatureFunction || !Mine || Property->SignatureFunction->ParmsSize != Mine->ParmsSize) { return false; }
+		if (bAlone) { Property->ClearDelegate(Source); }
+		FScriptDelegate Delegate;
+		Delegate.BindUFunction(Listener, Function);
+		Property->AddDelegate(MoveTemp(Delegate), Source);
+		return true;
+	}
+
+	FLinearColor TintOf(TSubclassOf<UFGItemDescriptor> Fluid)
+	{
+		FLinearColor Tint = FLinearColor(UFGItemDescriptor::GetForm(Fluid) == EResourceForm::RF_GAS ? UFGItemDescriptor::GetGasColor(Fluid) : UFGItemDescriptor::GetFluidColor(Fluid));
+		Tint.A = 1.f;
+		return Tint;
+	}
 
 	/** Wagon, quai, tuyau ou réservoir dont s'occupe la fenêtre qui nous contient. */
 	AActor* FindHolder(const UUserWidget* From)
@@ -118,11 +180,15 @@ void UPFTankPanelWidget::BuildLayout()
 	for (int32 i = 0; i < Cards.Num(); ++i)
 	{
 		FPFTankCard& Card = Cards[i];
-		UBorder* Frame = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
-		Frame->SetBrush(FSlateRoundedBoxBrush(PFTankUi::Card, 5.f));
-		Frame->SetPadding(FMargin(8.f, 5.f));
+		Card.Choose = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
+		Card.Choose->SetStyle(PFTankUi::CardStyle(i == 0));
 		UVerticalBox* Content = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		Frame->SetContent(Content);
+		if (UButtonSlot* CardSlot = Cast<UButtonSlot>(Card.Choose->SetContent(Content)))
+		{
+			CardSlot->SetPadding(FMargin(0.f));
+			CardSlot->SetHorizontalAlignment(HAlign_Fill);
+			CardSlot->SetVerticalAlignment(VAlign_Fill);
+		}
 
 		UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		USizeBox* IconBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
@@ -167,12 +233,16 @@ void UPFTankPanelWidget::BuildLayout()
 		Card.Pipes = Text(TEXT(" "), 8.5f, TEXT("Regular"), PFTankUi::Dim);
 		Card.Pipes->SetAutoWrapText(true);
 		Content->AddChildToVerticalBox(Card.Pipes);
-		Column->AddChildToVerticalBox(Frame)->SetPadding(FMargin(0.f, 0.f, 0.f, 5.f));
+		Column->AddChildToVerticalBox(Card.Choose)->SetPadding(FMargin(0.f, 0.f, 0.f, 5.f));
 	}
 	Cards[0].Flush->OnClicked.AddDynamic(this, &UPFTankPanelWidget::FlushTank0);
 	Cards[1].Flush->OnClicked.AddDynamic(this, &UPFTankPanelWidget::FlushTank1);
 	Cards[2].Flush->OnClicked.AddDynamic(this, &UPFTankPanelWidget::FlushTank2);
 	Cards[3].Flush->OnClicked.AddDynamic(this, &UPFTankPanelWidget::FlushTank3);
+	Cards[0].Choose->OnClicked.AddDynamic(this, &UPFTankPanelWidget::ChooseTank0);
+	Cards[1].Choose->OnClicked.AddDynamic(this, &UPFTankPanelWidget::ChooseTank1);
+	Cards[2].Choose->OnClicked.AddDynamic(this, &UPFTankPanelWidget::ChooseTank2);
+	Cards[3].Choose->OnClicked.AddDynamic(this, &UPFTankPanelWidget::ChooseTank3);
 	Body = Root;
 	WidgetTree->RootWidget = Root;
 }
@@ -194,9 +264,12 @@ void UPFTankPanelWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 		if (ArmedTime <= 0.f) { Armed = INDEX_NONE; }
 	}
 	Timer -= InDeltaTime;
-	if (Timer > 0.f) { return; }
-	Timer = 0.2f;
-	Refresh();
+	if (Timer <= 0.f)
+	{
+		Timer = 0.2f;
+		Refresh();
+	}
+	ShowInGameWindow();     // après le Tick de la fenêtre du jeu, qui passe avant ses enfants
 }
 
 void UPFTankPanelWidget::Refresh()
@@ -207,8 +280,8 @@ void UPFTankPanelWidget::Refresh()
 	if (!bShow) { return; }
 	const AFGBuildableTrainPlatformCargo* Platform = Cast<AFGBuildableTrainPlatformCargo>(Actor);
 	Help->SetText(FText::FromString(Platform
-		? PF_TR(TEXT("Chaque entrée remplit sa cuve, chaque cuve a sa sortie. Une cuve sans tuyau est partagée entre les tuyaux branchés."), TEXT("Each input fills its own tank, each tank has its own output. A tank without a pipe is shared between the connected pipes."))
-		: PF_TR(TEXT("Chaque cuve se charge et se vide avec la cuve du même numéro du quai à fluide Mk2."), TEXT("Each tank loads and unloads with the tank of the same number on the Fluid Freight Platform Mk.2."))));
+		? PF_TR(TEXT("Cliquez sur une cuve pour l'afficher. Chaque cuve a son entrée et sa sortie ; sans tuyau, elle est partagée entre les tuyaux branchés."), TEXT("Click a tank to display it. Each tank has its own input and output; without a pipe, it is shared between the connected pipes."))
+		: PF_TR(TEXT("Cliquez sur une cuve pour l'afficher. Elle se charge et se vide avec la cuve du même numéro du quai à fluide Mk2."), TEXT("Click a tank to display it. It loads and unloads with the tank of the same number on the Fluid Freight Platform Mk.2."))));
 
 	const FPFFluidTanks::FView View = FPFFluidTanks::Read(Actor);
 	for (int32 i = 0; i < Cards.Num(); ++i)
@@ -228,9 +301,7 @@ void UPFTankPanelWidget::Refresh()
 		Card.Level->SetPercent(View.Capacity > 0 ? static_cast<float>(Tank.Amount) / View.Capacity : 0.f);
 		if (bFilled)
 		{
-			FLinearColor Tint = FLinearColor(UFGItemDescriptor::GetForm(Fluid) == EResourceForm::RF_GAS ? UFGItemDescriptor::GetGasColor(Fluid) : UFGItemDescriptor::GetFluidColor(Fluid));
-			Tint.A = 1.f;
-			Card.Level->SetFillColorAndOpacity(Tint);
+			Card.Level->SetFillColorAndOpacity(PFTankUi::TintOf(Fluid));
 		}
 
 		FString Pipes;
@@ -267,12 +338,116 @@ void UPFTankPanelWidget::ClickFlush(int32 Tank)
 		return;
 	}
 	Armed = INDEX_NONE;
+	AskFlush(Tank);
+	Refresh();
+}
+
+void UPFTankPanelWidget::AskFlush(int32 Tank)
+{
+	AActor* Actor = Holder.Get();
+	if (!Actor) { return; }
 	if (Actor->HasAuthority()) { FPFFluidTanks::Flush(Actor, Tank); }
 	else if (AFGPlayerController* Controller = Cast<AFGPlayerController>(GetOwningPlayer()))
 	{
 		if (UPFRemoteCallObject* Remote = Controller->GetRemoteCallObjectOfClass<UPFRemoteCallObject>()) { Remote->Server_FlushTank(Actor, Tank); }
 	}
-	Refresh();
+}
+
+// ---------------------------------------------------------------- Cuve montrée dans la fenêtre du jeu
+void UPFTankPanelWidget::Choose(int32 Tank)
+{
+	if (bDraining || !Cards.IsValidIndex(Tank)) { return; }     // la poignée du jeu finit d'abord son animation
+	bChosen = true;
+	Shown = Tank;
+	bRefreshFluid = true;
+	for (int32 i = 0; i < Cards.Num(); ++i) { if (Cards[i].Choose) { Cards[i].Choose->SetStyle(PFTankUi::CardStyle(i == Tank)); } }
+	PFTankUi::ShownHolder = Holder.Get();
+	PFTankUi::ShownTank = Tank;
+	ShowInGameWindow();
+}
+
+bool UPFTankPanelWidget::TakeOver()
+{
+	if (bTakenOver || bGaveUp) { return bTakenOver; }
+	UUserWidget* Parent = GetTypedOuter<UUserWidget>();
+	if (!Parent || !Parent->WidgetTree) { return false; }
+	const bool bPlatform = Holder.IsValid() && Holder->IsA<AFGBuildableTrainPlatformCargo>();
+	UUserWidget* Module = Cast<UUserWidget>(Parent->WidgetTree->FindWidget(FName(bPlatform ? TEXT("BPW_PipeModule") : TEXT("BPW_FlushHandle"))));
+	// La purge du jeu vide toujours la première case : la nôtre prend sa place.
+	const bool bOk = Module && PFTankUi::Listen(Module, TEXT("OnFlush"), this, bPlatform ? FName(TEXT("OnPlatformFlush")) : FName(TEXT("OnWagonFlush")), true)
+		&& PFTankUi::Listen(Module, TEXT("OnDrainCompleted"), this, FName(TEXT("OnDrained")), false);
+	if (!bOk)
+	{
+		bGaveUp = true;
+		UE_LOG(LogProjetFusion, Warning, TEXT("[Cuves] fenêtre du jeu changée (%s) : elle ne montrera que la première cuve"), *Parent->GetClass()->GetName());
+		return false;
+	}
+	Window = Parent;
+	Display = bPlatform ? Module : Parent;
+	bTakenOver = true;
+	return true;
+}
+
+void UPFTankPanelWidget::ShowInGameWindow()
+{
+	const AActor* Actor = Holder.Get();
+	if (!FPFFluidTanks::HasTanks(Actor) || !TakeOver() || !Window.IsValid() || !Display.IsValid()) { return; }
+	const FPFFluidTanks::FView View = FPFFluidTanks::Read(Actor);
+	if (!bChosen)
+	{
+		// À l'ouverture : la première cuve qui contient quelque chose.
+		int32 First = 0;
+		while (First < View.Count && View.Tanks[First].Amount <= 0) { ++First; }
+		Choose(First < View.Count ? First : 0);
+		return;
+	}
+	PFTankUi::SetBool(Window.Get(), TEXT("mFlushing"), true);     // la fenêtre du jeu n'écrit plus la première cuve par-dessus
+	if (bDraining) { return; }
+
+	const FPFFluidTanks::FTank& Tank = View.Tanks[FMath::Clamp(Shown, 0, FPFFluidTanks::Num - 1)];
+	UClass* Fluid = Tank.Amount > 0 ? Tank.Fluid : nullptr;
+	const double Amount = Tank.Amount / 1000.0;
+	const double Capacity = FMath::Max(1.0, View.Capacity / 1000.0);
+	const bool bNewFluid = bRefreshFluid || ShownFluid.Get() != Fluid;
+	bRefreshFluid = false;
+	ShownFluid = Fluid;
+	if (const AFGBuildableTrainPlatformCargo* Platform = Cast<AFGBuildableTrainPlatformCargo>(Actor))
+	{
+		if (bNewFluid) { PFTankUi::Call<UClass*>(Display.Get(), TEXT("SetFluidType"), Fluid); }
+		// Débits : ceux du quai entier, pour les cuves qui ont un tuyau.
+		const double In = FPFFluidTanks::IsPiped(Platform, Shown, true) ? Platform->GetInflowRate() : 0.0;
+		const double Out = FPFFluidTanks::IsPiped(Platform, Shown, false) ? Platform->GetOutflowRate() : 0.0;
+		PFTankUi::Call(Display.Get(), TEXT("UpdateValues"), PFTankUi::FValues{ Amount, Capacity, In, Out, 0.0 });
+		return;
+	}
+	PFTankUi::SetDouble(Window.Get(), TEXT("mMaxLiquidStorage"), Capacity);
+	if (bNewFluid)
+	{
+		UUserWidget* Glass = Cast<UUserWidget>(Window->WidgetTree->FindWidget(FName(TEXT("BPW_FluidTank"))));
+		if (Fluid) { PFTankUi::Call<FLinearColor>(Glass, TEXT("SetTint"), PFTankUi::TintOf(TSubclassOf<UFGItemDescriptor>(Fluid))); }
+		PFTankUi::Call<UClass*>(Display.Get(), TEXT("SetFluidInfo"), Fluid);
+	}
+	PFTankUi::Call<double>(Display.Get(), TEXT("SetFluidAmount"), Amount);
+}
+
+void UPFTankPanelWidget::OnPlatformFlush(bool bNetwork, double DrainDuration)
+{
+	bDraining = true;
+	AskFlush(Shown);
+}
+
+void UPFTankPanelWidget::OnWagonFlush(double DrainDuration)
+{
+	// La fenêtre du wagon anime elle-même la baisse, à partir de cette valeur.
+	PFTankUi::SetDouble(Window.Get(), TEXT("mLastStorage"), FPFFluidTanks::Read(Holder.Get()).Tanks[FMath::Clamp(Shown, 0, FPFFluidTanks::Num - 1)].Amount / 1000.0);
+	bDraining = true;
+	AskFlush(Shown);
+}
+
+void UPFTankPanelWidget::OnDrained()
+{
+	bDraining = false;
+	bRefreshFluid = true;
 }
 
 // ---------------------------------------------------------------- Poignée de purge
@@ -325,7 +500,8 @@ bool UPFFlushGuard::IsRadioactive() const
 		if (Inventory)
 		{
 			FInventoryStack Stack;
-			return Inventory->GetSizeLinear() > 0 && Inventory->GetStackFromIndex(0, Stack) && Stack.HasItems() && PFTankUi::IsHot(Stack.Item.GetItemClass().Get());
+			const int32 TankIndex = FPFFluidTanks::HasTanks(Actor) ? PFTankUi::TankShownFor(Actor) : 0;      // la purge vide la cuve montrée
+			return Inventory->GetSizeLinear() > TankIndex && Inventory->GetStackFromIndex(TankIndex, Stack) && Stack.HasItems() && PFTankUi::IsHot(Stack.Item.GetItemClass().Get());
 		}
 		if (Actor->HasAuthority()) { return PFRadioactivePipes::IsFlushLocked(Actor, true); }
 	}

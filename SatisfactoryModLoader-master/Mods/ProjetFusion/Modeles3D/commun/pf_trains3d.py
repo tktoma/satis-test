@@ -142,9 +142,11 @@ def tour_port(sx, genre):
     for z in (100, 500) if genre == "tapis" else (175, 575):
         kit(("FactoryBelt_" if genre == "tapis" else "FactoryPipe_") + sens, (sx * 670, -1600, z), -90)
     if genre == "tapis":                                                    # colonne à condensateurs + ventilateur sur le toit
-        cyl(74, 60, (X, yc, ZT + 50), "secondaire", 4, verts=32); cyl(78, 10, (X, yc, ZT + 40), "lumiere_vive", 0.5, verts=32)
-        PM.entonnoir((X, yc), [(ZT + 78, 70), (ZT + 112, 78)], 28, "primaire")
-        PM.helice((X, yc, ZT + 104), 66, pales=7, cell="chrome", vitesse=2.2 * sx)
+        # Décalé vers le bord : le bâtiment du quai (SM_DockingContainer_01, un maillage à part) avance jusqu'à y = -1425 (tktoma, 25/12)
+        yv = -1494.0
+        cyl(60, 60, (X, yv, ZT + 50), "secondaire", 4, verts=32); cyl(63, 10, (X, yv, ZT + 40), "lumiere_vive", 0.5, verts=32)
+        PM.entonnoir((X, yv), [(ZT + 78, 57), (ZT + 112, 63)], 32, "primaire")
+        PM.helice((X, yv, ZT + 104), 52, pales=7, cell="chrome", vitesse=2.2 * sx)
     # liaison avec le bâtiment : gaine et câbles
     xb = sx * 548
     for z in (640, 300): box((abs(X - xb) - 90, 70, 60), ((X - sx * 113 + xb) / 2 + sx * 4, yc + 20, z), "acier", 4)

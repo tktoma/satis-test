@@ -63,6 +63,27 @@
 "k": 0.0
 },
 {
+"piece": "PrisesCuve",
+"os": "conteneur",
+"role": "Prises",
+"pos": [
+0.0,
+-0.0,
+0.0
+],
+"x": [
+1.0,
+-0.0,
+0.0
+],
+"z": [
+0.0,
+-0.0,
+1.0
+],
+"k": 1.0
+},
+{
 "piece": "Niveau",
 "os": "conteneur",
 "role": "Niveau",

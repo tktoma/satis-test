@@ -7,6 +7,7 @@ mêmes bogies, roues et attelages que la locomotive Mk2 (locomotive_mk2.py, repr
   Volant      2 volants de stabilisation, sur les flancs                            Barre     lumières de remplissage (épine du conteneur)
   Niveau      niveau du fluide dans les tubes de la citerne : un tube par cuve (s'allonge avec le remplissage)
   Prises      8 crochets de levage où se logent les pinces de la grue du quai (25/12) ; maillage à part, car le conteneur se resserre sur la grue
+  PrisesCuve  les mêmes pour la citerne, 54 cm plus bas : le quai à fluide a ses propres animations (LiquidLoad_01, LiquidUnload_01 et 02)
 Sorties : SM_WagonMk2_<Piece>.fbx, SM_WagonMk2.fbx (tout assemblé), pieces.json → genere_wagon.py → PFWagonMk2Table.inl.
 PF_CITERNE=1 : rendus avec la citerne."""
 import os, sys
@@ -115,6 +116,7 @@ def epine(g):
 
 # Pinces de la grue du jeu (SK_DockingPlatform_01, anim Load_01, conteneur tenu), dans le repère du conteneur : x -411 à -362, -205 à -156, 186 à 235,
 # 391 à 440 ; bec y 194 à 206, z 602 à 629 ; semelle y 206 à 250, z 602 à 616. Un wagon peut arriver dans les deux sens : tout est symétrique.
+DZC = -54                                                     # quai à fluide : bec z 548 à 575 (mesuré sur LiquidLoad_01), au lieu de 602 à 629
 XP = (-401, -195.5, 195.5, 401); LP = 42                      # centres et demi-largeur des logements
 ZP, SP_ = 547, 771                                            # fond du logement : z >= ZP et |y| + z >= SP_
 def logements(g):
@@ -210,7 +212,7 @@ for x in (-585, -285, 285, 585):                              # arceaux (pas sou
         poutre((x, s * pr[0][0], pr[0][1]), (x, s * 268, 292), 20, "acier", 1.5, group=g)
 for s in (-1, 1):                                             # lisses entre les arceaux, ligne de lumière à la même hauteur que la locomotive
     y5, z5 = point(0, 5, .5); box((1172, 11, 22), (0, s * y5, z5), "primaire", 3, group=g); box((1160, 4, 9), (0, s * (y5 + 6), z5), "lumiere_vive", 0.5, group=g)
-    box((1172, 34, 22), (0, s * 158, 588), "gris", 3, group=g)                                                    # poutre qui porte les crochets de levage
+    box((1172, 34, 22), (0, s * 158, 588 + DZC), "gris", 3, group=g)                                              # poutre qui porte les crochets de levage
 SP = TETES
 box((1060, 92, 12), (0, 0, 629), "gris", 3, group=g)                                                              # passerelle du dôme, qui porte l'épine
 for x in (-468, -234, 0, 234, 468): box((26, 70, 26), (x, 0, 618), "acier", 2, group=g)
@@ -236,17 +238,24 @@ if CIT: POSES.pop()
 pose_("Citerne", "conteneur", "Citerne", (0, 0, 0))
 
 # --- crochets de levage : pied sur le toit, deux joues, dessus et lèvre qui retient le bec de la pince (pas resserrés avec le conteneur)
-g = []
-for x in XP:
-    for s in (-1, 1):
-        for e in (-1, 1):
-            c = [(118, 575), (118, 640), (150, 652), (211, 650), (215, 631), (204, 618), (168, 602), (168, 575)]
-            for q in ([0, 1, 2, 6, 7], [2, 3, 4, 5, 6]): prisme([(x + e * (LP + 3), s * c[i][0], c[i][1]) for i in q], [(x + e * (LP + 11), s * c[i][0], c[i][1]) for i in q], "acier", 0, group=g)
-        prisme([(x - LP - 4, s * y, z) for y, z in ((120, 578), (120, 639), (150, 649), (184, 648), (184, 634), (166, 578))], [(x + LP + 4, s * y, z) for y, z in ((120, 578), (120, 639), (150, 649), (184, 648), (184, 634), (166, 578))], "gris", 0, group=g)
-        box((2 * LP + 8, 62, 9), (x, s * 183, 645), "primaire", 1.5, group=g); box((2 * LP + 8, 7, 26), (x, s * 211.5, 633), "primaire", 1.5, group=g)
-        box((2 * LP - 24, 3, 6), (x, s * 215.6, 636), "lumiere_vive", 0.5, group=g)
-        for e in (-1, 1): cyl(6, 5, (x + e * (LP + 12), s * 140, 622), "chrome", 0.5, rot=RX, verts=12, group=g)
-piece("Prises", g); pose_("Prises", "conteneur", "Prises", (0, 0, 0))
+def crochets():
+    g = []
+    for x in XP:
+        for s in (-1, 1):
+            for e in (-1, 1):
+                c = [(118, 575), (118, 640), (150, 652), (211, 650), (215, 631), (204, 618), (168, 602), (168, 575)]
+                for q in ([0, 1, 2, 6, 7], [2, 3, 4, 5, 6]): prisme([(x + e * (LP + 3), s * c[i][0], c[i][1]) for i in q], [(x + e * (LP + 11), s * c[i][0], c[i][1]) for i in q], "acier", 0, group=g)
+            prisme([(x - LP - 4, s * y, z) for y, z in ((120, 578), (120, 639), (150, 649), (184, 648), (184, 634), (166, 578))], [(x + LP + 4, s * y, z) for y, z in ((120, 578), (120, 639), (150, 649), (184, 648), (184, 634), (166, 578))], "gris", 0, group=g)
+            box((2 * LP + 8, 62, 9), (x, s * 183, 645), "primaire", 1.5, group=g); box((2 * LP + 8, 7, 26), (x, s * 211.5, 633), "primaire", 1.5, group=g)
+            box((2 * LP - 24, 3, 6), (x, s * 215.6, 636), "lumiere_vive", 0.5, group=g)
+            for e in (-1, 1): cyl(6, 5, (x + e * (LP + 12), s * 140, 622), "chrome", 0.5, rot=RX, verts=12, group=g)
+    return g
+piece("Prises", crochets())
+g = crochets(); bpy.context.view_layer.update()
+for o in g: o.data.transform(Matrix.Translation((0, 0, DZC)) @ o.matrix_world); o.matrix_world = Matrix.Identity(4)
+piece("PrisesCuve", g)
+pose_(*(("PrisesCuve", "conteneur", "Prises", (0, 0, 0)) if CIT else ("Prises", "conteneur", "Prises", (0, 0, 0))), k=1.0 if CIT else 0.0)
+pose_(*(("Prises", "conteneur", "Prises", (0, 0, 0)) if CIT else ("PrisesCuve", "conteneur", "Prises", (0, 0, 0))), k=0.0 if CIT else 1.0)
 
 # --- liquide des tubes de niveau : 1 cm de long, étiré le long de X par le C++ (origine au bout du tube)
 g = []; cyl(12.5, 1.0, (0.5, 0, 0), "lumiere_vive", 0, rot=RX, verts=16, group=g); piece("Niveau", g)
@@ -303,6 +312,6 @@ exec(compile(_bogies, "loco_bogies", "exec"))                 # bogies, roues, a
 _fin = _fin.replace("for n, o in objs.items(): export([o]", "for n, o in objs.items():\n        if n in ('Bogie', 'Roue', 'Attelage'): continue      # maillages de la locomotive\n        export([o]")
 _fin = _fin.replace('if r == "Volet": M = M @ Matrix.Rotation(ouvert * math.radians(58), 4, "Y")', 'if r == "Volet": M = M @ Matrix.Rotation(ouvert * math.radians(52), 4, "Y")\n    if r == "Verrou": M = M @ Matrix.Rotation(-ouvert * math.radians(62), 4, "X")\n    if r == "Niveau": M = M @ Matrix.Scale(p["k"] * .7, 4, (1, 0, 0))')
 # le modèle d'une seule pièce (aperçu avant la pose, vue lointaine) porte le conteneur, pas la citerne ; la citerne se voit avec PF_CITERNE=1
-_fin = _fin.replace("for p in POSES:\n    c = objs", "for p in POSES:\n    if p['role'] in ('Citerne', 'Niveau') and not CIT or p['role'] == 'Conteneur' and CIT: continue\n    c = objs")
+_fin = _fin.replace("for p in POSES:\n    c = objs", "for p in POSES:\n    if p['role'] in ('Citerne', 'Niveau') and not CIT or p['role'] == 'Conteneur' and CIT or p['role'] == 'Prises' and (p['k'] > .5) != CIT: continue\n    c = objs")
 _fin = _fin.replace('SM_LocomotiveMk2", "")', 'SM_WagonMk2", "")')
 exec(compile(_fin, "loco_fin", "exec"))

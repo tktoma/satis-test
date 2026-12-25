@@ -48,8 +48,10 @@ namespace
 	{
 		static constexpr int32 PerStep = 1000;
 		static constexpr float StepSeconds = 0.1f;
-		static constexpr float PointSpacing = 1000.f;       // un point d'émission tous les 10 m
-		static constexpr int32 MaxPoints = 8;
+		// Un point d'émission tous les 2 m : l'intensité tombe avec le carré de la distance. À 10 m d'écart (avant le 25/12 au soir),
+		// elle était 8 fois plus faible entre deux points que devant l'un d'eux.
+		static constexpr float PointSpacing = 200.f;
+		static constexpr int32 MaxPoints = 40;
 
 		TWeakObjectPtr<UWorld> World;
 		TMap<TWeakObjectPtr<AActor>, float> Live;           // émetteurs posés, et leur force
@@ -75,7 +77,9 @@ namespace
 				}
 				return;
 			}
-			const float Strength = Content.M3 * 1000.f * Content.Decay * PFBalance::PipeRadiationShare;
+			// Dans un même réseau, le remplissage change d'un tuyau à l'autre : la zone ne doit pas se creuser pour autant.
+			const float Volume = Building->IsA<AFGBuildablePipeBase>() ? FMath::Max(Content.M3, PFBalance::PipeRadiationMinFill * Content.MaxM3) : Content.M3;
+			const float Strength = Volume * 1000.f * Content.Decay * PFBalance::PipeRadiationShare;
 			if (Before && FMath::Abs(Strength - *Before) < 0.1f * *Before) { return; }
 			Live.Add(Building, Strength);
 

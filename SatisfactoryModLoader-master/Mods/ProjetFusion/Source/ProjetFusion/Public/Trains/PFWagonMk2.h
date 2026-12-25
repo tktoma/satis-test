@@ -82,7 +82,7 @@ private:
 	TObjectPtr<UStaticMeshComponent> CraneLoads[2];
 	/** Crochets de levage tenus par la grue (25/12) : à part, car ils ne se resserrent pas avec le conteneur. */
 	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> CraneHooks;
+	TObjectPtr<UStaticMeshComponent> CraneHooks[2];
 	TWeakObjectPtr<UStaticMeshComponent> CraneCargo;
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> Paint;

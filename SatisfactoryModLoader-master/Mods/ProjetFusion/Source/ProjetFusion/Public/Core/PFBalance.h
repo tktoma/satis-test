@@ -295,6 +295,8 @@ namespace PFBalance
 	constexpr float Radio_DechetsIrradies = 30.f;
 	/** Part des radiations d'un fluide qui traverse la paroi d'un tuyau ou d'un réservoir (2026-12-25) : un tuyau de tritium plein vaut un tapis de minerai d'uranium bien chargé. */
 	constexpr float PipeRadiationShare = 0.1f;
+	/** Un tuyau qui contient du fluide radioactif rayonne au moins comme s'il était rempli à cette part. */
+	constexpr float PipeRadiationMinFill = 0.5f;
 	/** En dessous, un tuyau ou un réservoir radioactif peut être démonté : un réseau ne se vide jamais tout à fait. m³ et part de la contenance. */
 	constexpr float RadioactiveResidueM3 = 1.f;
 	constexpr float RadioactiveResidueShare = 0.05f;

@@ -315,8 +315,8 @@ static const FPFFxGyroDef GPFGyros_QuaiFluideMk2[] = {
 	{ TEXT("SM_QuaiFluideMk2_Volant2B"), 2, FVector(4, -1290, 2222), FVector(0.000, -1.000, 0.000), 0.720f },
 };
 static const FPFFxRotorDef GPFRotors_QuaiFretMk2[] = {
-	{ TEXT("SM_QuaiFretMk2_Helice1"), FVector(-672, 1479, 846), FVector(0.000, 0.000, 1.000), -2.20f },
-	{ TEXT("SM_QuaiFretMk2_Helice2"), FVector(672, 1479, 846), FVector(0.000, 0.000, 1.000), 2.20f },
+	{ TEXT("SM_QuaiFretMk2_Helice1"), FVector(-672, 1494, 846), FVector(0.000, 0.000, 1.000), -2.20f },
+	{ TEXT("SM_QuaiFretMk2_Helice2"), FVector(672, 1494, 846), FVector(0.000, 0.000, 1.000), 2.20f },
 };
 static const FPFFxEffectDef GPFEffects_QuaiFretMk2[] = {
 	{ TEXT("arc"), FVector(-60, 1046, 2052), FVector(0, -442, 0), 1.00f },
