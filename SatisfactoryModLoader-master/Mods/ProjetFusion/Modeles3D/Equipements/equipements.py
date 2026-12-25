@@ -59,6 +59,96 @@ def plaque(pts, ep, mat, M, bevel=0.4):
     o = prisme(pts, ep, mat=mat, bevel=bevel); o.data.transform(M); return o
 
 
+# ------------------------------------------------------------------ finesse du pistolet (2026-12-25, tktoma : « toujours en basse qualité en main »)
+def surface_fine(nom):
+    """Grain de la matière en relief (carte normale) et rugosité qui varie, au lieu d'une valeur plate partout."""
+    d = MATS[nom]; m = bpy.data.materials[nom]; nt = m.node_tree; N = nt.nodes; L = nt.links
+    tc = N.new("ShaderNodeTexCoord").outputs["Object"]
+    def bruit_(ech, etire=(1, 1, 1), detail=3):
+        mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = etire; L.new(tc, mp.inputs["Vector"])
+        n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = ech; n.inputs["Detail"].default_value = detail; L.new(mp.outputs[0], n.inputs["Vector"]); return n.outputs["Fac"]
+    if d["lum"] > 0: return
+    if nom == "caoutchouc":                          # quadrillage antidérapant : deux trames croisées à 45°
+        v = []
+        for s in (1, -1):
+            mp = N.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (s * PI / 4, 0, 0); L.new(tc, mp.inputs["Vector"])
+            w = N.new("ShaderNodeTexWave"); w.bands_direction = "Z"; w.inputs["Scale"].default_value = 0.46; L.new(mp.outputs[0], w.inputs["Vector"]); v.append(w.outputs["Fac"])
+        h = N.new("ShaderNodeMath"); h.operation = "MINIMUM"; L.new(v[0], h.inputs[0]); L.new(v[1], h.inputs[1]); h = h.outputs[0]; dist = 0.16
+    elif d["met"] >= 0.9: h = bruit_(1.0, (5.0, 0.35, 5.0), 4); dist = 0.045          # brossé dans la longueur
+    else: h = bruit_(2.4, detail=2); dist = 0.035                                     # peinture légèrement granuleuse
+    b = N.new("ShaderNodeBump"); b.inputs["Strength"].default_value = 0.8; b.inputs["Distance"].default_value = dist; L.new(h, b.inputs["Height"]); L.new(b.outputs["Normal"], d["p"].inputs["Normal"])
+    d["relief"] = 1.0
+    g = N.new("ShaderNodeMapRange"); g.inputs["From Min"].default_value = 0.32; g.inputs["From Max"].default_value = 0.68
+    g.inputs["To Min"].default_value = max(0.12, d["rug"] - 0.14); g.inputs["To Max"].default_value = min(1.0, d["rug"] + 0.13)
+    L.new(bruit_(0.35, (1, 1, 1), 7), g.inputs["Value"]); d["rug_noeud"] = g.outputs["Result"]; L.new(g.outputs["Result"], d["p"].inputs["Roughness"])
+
+def lueur_nette(nom):
+    """Le matériau d'équipement du jeu éclaire toute la surface où le canal B est plein, sans regarder la couleur : l'écran devenait un
+    rectangle blanc (vu en jeu, 25/12). La lueur suit donc la clarté du dessin, et la pile photonique est adoucie pour ne pas saturer."""
+    import numpy as np
+    bc = np.asarray(Image.open(os.path.join(EQ, "T_%s_BC.png" % nom)).convert("RGB")).astype(np.uint8); p_ = os.path.join(EQ, "T_%s_MRE.png" % nom)
+    m = np.asarray(Image.open(p_).convert("RGB")).copy()
+    if bc.shape != m.shape: bc = np.asarray(Image.fromarray(bc).resize(m.shape[1::-1], Image.LANCZOS))
+    vif = np.clip((bc.max(axis=2).astype(np.float32) / 255 - 0.3) / 0.4, 0, 1); pale = bc.min(axis=2) > 90
+    m[..., 2] = (m[..., 2] * vif * np.where(pale, 0.45, 1.0)).astype(np.uint8)
+    m[..., 0] = np.minimum(m[..., 0], 205)            # métal pur = noir dans l'ombre : les tiges disparaissaient
+    Image.fromarray(m).save(p_)
+
+def finesse_pistolet(K, k, axe, E_, ZA, Yb, pile, rouge, cuivre):
+    """Visserie, joints, rainures, collerettes : ce qu'on voit de près, surtout de l'arrière (vue à la première personne)."""
+    global LISSE
+    LISSE = False                                    # petites pièces : arrondis réglés une par une, sans doubler les triangles
+    pi2 = 2 * PI; R = lambda a, r_: (r_ * K * math.cos(a), r_ * K * math.sin(a))
+    def vis(M_, ray=0.3, h=0.28):                    # tête à six pans creux
+        cyl_ = cyl(ray * K, h * K, mat=ACIER, n=18, bevel=0.12); c = cyl(ray * 0.52 * K, 0.05 * K, loc=(0, 0, h * 0.5 * K), mat=NOIR, n=6); place([cyl_, c], M_)
+    # culasse, face au joueur
+    F = axe(0.0) @ Matrix.Translation((0, 0, 0.6 * K)); AR = F @ Matrix.Rotation(PI, 4, "X")            # AR : Z local vers le joueur
+    dents = []
+    for i in range(40):
+        for da, ray in ((0.0, 3.32), (0.18, 3.55), (0.62, 3.55), (0.8, 3.32)): dents.append(R(pi2 * (i + da) / 40, ray))
+    o = prisme(dents, 1.3 * K, mat=ORANGE, bevel=0.12); o.data.transform(F @ Matrix.Translation((0, 0, -10.7 * K)))
+    g = groupe(lambda: [revol([(0.0, 11.2 * K), (2.95 * K, 11.2 * K), (2.95 * K, 11.42 * K), (2.8 * K, 11.55 * K), (2.0 * K, 11.55 * K), (1.95 * K, 11.42 * K), (0.0, 11.42 * K)], SOMBRE, n=48), tore_(3.0 * K, 0.11 * K, (0, 0, 11.4 * K), mat=ACIER, n=48, m=8),
+                        tore_(1.72 * K, 0.17 * K, (0, 0, 11.46 * K), mat=pile, n=40, m=8),
+                        revol([(0.0, 11.3 * K), (1.42 * K, 11.3 * K), (1.42 * K, 11.72 * K), (1.3 * K, 11.84 * K), (1.08 * K, 11.88 * K), (1.08 * K, 12.4 * K), (0.94 * K, 12.55 * K), (0.0, 12.55 * K)], ACIER, n=40),
+                        boite(1.5 * K, 0.26 * K, 0.12 * K, loc=(0, 0, 12.53 * K), mat=NOIR)])
+    place(g, AR)
+    for i in range(6):
+        a = pi2 * i / 6; x, y = R(a, 2.4); vis(AR @ Matrix.Translation((x, y, 11.62 * K)), 0.27, 0.22)
+        x, y = R(a + pi2 / 12, 2.4); g = [boite(0.86 * K, 0.2 * K, 0.08 * K, mat=NOIR)]; place(g, AR @ Matrix.Translation((x, y, 11.56 * K)) @ Matrix.Rotation(a + pi2 / 12 + PI / 2, 4, "Z"))
+    for z in (7.0, 8.3, 9.6): place([tore_(2.62 * K, 0.1 * K, (0, 0, z * K), mat=SOMBRE, n=36, m=8)], AR)
+    place([tore_(3.5 * K, 0.12 * K, (0, 0, 5.9 * K), mat=ORANGE, n=48, m=8)], AR)
+    # boîtier : joints d'assemblage, voyants arrière
+    for y in (3.7, -4.1):
+        q = [(a * 1.008 * K, b * 1.008 * K) for a, b in [(-4.4, -2.8), (-2.8, -4.4), (2.8, -4.4), (4.4, -2.8), (4.4, 2.8), (2.8, 4.4), (-2.8, 4.4), (-4.4, 2.8)]]
+        o = prisme(q, 0.13 * K, mat=NOIR, bevel=0.05); o.data.transform(axe(y))
+    for i in range(3): boite(0.62 * K, 0.14 * K, 0.24 * K, loc=k((i - 1) * 0.95, 5.12, ZA + 3.98), mat=rouge if i == 0 else pile, bevel=0.1)
+    # capot du dessus : vis et rainures ; rail cranté
+    for x in (-1, 1):
+        for y in (-4.25, 3.45): vis(Matrix.Translation(k(x * 2.65, y, ZA + 5.45)), 0.26, 0.2)
+        boite(0.1 * K, 6.3 * K, 0.06 * K, loc=k(x * 1.75, -0.4, ZA + 5.41), mat=NOIR)
+        for y in (-3.6, -0.4, 2.8): boite(0.06 * K, 1.6 * K, 0.12 * K, loc=k(x * 3.21, y, ZA + 4.7), mat=NOIR)
+    for i in range(6): boite(2.05 * K, 0.46 * K, 0.36 * K, loc=k(0, -4.62 + i * 0.86, ZA + 6.03), mat=SOMBRE, bevel=0.25)
+    # flancs : fond sombre derrière les ouïes, vis, nervures du dessous
+    for x in (-1, 1):
+        boite(0.07 * K, 4.15 * K, 3.8 * K, loc=k(x * 5.17, 1.38, ZA), mat=SOMBRE, bevel=0.1)
+        for y in (3.15, -4.35):
+            for z in (-2.12, 2.12): vis(Matrix.Translation(k(x * 5.2, y if y < 0 else 3.32, ZA + z)) @ Matrix.Rotation(x * PI / 2, 4, "Y"), 0.17, 0.12)
+        for y in range(7): boite(0.16 * K, 0.34 * K, 1.15 * K, loc=k(x * 2.52, -3.9 + y * 1.15, ZA - 4.75), mat=SOMBRE, bevel=0.2)
+    # écran : visière, vis, liseré
+    place([boite(4.95 * K, 1.45 * K, 0.3 * K, loc=(0, 0.3 * K, 1.62 * K), mat=SOMBRE, bevel=0.35), boite(4.0 * K, 0.12 * K, 0.16 * K, loc=(0, 0.47 * K, -1.34 * K), mat=ORANGE, bevel=0.1),
+           cyl(0.34 * K, 5.1 * K, loc=(0, -0.1 * K, -1.35 * K), rot=(0, PI / 2, 0), mat=ACIER, n=20, bevel=0.2)], E_)
+    for x in (-2.13, 2.13):
+        for z in (-0.95, 1.1): vis(E_ @ Matrix.Translation((x * K, 0.47 * K, z * K)) @ Matrix.Rotation(-PI / 2, 4, "X"), 0.12, 0.1)
+    # cage du barreau : écrous des tirants, évents cerclés, filet sombre sur la tranche
+    for i in range(4):
+        a = PI / 4 + PI / 2 * i; x, y = R(a, 3.55)
+        place([cyl(0.68 * K, 0.42 * K, loc=(x, y, -0.88 * K), mat=ACIER, n=6, bevel=0.2)], axe(Yb - 9.6)); place([cyl(0.66 * K, 0.5 * K, loc=(x, y, 0), mat=ACIER, n=22, bevel=0.25)], axe(-5.72))
+        x, y = R(PI / 2 * i, 3.2); place([cyl(0.46 * K, 1.44 * K, loc=(x, y, 0), mat=NOIR, n=22)] + [tore_(0.5 * K, 0.09 * K, (x, y, s * 0.71 * K), mat=ACIER, n=22, m=6) for s in (-1, 1)], axe(Yb - 9.6))
+    place([tore_(4.6 * K, 0.08 * K, (0, 0, s * 0.28 * K), mat=NOIR, n=56, m=6) for s in (-1, 1)], axe(Yb - 9.6))
+    # embouts des câbles
+    for q, ray in (((3.2, 4.2, ZA + 3.5), 0.62), ((2.6, -6.3, ZA + 2.35), 0.62), ((2.4, 4.4, ZA + 4.1), 0.54), ((2.0, -7.7, ZA + 2.3), 0.54)):
+        o = cyl(ray * K, 0.8 * K, mat=SOMBRE, n=20, bevel=0.2); o.data.transform(Matrix.Translation(k(*q)) @ AXE_Y); o = tore_(ray * K, 0.08 * K, (0, 0, 0), mat=cuivre, n=20, m=6); o.data.transform(Matrix.Translation(k(*q)) @ AXE_Y)
+
 # ================================================================== HOVER MK2
 def HoverMk2():
     """Quatre turbines carénées sur cardans (deux grosses aux épaules, deux petites à la taille), cœur photonique vertical entouré de deux
@@ -284,8 +374,7 @@ def PistoletLaser():
         for zz in (-1, 1):
             for y in (-5.0, 4.6): o = cyl(0.42 * K, 0.5 * K, mat=ACIER, n=6); o.data.transform(Matrix.Translation(k(x * 3.5, y + (0.35 if y > 0 else -0.6), ZA + zz * 3.5)) @ AXE_Y)
     # pile photonique : barillet à l'arrière
-    g = groupe(lambda: [cyl(3.5 * K, 1.4 * K, loc=(0, 0, -5.9 * K), mat=SOMBRE, n=30, bevel=0.6), cyl(2.6 * K, 4.2 * K, loc=(0, 0, -8.3 * K), mat=pile, n=26), cyl(3.4 * K, 1.3 * K, loc=(0, 0, -10.7 * K), mat=ORANGE, n=30, bevel=0.7),
-                        cyl(1.4 * K, 1.0 * K, loc=(0, 0, -11.6 * K), mat=ACIER, n=16, bevel=0.4)] + [barre((3.0 * K * math.cos(a), 3.0 * K * math.sin(a), -10.6 * K), (3.0 * K * math.cos(a), 3.0 * K * math.sin(a), -5.6 * K), 0.36 * K, ACIER, n=8) for a in [PI / 3 * i for i in range(6)]])
+    g = groupe(lambda: [cyl(3.5 * K, 1.4 * K, loc=(0, 0, -5.9 * K), mat=SOMBRE, n=30, bevel=0.6), cyl(2.6 * K, 4.2 * K, loc=(0, 0, -8.3 * K), mat=pile, n=26), ] + [barre((3.0 * K * math.cos(a), 3.0 * K * math.sin(a), -10.6 * K), (3.0 * K * math.cos(a), 3.0 * K * math.sin(a), -5.6 * K), 0.36 * K, ACIER, n=8) for a in [PI / 3 * i for i in range(6)]])
     place(g, axe(0.0) @ Matrix.Translation((0, 0, 0.6 * K)))
     # barreau et cage
     Yb = -5.4
@@ -307,6 +396,8 @@ def PistoletLaser():
               dessin=lambda d, W, H: [d.rectangle((W * (.08 + .145 * i), H * .5, W * (.19 + .145 * i), H * .9), fill=(255, 120, 60)) for i in range(5)] + [d.rectangle((W * .80, H * .5, W * .91, H * .9), fill=(70, 40, 34)), d.line((W * .08, H * .28, W * .5, H * .28), fill=(255, 190, 120), width=9), d.line((W * .6, H * .28, W * .9, H * .28), fill=(255, 190, 120), width=9)])
     cable([k(3.2, 4.4, ZA + 3.4), k(5.4, 2.0, ZA + 6.4), k(5.2, -3.0, ZA + 5.6), k(2.6, -6.6, ZA + 2.2)], 0.42 * K, CAOUTCHOUC); cable([k(2.4, 4.6, ZA + 4.0), k(4.0, 1.6, ZA + 7.2), k(3.8, -4.2, ZA + 6.0), k(2.0, -8.0, ZA + 2.2)], 0.36 * K, rouge_mat())
     cyl(1.2 * K, 2.0 * K, loc=k(3.3, 4.2, ZA + 3.6), rot=(0, math.radians(35), 0), mat=cuivre, n=16, bevel=0.4)
+
+    finesse_pistolet(K, k, axe, E_, ZA, Yb, pile, rouge, cuivre); globals()["LISSE"] = True
 
     # couronne d'aimants : tourne autour du barreau, entre les bobines et la buse
     piece("Couronne", k(0, Yb - 7.0, ZA))
@@ -419,7 +510,17 @@ for nom, (dessin, montage, ech, detail, vue) in EQUIPEMENTS.items():
     retournees = redresse(o.data); aretes_vives(o, 38)
     imgs = None
     if not APERCU:
-        deplie(o); ICI = EQ; imgs = cuisson(o, nom); ICI = OBJETS
+        deplie(o)
+        if LISSE:                                      # tenu devant les yeux : planche serrée et deux fois plus fine, avec relief
+            for m_ in list(MATS): surface_fine(m_)
+            bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+            bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT")
+            bpy.ops.uv.pack_islands(shape_method="CONCAVE", rotate=True, margin_method="FRACTION", margin=0.0014); bpy.ops.object.mode_set(mode="OBJECT")
+            print("planche rangée %.0f s" % (time.time() - t0), flush=True)
+        TEX = 4096 if LISSE else 2048; ICI = EQ; imgs = cuisson(o, nom); ICI = OBJETS
+        if LISSE:
+            lueur_nette(nom)
+            for s_ in ("MRE", "N"): f_ = os.path.join(EQ, "T_%s_%s.png" % (nom, s_)); Image.open(f_).convert("RGB").resize((2048, 2048), Image.LANCZOS).save(f_)
         mc = mat_cuit(nom, imgs)
     P = {}
     for k, pn in enumerate(noms):

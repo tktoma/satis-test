@@ -76,6 +76,7 @@ private:
 	bool FilterItem(TSubclassOf<UObject> Item, int32 Index) const;
 	bool OpenNext();
 	void UpdateDoubleJump();
+	void ResetPistolIntro();
 	void PlayAirJump() const;
 	UFUNCTION() void OnRep_AirJumps();
 
@@ -91,6 +92,8 @@ private:
 	UPROPERTY(SaveGame, Replicated) TSubclassOf<UFGItemDescriptor> Opened;
 	UPROPERTY(Replicated) float UsageMW = 0.f;
 	UPROPERTY(SaveGame, Replicated) bool bPackFirst = false;
+	/** Présentation du pistolet laser rendue aux parties où il a déjà été pris en main sans elle (25/12). */
+	UPROPERTY(SaveGame) bool bPistolIntroReset = false;
 	/** Doubles sauts faits, pour montrer l'effet aux autres joueurs. */
 	UPROPERTY(ReplicatedUsing = OnRep_AirJumps) uint8 AirJumps = 0;
 	bool bRaisedJump = false;

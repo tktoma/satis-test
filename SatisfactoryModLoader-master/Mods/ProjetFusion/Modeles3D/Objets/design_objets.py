@@ -862,6 +862,7 @@ def cuisson(o, nom):
         if d.get("masque") and d["lum"] > 0:
             k = nt.nodes.new("ShaderNodeMath"); k.operation = "MULTIPLY"; k.inputs[1].default_value = min(1.0, d["lum"] / 4.0)
             nt.links.new(d["masque"], k.inputs[0]); nt.links.new(k.outputs[0], cc.inputs[2])
+        if d.get("rug_noeud"): nt.links.new(d["rug_noeud"], cc.inputs[1])          # rugosité variable (traces de doigts, brossage)
         nt.links.new(cc.outputs[0], e.inputs[0])
     sv = emet(mre); SC.cycles.samples = 1        # valeurs constantes : un seul échantillon suffit
     pose_image(imgs["MRE"]); bpy.ops.object.bake(type="EMIT", use_clear=True); remet(sv)

@@ -3,6 +3,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Content/PFItems.h"
 #include "Engine/World.h"
+#include "Equipment/PFEquipment.h"
 #include "EngineUtils.h"
 #include "FGCharacterPlayer.h"
 #include "FGInventoryComponent.h"
@@ -173,6 +174,21 @@ void APFPlayerBattery::Forget()
 	Player = nullptr;
 }
 
+void APFPlayerBattery::ResetPistolIntro()
+{
+	AFGPlayerState* State = IsValid(Character) ? Character->GetPlayerState<AFGPlayerState>() : nullptr;
+	if (!State) { return; }
+	bPistolIntroReset = true;
+	const FArrayProperty* Seen = FindFProperty<FArrayProperty>(AFGPlayerState::StaticClass(), TEXT("mRememberedFirstTimeEquipmentClasses"));
+	const FObjectPropertyBase* Inner = Seen ? CastField<FObjectPropertyBase>(Seen->Inner) : nullptr;
+	if (!Inner) { return; }
+	FScriptArrayHelper List(Seen, Seen->ContainerPtrToValuePtr<void>(State));
+	for (int32 i = List.Num() - 1; i >= 0; --i)
+	{
+		if (Inner->GetObjectPropertyValue(List.GetRawPtr(i)) == APFLaserPistol::StaticClass()) { List.RemoveValues(i, 1); }
+	}
+}
+
 void APFPlayerBattery::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -180,6 +196,7 @@ void APFPlayerBattery::Tick(float DeltaSeconds)
 	UpdateDoubleJump();
 	SetRelayPowered(HasEnergy());
 	if (!HasAuthority()) { return; }
+	if (!bPistolIntroReset) { ResetPistolIntro(); }
 	UsageTimer += DeltaSeconds;
 	if (UsageTimer >= 0.5f)
 	{

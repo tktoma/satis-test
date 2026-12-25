@@ -48,8 +48,37 @@ namespace
 		SetNumber(Prop->Struct, Ptr, TEXT("Y"), At.Y);
 	}
 
-	/** Remplit la structure de données d'un nœud (MAMTree_NodeData_Struct) : recherche, coordonnées, parents. */
-	bool FillNode(UObject* Node, TSubclassOf<UFGSchematic> Schematic, const FVector2D& At, const TArray<FVector2D>& Parents)
+	/** Un nœud : recherche, case (x de 0 à 6 : au-delà, la case est hors de la fenêtre ; y vers le bas), cases des parents. */
+	struct FPFTreeNode { TSubclassOf<UFGSchematic> Schematic; FIntPoint At; TArray<FIntPoint> Parents; };
+
+	/** Trait entre deux cases, comme dans les arbres du jeu : un pas de côté, puis en diagonale, puis tout droit vers le bas. Sans la case de départ. */
+	TArray<FVector2D> Road(const FIntPoint& From, const FIntPoint& To)
+	{
+		TArray<FVector2D> Points;
+		FIntPoint Now = From;
+		bool bFirst = true;
+		for (int32 Guard = 0; Now != To && Guard < 32; ++Guard)
+		{
+			const int32 Side = FMath::Sign(To.X - Now.X);
+			Now.X += Side;
+			if (Now.Y < To.Y && !(bFirst && Side != 0)) { ++Now.Y; }
+			bFirst = false;
+			Points.Add(FVector2D(Now.X, Now.Y));
+		}
+		return Points;
+	}
+
+	/** Ajoute des cases à un tableau de structures de coordonnées. */
+	void AddCoords(FArrayProperty* Array, void* Ptr, const TArray<FVector2D>& Places)
+	{
+		FStructProperty* Inner = Array ? CastField<FStructProperty>(Array->Inner) : nullptr;
+		if (!Inner) { return; }
+		FScriptArrayHelper Helper(Array, Ptr);
+		for (const FVector2D& Place : Places) { SetCoords(Inner, Helper.GetRawPtr(Helper.AddValue()), Place); }
+	}
+
+	/** Remplit la structure de données d'un nœud (MAMTree_NodeData_Struct) : recherche, case, parents, enfants avec leur trait. */
+	bool FillNode(UObject* Node, const FPFTreeNode& Def, const TArray<FPFTreeNode>& All)
 	{
 		FStructProperty* DataProp = FindFProperty<FStructProperty>(Node->GetClass(), TEXT("mNodeDataStruct"));
 		if (!DataProp) { return false; }
@@ -58,32 +87,64 @@ namespace
 		for (TFieldIterator<FProperty> It(DataProp->Struct); It; ++It)
 		{
 			const FString Name = It->GetName();
+			void* Value = It->ContainerPtrToValuePtr<void>(Data);
 			if (Name.StartsWith(TEXT("Schematic")))
 			{
 				if (FClassProperty* ClassProp = CastField<FClassProperty>(*It))
 				{
-					ClassProp->SetObjectPropertyValue(ClassProp->ContainerPtrToValuePtr<void>(Data), Schematic.Get());
+					ClassProp->SetObjectPropertyValue(Value, Def.Schematic.Get());
 					bSchematic = true;
 				}
 			}
 			else if (Name.StartsWith(TEXT("Coordinates")))
 			{
-				if (FStructProperty* Coords = CastField<FStructProperty>(*It)) { SetCoords(Coords, Coords->ContainerPtrToValuePtr<void>(Data), At); }
+				if (FStructProperty* Coords = CastField<FStructProperty>(*It)) { SetCoords(Coords, Value, FVector2D(Def.At.X, Def.At.Y)); }
 			}
 			else if (Name.StartsWith(TEXT("Parents")))
 			{
-				FArrayProperty* Array = CastField<FArrayProperty>(*It);
-				FStructProperty* Inner = Array ? CastField<FStructProperty>(Array->Inner) : nullptr;
-				if (!Inner) { continue; }
-				FScriptArrayHelper Helper(Array, Array->ContainerPtrToValuePtr<void>(Data));
-				for (const FVector2D& Parent : Parents)
+				TArray<FVector2D> Places;
+				for (const FIntPoint& Parent : Def.Parents) { Places.Add(FVector2D(Parent.X, Parent.Y)); }
+				AddCoords(CastField<FArrayProperty>(*It), Value, Places);
+			}
+			else if (Name.StartsWith(TEXT("ChildrenAndRoads")))
+			{
+				// Table : case de l'enfant -> points du trait. C'est elle qui dessine les liens.
+				FMapProperty* Map = CastField<FMapProperty>(*It);
+				FStructProperty* Key = Map ? CastField<FStructProperty>(Map->KeyProp) : nullptr;
+				FStructProperty* RoadProp = Map ? CastField<FStructProperty>(Map->ValueProp) : nullptr;
+				if (!Key || !RoadProp) { continue; }
+				FScriptMapHelper Helper(Map, Value);
+				for (const FPFTreeNode& Child : All)
 				{
-					const int32 Index = Helper.AddValue();
-					SetCoords(Inner, Helper.GetRawPtr(Index), Parent);
+					if (!Child.Parents.Contains(Def.At)) { continue; }
+					const int32 Index = Helper.AddDefaultValue_Invalid_NeedsRehash();
+					SetCoords(Key, Helper.GetKeyPtr(Index), FVector2D(Child.At.X, Child.At.Y));
+					for (TFieldIterator<FArrayProperty> Points(RoadProp->Struct); Points; ++Points)
+					{
+						if (Points->GetName().StartsWith(TEXT("Points"))) { AddCoords(*Points, Points->ContainerPtrToValuePtr<void>(Helper.GetValuePtr(Index)), Road(Def.At, Child.At)); }
+					}
 				}
+				Helper.Rehash();
 			}
 		}
 		return bSchematic;
+	}
+
+	/** Crée les nœuds d'un arbre (classe BPD_ResearchTreeNode du jeu). */
+	void AddNodes(UFGResearchTree* Tree, TArray<TObjectPtr<UFGResearchTreeNode>>& OutNodes, const TCHAR* Label, const TArray<FPFTreeNode>& Defs)
+	{
+		UClass* NodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		PFKeepAlive(NodeClass);
+		if (!NodeClass) { UE_LOG(LogProjetFusion, Error, TEXT("[M.A.M.] BPD_ResearchTreeNode introuvable : arbre vide")); return; }
+		int32 Filled = 0;
+		for (const FPFTreeNode& Def : Defs)
+		{
+			UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
+			PFKeepAlive(Node);      // objets rangés dans un CDO natif : à protéger du ramasse-miettes
+			if (FillNode(Node, Def, Defs)) { ++Filled; }
+			OutNodes.Add(Node);
+		}
+		UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « %s » : %d nœud(s), %d rempli(s)"), Label, Defs.Num(), Filled);
 	}
 }
 
@@ -123,6 +184,7 @@ void UPFResearchTree::PFBuild()
 		LOCTEXT("MAM_Double_D", "Chaque machine, refroidisseur et réservoir de froid reçoit un deuxième port thermique : deux câbles par machine, et des machines en chaîne sans raccord. La chaleur de toute la chaîne passe dans les câbles : attention à leur limite."),
 		{ Amt(TigeCu, 200), Amt(LaineRoche, 100), Amt(Computer, 15) }, 240.f, CableIcon ? CableIcon : Icon);
 	CDO<UPFResearch_DoubleRaccord>()->PFSetDependencies({ UPFResearch_Dissipation1::StaticClass(), UPFResearch_Seuil1::StaticClass() });
+	CDO<UPFResearch_Seuil1>()->PFSetDependencies({ UPFResearch_Dissipation1::StaticClass() });
 	CDO<UPFResearch_Dissipation2>()->PFSetDependencies({ UPFResearch_Dissipation1::StaticClass() });
 	CDO<UPFResearch_Dissipation3>()->PFSetDependencies({ UPFResearch_Dissipation2::StaticClass() });
 	CDO<UPFResearch_Dissipation4>()->PFSetDependencies({ UPFResearch_Dissipation3::StaticClass() });
@@ -141,31 +203,17 @@ void UPFResearchTree::PFBuild()
 	Unlock->PFSetSchematics({ UPFSchematic_Thermodynamique::StaticClass() });
 	Tree->mUnlockDependencies = { Unlock };
 
-	UClass* NodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	PFKeepAlive(NodeClass);
-	if (!NodeClass) { UE_LOG(LogProjetFusion, Error, TEXT("[M.A.M.] BPD_ResearchTreeNode introuvable : arbre vide")); return; }
-
-	struct FNodeDef { TSubclassOf<UFGSchematic> Schematic; FVector2D At; TArray<FVector2D> Parents; };
-	const TArray<FNodeDef> Defs = {
-		{ UPFResearch_Dissipation1::StaticClass(), FVector2D(2, 0), {} },
-		{ UPFResearch_Dissipation2::StaticClass(), FVector2D(2, 2), { FVector2D(2, 0) } },
-		{ UPFResearch_Dissipation3::StaticClass(), FVector2D(2, 4), { FVector2D(2, 2) } },
-		{ UPFResearch_Dissipation4::StaticClass(), FVector2D(2, 6), { FVector2D(2, 4) } },
-		{ UPFResearch_Seuil1::StaticClass(), FVector2D(6, 0), {} },
-		{ UPFResearch_Seuil2::StaticClass(), FVector2D(6, 2), { FVector2D(6, 0) } },
-		{ UPFResearch_Seuil3::StaticClass(), FVector2D(6, 4), { FVector2D(6, 2) } },
-		{ UPFResearch_Seuil4::StaticClass(), FVector2D(6, 6), { FVector2D(6, 4) } },
-		{ UPFResearch_DoubleRaccord::StaticClass(), FVector2D(4, 2), { FVector2D(2, 0), FVector2D(6, 0) } },
-	};
-	int32 Filled = 0;
-	for (const FNodeDef& Def : Defs)
-	{
-		UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
-		PFKeepAlive(Node); // objets rangés dans un CDO natif : à protéger du ramasse-miettes
-		if (FillNode(Node, Def.Schematic, Def.At, Def.Parents)) { ++Filled; }
-		Tree->mNodes.Add(Node);
-	}
-	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « thermique » : %d nœud(s), %d rempli(s)"), Tree->mNodes.Num(), Filled);
+	// En losange sous une seule racine, avec les traits du jeu (tktoma, 25/12).
+	AddNodes(Tree, Tree->mNodes, TEXT("thermique"), {
+		{ UPFResearch_Dissipation1::StaticClass(), FIntPoint(3, 0), {} },
+		{ UPFResearch_Dissipation2::StaticClass(), FIntPoint(1, 2), { FIntPoint(3, 0) } },
+		{ UPFResearch_Dissipation3::StaticClass(), FIntPoint(1, 4), { FIntPoint(1, 2) } },
+		{ UPFResearch_Dissipation4::StaticClass(), FIntPoint(1, 6), { FIntPoint(1, 4) } },
+		{ UPFResearch_Seuil1::StaticClass(), FIntPoint(5, 2), { FIntPoint(3, 0) } },
+		{ UPFResearch_Seuil2::StaticClass(), FIntPoint(5, 4), { FIntPoint(5, 2) } },
+		{ UPFResearch_Seuil3::StaticClass(), FIntPoint(5, 6), { FIntPoint(5, 4) } },
+		{ UPFResearch_Seuil4::StaticClass(), FIntPoint(5, 8), { FIntPoint(5, 6) } },
+		{ UPFResearch_DoubleRaccord::StaticClass(), FIntPoint(3, 4), { FIntPoint(3, 0), FIntPoint(5, 2) } } });
 }
 
 void UPFResearchTree_Materiaux::PFBuild()
@@ -197,7 +245,8 @@ void UPFResearchTree_Materiaux::PFBuild()
 	CDO<UPFResearch_VerreBlinde>()->PFSetResearchRecipes(LOCTEXT("MAM_Verre", "Verre blindé"),
 		LOCTEXT("MAM_Verre_D", "Les blocs de verre nucléaire remplacent le béton des poutres encastrées : un débouché utile pour vos déchets."),
 		{ Amt(Glass, 50), Amt(SteelBeam, 200) }, 240.f, IconOf(Glass), { UPFRecipe_AltPoutreVerre::StaticClass() });
-	CDO<UPFResearch_GazToxique>()->PFSetDependencies({ UPFSchematic_Gaz::StaticClass() });
+	CDO<UPFResearch_GazToxique>()->PFSetDependencies({ UPFSchematic_Gaz::StaticClass(), UPFResearch_Munitions::StaticClass() });
+	CDO<UPFResearch_VerreBlinde>()->PFSetDependencies({ UPFResearch_Munitions::StaticClass() });
 	CDO<UPFResearch_Poudre>()->PFSetDependencies({ UPFResearch_Munitions::StaticClass() });
 
 	Tree->mDisplayName = LOCTEXT("MAM_Materiaux", "Projet Fusion : matériaux");
@@ -210,22 +259,11 @@ void UPFResearchTree_Materiaux::PFBuild()
 	Unlock->PFSetSchematics({ UPFSchematic_Gaz::StaticClass() });
 	Tree->mUnlockDependencies = { Unlock };
 
-	UClass* NodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	PFKeepAlive(NodeClass);
-	if (!NodeClass) { return; }   // déjà signalé par l'arbre thermique
-	int32 Filled = 0;
-	struct FMaterialPlace { TSubclassOf<UFGSchematic> Schematic; FVector2D At; TArray<FVector2D> Parents; };
-	const TArray<FMaterialPlace> Places = {
-		{ UPFResearch_GazToxique::StaticClass(), FVector2D(2, 0), {} }, { UPFResearch_Munitions::StaticClass(), FVector2D(4, 0), {} },
-		{ UPFResearch_Poudre::StaticClass(), FVector2D(4, 2), { FVector2D(4, 0) } }, { UPFResearch_VerreBlinde::StaticClass(), FVector2D(6, 0), {} } };
-	for (const FMaterialPlace& Place : Places)
-	{
-		UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
-		PFKeepAlive(Node);
-		if (FillNode(Node, Place.Schematic, Place.At, Place.Parents)) { ++Filled; }
-		Tree->mNodes.Add(Node);
-	}
-	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « matériaux » : %d nœud(s), %d rempli(s)"), Tree->mNodes.Num(), Filled);
+	AddNodes(Tree, Tree->mNodes, TEXT("matériaux"), {
+		{ UPFResearch_Munitions::StaticClass(), FIntPoint(3, 0), {} },
+		{ UPFResearch_GazToxique::StaticClass(), FIntPoint(1, 2), { FIntPoint(3, 0) } },
+		{ UPFResearch_Poudre::StaticClass(), FIntPoint(3, 2), { FIntPoint(3, 0) } },
+		{ UPFResearch_VerreBlinde::StaticClass(), FIntPoint(5, 2), { FIntPoint(3, 0) } } });
 }
 
 void UPFResearchTree_Energies::PFBuild()
@@ -254,6 +292,10 @@ void UPFResearchTree_Energies::PFBuild()
 	const auto Nuke = GameItem(TEXT("/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Desc_NobeliskNuke.Desc_NobeliskNuke_C"));
 	Fill(CDO<UPFResearch_NobeliskTrouNoir>(), UPFDesc_NobeliskTrouNoir::StaticClass(), UPFRecipe_NobeliskTrouNoir::StaticClass(), { Amt(Capsule, 1), Amt(Exotic, 20), Amt(Nobelisk, 50) }, 300.f);
 	Fill(CDO<UPFResearch_NobeliskNeutrons>(), UPFDesc_NobeliskNeutrons::StaticClass(), UPFRecipe_NobeliskNeutrons::StaticClass(), { Amt(Neutrons, 10), Amt(Nuke, 5) }, 300.f);
+	CDO<UPFResearch_LamesMk2>()->PFSetDependencies({ UPFResearch_Bouclier::StaticClass() });
+	CDO<UPFResearch_HoverMk2>()->PFSetDependencies({ UPFResearch_LamesMk2::StaticClass() });
+	CDO<UPFResearch_PistoletLaser>()->PFSetDependencies({ UPFResearch_Bouclier::StaticClass() });
+	CDO<UPFResearch_NobeliskTrouNoir>()->PFSetDependencies({ UPFResearch_Bouclier::StaticClass() });
 	CDO<UPFResearch_NobeliskNeutrons>()->PFSetDependencies({ UPFResearch_NobeliskTrouNoir::StaticClass() });
 	Fill(CDO<UPFResearch_PistoletLaser>(), UPFDesc_PistoletLaser::StaticClass(), UPFRecipe_PistoletLaser::StaticClass(), { Amt(Emitter, 3), Amt(Photonic, 10) }, 300.f);
 
@@ -267,23 +309,14 @@ void UPFResearchTree_Energies::PFBuild()
 	Unlock->PFSetSchematics({ UPFSchematic_HautesEnergies::StaticClass() });
 	Tree->mUnlockDependencies = { Unlock };
 
-	UClass* NodeClass = LoadClass<UFGResearchTreeNode>(nullptr, TEXT("/Game/FactoryGame/Schematics/Research/BPD_ResearchTreeNode.BPD_ResearchTreeNode_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	PFKeepAlive(NodeClass);
-	if (!NodeClass) { return; }   // déjà signalé par l'arbre thermique
-	int32 Filled = 0;
-	struct FPlace { TSubclassOf<UFGSchematic> Schematic; FVector2D At; TArray<FVector2D> Parents; };
-	const TArray<FPlace> Places = {
-		{ UPFResearch_HoverMk2::StaticClass(), FVector2D(2, 0), {} }, { UPFResearch_Bouclier::StaticClass(), FVector2D(4, 0), {} }, { UPFResearch_PistoletLaser::StaticClass(), FVector2D(6, 0), {} },
-		{ UPFResearch_NobeliskTrouNoir::StaticClass(), FVector2D(8, 0), {} }, { UPFResearch_NobeliskNeutrons::StaticClass(), FVector2D(8, 2), { FVector2D(8, 0) } },
-		{ UPFResearch_LamesMk2::StaticClass(), FVector2D(10, 0), {} } };
-	for (const FPlace& Place : Places)
-	{
-		UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
-		PFKeepAlive(Node);
-		if (FillNode(Node, Place.Schematic, Place.At, Place.Parents)) { ++Filled; }
-		Tree->mNodes.Add(Node);
-	}
-	UE_LOG(LogProjetFusion, Display, TEXT("[M.A.M.] arbre « hautes énergies » : %d nœud(s), %d rempli(s)"), Tree->mNodes.Num(), Filled);
+	// Les nobélisques étaient en x = 8, sous l'inventaire : introuvables (tktoma, 25/12).
+	AddNodes(Tree, Tree->mNodes, TEXT("hautes énergies"), {
+		{ UPFResearch_Bouclier::StaticClass(), FIntPoint(3, 0), {} },
+		{ UPFResearch_LamesMk2::StaticClass(), FIntPoint(1, 2), { FIntPoint(3, 0) } },
+		{ UPFResearch_HoverMk2::StaticClass(), FIntPoint(1, 4), { FIntPoint(1, 2) } },
+		{ UPFResearch_NobeliskTrouNoir::StaticClass(), FIntPoint(3, 2), { FIntPoint(3, 0) } },
+		{ UPFResearch_NobeliskNeutrons::StaticClass(), FIntPoint(3, 4), { FIntPoint(3, 2) } },
+		{ UPFResearch_PistoletLaser::StaticClass(), FIntPoint(5, 2), { FIntPoint(3, 0) } } });
 }
 
 TArray<TSubclassOf<UFGSchematic>> PFResearch::AllSchematics()

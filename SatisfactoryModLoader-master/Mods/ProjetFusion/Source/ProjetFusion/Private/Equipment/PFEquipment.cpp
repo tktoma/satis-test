@@ -13,6 +13,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "FGDestructibleActor.h"
 #include "FGFoliageIdentifier.h"
@@ -24,6 +25,8 @@
 #include "FGCharacterPlayer.h"
 #include "Equipment/PFLaserTrail.h"
 #include "FGHealthComponent.h"
+#include "Resources/FGResourceDescriptor.h"
+#include "Resources/FGResourceNode.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -61,7 +64,11 @@ namespace PFEquip
 	UTexture2D* Texture(const TCHAR* Name)
 	{
 		const FString Path = FString::Printf(TEXT("/ProjetFusion/Equipment/Textures/%s.%s"), Name, Name);
-		return LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UTexture2D* Found = LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		// Posée à la main sur un matériau du jeu, la texture n'est pas suivie par le chargement progressif d'Unreal : elle resterait floue
+		// (pistolet laser en main, tktoma, 25/12). On demande toute sa finesse.
+		if (Found) { Found->SetForceMipLevelsToBeResident(1.0e7f); }
+		return Found;
 	}
 
 	UNiagaraSystem* Effect(const TCHAR* Path)
@@ -178,7 +185,7 @@ UPFDesc_Bouclier::UPFDesc_Bouclier()
 UPFDesc_PistoletLaser::UPFDesc_PistoletLaser()
 {
 	PFSetup(TEXT("PistoletLaser"), LOCTEXT("PistoletLaser", "Pistolet laser"),
-		LOCTEXT("PistoletLaser_D", "Rayon continu tant que la détente est tenue : 50 points de dégâts par seconde, jusqu'à 150 mètres, sans recharger.\n\nTire 500 MJ par seconde de la batterie du joueur : 12 secondes de rayon par batterie, 48 secondes par batterie photonique.\n\nÀ moins de 15 mètres, il sert d'outil : il fauche les plantes, abat les arbres (0,8 seconde) et casse les rochers (1,5 seconde). Feuilles et bois vont dans l'inventaire."));
+		LOCTEXT("PistoletLaser_D", "Rayon continu tant que la détente est tenue : 50 points de dégâts par seconde, jusqu'à 150 mètres, sans recharger.\n\nTire 500 MJ par seconde de la batterie du joueur : 12 secondes de rayon par batterie, 48 secondes par batterie photonique.\n\nÀ moins de 15 mètres, il sert d'outil : il fauche les plantes, abat les arbres (0,8 seconde) et casse les rochers (1,5 seconde). Il ramasse aussi le minerai des gisements, trois fois plus vite que la pioche. Tout va dans l'inventaire."));
 }
 
 // ================================================================ Bouclier électrique
@@ -509,7 +516,9 @@ void APFLaserPistol::PFCopyPosesFrom(const AFGEquipment* GameGun)
 	mUnEquipMontage = GameGun->mUnEquipMontage;
 	mSprintHeadBobCameraAnim = GameGun->mSprintHeadBobCameraAnim;
 	mMontageBlendOutTime = GameGun->mMontageBlendOutTime;
-	mHasStingerMontage = false;
+	// Présentation à la première prise en main (tktoma, 25/12) : celle du pistolet à clous.
+	mStingerMontage = Clean(GameGun->mStingerMontage);
+	mHasStingerMontage = GameGun->mHasStingerMontage;
 	for (const TCHAR* Name : { TEXT("m1PAnimClass"), TEXT("mIdlePoseAnimation"), TEXT("mIdlePoseAnimation3p"), TEXT("mCrouchPoseAnimation3p"), TEXT("mSlidePoseAnimation3p"), TEXT("mAttachmentIdleAO") })
 	{
 		if (const FProperty* Prop = FindFProperty<FProperty>(AFGEquipment::StaticClass(), Name)) { Prop->CopyCompleteValue_InContainer(this, GameGun); }
@@ -604,6 +613,30 @@ struct FPFDestructibleAccess : public AFGDestructibleActor
 	static bool IsIntact(const AFGDestructibleActor* Rock) { return Rock->*(&FPFDestructibleAccess::mDestructibleActorState) == EDestructibleActorState::DSS_Intact; }
 };
 
+namespace PFEquip
+{
+	/** Gisement à ramasser au point touché. Le rayon traverse souvent leur volume et touche le sol dessous : on compare donc à leur boîte. */
+	AFGResourceNode* NodeAt(UWorld* World, const FHitResult& Hit, AFGResourceNode* Last)
+	{
+		const auto Covers = [&Hit](const AFGResourceNode* Node)
+		{
+			if (!IsValid(Node) || !Node->HasAnyResources()) { return false; }
+			if (Hit.GetActor() == Node) { return true; }
+			if (FVector::DistSquared(Node->GetActorLocation(), Hit.ImpactPoint) > FMath::Square(2500.0)) { return false; }
+			const FBox Box = Node->GetComponentsBoundingBox(false);
+			return Box.IsValid ? Box.ExpandBy(FVector(20.0, 20.0, 150.0)).IsInsideOrOn(Hit.ImpactPoint)
+				: FVector::Dist2D(Node->GetActorLocation(), Hit.ImpactPoint) < 250.0 && FMath::Abs(Node->GetActorLocation().Z - Hit.ImpactPoint.Z) < 300.0;
+		};
+		if (Covers(Last)) { return Last; }
+		for (TActorIterator<AFGResourceNode> It(World); It; ++It)
+		{
+			const TSubclassOf<UFGResourceDescriptor> Resource = It->GetResourceClass();
+			if (Resource && UFGItemDescriptor::GetForm(Resource) == EResourceForm::RF_SOLID && Covers(*It)) { return *It; }
+		}
+		return nullptr;
+	}
+}
+
 void APFLaserPistol::ServerCut(AFGCharacterPlayer* Shooter, const FHitResult& Hit, const FVector& End, float DeltaSeconds)
 {
 	const FVector From = Shooter->GetPawnViewLocation();
@@ -647,14 +680,22 @@ void APFLaserPistol::ServerCut(AFGCharacterPlayer* Shooter, const FHitResult& Hi
 	if (Tree && (Hit.Item == INDEX_NONE || !AFGFoliageRemovalSubsystem::HasIdentifier(Tree, UFGFoliageIdentifier_Chainsawable::StaticClass()))) { Tree = nullptr; }
 	AFGDestructibleActor* Rock = bNear && !Tree ? Cast<AFGDestructibleActor>(Hit.GetActor()) : nullptr;
 	if (Rock && !FPFDestructibleAccess::IsIntact(Rock)) { Rock = nullptr; }
-	UObject* Target = Tree ? static_cast<UObject*>(Tree) : static_cast<UObject*>(Rock);
+	// Gisement ou dépôt : le rayon en détache des morceaux, comme la pioche mais trois fois plus vite.
+	AFGResourceNode* Node = bNear && !Tree && !Rock ? PFEquip::NodeAt(GetWorld(), Hit, Cast<AFGResourceNode>(CutTarget.Get())) : nullptr;
+	UObject* Target = Tree ? static_cast<UObject*>(Tree) : Rock ? static_cast<UObject*>(Rock) : static_cast<UObject*>(Node);
 	const int32 Instance = Tree ? Hit.Item : INDEX_NONE;
 	if (!Target || CutTarget.Get() != Target || CutInstance != Instance) { CutTime = 0.f; }
 	CutTarget = Target;
 	CutInstance = Instance;
 	if (!Target) { return; }
 	CutTime += DeltaSeconds;
-	if (CutTime < (Tree ? PFBalance::LaserToolTreeSeconds : PFBalance::LaserToolRockSeconds)) { return; }
+	if (CutTime < (Tree ? PFBalance::LaserToolTreeSeconds : Rock ? PFBalance::LaserToolRockSeconds : PFBalance::LaserToolMineSeconds)) { return; }
+	if (Node)
+	{
+		CutTime = 0.f;
+		Node->ExtractResourceAndGiveToPlayer(Shooter, Node->GetNumResourcesPerExtract());      // ne donne rien si l'inventaire est plein
+		return;
+	}
 	if (Tree) { Remove(Tree, { Instance }); }
 	else { FPFDestructibleAccess::Break(Rock); }
 	CutTarget.Reset();
@@ -677,7 +718,9 @@ void APFLaserPistol::BuildVisual()
 	UTexture2D* Color = PFEquip::Texture(TEXT("T_PistoletLaser_BC"));
 	UTexture2D* Refl = PFEquip::Texture(TEXT("T_PistoletLaser_MRE"));
 	UTexture2D* Masks = PFEquip::Texture(TEXT("T_PF_Masques"));
-	UTexture2D* Flat = LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineMaterials/DefaultNormal.DefaultNormal"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	// « DefaultNormal » n'est pas plate : c'est une surface cabossée, vue en jeu sur tout le pistolet (tktoma, 25/12). La plate est « FlatNormal ».
+	UTexture2D* Relief = PFEquip::Texture(TEXT("T_PistoletLaser_N"));
+	UTexture2D* Flat = Relief ? Relief : LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineMaterials/FlatNormal.FlatNormal"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	for (const TCHAR* Path : { TEXT("/Game/FactoryGame/Equipment/RebarGun/Material/MI_RebarGun_01.MI_RebarGun_01"), TEXT("/Game/FactoryGame/Equipment/RebarGun/Material/MI_RebarGun_01_1p.MI_RebarGun_01_1p") })
 	{
 		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);

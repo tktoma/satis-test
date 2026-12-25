@@ -62,7 +62,7 @@ for chemin in sorted(glob.glob(os.path.join(SOURCE, "T_*.png"))):
     couleur = nom.endswith("_BC")
     x.set_editor_property("srgb", couleur)
     relief = nom.endswith("_N")
-    x.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT if couleur else unreal.TextureCompressionSettings.TC_NORMALMAP if relief else unreal.TextureCompressionSettings.TC_MASKS)
+    x.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7 if nom == "T_PistoletLaser_BC" else unreal.TextureCompressionSettings.TC_DEFAULT if couleur else unreal.TextureCompressionSettings.TC_NORMALMAP if relief else unreal.TextureCompressionSettings.TC_MASKS)
     x.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP if relief else unreal.TextureGroup.TEXTUREGROUP_WORLD)
     eal.save_loaded_asset(x, False)
     textures[nom] = x

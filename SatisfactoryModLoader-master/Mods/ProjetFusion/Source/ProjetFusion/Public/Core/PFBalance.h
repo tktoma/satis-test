@@ -328,6 +328,7 @@ namespace PFBalance
 	constexpr float LaserToolPlantRadius = 130.f;      // cm autour du rayon
 	constexpr float LaserToolTreeSeconds = 0.8f;       // rayon tenu sur un arbre
 	constexpr float LaserToolRockSeconds = 1.5f;       // rayon tenu sur un rocher
+	constexpr float LaserToolMineSeconds = 0.4f;       // rayon tenu sur un gisement, pour une prise (pioche du jeu : 1,2 s)
 	/** Accumulateur : charge de neutrons à puissance fixe ; trou noir de Min à Min + Plage MW au fil du cycle. */
 	/** Fenêtre d'ADA des messages du mod : durée d'affichage d'une ligne (s), selon sa longueur. */
 	constexpr float CodexMinLineSeconds = 4.f;

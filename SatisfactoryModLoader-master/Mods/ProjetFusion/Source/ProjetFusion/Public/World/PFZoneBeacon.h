@@ -33,6 +33,25 @@ class PROJETFUSION_API APFZoneBeacon_Helium : public APFZoneBeacon
 	GENERATED_BODY()
 };
 
+/**
+ * « On est dans la zone » (tktoma, 25/12 : le scanner doit rester plein tant qu'on y est) : une balise par joueur, tenue juste devant ses
+ * yeux. Le scanner la voit donc toujours à 2 m, droit devant. Seulement rendue par UPFScanZoneDetails quand le joueur est dans la zone.
+ */
+UCLASS(NotPlaceable)
+class PROJETFUSION_API APFZoneBeacon_Ici : public APFZoneBeacon
+{
+	GENERATED_BODY()
+public:
+	APFZoneBeacon_Ici();
+	virtual void Tick(float DeltaSeconds) override;
+	/** Balise de ce joueur, créée au besoin. */
+	static APFZoneBeacon_Ici* For(APawn* Pawn);
+
+private:
+	void Follow();
+	TWeakObjectPtr<APawn> Who;
+};
+
 /** Recherche de la balise la plus proche pour le scanner d'objets (les balises du mod ne sont pas dans les listes du jeu). */
 UCLASS()
 class PROJETFUSION_API UPFScanZoneDetails : public UFGScannableDetails

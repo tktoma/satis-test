@@ -8,7 +8,7 @@
 /**
  * Arbre M.A.M. « Projet Fusion : thermique » (2026-12-11, demande de tktoma).
  * Les arbres du jeu sont des Blueprints : celui-ci est une classe C++ dont les nœuds (classe BPD_ResearchTreeNode
- * du jeu) sont créés au démarrage, sans Blueprint à faire. Pas de « routes » dessinées entre les nœuds.
+ * du jeu) sont créés au démarrage, sans Blueprint à faire. Traits entre les nœuds : table ChildrenAndRoads (25/12).
  *  - Dissipation I à IV : chaleur produite -5 % par niveau (-20 %).
  *  - Seuil thermique I à IV : la charge ne chauffe qu'au-delà de +5 % par niveau (+20 %) ; surchauffe décalée d'autant.
  */

@@ -563,7 +563,7 @@ void UPFNobeliskModel::SetFirstPerson(bool bFirst)
 		UTexture2D* Color = PFEquip::Texture(*FString::Printf(TEXT("T_%s_BC"), *Asset));
 		UTexture2D* Refl = PFEquip::Texture(*FString::Printf(TEXT("T_%s_MRE"), *Asset));
 		UTexture2D* Masks = PFEquip::Texture(TEXT("T_PF_Masques"));
-		UTexture2D* Flat = LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineMaterials/DefaultNormal.DefaultNormal"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UTexture2D* Flat = LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineMaterials/FlatNormal.FlatNormal"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (Base && Color && Refl)
 		{
 			HandGlow = UMaterialInstanceDynamic::Create(Base, this);
