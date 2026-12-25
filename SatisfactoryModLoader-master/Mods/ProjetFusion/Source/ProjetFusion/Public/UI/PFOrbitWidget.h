@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Engine/TimerHandle.h"
 #include "Styling/SlateBrush.h"
 #include "PFOrbitWidget.generated.h"
 
@@ -41,6 +42,7 @@ private:
  *  - mission : la trajectoire aller-retour, la capsule à sa place dessus, l'objet visé en haut, l'étape et le temps avant le retour ;
  *  - capsule orbitale : l'orbite, les capsules encore en l'air, et le temps avant la prochaine chute.
  * Se cache sur toutes les autres machines.
+ * Habille aussi le tir de la capsule orbitale dans la liste des recettes : elle ne produit rien, le jeu montrerait un rond vide.
  */
 UCLASS(NotBlueprintable)
 class PROJETFUSION_API UPFOrbitWidget : public UUserWidget
@@ -49,12 +51,15 @@ class PROJETFUSION_API UPFOrbitWidget : public UUserWidget
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
 	UTextBlock* NewText(float Size, float Y, const FLinearColor& Color);
 	void SetTakesOver(bool bCatapult);
 	void Refresh();
+	/** Onglet des recettes : images, nom et description du tir orbital. Sur minuterie, car ce widget est dans l'autre onglet, caché. */
+	void DressLaunch();
 	void PlaceImage(UImage* Image, const FVector2D& Center) const;
 
 	TWeakObjectPtr<APFOrbitalCatapult> Catapult;
@@ -70,4 +75,5 @@ private:
 
 	bool bShown = false;
 	float RefreshTimer = 0.f;
+	FTimerHandle DressTimer;
 };

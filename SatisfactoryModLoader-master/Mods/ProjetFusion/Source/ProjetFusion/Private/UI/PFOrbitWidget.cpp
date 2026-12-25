@@ -1,5 +1,6 @@
 #include "UI/PFOrbitWidget.h"
 #include "UI/PFOverclockWidget.h"
+#include "Content/PFItems.h"
 #include "Content/PFRecipes.h"
 #include "Core/PFBalance.h"
 #include "Core/PFText.h"
@@ -9,11 +10,16 @@
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Image.h"
+#include "Components/PanelWidget.h"
+#include "Components/RichTextBlock.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
+#include "Engine/World.h"
 #include "FGRecipe.h"
 #include "Rendering/DrawElements.h"
 #include "Resources/FGItemDescriptor.h"
+#include "TimerManager.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -61,6 +67,53 @@ namespace
 	{
 		const int32 Total = FMath::Max(0, FMath::CeilToInt(Seconds));
 		return FString::Printf(TEXT("%d:%02d"), Total / 60, Total % 60);
+	}
+
+	TSubclassOf<UFGItemDescriptor> AlienItem(const TCHAR* Path)
+	{
+		return LoadClass<UFGItemDescriptor>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+	const TCHAR* const SomersloopPath = TEXT("/Game/FactoryGame/Prototype/WAT/Desc_WAT1.Desc_WAT1_C");
+	const TCHAR* const MercerPath = TEXT("/Game/FactoryGame/Prototype/WAT/Desc_WAT2.Desc_WAT2_C");
+
+	/** Recette gardée dans une variable de classe d'un widget du jeu. */
+	const UObject* ReadClass(const UUserWidget* Widget, const TCHAR* Variable)
+	{
+		const FClassProperty* Property = FindFProperty<FClassProperty>(Widget->GetClass(), Variable);
+		return Property ? Property->GetObjectPropertyValue_InContainer(Widget) : nullptr;
+	}
+
+	UWidget* Inside(const UUserWidget* Widget, const TCHAR* Name)
+	{
+		return Widget && Widget->WidgetTree ? Widget->WidgetTree->FindWidget(FName(Name)) : nullptr;
+	}
+
+	/** Boutons de recette sous ce widget : ceux du tir orbital reçoivent les images de ce que la capsule rapporte. */
+	void DressButtons(UWidget* Widget, int32 Depth)
+	{
+		if (!Widget || Depth > 24) { return; }
+		if (UUserWidget* User = Cast<UUserWidget>(Widget))
+		{
+			if (!FindFProperty<FClassProperty>(User->GetClass(), TEXT("mRecipeClass")))
+			{
+				DressButtons(User->WidgetTree ? User->WidgetTree->RootWidget.Get() : nullptr, Depth + 1);
+				return;
+			}
+			if (ReadClass(User, TEXT("mRecipeClass")) != UPFRecipe_LancementCapsule::StaticClass()) { return; }
+			UUserWidget* Icon = Cast<UUserWidget>(Inside(User, TEXT("BPW_RecipeIcon")));
+			const UWidget* First = Inside(Icon, TEXT("mIcon_0"));
+			if (!First || First->GetVisibility() != ESlateVisibility::Collapsed) { return; }      // déjà fait
+			struct FParameters { TArray<FItemAmount> Products; };
+			FParameters Parameters;
+			Parameters.Products = { FItemAmount(AlienItem(SomersloopPath), 1), FItemAmount(AlienItem(MercerPath), 1), FItemAmount(UPFDesc_CapsuleCassee::StaticClass(), 1) };
+			UFunction* Function = Icon->FindFunction(FName(TEXT("UpdateRecipeIcon")));
+			if (Function && Function->ParmsSize == sizeof(FParameters)) { Icon->ProcessEvent(Function, &Parameters); }
+			return;
+		}
+		if (const UPanelWidget* Panel = Cast<UPanelWidget>(Widget))
+		{
+			for (int32 Index = 0; Index < Panel->GetChildrenCount(); ++Index) { DressButtons(Panel->GetChildAt(Index), Depth + 1); }
+		}
 	}
 
 	void Say(UTextBlock* Block, const FString& Value, const FLinearColor& Color)
@@ -131,6 +184,41 @@ void UPFOrbitWidget::NativeConstruct()
 	Super::NativeConstruct();
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 	RefreshTimer = 0.f;
+	if (UWorld* World = GetWorld()) { World->GetTimerManager().SetTimer(DressTimer, this, &UPFOrbitWidget::DressLaunch, 0.05f, true); }
+}
+
+void UPFOrbitWidget::NativeDestruct()
+{
+	if (UWorld* World = GetWorld()) { World->GetTimerManager().ClearTimer(DressTimer); }
+	Super::NativeDestruct();
+}
+
+void UPFOrbitWidget::DressLaunch()
+{
+	const UUserWidget* Window = GetTypedOuter<UUserWidget>();
+	const AFGBuildableFactory* Machine = PFWidgetTools::FindFactory(nullptr, this);
+	if (!Window || !Machine) { return; }
+	if (!Machine->IsA<APFOrbitalCatapult>())
+	{
+		if (UWorld* World = GetWorld()) { World->GetTimerManager().ClearTimer(DressTimer); }
+		return;
+	}
+	DressButtons(Inside(Window, TEXT("mVertBox")), 0);
+	DressButtons(Inside(Window, TEXT("mSearchResultsVBox")), 0);
+
+	// Panneau de droite, quand la souris est sur le tir orbital : le jeu y chercherait un premier produit.
+	if (ReadClass(Window, TEXT("mHoveredRecipe")) != UPFRecipe_LancementCapsule::StaticClass()) { return; }
+	const UUserWidget* Info = Cast<UUserWidget>(Inside(Window, TEXT("Widget_BuildMenu_InfoBox")));
+	if (UTextBlock* Title = Cast<UTextBlock>(Inside(Info, TEXT("mItemName")))) { Title->SetText(UFGRecipe::GetRecipeName(UPFRecipe_LancementCapsule::StaticClass())); }
+	if (URichTextBlock* Text = Cast<URichTextBlock>(Inside(Info, TEXT("mRichTextBlock"))))
+	{
+		Text->SetText(FText::FromString(PF_TR(TEXT("La capsule ne revient pas : après 10 minutes en orbite, elle retombe au hasard sur la carte avec 1 à 2 Somersloops, 2 à 5 sphères de Mercer et la capsule cassée. La caisse est marquée sur la carte."),
+			TEXT("The capsule does not come back: after 10 minutes in orbit it lands at random on the map with 1 to 2 Somersloops, 2 to 5 Mercer Spheres and the broken capsule. The crate is marked on the map."))));
+	}
+	if (UImage* Preview = Cast<UImage>(Inside(Info, TEXT("mPreviewIcon"))))
+	{
+		if (UTexture2D* Texture = UFGItemDescriptor::GetBigIcon(AlienItem(SomersloopPath))) { Preview->SetBrushFromTexture(Texture); }
+	}
 }
 
 void UPFOrbitWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -183,7 +271,7 @@ void UPFOrbitWidget::Refresh()
 		if (Texture) { Image->SetBrushFromTexture(Texture); }
 		Image->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	};
-	const TSubclassOf<UFGItemDescriptor> Somersloop = LoadClass<UFGItemDescriptor>(nullptr, TEXT("/Game/FactoryGame/Prototype/WAT/Desc_WAT1.Desc_WAT1_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	const TSubclassOf<UFGItemDescriptor> Somersloop = AlienItem(SomersloopPath);
 	Show(TargetIcon, bMission ? Products[0].ItemClass : (Recipe ? Somersloop : TSubclassOf<UFGItemDescriptor>()));
 	Show(CapsuleIcon, Inputs.Num() > 0 ? Inputs[0].ItemClass : TSubclassOf<UFGItemDescriptor>());
 	PlaceImage(TargetIcon, FVector2D(Goal.X, bMission ? Goal.Y : Goal.Y + 14.f));

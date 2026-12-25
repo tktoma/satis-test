@@ -118,6 +118,13 @@ void PFData::ApplyLooks()
 				Recipe->PFSetCategory(UPFItemCategory_Refroidissement::StaticClass());
 				Recipe->PFSetMenuPriority(Recipe->CoolingCapacity); // du plus faible au plus fort
 			}
+			else if (Recipe && !UFGRecipe::GetCategory(Class))
+			{
+				// Aucun produit (tir de la capsule orbitale) ou objet du jeu sans catégorie (disque dur) : sans ceci, le menu des machines
+				// saute la recette (tktoma, 25/12 : « elles sont où les deux capsules spéciales »).
+				Recipe->PFSetCategory(UPFItemCategory_ProjetFusion::StaticClass());
+				UE_LOG(LogProjetFusion, Display, TEXT("Menu des machines : %s rangée dans Projet Fusion (produit sans catégorie)"), *Class->GetName());
+			}
 		}
 	}
 
