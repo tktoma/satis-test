@@ -9,7 +9,7 @@ class AFGLocomotive;
 /**
  * Train Mk2 (2026-12-23, décidé le 11/12 avec tktoma : « plus rapide, plus d'électricité » et « gare 2 fois plus d'entrées / sorties »).
  *  - Locomotive Mk2 (BP_LocomotiveMk2, enfant de BP_Locomotive) : 240 km/h, 60 à 250 MW, traction et freins plus forts ;
- *  - les wagons du jeu acceptent 240 km/h (un train garde la vitesse de son véhicule le plus lent : avec une locomotive du jeu, rien ne change) ;
+ *  - les wagons du jeu acceptent 240 km/h (dans un train mélangé, la plus rapide des locomotives tournées dans le sens de la marche donne la vitesse, 25/12) ;
  *  - Wagon Mk2 (BP_WagonMk2, enfant de BP_FreightWagon, 2026-12-24) : deux fois l'inventaire du wagon du jeu (64 emplacements, 4 800 m³) ;
  *  - quais Mk2 (enfants des quais du jeu) : 2 entrées et 2 sorties de plus, dans le Blueprint ;
  *  - Gare Mk2 (enfant de Build_TrainStation) : tous les quais de la gare chargent et déchargent 2 fois plus vite.

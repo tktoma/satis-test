@@ -16,6 +16,8 @@
 #include "FGLocomotive.h"
 #include "FGLocomotiveMovementComponent.h"
 #include "FGRailroadVehicleMovementComponent.h"
+#include "FGRailroadVehicle.h"
+#include "FGTrain.h"
 #include "FGTrainPlatformConnection.h"
 #include "Trains/PFPortFilterSubsystem.h"
 #include "Patching/NativeHookManager.h"
@@ -38,6 +40,8 @@ namespace
 	{
 		static FRuntimeFloatCurve& Traction(UFGLocomotiveMovementComponent* Move) { return Move->*(&FPFLocoAccess::mTractiveEffortCurve); }
 		static FRuntimeFloatCurve& Braking(UFGLocomotiveMovementComponent* Move) { return Move->*(&FPFLocoAccess::mDynamicBrakingEffortCurve); }
+		static float& TractiveForce(UFGLocomotiveMovementComponent* Move) { return Move->*(&FPFLocoAccess::mTractiveForce); }
+		static float& TargetEffort(UFGLocomotiveMovementComponent* Move) { return Move->*(&FPFLocoAccess::mTargetTractiveEffort); }
 		static FRuntimeFloatCurve& Regeneration(UFGLocomotiveMovementComponent* Move) { return Move->*(&FPFLocoAccess::mRegenerativePowerCurve); }
 	};
 
@@ -73,6 +77,85 @@ namespace
 		StretchCurve(FPFLocoAccess::Traction(Move), PFBalance::TrainMk2SpeedFactor, PFBalance::TrainMk2TractionFactor);
 		StretchCurve(FPFLocoAccess::Braking(Move), PFBalance::TrainMk2SpeedFactor, PFBalance::TrainMk2BrakeFactor);
 		StretchCurve(FPFLocoAccess::Regeneration(Move), PFBalance::TrainMk2SpeedFactor, 1.f);
+	}
+
+	/** Vitesse où une locomotive n'a plus de traction (fin de sa courbe) : environ 120 km/h pour celle du jeu, 240 pour la Mk2. */
+	float TopSpeedKmH(UFGLocomotiveMovementComponent* Move)
+	{
+		const FRichCurve* Curve = FPFLocoAccess::Traction(Move).GetRichCurveConst();
+		return Curve && Curve->GetNumKeys() > 0 ? Curve->GetLastKey().Time : PFBalance::TrainMk2MaxSpeedKmH;
+	}
+
+	/**
+	 * Train mélangé (25/12, choix de tktoma) : parmi les locomotives tournées dans le sens de la marche, la plus rapide donne la vitesse.
+	 * Le jeu additionne la traction de toutes les locomotives, dans les deux sens : une Mk2 en queue poussait donc tout le train à 240 km/h.
+	 * Appelé pour chaque Mk2, juste après le calcul de sa traction.
+	 */
+	void LimitToLeader(UFGLocomotiveMovementComponent* Move)
+	{
+		const AFGLocomotive* Owner = Cast<AFGLocomotive>(Move->GetOwner());
+		AFGTrain* Train = Owner && FPFTrains::IsLocomotiveMk2(Owner) ? Owner->GetTrain() : nullptr;
+		if (!Train) { return; }
+
+		// Sens de la marche ; à l'arrêt, celui que demande la locomotive qui conduit.
+		float Direction = Move->GetForwardSpeed();
+		if (FMath::Abs(Direction) < 50.f)
+		{
+			const AFGLocomotive* Master = Train->GetMultipleUnitMaster();
+			const UFGLocomotiveMovementComponent* Lead = Master ? Master->GetLocomotiveMovementComponent() : nullptr;
+			Direction = Lead ? static_cast<float>(Lead->GetReverser()) * Lead->GetOrientation() : 0.f;
+			if (Direction == 0.f) { return; }
+		}
+
+		// Vitesse de traction et vitesse permise en pilote automatique : [0] locomotives dans le bon sens, [1] toutes.
+		float Top[2] = { 0.f, 0.f };
+		float Allowed[2] = { 0.f, 0.f };
+		float Cars = TNumericLimits<float>::Max();
+		bool bMixed = false;
+		const AFGRailroadVehicle* Vehicle = Train->GetFirstVehicle();
+		const AFGRailroadVehicle* Previous = nullptr;
+		for (int32 Step = 0; Vehicle && Step < 200; ++Step)
+		{
+			if (UFGLocomotiveMovementComponent* Other = Cast<UFGLocomotiveMovementComponent>(Vehicle->GetRailroadVehicleMovementComponent()))
+			{
+				bMixed |= !FPFTrains::IsLocomotiveMk2(Vehicle);
+				const float Speed = TopSpeedKmH(Other);
+				const float Max = Other->GetMaxForwardSpeed();
+				for (int32 Group = Other->GetOrientation() * Direction > 0.f ? 0 : 1; Group < 2; ++Group)
+				{
+					Top[Group] = FMath::Max(Top[Group], Speed);
+					Allowed[Group] = FMath::Max(Allowed[Group], Max);
+				}
+			}
+			else if (const UFGRailroadVehicleMovementComponent* Car = Vehicle->GetRailroadVehicleMovementComponent())
+			{
+				Cars = FMath::Min(Cars, Car->GetMaxForwardSpeed());
+			}
+			const AFGRailroadVehicle* Front = Vehicle->GetCoupledVehicleAt(ERailroadVehicleCoupler::RVC_FRONT);
+			const AFGRailroadVehicle* Back = Vehicle->GetCoupledVehicleAt(ERailroadVehicleCoupler::RVC_BACK);
+			const AFGRailroadVehicle* Next = Front && Front != Previous ? Front : (Back != Previous ? Back : nullptr);
+			Previous = Vehicle;
+			Vehicle = Next;
+		}
+		if (!bMixed) { return; }
+		const int32 Use = Top[0] > 0.f ? 0 : 1;            // aucune dans le bon sens (marche arrière) : la plus rapide, comme avant
+
+		// Traction de cette Mk2 : elle s'efface dans les 10 derniers km/h.
+		const float Factor = FMath::Clamp((Top[Use] - FMath::Abs(Move->GetForwardSpeed()) * 0.036f) / 10.f, 0.f, 1.f);
+		if (Factor < 1.f && Top[Use] < TopSpeedKmH(Move) - 1.f)
+		{
+			FPFLocoAccess::TractiveForce(Move) *= Factor;
+			FPFLocoAccess::TargetEffort(Move) *= Factor;
+		}
+
+		// Pilote automatique : le jeu prend le véhicule le plus lent du train, sans regarder le sens.
+		const float Wanted = FMath::Min(Allowed[Use], Cars);
+		FTrainConsist& Consist = Train->mConsistData;
+		if (Wanted > 1.f && Consist.MaxSpeed > 1.f && !FMath::IsNearlyEqual(Consist.MaxSpeed, Wanted, 1.f))
+		{
+			Consist.MaxBrakeDistance *= FMath::Square(Wanted / Consist.MaxSpeed);
+			Consist.MaxSpeed = Wanted;
+		}
 	}
 
 	/** Durées de chargement d'un quai : celles du jeu, ou deux fois plus courtes dans une gare Mk2 ; la grue suit. */
@@ -119,6 +202,9 @@ struct FPFLocomotiveHook : public AFGLocomotive
 				}
 				UPFLocomotiveFxComponent::AttachTo(Self);
 			});
+		UFGLocomotiveMovementComponent* MoveSample = GetMutableDefault<UFGLocomotiveMovementComponent>();
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(UFGLocomotiveMovementComponent::TickTractionAndFriction, MoveSample,
+			[](UFGLocomotiveMovementComponent* Self, float DeltaTime) { LimitToLeader(Self); });
 	}
 };
 

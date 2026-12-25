@@ -186,7 +186,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Transport_T", "FICSIT a retiré la limite de vitesse. Restez loin des voies.\n\n"
 			"• Locomotive Mk2 : 240 km/h au lieu de 120, deux fois plus de traction, de 60 à 250 MW. Vos wagons actuels conviennent.\n"
 			"• Wagon Mk2 : 64 emplacements ou 4 800 m³, deux fois le wagon ordinaire.\n"
-			"• Train mixte : la locomotive la plus lente impose sa vitesse. Pour rouler à 240 km/h, toutes doivent être des Mk2.\n"
+			"• Train mixte : la plus rapide des locomotives tournées dans le sens de la marche donne la vitesse. Une Mk2 à chaque bout : 240 km/h à l'aller et au retour.\n"
 			"• Quais Mk2 (fret et fluide) : 4 entrées et 4 sorties au lieu de 2.\n"
 			"• Quai de fret Mk2 : dans sa fenêtre, choisissez la ressource de chaque sortie. Sans choix, elle suit l'ordre de l'inventaire.\n"
 			"• Gare Mk2 : tous ses quais, anciens ou Mk2, chargent et déchargent les trains deux fois plus vite.\n"
