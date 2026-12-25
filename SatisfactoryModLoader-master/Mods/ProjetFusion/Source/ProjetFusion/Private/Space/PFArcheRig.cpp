@@ -264,6 +264,9 @@ bool APFArcheRig::Construire()
 	LumiereFaille->RegisterComponent();
 	LumiereFaille->SetVisibility(false);
 	Onde = AjouteEffet(TEXT("Onde"), Racine, MatOnde);
+	// Le modèle a deux emplacements (« rayon », reste de sa première version, puis « onde », le seul affiché) : sans cette boucle, l'anneau visible
+	// gardait ses réglages fixes (plein éclat, aucune usure) et disparaissait d'un coup.
+	if (MatOnde) { for (int32 Index = 0; Index < Onde->GetNumMaterials(); ++Index) { Onde->SetMaterial(Index, MatOnde); } }
 	Boule->SetRelativeLocation(PointFaille);
 	BouleHalo->SetRelativeLocation(PointFaille);
 	Onde->SetRelativeLocationAndRotation(PointFaille, FQuat::FindBetweenNormals(FVector::UpVector, AxeDepart));
@@ -597,6 +600,11 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 	// Onde de choc (25/12, tktoma : « fais-le se désagréger petit à petit, et moins dérangeant ») : plus fine et moins blanche, elle s'effrite
 	// par morceaux en s'éloignant pendant 18 s (Usure, dans M_PFArcheOnde).
 	const bool bOnde = T >= 231.7f && T < 247.f;
+	if (Onde && bOnde != Onde->GetVisibleFlag())
+	{
+		UE_LOG(LogProjetFusion, Display, TEXT("[Arche] onde de choc %s à %.1f s (%d emplacement(s), matériau réglable : %s)"), bOnde ? TEXT("montrée") : TEXT("cachée"), T,
+			Onde->GetNumMaterials(), MatOnde && Onde->GetMaterial(Onde->GetNumMaterials() - 1) == MatOnde.Get() ? TEXT("oui") : TEXT("NON"));
+	}
 	Montre(Onde, bOnde);
 	if (bOnde)
 	{
