@@ -26,6 +26,12 @@ public:
 	static bool IsLocomotiveMk2(const AActor* Actor);
 	static bool IsWagonMk2(const AActor* Actor);
 
+	/**
+	 * Pieds de la gare et des quais Mk2 : le jeu cherche les points « foot_01 » à « foot_12 » dans le modèle pour poser les pieds sur le sol.
+	 * Les nôtres n'en ont pas, et le jeu refusait la pose (« Surface is too uneven! »). On recopie ceux de la gare et des quais du jeu (25/12).
+	 */
+	static void ApplyFeet();
+
 	/** Électricité de la locomotive Mk2 (modèle de la classe ou locomotive posée). */
 	static void ApplyPower(AFGLocomotive* Locomotive);
 

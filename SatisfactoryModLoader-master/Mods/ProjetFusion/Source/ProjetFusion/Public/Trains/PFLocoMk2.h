@@ -112,6 +112,9 @@ private:
 	float StandStill = 0.f;
 	float Age = 0.f;
 	bool bPowered = false;
+	/** Relevé « roule sans courant » (25/12) : une ligne de log toutes les 5 s, avec le nombre de coupures et de retours du courant. */
+	float ReportTimer = 0.f;
+	int32 PowerFlips = 0;
 	bool bWasMoving = false;
 	bool bBraking = false;
 

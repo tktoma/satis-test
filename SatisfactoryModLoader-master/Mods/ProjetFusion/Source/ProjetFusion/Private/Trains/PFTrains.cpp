@@ -6,7 +6,10 @@
 #include "Buildables/FGBuildableTrainPlatform.h"
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Content/PFContentBase.h"
 #include "Curves/CurveFloat.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
 #include "FGFreightWagon.h"
 #include "FGInventoryComponent.h"
@@ -226,6 +229,37 @@ void FPFTrains::ApplyPlatform(AFGBuildableTrainPlatformCargo* Platform)
 	{
 		static const FIntProperty* Fluid = FindFProperty<FIntProperty>(AFGBuildableTrainPlatformCargo::StaticClass(), TEXT("mFluidStackSizeMultiplier"));
 		if (Fluid) { Fluid->SetPropertyValue_InContainer(Platform, PFBalance::PlatformMk2FluidMultiplier); }
+	}
+}
+
+void FPFTrains::ApplyFeet()
+{
+	static const TCHAR* const Models[3][2] = {
+		{ TEXT("/ProjetFusion/Buildings/GareMk2/mesh/SM_GareMk2.SM_GareMk2"), TEXT("/Game/FactoryGame/Buildable/Factory/Train/Station/Mesh/SM_Trainstation_01.SM_Trainstation_01") },
+		{ TEXT("/ProjetFusion/Buildings/QuaiFretMk2/mesh/SM_QuaiFretMk2.SM_QuaiFretMk2"), TEXT("/Game/FactoryGame/Buildable/Factory/Train/Station/Mesh/SM_DockingPlatform_01.SM_DockingPlatform_01") },
+		{ TEXT("/ProjetFusion/Buildings/QuaiFluideMk2/mesh/SM_QuaiFluideMk2.SM_QuaiFluideMk2"), TEXT("/Game/FactoryGame/Buildable/Factory/Train/Station/Mesh/SM_DockingPlatform_02.SM_DockingPlatform_02") },
+	};
+	for (const TCHAR* const (&Pair)[2] : Models)
+	{
+		UStaticMesh* Ours = LoadObject<UStaticMesh>(nullptr, Pair[0], nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const UStaticMesh* Game = LoadObject<UStaticMesh>(nullptr, Pair[1], nullptr, LOAD_NoWarn | LOAD_Quiet);
+		int32 Feet = 0;
+		for (int32 Index = 1; Ours && Game && Index <= 12; ++Index)
+		{
+			const FName FootName(*FString::Printf(TEXT("foot_%02d"), Index));
+			if (Ours->FindSocket(FootName)) { ++Feet; continue; }
+			const UStaticMeshSocket* Source = Game->FindSocket(FootName);
+			if (!Source) { continue; }
+			UStaticMeshSocket* Foot = NewObject<UStaticMeshSocket>(Ours);
+			Foot->SocketName = FootName;
+			Foot->RelativeLocation = Source->RelativeLocation;
+			Foot->RelativeRotation = Source->RelativeRotation;
+			Foot->RelativeScale = Source->RelativeScale;
+			Ours->AddSocket(Foot);
+			++Feet;
+		}
+		PFKeepAlive(Ours);     // déchargé puis rechargé, le modèle perdrait ses pieds
+		UE_LOG(LogProjetFusion, Display, TEXT("[Train Mk2] %s : %d pieds sur 12"), Ours ? *Ours->GetName() : Pair[0], Feet);
 	}
 }
 

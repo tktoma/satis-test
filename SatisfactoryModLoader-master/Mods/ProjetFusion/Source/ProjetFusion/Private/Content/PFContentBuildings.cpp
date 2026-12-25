@@ -347,6 +347,7 @@ void PFData::ApplyBuildings()
 void PFData::ApplyVehicles()
 {
 	using namespace PFPaths;
+	FPFTrains::ApplyFeet();
 
 	{
 		UPFDescV_LocomotiveMk2* Desc = CDO<UPFDescV_LocomotiveMk2>();

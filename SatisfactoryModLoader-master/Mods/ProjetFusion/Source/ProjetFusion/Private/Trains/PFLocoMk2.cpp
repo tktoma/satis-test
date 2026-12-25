@@ -11,8 +11,11 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "FGGameState.h"
 #include "FGLocomotive.h"
 #include "FGLocomotiveMovementComponent.h"
+#include "FGPowerCircuit.h"
+#include "FGPowerInfoComponent.h"
 #include "FGRailroadVehicle.h"
 #include "FGTrain.h"
 #include "FGTrainSoundComponent.h"
@@ -267,9 +270,28 @@ void UPFLocomotiveFxComponent::UpdateState(const AFGLocomotive* Locomotive, cons
 	if (bNowPowered != bPowered)
 	{
 		bPowered = bNowPowered;
+		++PowerFlips;
 		if (Age > 4.f) { PlayOnce(bPowered ? PFLoco::SndPowerOn : PFLoco::SndPowerOff); }
 	}
 	Power = FMath::FInterpConstantTo(Power, bPowered ? 1.f : 0.f, DeltaTime, bPowered ? 0.5f : 0.4f);
+
+	// tktoma (25/12) : « avec no power le train avance à 30 km/h ». Le jeu coupe pourtant la traction sans courant : on relève ce qui se passe.
+	ReportTimer += DeltaTime;
+	if (ReportTimer >= 5.f)
+	{
+		const UWorld* World = Locomotive->GetWorld();
+		const AFGGameState* State = World ? World->GetGameState<AFGGameState>() : nullptr;
+		const bool bCheat = State && State->GetCheatNoPower();
+		const UFGPowerInfoComponent* Info = Locomotive->GetPowerInfo();
+		if (SpeedKmH > 5.f && Info && (!bPowered || bCheat || PowerFlips > 0))
+		{
+			UE_LOG(LogProjetFusion, Display, TEXT("[Train Mk2] %.0f km/h, courant : %s, option No Power : %s, %d coupure(s) ou retour(s) en %.0f s, accélérateur %.0f %%, traction demandée %.0f %%, électricité %.0f / %.0f MW, circuit : %s"),
+				SpeedKmH, bPowered ? TEXT("oui") : TEXT("non"), bCheat ? TEXT("oui") : TEXT("non"), PowerFlips, ReportTimer, Move->GetThrottle() * 100.f,
+				Move->GetTractiveEffortPct() * 100.f, Info->GetActualConsumption(), Info->GetTargetConsumption(), Info->GetPowerCircuit() ? TEXT("oui") : TEXT("non"));
+		}
+		ReportTimer = 0.f;
+		PowerFlips = 0;
+	}
 
 	// Départ et arrêt.
 	StartClock += DeltaTime;
