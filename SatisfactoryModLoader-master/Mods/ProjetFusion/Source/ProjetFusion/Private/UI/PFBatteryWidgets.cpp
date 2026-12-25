@@ -4,6 +4,8 @@
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"
+#include "Components/Button.h"
+#include "Components/ButtonSlot.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/HorizontalBox.h"
@@ -16,7 +18,9 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
 #include "Equipment/FGHoverPack.h"
+#include "Equipment/PFDoubleJump.h"
 #include "Equipment/PFEquipment.h"
+#include "UI/PFRemoteCallObject.h"
 #include "Equipment/PFPlayerBattery.h"
 #include "FGCharacterPlayer.h"
 #include "FGHUD.h"
@@ -141,6 +145,100 @@ void UPFBatterySlotWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	if (State) { State->SetText(Part > 0.f ? FText::FromString(PF_PRINTF(TEXT("Entamée : %d %%"), TEXT("In use: %d %%"), FMath::CeilToInt(Part * 100.f))) : FText::GetEmpty()); }
 }
 
+// ================================================================ Double saut ou sac à dos d'abord
+TSharedRef<SWidget> UPFJumpChoiceWidget::RebuildWidget()
+{
+	if (WidgetTree && !WidgetTree->RootWidget)
+	{
+		UObject* Font = LoadObject<UObject>(nullptr, PFBatteryUi::FontPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		auto Label = [&](const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color)
+		{
+			UTextBlock* Block = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+			if (Font) { Block->SetFont(FSlateFontInfo(Font, Size, FName(Typeface))); }
+			Block->SetText(FText::FromString(Value));
+			Block->SetColorAndOpacity(FSlateColor(Color));
+			Block->SetVisibility(ESlateVisibility::HitTestInvisible);
+			return Block;
+		};
+		UVerticalBox* Rows = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		WidgetTree->RootWidget = Rows;
+		Body = Rows;
+		Rows->AddChildToVerticalBox(Label(PF_TR(TEXT("SAUTER EN L'AIR : D'ABORD…"), TEXT("JUMP IN MID-AIR: FIRST…")), 9.f, TEXT("SemiBold"), PFBatteryUi::Dim))->SetHorizontalAlignment(HAlign_Center);
+		UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		Rows->AddChildToVerticalBox(Line)->SetPadding(FMargin(0.f, 3.f, 0.f, 0.f));
+		auto Option = [&](TObjectPtr<UButton>& Out, const FString& Value)
+		{
+			Out = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
+			if (UButtonSlot* TextSlot = Cast<UButtonSlot>(Out->SetContent(Label(Value, 10.f, TEXT("SemiBold"), PFBatteryUi::Light)))) { TextSlot->SetPadding(FMargin(0.f)); }
+			Line->AddChildToHorizontalBox(Out)->SetPadding(FMargin(2.f, 0.f));
+		};
+		Option(JumpButton, PF_TR(TEXT("Double saut"), TEXT("Double jump")));
+		Option(PackButton, PF_TR(TEXT("Jetpack / hover"), TEXT("Jetpack / hover")));
+		JumpButton->OnClicked.AddDynamic(this, &UPFJumpChoiceWidget::ChooseJump);
+		PackButton->OnClicked.AddDynamic(this, &UPFJumpChoiceWidget::ChoosePack);
+		JumpButton->SetToolTipText(FText::FromString(PF_TR(TEXT("La touche de saut fait le deuxième saut. Gardez-la enfoncée pour lancer ensuite le sac à dos."), TEXT("The jump key performs the second jump. Hold it to start the backpack next."))));
+		PackButton->SetToolTipText(FText::FromString(PF_TR(TEXT("La touche de saut lance le jetpack ou le hover (Mk1 et Mk2). Le double saut ne sert que quand le sac n'a plus de carburant ou de courant."), TEXT("The jump key starts the jetpack or the hover pack (Mk.1 and Mk.2). The double jump is only used when the pack is out of fuel or power."))));
+		Rows->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	return Super::RebuildWidget();
+}
+
+void UPFJumpChoiceWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	Timer = 0.f;
+}
+
+void UPFJumpChoiceWidget::Choose(bool bPackFirst)
+{
+	Asked = bPackFirst ? 1 : 0;
+	AskedTime = 1.f;
+	if (AFGPlayerController* Controller = Cast<AFGPlayerController>(GetOwningPlayer()))
+	{
+		APFPlayerBattery* Found = APFPlayerBattery::Find(Cast<AFGCharacterPlayer>(Controller->GetPawn()));
+		if (Found && Found->HasAuthority()) { Found->SetPackFirst(bPackFirst); }
+		else if (UPFRemoteCallObject* Remote = Controller->GetRemoteCallObjectOfClass<UPFRemoteCallObject>()) { Remote->Server_SetPackFirst(bPackFirst); }
+	}
+	Refresh();
+}
+
+void UPFJumpChoiceWidget::Refresh()
+{
+	const AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(GetOwningPlayerPawn());
+	const APFPlayerBattery* Source = APFPlayerBattery::Find(Player);
+	const bool bShow = Source && PFDoubleJump::IsWearing(Player);
+	if (Body) { Body->SetVisibility(bShow ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed); }
+	if (!bShow) { return; }
+	const int32 Now = Asked >= 0 && AskedTime > 0.f ? Asked : (Source->IsPackFirst() ? 1 : 0);
+	if (Now == Drawn) { return; }
+	Drawn = Now;
+	auto Paint = [](UButton* Target, bool bOn)
+	{
+		if (!Target) { return; }
+		const FLinearColor Fill = bOn ? PFBatteryUi::Orange : PFBatteryUi::Trough;
+		FButtonStyle Look;
+		Look.SetNormal(FSlateRoundedBoxBrush(Fill, 4.f));
+		Look.SetHovered(FSlateRoundedBoxBrush(FMath::Lerp(Fill, PFBatteryUi::Light, 0.15f), 4.f));
+		Look.SetPressed(FSlateRoundedBoxBrush(PFBatteryUi::Orange, 4.f));
+		Look.SetNormalPadding(FMargin(9.f, 4.f));
+		Look.SetPressedPadding(FMargin(9.f, 4.f));
+		Target->SetStyle(Look);
+	};
+	Paint(JumpButton, Now == 0);
+	Paint(PackButton, Now == 1);
+}
+
+void UPFJumpChoiceWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	AskedTime -= InDeltaTime;
+	Timer -= InDeltaTime;
+	if (Timer > 0.f) { return; }
+	Timer = 0.15f;
+	Refresh();
+}
+
 // ================================================================ Jauge à l'écran
 UTextBlock* UPFBatteryHud::Text(float Size, const TCHAR* Typeface, const FLinearColor& Color)
 {
@@ -183,18 +281,41 @@ TSharedRef<SWidget> UPFBatteryHud::RebuildWidget()
 			return Size;
 		};
 
-		UHorizontalBox* BatteryRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-		Rows->AddChildToVerticalBox(BatteryRow);
+		// Double saut : deux chevrons, allumés tant qu'il est prêt.
+		UHorizontalBox* Jump = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		JumpRow = Jump;
+		Rows->AddChildToVerticalBox(Jump);
+		USizeBox* JumpSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		JumpSize->SetWidthOverride(34.f);
+		JumpSize->SetHeightOverride(34.f);
+		JumpIcon = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		if (UTexture2D* Chevrons = LoadObject<UTexture2D>(nullptr, TEXT("/ProjetFusion/Icons/T_DoubleSaut.T_DoubleSaut"), nullptr, LOAD_NoWarn | LOAD_Quiet)) { JumpIcon->SetBrushFromTexture(Chevrons); }
+		JumpSize->AddChild(JumpIcon);
+		UHorizontalBoxSlot* JumpIconSlot = Jump->AddChildToHorizontalBox(JumpSize);
+		JumpIconSlot->SetPadding(FMargin(2.f, 0.f, 10.f, 0.f));
+		JumpIconSlot->SetVerticalAlignment(VAlign_Center);
+		UVerticalBox* JumpWords = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+		UHorizontalBoxSlot* JumpWordSlot = Jump->AddChildToHorizontalBox(JumpWords);
+		JumpWordSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		JumpWordSlot->SetVerticalAlignment(VAlign_Center);
+		JumpText = Text(11.f, TEXT("SemiBold"), PFBatteryUi::Light);
+		JumpWords->AddChildToVerticalBox(JumpText);
+		JumpOrder = Text(10.f, TEXT("Regular"), PFBatteryUi::Dim);
+		JumpWords->AddChildToVerticalBox(JumpOrder);
+
+		UHorizontalBox* Battery = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		BatteryRow = Battery;
+		Rows->AddChildToVerticalBox(Battery);
 		USizeBox* IconSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
 		IconSize->SetWidthOverride(38.f);
 		IconSize->SetHeightOverride(38.f);
 		BatteryIcon = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
 		IconSize->AddChild(BatteryIcon);
-		UHorizontalBoxSlot* IconSlot = BatteryRow->AddChildToHorizontalBox(IconSize);
+		UHorizontalBoxSlot* IconSlot = Battery->AddChildToHorizontalBox(IconSize);
 		IconSlot->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
 		IconSlot->SetVerticalAlignment(VAlign_Center);
 		UVerticalBox* BatteryColumn = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-		UHorizontalBoxSlot* ColumnSlot = BatteryRow->AddChildToHorizontalBox(BatteryColumn);
+		UHorizontalBoxSlot* ColumnSlot = Battery->AddChildToHorizontalBox(BatteryColumn);
 		ColumnSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		ColumnSlot->SetVerticalAlignment(VAlign_Center);
 		BatteryName = Text(11.f, TEXT("SemiBold"), PFBatteryUi::Light);
@@ -225,7 +346,9 @@ void UPFBatteryHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	const APFEnergyShield* Shield = Player ? Cast<APFEnergyShield>(Player->GetEquipmentInSlot(EEquipmentSlot::ES_BODY)) : nullptr;
 	const AFGHoverPack* Hover = Player ? Cast<AFGHoverPack>(Player->GetEquipmentInSlot(EEquipmentSlot::ES_BACK)) : nullptr;
 	const bool bPistol = Player && Cast<APFLaserPistol>(Player->GetEquipmentInSlot(EEquipmentSlot::ES_ARMS));
-	const bool bShow = Battery && (Shield || Hover || bPistol) && (!Screen || Screen->GetHUDVisibility());
+	const bool bJump = PFDoubleJump::IsWearing(Player);
+	const bool bEnergy = Shield || Hover || bPistol;
+	const bool bShow = Battery && (bEnergy || bJump) && (!Screen || Screen->GetHUDVisibility());
 	const ESlateVisibility Wanted = bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
 	if (Panel->GetVisibility() != Wanted) { Panel->SetVisibility(Wanted); }
 	if (!bShow) { return; }
@@ -233,12 +356,25 @@ void UPFBatteryHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	const float Points = Shield ? Shield->GetPoints() : 0.f;
 	ShieldShown = FMath::FInterpTo(ShieldShown, Points, InDeltaTime, 10.f);
 	if (ShieldBar) { ShieldBar->SetPercent(ShieldShown / PFBalance::ShieldMax); }
+	const bool bReady = PFDoubleJump::IsReady(Player);
+	const bool bPackNow = bJump && Player->JumpMaxCount < 2;          // sac à dos d'abord, et il peut servir
+	JumpLight = FMath::FInterpTo(JumpLight, bReady ? 1.f : 0.f, InDeltaTime, 14.f);
+	if (JumpIcon) { JumpIcon->SetColorAndOpacity(FMath::Lerp(FLinearColor(1.f, 1.f, 1.f, 0.22f), PFBatteryUi::Cyan, JumpLight)); }
 	Timer -= InDeltaTime;
 	if (Timer > 0.f) { return; }
 	Timer = 0.1f;
 
+	JumpRow->SetVisibility(bJump ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	BatteryRow->SetVisibility(bEnergy ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (bJump)
+	{
+		JumpText->SetText(FText::FromString(bPackNow ? PF_TR(TEXT("Sac à dos d'abord"), TEXT("Backpack first"))
+			: bReady ? PF_TR(TEXT("Double saut prêt"), TEXT("Double jump ready")) : PF_TR(TEXT("Double saut utilisé"), TEXT("Double jump used"))));
+		JumpOrder->SetText(FText::FromString(Battery->IsPackFirst() ? PF_TR(TEXT("Priorité : jetpack / hover"), TEXT("Priority: jetpack / hover")) : PF_TR(TEXT("Priorité : double saut"), TEXT("Priority: double jump"))));
+	}
 	ShieldRow->SetVisibility(Shield ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (Shield) { ShieldText->SetText(FText::FromString(PF_PRINTF(TEXT("Bouclier : %d / %d"), TEXT("Shield: %d / %d"), FMath::CeilToInt(Points), FMath::RoundToInt(PFBalance::ShieldMax)))); }
+	if (!bEnergy) { return; }
 
 	int32 Count = 0;
 	const TSubclassOf<UFGItemDescriptor> Next = Battery->GetNext(Count);

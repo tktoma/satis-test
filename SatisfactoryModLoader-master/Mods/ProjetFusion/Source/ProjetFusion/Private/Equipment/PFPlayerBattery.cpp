@@ -49,6 +49,8 @@ void APFPlayerBattery::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(APFPlayerBattery, CapacityMJ);
 	DOREPLIFETIME(APFPlayerBattery, Opened);
 	DOREPLIFETIME(APFPlayerBattery, UsageMW);
+	DOREPLIFETIME(APFPlayerBattery, bPackFirst);
+	DOREPLIFETIME(APFPlayerBattery, AirJumps);
 }
 
 void APFPlayerBattery::BeginPlay()
@@ -175,6 +177,7 @@ void APFPlayerBattery::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (IsValid(Character)) { SetActorLocation(Character->GetActorLocation()); }
+	UpdateDoubleJump();
 	SetRelayPowered(HasEnergy());
 	if (!HasAuthority()) { return; }
 	UsageTimer += DeltaSeconds;

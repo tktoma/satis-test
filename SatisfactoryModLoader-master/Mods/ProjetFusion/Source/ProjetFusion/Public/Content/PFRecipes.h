@@ -488,6 +488,11 @@ class PROJETFUSION_API UPFRecipe_HoverMk2 : public UPFRecipeBase
 	GENERATED_BODY()
 };
 UCLASS()
+class PROJETFUSION_API UPFRecipe_LamesMk2 : public UPFRecipeBase
+{
+	GENERATED_BODY()
+};
+UCLASS()
 class PROJETFUSION_API UPFRecipe_Bouclier : public UPFRecipeBase
 {
 	GENERATED_BODY()

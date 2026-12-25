@@ -54,6 +54,7 @@ public:
 	static void PFBuild();
 };
 UCLASS() class PROJETFUSION_API UPFResearch_HoverMk2 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_LamesMk2 : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_Bouclier : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_PistoletLaser : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_NobeliskTrouNoir : public UPFSchematicBase { GENERATED_BODY() };

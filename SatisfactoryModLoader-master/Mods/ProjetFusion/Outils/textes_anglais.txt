@@ -548,9 +548,11 @@ MAM_Materiaux_Pre|Unlocked by the milestone "Projet Fusion II: Gases".
 MAM_Materiaux_D|Toxic gas, boron carbide ammo, ammonia powder and armored glass.
 MAM_Energies|Projet Fusion: high energies
 MAM_Energies_Pre|Unlocked by the milestone "Projet Fusion IV: High Energies".
-MAM_Energies_D|Pioneer equipment: Hover Pack Mk.2, electric shield and laser pistol on battery, black hole and neutron nobelisks.
+MAM_Energies_D|Pioneer equipment: Hover Pack Mk.2, Blade Runners Mk.2, electric shield and laser pistol on battery, black hole and neutron nobelisks.
 HoverMk2|Hover Pack Mk.2
 HoverMk2_D|Four turbines and a photonic core: flies anywhere, twice as fast as the Hover Pack (59 km/h, 112 km/h when sprinting).\n\nAway from the power grid, it draws 200 MW from the player's battery: 30 seconds of flight per battery, 2 minutes per photonic battery. Near a power connection, it plugs itself in and does not use the battery.
+LamesMk2|Blade Runners Mk.2
+LamesMk2_D|Blade Runners with photonic thrusters: same sprint and same jump, plus a second jump in mid-air.\n\nWith a jetpack or a hover pack (Mk.1 or Mk.2), choose in the inventory what the jump key starts first: the double jump or the backpack.
 Bouclier|Electric Shield
 Bouclier_D|Electric field harness, worn instead of the suit. Absorbs 200 points of damage, then recharges after 5 seconds without a hit.\n\nRecharging takes 100 MJ per point from the player's battery: 60 points per battery, 240 per photonic battery. Also stops half of the radiation, at 30 MJ per point. Does not protect against gas.
 PistoletLaser|Laser Pistol

@@ -6,6 +6,7 @@
 
 class APFPlayerBattery;
 class UBorder;
+class UButton;
 class UImage;
 class UProgressBar;
 class UTextBlock;
@@ -35,6 +36,34 @@ private:
 	float Timer = 0.f;
 };
 
+/**
+ * Choix de priorité des Blade Runners Mk2 (2026-12-25), sous les emplacements de la page d'équipement : double saut ou sac à dos d'abord.
+ * Visible seulement quand ils sont portés.
+ */
+UCLASS(NotBlueprintable)
+class PROJETFUSION_API UPFJumpChoiceWidget : public UUserWidget
+{
+	GENERATED_BODY()
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeConstruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
+private:
+	UFUNCTION() void ChooseJump() { Choose(false); }
+	UFUNCTION() void ChoosePack() { Choose(true); }
+	void Choose(bool bPackFirst);
+	void Refresh();
+	UPROPERTY(Transient) TObjectPtr<UWidget> Body;
+	UPROPERTY(Transient) TObjectPtr<UButton> JumpButton;
+	UPROPERTY(Transient) TObjectPtr<UButton> PackButton;
+	float Timer = 0.f;
+	int32 Drawn = -1;
+	/** Choix fait ici, affiché tout de suite chez un joueur invité, en attendant la réponse de l'hôte. */
+	int32 Asked = -1;
+	float AskedTime = 0.f;
+};
+
 /** Jauge à l'écran : batterie entamée, réserve, temps restant à ce rythme, et points du bouclier. Visible avec un équipement sur batterie. */
 UCLASS(NotBlueprintable)
 class PROJETFUSION_API UPFBatteryHud : public UUserWidget
@@ -53,9 +82,15 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UProgressBar> BatteryBar;
 	UPROPERTY(Transient) TObjectPtr<UWidget> ShieldRow;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ShieldText;
+	UPROPERTY(Transient) TObjectPtr<UWidget> BatteryRow;
+	UPROPERTY(Transient) TObjectPtr<UWidget> JumpRow;
+	UPROPERTY(Transient) TObjectPtr<UImage> JumpIcon;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> JumpText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> JumpOrder;
 	UPROPERTY(Transient) TObjectPtr<UProgressBar> ShieldBar;
 	UPROPERTY(Transient) TObjectPtr<UObject> GameFont;
 	UPROPERTY(Transient) TObjectPtr<UClass> ShownItem;
 	float Timer = 0.f;
 	float ShieldShown = 0.f;
+	float JumpLight = 1.f;
 };

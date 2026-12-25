@@ -191,6 +191,25 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 			WidgetBlueprintHooks.AddUnique(Hook);
 		}
 
+		// Blade Runners Mk2 (2026-12-25) : double saut ou sac à dos d'abord, au milieu, sous les emplacements des jambes et de la batterie.
+		{
+			UWidgetBlueprintHookData* Hook = NewObject<UWidgetBlueprintHookData>(this);
+			Hook->DeveloperComment = TEXT("Projet Fusion : priorité du double saut");
+			Hook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(GameEquipmentWidget));
+			Hook->NewWidgetClass = UPFJumpChoiceWidget::StaticClass();
+			Hook->NewWidgetName = TEXT("PF_JumpChoice");
+			Hook->ParentWidgetType = EWidgetBlueprintHookParentType::Direct;
+			Hook->ParentWidgetName = TEXT("CanvasPanel_1");
+			UWidgetBlueprintHookSlot_Canvas* HookSlot = NewObject<UWidgetBlueprintHookSlot_Canvas>(Hook);
+			HookSlot->LayoutData.Offsets = FMargin(0.f, 228.f, 260.f, 44.f);
+			HookSlot->LayoutData.Anchors = FAnchors(0.5f, 0.5f, 0.5f, 0.5f);
+			HookSlot->LayoutData.Alignment = FVector2D(0.5, 0.5);
+			HookSlot->bAutoSize = true;
+			HookSlot->ZOrder = 6;
+			Hook->SlotConfiguration = HookSlot;
+			WidgetBlueprintHooks.AddUnique(Hook);
+		}
+
 		// Phases 5 et 6 : objectif et image de l'écran de l'ascenseur (2026-12-24).
 		for (const TCHAR* const (&Screen)[2] : GamePhaseScreens)
 		{

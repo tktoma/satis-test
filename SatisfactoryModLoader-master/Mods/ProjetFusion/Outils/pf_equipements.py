@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Projet Fusion — ÉQUIPEMENTS (2026-12-24) : hover pack Mk2, bouclier électrique, pistolet laser, nobélisques à trou noir et à neutrons ;
+Projet Fusion — ÉQUIPEMENTS (2026-12-24) : hover pack Mk2, Blade Runners Mk2, bouclier électrique, pistolet laser, nobélisques à trou noir et à neutrons ;
 et deux modèles qui n'ont pas d'autre script : fuite de gaz du marais, collecteur du deuxième port thermique.
 
 Lancer dans l'éditeur, APRÈS le Build de Visual Studio et après pf_objets.py (déjà fait) :
@@ -8,7 +8,7 @@ Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_equipements.py
   1. textures et modèles de Modeles3D/Equipements -> /ProjetFusion/Equipment/Textures et /Mesh, icônes -> /ProjetFusion/Icons ;
   2. matériaux : une instance de M_PFObjetJeu par équipement, et les effets M_PFBouclier (dôme), M_PFRayonLaser, M_PFJetHover,
      M_PFHorizon, M_PFDisqueAccretion, M_PFOndeNeutron, M_PFBrumeNeutron, M_PFJetGaz, et la traînée du laser M_PFBrulureLaser (décalque) ;
-  3. Blueprint Equip_HoverPackMk2, enfant de celui du hover pack du jeu (ses réglages sont posés par le C++).
+  3. Blueprints Equip_HoverPackMk2 et Equip_JumpingStiltsMk2, enfants du hover pack et des Blade Runners du jeu (réglés par le C++).
 Relançable sans risque. Les fichiers du jeu ne sont jamais modifiés. Rapport : Saved/ProjetFusion_equipements.txt
 """
 import glob
@@ -22,9 +22,10 @@ MODELES = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.p
 SOURCE = os.path.join(MODELES, "Equipements")
 DEST = "/ProjetFusion/Equipment"
 MAT, TEX, MESH = DEST + "/Materials", DEST + "/Textures", DEST + "/Mesh"
-NOMS = ("HoverMk2", "Bouclier", "PistoletLaser", "NobeliskTrouNoir", "NobeliskNeutrons", "FuiteGaz")
-ICONES = NOMS[:-1] + ("DoubleRaccord",)      # la fuite de gaz n'est pas un objet ; DoubleRaccord : recherche du M.A.M. thermique
-HOVER_JEU = "/Game/FactoryGame/Equipment/HoverPack/Equip_HoverPack"
+NOMS = ("HoverMk2", "LamesMk2", "Bouclier", "PistoletLaser", "NobeliskTrouNoir", "NobeliskNeutrons", "FuiteGaz")
+ICONES = NOMS[:-1] + ("DoubleRaccord", "DoubleSaut")      # la fuite de gaz n'est pas un objet ; DoubleRaccord : recherche du M.A.M. thermique ; DoubleSaut : chevrons de l'écran
+ENFANTS = (("Equip_HoverPackMk2", "/Game/FactoryGame/Equipment/HoverPack/Equip_HoverPack"),
+           ("Equip_JumpingStiltsMk2", "/Game/FactoryGame/Equipment/JumpingStilts/Equip_JumpingStilts"))
 lignes = []
 erreurs = 0
 
@@ -341,28 +342,28 @@ else:
     eal.save_loaded_asset(double, False)
     dit("OK", "SM_PortThermiqueDouble")
 
-# ---------------------------------------------------------------- 4. Blueprint du hover Mk2
-asset = "Equip_HoverPackMk2"
-classe = unreal.load_class(None, "%s.%s_C" % (HOVER_JEU, HOVER_JEU.rsplit("/", 1)[1]))
-if not classe:
-    dit("ERREUR", "Blueprint du jeu introuvable : " + HOVER_JEU)
-else:
-    chemin = DEST + "/" + asset
-    if eal.does_asset_exist(chemin):
-        bp = unreal.load_asset(chemin)
-        dit("OK", asset + " existe déjà")
+# ---------------------------------------------------------------- 4. Blueprints enfants de ceux du jeu
+for asset, JEU in ENFANTS:
+    classe = unreal.load_class(None, "%s.%s_C" % (JEU, JEU.rsplit("/", 1)[1]))
+    if not classe:
+        dit("ERREUR", "Blueprint du jeu introuvable : " + JEU)
     else:
-        f = unreal.BlueprintFactory()
-        f.set_editor_property("parent_class", classe)
-        bp = outils.create_asset(asset, DEST, unreal.Blueprint, f)
-        dit("NOUVEAU" if bp else "ERREUR", asset + (", enfant de Equip_HoverPack" if bp else " pas créé. À la main : clic droit sur Equip_HoverPack > Create Child Blueprint Class, nom %s, rangé dans ProjetFusion Content/Equipment" % asset))
-    if bp:
-        unreal.BlueprintEditorLibrary.compile_blueprint(bp)
-        g = unreal.load_class(None, "%s.%s_C" % (chemin, asset))
-        if not g or not isinstance(unreal.get_default_object(g), type(unreal.get_default_object(classe))):
-            dit("ERREUR", asset + " n'est pas un enfant de Equip_HoverPack")
-        if not eal.save_loaded_asset(bp, False):
-            dit("ERREUR", asset + " pas enregistré")
+        chemin = DEST + "/" + asset
+        if eal.does_asset_exist(chemin):
+            bp = unreal.load_asset(chemin)
+            dit("OK", asset + " existe déjà")
+        else:
+            f = unreal.BlueprintFactory()
+            f.set_editor_property("parent_class", classe)
+            bp = outils.create_asset(asset, DEST, unreal.Blueprint, f)
+            dit("NOUVEAU" if bp else "ERREUR", asset + (", enfant de " + JEU.rsplit("/", 1)[1] if bp else " pas créé. À la main : clic droit sur le Blueprint du jeu > Create Child Blueprint Class, nom %s, rangé dans ProjetFusion Content/Equipment" % asset))
+        if bp:
+            unreal.BlueprintEditorLibrary.compile_blueprint(bp)
+            g = unreal.load_class(None, "%s.%s_C" % (chemin, asset))
+            if not g or not isinstance(unreal.get_default_object(g), type(unreal.get_default_object(classe))):
+                dit("ERREUR", asset + " n'est pas un enfant de " + JEU.rsplit("/", 1)[1])
+            if not eal.save_loaded_asset(bp, False):
+                dit("ERREUR", asset + " pas enregistré")
 
 lignes.append("")
 lignes.append("TOUT EST BON" if not erreurs else "%d erreur(s)" % erreurs)

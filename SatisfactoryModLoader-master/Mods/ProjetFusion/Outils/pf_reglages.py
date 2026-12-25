@@ -27,7 +27,7 @@ MOITIE = {
     "T_UraniumEnrichi_MRE", "T_VerreNucleaire_MRE",
 }
 # Équipements et décors : dessinés en 2048, jamais vus d'assez près pour ça. Le pistolet laser, tenu devant la caméra, garde sa taille.
-MOITIE |= {"T_%s_%s" % (n, s) for n in ("FuiteGaz", "HoverMk2", "Bouclier", "NobeliskTrouNoir", "NobeliskNeutrons") for s in ("BC", "MRE", "N")}
+MOITIE |= {"T_%s_%s" % (n, s) for n in ("FuiteGaz", "HoverMk2", "LamesMk2", "Bouclier", "NobeliskTrouNoir", "NobeliskNeutrons") for s in ("BC", "MRE", "N")}
 MOITIE |= {"T_GisementLithium_MRE", "T_GisementTerresRares_MRE"}
 
 
@@ -42,7 +42,7 @@ def taille(texture):
     nom = texture.get_name()
     if nom not in MOITIE:
         return False
-    limite = 1024 if nom.startswith(("T_Gisement", "T_FuiteGaz", "T_HoverMk2", "T_Bouclier", "T_Nobelisk")) else 512
+    limite = 1024 if nom.startswith(("T_Gisement", "T_FuiteGaz", "T_HoverMk2", "T_LamesMk2", "T_Bouclier", "T_Nobelisk")) else 512
     if texture.get_editor_property("max_texture_size") != limite:
         texture.set_editor_property("max_texture_size", limite)
         return True

@@ -145,6 +145,8 @@ void PFData::ApplyEquipment()
 		const auto Photonic = TSubclassOf<UFGItemDescriptor>(UPFDesc_BatteriePhotonique::StaticClass());
 		const FText NoTitle;
 		CDO<UPFRecipe_HoverMk2>()->PFSet(NoTitle, { Amt(GameHover, 1), Amt(TurboMotor, 8), Amt(Supra, 10), Amt(Photonic, 2) }, { Amt(UPFDesc_HoverMk2::StaticClass(), 1) }, 60.f, M_Workshop);
+		const auto GameBlades = LoadItem(TEXT("/Game/FactoryGame/Resource/Equipment/JumpingStilts/BP_EquipmentDescriptorJumpingStilts.BP_EquipmentDescriptorJumpingStilts_C"));
+		CDO<UPFRecipe_LamesMk2>()->PFSet(NoTitle, { Amt(GameBlades, 1), Amt(TurboMotor, 2), Amt(Supra, 4), Amt(Photonic, 1) }, { Amt(UPFDesc_LamesMk2::StaticClass(), 1) }, 60.f, M_Workshop);
 		CDO<UPFRecipe_Bouclier>()->PFSet(NoTitle, { Amt(Supra, 8), Amt(ComputerSuper, 2), Amt(Battery, 20), Amt(AluminumCasing, 40) }, { Amt(UPFDesc_Bouclier::StaticClass(), 1) }, 60.f, M_Workshop);
 		CDO<UPFRecipe_PistoletLaser>()->PFSet(NoTitle, { Amt(Laser, 2), Amt(Photonic, 2), Amt(HSConnector, 20), Amt(RadioControl, 2) }, { Amt(UPFDesc_PistoletLaser::StaticClass(), 1) }, 60.f, M_Workshop);
 

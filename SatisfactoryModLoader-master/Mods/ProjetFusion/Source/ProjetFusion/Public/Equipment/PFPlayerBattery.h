@@ -17,7 +17,7 @@ class UPFBatteryHud;
  * Emplacement de batterie d'un joueur (2026-12-24, tktoma : « rajouter un slot joueur dédié aux batteries pour choisir la batterie à utiliser »).
  * Un acteur par joueur, sauvegardé et répliqué : l'emplacement (batteries du jeu ou batteries photoniques) et la charge de la batterie
  * entamée, partagée par le hover, le bouclier et le pistolet laser. Quand elle est vide, la suivante est prise dans l'emplacement.
- * Il porte aussi le « relais » : une borne électrique cachée qui suit le joueur, sur laquelle le hover se branche hors du réseau.
+ * Il porte aussi le choix de priorité du double saut (Blade Runners Mk2, PFDoubleJump.cpp) et le « relais » : une borne électrique cachée qui suit le joueur, sur laquelle le hover se branche hors du réseau.
  */
 UCLASS(NotPlaceable)
 class PROJETFUSION_API APFPlayerBattery : public AActor, public IFGSaveInterface
@@ -53,6 +53,11 @@ public:
 	void SetOwnerPlayer(AFGCharacterPlayer* NewCharacter);
 	void Forget();
 
+	/** Blade Runners Mk2 : en l'air, la touche de saut lance le sac à dos (vrai) ou le deuxième saut (faux) en premier. */
+	bool IsPackFirst() const { return bPackFirst; }
+	/** Serveur. */
+	void SetPackFirst(bool bNew) { bPackFirst = bNew; ForceNetUpdate(); }
+
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -70,6 +75,9 @@ public:
 private:
 	bool FilterItem(TSubclassOf<UObject> Item, int32 Index) const;
 	bool OpenNext();
+	void UpdateDoubleJump();
+	void PlayAirJump() const;
+	UFUNCTION() void OnRep_AirJumps();
 
 	UPROPERTY(VisibleAnywhere, SaveGame)
 	TObjectPtr<UFGInventoryComponent> BatterySlot;
@@ -82,6 +90,11 @@ private:
 	UPROPERTY(SaveGame, Replicated) float CapacityMJ = 0.f;
 	UPROPERTY(SaveGame, Replicated) TSubclassOf<UFGItemDescriptor> Opened;
 	UPROPERTY(Replicated) float UsageMW = 0.f;
+	UPROPERTY(SaveGame, Replicated) bool bPackFirst = false;
+	/** Doubles sauts faits, pour montrer l'effet aux autres joueurs. */
+	UPROPERTY(ReplicatedUsing = OnRep_AirJumps) uint8 AirJumps = 0;
+	bool bRaisedJump = false;
+	int32 LastJumpCount = 0;
 
 	float DrainedMJ = 0.f;
 	float UsageTimer = 0.f;

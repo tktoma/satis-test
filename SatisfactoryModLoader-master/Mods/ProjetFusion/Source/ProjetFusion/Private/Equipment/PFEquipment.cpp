@@ -165,6 +165,11 @@ UPFDesc_HoverMk2::UPFDesc_HoverMk2()
 	PFSetup(TEXT("HoverMk2"), LOCTEXT("HoverMk2", "Hover pack Mk2"),
 		LOCTEXT("HoverMk2_D", "Quatre turbines et un cœur photonique : vole partout, deux fois plus vite que le hover pack (59 km/h, 112 km/h en sprint).\n\nHors du réseau électrique, il tire 200 MW de la batterie du joueur : 30 secondes de vol par batterie, 2 minutes par batterie photonique. Près d'une prise du réseau, il se branche tout seul et n'use pas la batterie."));
 }
+UPFDesc_LamesMk2::UPFDesc_LamesMk2()
+{
+	PFSetup(TEXT("LamesMk2"), LOCTEXT("LamesMk2", "Blade Runners Mk2"),
+		LOCTEXT("LamesMk2_D", "Blade Runners à propulseurs photoniques : la même course et le même saut, plus un deuxième saut en l'air.\n\nAvec un jetpack ou un hover pack (Mk1 ou Mk2), choisissez dans l'inventaire ce que la touche de saut lance en premier : le double saut ou le sac à dos."));
+}
 UPFDesc_Bouclier::UPFDesc_Bouclier()
 {
 	PFSetup(TEXT("Bouclier"), LOCTEXT("Bouclier", "Bouclier électrique"),

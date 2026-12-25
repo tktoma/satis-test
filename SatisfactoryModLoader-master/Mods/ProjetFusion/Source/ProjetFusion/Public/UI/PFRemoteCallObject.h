@@ -37,6 +37,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_FlushTank(AActor* Holder, int32 Tank);
 
+	/** Blade Runners Mk2 : sac à dos avant le double saut, ou l'inverse. */
+	UFUNCTION(Server, Reliable)
+	void Server_SetPackFirst(bool bPackFirst);
+
 	/** Inventaire du joueur propriétaire de cet objet (serveur). */
 	class UFGInventoryComponent* GetPlayerInventory() const;
 

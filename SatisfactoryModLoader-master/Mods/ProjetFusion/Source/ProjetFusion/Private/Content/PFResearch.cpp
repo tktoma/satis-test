@@ -245,6 +245,7 @@ void UPFResearchTree_Energies::PFBuild()
 		Research->PFSetResearchRecipes(UFGItemDescriptor::GetItemName(Item), UFGItemDescriptor::GetItemDescription(Item), Cost, Seconds, Descriptor ? UFGItemDescriptor::GetBigIcon(Item) : nullptr, { Recipe });
 	};
 	Fill(CDO<UPFResearch_HoverMk2>(), UPFDesc_HoverMk2::StaticClass(), UPFRecipe_HoverMk2::StaticClass(), { Amt(Magnet, 20), Amt(TurboMotor, 20) }, 300.f);
+	Fill(CDO<UPFResearch_LamesMk2>(), UPFDesc_LamesMk2::StaticClass(), UPFRecipe_LamesMk2::StaticClass(), { Amt(Magnet, 10), Amt(TurboMotor, 10) }, 180.f);
 	Fill(CDO<UPFResearch_Bouclier>(), UPFDesc_Bouclier::StaticClass(), UPFRecipe_Bouclier::StaticClass(), { Amt(Magnet, 20), Amt(Battery, 100), Amt(SuperComputer, 5) }, 300.f);
 	const auto Capsule = TSubclassOf<UFGItemDescriptor>(UPFDesc_TrouNoirEncapsule::StaticClass());
 	const auto Exotic = TSubclassOf<UFGItemDescriptor>(UPFDesc_MatiereExotique::StaticClass());
@@ -259,7 +260,7 @@ void UPFResearchTree_Energies::PFBuild()
 	Tree->mDisplayName = LOCTEXT("MAM_Energies", "Projet Fusion : hautes énergies");
 	Tree->mPreUnlockDisplayName = Tree->mDisplayName;
 	Tree->mPreUnlockDescription = LOCTEXT("MAM_Energies_Pre", "Débloqué par le jalon « Projet Fusion IV : Hautes énergies ».");
-	Tree->mPostUnlockDescription = LOCTEXT("MAM_Energies_D", "Équipements du pionnier : hover pack Mk2, bouclier électrique et pistolet laser sur batterie, nobélisques à trou noir et à neutrons.");
+	Tree->mPostUnlockDescription = LOCTEXT("MAM_Energies_D", "Équipements du pionnier : hover pack Mk2, Blade Runners Mk2, bouclier électrique et pistolet laser sur batterie, nobélisques à trou noir et à neutrons.");
 	if (UTexture2D* Icon = UFGItemDescriptor::GetBigIcon(Photonic)) { PFKeepAlive(Icon); Tree->mResearchTreeIcon.SetResourceObject(Icon); }
 	UPFSchematicPurchasedDependency* Unlock = NewObject<UPFSchematicPurchasedDependency>(Tree);
 	PFKeepAlive(Unlock);
@@ -273,7 +274,8 @@ void UPFResearchTree_Energies::PFBuild()
 	struct FPlace { TSubclassOf<UFGSchematic> Schematic; FVector2D At; TArray<FVector2D> Parents; };
 	const TArray<FPlace> Places = {
 		{ UPFResearch_HoverMk2::StaticClass(), FVector2D(2, 0), {} }, { UPFResearch_Bouclier::StaticClass(), FVector2D(4, 0), {} }, { UPFResearch_PistoletLaser::StaticClass(), FVector2D(6, 0), {} },
-		{ UPFResearch_NobeliskTrouNoir::StaticClass(), FVector2D(8, 0), {} }, { UPFResearch_NobeliskNeutrons::StaticClass(), FVector2D(8, 2), { FVector2D(8, 0) } } };
+		{ UPFResearch_NobeliskTrouNoir::StaticClass(), FVector2D(8, 0), {} }, { UPFResearch_NobeliskNeutrons::StaticClass(), FVector2D(8, 2), { FVector2D(8, 0) } },
+		{ UPFResearch_LamesMk2::StaticClass(), FVector2D(10, 0), {} } };
 	for (const FPlace& Place : Places)
 	{
 		UFGResearchTreeNode* Node = NewObject<UFGResearchTreeNode>(Tree, NodeClass);
@@ -290,7 +292,7 @@ TArray<TSubclassOf<UFGSchematic>> PFResearch::AllSchematics()
 		UPFResearch_Seuil1::StaticClass(), UPFResearch_Seuil2::StaticClass(), UPFResearch_Seuil3::StaticClass(), UPFResearch_Seuil4::StaticClass(),
 		UPFResearch_DoubleRaccord::StaticClass(),
 		UPFResearch_GazToxique::StaticClass(), UPFResearch_Munitions::StaticClass(), UPFResearch_Poudre::StaticClass(), UPFResearch_VerreBlinde::StaticClass(),
-		UPFResearch_HoverMk2::StaticClass(), UPFResearch_Bouclier::StaticClass(), UPFResearch_PistoletLaser::StaticClass(),
+		UPFResearch_HoverMk2::StaticClass(), UPFResearch_LamesMk2::StaticClass(), UPFResearch_Bouclier::StaticClass(), UPFResearch_PistoletLaser::StaticClass(),
 		UPFResearch_NobeliskTrouNoir::StaticClass(), UPFResearch_NobeliskNeutrons::StaticClass() };
 }
 

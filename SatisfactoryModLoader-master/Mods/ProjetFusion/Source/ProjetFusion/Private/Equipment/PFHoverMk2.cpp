@@ -24,6 +24,7 @@ namespace PFHover
 {
 	const TCHAR* const Mk2Path = TEXT("/ProjetFusion/Equipment/Equip_HoverPackMk2.Equip_HoverPackMk2_C");
 	const TCHAR* const GamePath = TEXT("/Game/FactoryGame/Equipment/HoverPack/Equip_HoverPack.Equip_HoverPack_C");
+	const TCHAR* const BladesPath = TEXT("/ProjetFusion/Equipment/Equip_JumpingStiltsMk2.Equip_JumpingStiltsMk2_C");
 	const TCHAR* const RebarPath = TEXT("/Game/FactoryGame/Equipment/RebarGun/Equip_RebarGun_Projectile.Equip_RebarGun_Projectile_C");
 	const TCHAR* const DronePath = TEXT("/Game/FactoryGame/Buildable/Factory/DroneStation/BP_DroneTransport.BP_DroneTransport_C");
 	const TCHAR* const SoundSet = TEXT("HoverMk2");
@@ -182,6 +183,9 @@ void PFEquipment::Apply(TSubclassOf<UFGCategory> Category)
 	if (UClass* Rebar = PFHover::Load(PFHover::RebarPath)) { GetMutableDefault<APFLaserPistol>()->PFCopyPosesFrom(Cast<AFGEquipment>(Rebar->GetDefaultObject())); }
 
 	GetMutableDefault<UPFDesc_HoverMk2>()->PFFinish(Pack ? Mk2 : nullptr, Category);
+	UClass* Blades = PFHover::Load(PFHover::BladesPath);
+	if (!Blades) { UE_LOG(LogProjetFusion, Error, TEXT("[Équipements] Equip_JumpingStiltsMk2 absent : lancer Outils/pf_equipements.py dans l'éditeur, puis Alpakit")); }
+	GetMutableDefault<UPFDesc_LamesMk2>()->PFFinish(Blades, Category);
 	GetMutableDefault<UPFDesc_Bouclier>()->PFFinish(APFEnergyShield::StaticClass(), Category);
 	GetMutableDefault<UPFDesc_PistoletLaser>()->PFFinish(APFLaserPistol::StaticClass(), Category);
 	PFHover::AddDroneFuel();

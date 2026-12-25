@@ -8,6 +8,7 @@
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
 #include "Resources/FGItemDescriptor.h"
 #include "Trains/PFFluidTanks.h"
+#include "Equipment/PFPlayerBattery.h"
 #include "Trains/PFPortFilterSubsystem.h"
 
 void UPFRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -45,6 +46,12 @@ void UPFRemoteCallObject::Server_SetPortFilter_Implementation(AFGBuildableTrainP
 void UPFRemoteCallObject::Server_FlushTank_Implementation(AActor* Holder, int32 Tank)
 {
 	FPFFluidTanks::Flush(Holder, Tank);
+}
+
+void UPFRemoteCallObject::Server_SetPackFirst_Implementation(bool bPackFirst)
+{
+	const AFGPlayerController* Controller = Cast<AFGPlayerController>(GetOuter());
+	if (APFPlayerBattery* Battery = APFPlayerBattery::Find(Controller ? Cast<AFGCharacterPlayer>(Controller->GetPawn()) : nullptr)) { Battery->SetPackFirst(bPackFirst); }
 }
 
 void UPFRemoteCallObject::Server_AddShard_Implementation(AFGBuildableFactory* Factory)

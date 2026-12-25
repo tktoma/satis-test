@@ -33,6 +33,7 @@ public:
 };
 UCLASS() class PROJETFUSION_API UPFDesc_HoverMk2 : public UPFEquipmentDescBase { GENERATED_BODY() public: UPFDesc_HoverMk2(); };
 UCLASS() class PROJETFUSION_API UPFDesc_Bouclier : public UPFEquipmentDescBase { GENERATED_BODY() public: UPFDesc_Bouclier(); };
+UCLASS() class PROJETFUSION_API UPFDesc_LamesMk2 : public UPFEquipmentDescBase { GENERATED_BODY() public: UPFDesc_LamesMk2(); };
 UCLASS() class PROJETFUSION_API UPFDesc_PistoletLaser : public UPFEquipmentDescBase { GENERATED_BODY() public: UPFDesc_PistoletLaser(); };
 
 /** Dégâts du rayon laser. */
