@@ -46,7 +46,8 @@ class PROJETFUSION_API UPFDamageType_Laser : public UFGPointDamageType
 // ---------------------------------------------------------------- Bouclier électrique
 /**
  * Bouclier électrique (emplacement corps, à la place de la combinaison) : absorbe ShieldMax points de dégâts, se recharge après
- * ShieldRechargeDelay secondes sans coup, sur la batterie du joueur. Arrête la moitié des radiations contre de la batterie, jamais le gaz.
+ * ShieldRechargeDelay secondes sans coup, sur la batterie du joueur. Un assaut de créature est arrêté net et la créature repoussée.
+ * Arrête les radiations contre de la batterie, jamais le gaz. Le mode Dieu du jeu coupe les dégâts avant : le bouclier ne voit alors rien.
  * Posé sur le corps du joueur (harnais, couronnes qui tournent) ; un dôme de cellules électriques s'allume à l'impact.
  */
 UCLASS()
@@ -56,6 +57,8 @@ class PROJETFUSION_API APFEnergyShield : public AFGEquipment
 public:
 	APFEnergyShield();
 	float GetPoints() const { return Points; }
+	/** Le champ arrête des radiations en ce moment. */
+	bool IsStoppingRadiation() const { return bRadiation; }
 
 	virtual void Equip(AFGCharacterPlayer* character) override;
 	virtual void UnEquip() override;
@@ -70,6 +73,8 @@ private:
 	void OnRep_Hit();
 
 	void Listen(bool bOn);
+	/** Repousse la créature qui vient de frapper. */
+	void PushBack(class AFGCreature* Creature) const;
 	void ShowHit();
 	void BuildVisual(AFGCharacterPlayer* Wearer);
 	void RemoveVisual();
@@ -77,6 +82,8 @@ private:
 
 	UPROPERTY(SaveGame, Replicated) float Points = 0.f;
 	UPROPERTY(Replicated) bool bRecharging = false;
+	UPROPERTY(Replicated) bool bRadiation = false;
+	float SinceRadiation = 1000.f;
 	/** Un coup de plus : chaque ordinateur montre l'effet. Direction du coup, force (0 à 1), et 1 si le bouclier vient de tomber. */
 	UPROPERTY(ReplicatedUsing = OnRep_Hit) uint8 HitCount = 0;
 	UPROPERTY(Replicated) FVector_NetQuantizeNormal HitDirection = FVector::ForwardVector;

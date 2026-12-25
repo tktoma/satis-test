@@ -2,6 +2,8 @@
 #include "Core/PFBalance.h"
 #include "MachineEffects/PFMachineSounds.h"
 #include "Components/AudioComponent.h"
+#include "Creature/FGCreature.h"
+#include "TimerManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -180,7 +182,7 @@ UPFDesc_LamesMk2::UPFDesc_LamesMk2()
 UPFDesc_Bouclier::UPFDesc_Bouclier()
 {
 	PFSetup(TEXT("Bouclier"), LOCTEXT("Bouclier", "Bouclier électrique"),
-		LOCTEXT("Bouclier_D", "Harnais à champ électrique, porté à la place de la combinaison. Absorbe 200 points de dégâts, puis se recharge après 5 secondes sans coup.\n\nLa recharge prend 100 MJ par point dans la batterie du joueur : 60 points par batterie, 240 par batterie photonique. Arrête aussi la moitié des radiations, pour 30 MJ par point. Ne protège pas du gaz."));
+		LOCTEXT("Bouclier_D", "Harnais à champ électrique, porté à la place de la combinaison. Absorbe 200 points de dégâts, puis se recharge après 5 secondes sans coup. L'assaut d'une créature est arrêté net, et la créature repoussée si elle est encore en vie.\n\nLa recharge prend 100 MJ par point dans la batterie du joueur : 60 points par batterie, 240 par batterie photonique. Arrête aussi toutes les radiations tant que la batterie a du courant, pour 30 MJ par point : 200 points par batterie, 800 par batterie photonique. Ne protège pas du gaz."));
 }
 UPFDesc_PistoletLaser::UPFDesc_PistoletLaser()
 {
@@ -203,6 +205,7 @@ void APFEnergyShield::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(APFEnergyShield, Points);
 	DOREPLIFETIME(APFEnergyShield, bRecharging);
+	DOREPLIFETIME(APFEnergyShield, bRadiation);
 	DOREPLIFETIME(APFEnergyShield, HitDirection);
 	DOREPLIFETIME(APFEnergyShield, HitStrength);
 	DOREPLIFETIME(APFEnergyShield, bBroken);
@@ -217,6 +220,7 @@ void APFEnergyShield::Listen(bool bOn)
 	FAdjustDamageDelegate Delegate;
 	Delegate.BindUFunction(this, GET_FUNCTION_NAME_CHECKED(APFEnergyShield, OnDamage));
 	if (IsValid(Listened) && Listened->GetHealthComponent()) { Listened->GetHealthComponent()->RemoveAdjustDamageListener(Delegate); }
+	if (IsValid(Listened)) { Listened->SetRadiationImmunity(0.f); }      // la combinaison du jeu fait pareil quand on la retire
 	Listened = Wearer;
 	if (IsValid(Listened) && Listened->GetHealthComponent()) { Listened->GetHealthComponent()->AddAdjustDamageListener(Delegate); }
 }
@@ -233,6 +237,8 @@ void APFEnergyShield::UnEquip()
 	Listen(false);
 	RemoveVisual();
 	bRecharging = false;
+	bRadiation = false;
+	SinceRadiation = 1000.f;
 	Super::UnEquip();
 }
 
@@ -256,6 +262,7 @@ float APFEnergyShield::OnDamage(AActor* DamagedActor, float DamageAmount, const 
 			APFPlayerBattery* Battery = APFPlayerBattery::Find(Cast<AFGCharacterPlayer>(DamagedActor));
 			const float Wanted = DamageAmount * PFBalance::ShieldRadiationShare;
 			const float Stopped = Battery ? Battery->Drain(Wanted * PFBalance::ShieldRadiationMJPerPoint) / PFBalance::ShieldRadiationMJPerPoint : 0.f;
+			if (Stopped > 0.f) { SinceRadiation = 0.f; }
 			return DamageAmount - FMath::Clamp(Stopped, 0.f, Wanted);
 		}
 		for (const TCHAR* Word : { TEXT("Gas"), TEXT("Poison"), TEXT("Toxic"), TEXT("Suffoc"), TEXT("Drown"), TEXT("Suicide") })
@@ -271,8 +278,19 @@ float APFEnergyShield::OnDamage(AActor* DamagedActor, float DamageAmount, const 
 	SinceHit = 0.f;
 	bRecharging = false;
 	if (Points <= 0.f) { return DamageAmount; }
-	const float Absorbed = FMath::Min(Points, DamageAmount);
-	Points -= Absorbed;
+	// Assaut : une créature vivante, toute proche, et pas un tir (énergie, chaleur, explosion).
+	AFGCreature* Attacker = Cast<AFGCreature>(DamageCauser);
+	if (!Attacker && InstigatedBy) { Attacker = Cast<AFGCreature>(InstigatedBy->GetPawn()); }
+	if (!Attacker && DamageCauser) { Attacker = Cast<AFGCreature>(DamageCauser->GetInstigator()); }
+	bool bAssault = Attacker && DamagedActor && FVector::Dist(Attacker->GetActorLocation(), DamagedActor->GetActorLocation()) <= PFBalance::ShieldPushReach;
+	if (bAssault && DamageType)
+	{
+		const FString Kind = DamageType->GetClass()->GetName();
+		for (const TCHAR* Word : { TEXT("Energy"), TEXT("Heat"), TEXT("Explosive") }) { if (Kind.Contains(Word)) { bAssault = false; } }
+	}
+	const float Absorbed = bAssault ? DamageAmount : FMath::Min(Points, DamageAmount);      // le dernier coup avant la chute du champ est arrêté en entier
+	Points = FMath::Max(0.f, Points - Absorbed);
+	if (bAssault) { PushBack(Attacker); }
 	bBroken = Points <= 0.f;
 	const AActor* Source = DamageCauser ? DamageCauser : (InstigatedBy ? Cast<AActor>(InstigatedBy->GetPawn()) : nullptr);
 	FVector Direction = Source && DamagedActor && Source != DamagedActor ? (Source->GetActorLocation() - DamagedActor->GetActorLocation()).GetSafeNormal() : FVector::ZeroVector;
@@ -283,6 +301,26 @@ float APFEnergyShield::OnDamage(AActor* DamagedActor, float DamageAmount, const 
 	if (GetNetMode() != NM_DedicatedServer) { ShowHit(); }
 	ForceNetUpdate();
 	return DamageAmount - Absorbed;
+}
+
+void APFEnergyShield::PushBack(AFGCreature* Creature) const
+{
+	if (!IsValid(Creature) || !Creature->IsAliveAndWell()) { return; }
+	if (Creature->CanBeStunned()) { Creature->BeginStun(PFBalance::ShieldPushStun); }
+	// À l'image suivante : le coup est fini, et l'étourdissement ne freine plus la poussée.
+	TWeakObjectPtr<AFGCreature> Target = Creature;
+	TWeakObjectPtr<const AFGCharacterPlayer> From = GetInstigatorCharacter();
+	GetWorldTimerManager().SetTimerForNextTick([Target, From]()
+	{
+		AFGCreature* Beast = Target.Get();
+		const AFGCharacterPlayer* Player = From.Get();
+		if (!Beast || !Player || !Beast->IsAliveAndWell()) { return; }
+		FVector Away = (Beast->GetActorLocation() - Player->GetActorLocation()).GetSafeNormal2D();
+		if (Away.IsNearlyZero()) { Away = Player->GetActorForwardVector(); }
+		const float Bulk = FMath::Clamp((Beast->GetSimpleCollisionRadius() - 60.f) / 140.f, 0.f, 1.f);
+		const float Speed = PFBalance::ShieldPushSpeed * (1.f - 0.5f * Bulk);
+		Beast->LaunchCharacter(Away * Speed + FVector(0.0, 0.0, Speed * 0.35), true, true);
+	});
 }
 
 void APFEnergyShield::OnRep_Hit() { ShowHit(); }
@@ -306,6 +344,14 @@ void APFEnergyShield::Tick(float DeltaSeconds)
 	{
 		Listen(Wearer != nullptr);
 		SinceHit += DeltaSeconds;
+		SinceRadiation += DeltaSeconds;
+		bRadiation = Wearer && SinceRadiation < 3.f;
+		if (Wearer)
+		{
+			// Brouillage de l'écran, crépitement et voyant du jeu : protégé, comme avec la combinaison, tant qu'il y a du courant.
+			const APFPlayerBattery* Source = APFPlayerBattery::Find(Wearer);
+			Wearer->SetRadiationImmunity(Source && Source->HasEnergy() ? PFBalance::ShieldRadiationShare : 0.f);
+		}
 		bool bNow = false;
 		if (Wearer && Wearer->IsAliveAndWell() && Points < PFBalance::ShieldMax && SinceHit >= PFBalance::ShieldRechargeDelay)
 		{
@@ -398,7 +444,7 @@ void APFEnergyShield::UpdateVisual(AFGCharacterPlayer* Wearer, float DeltaSecond
 {
 	const bool bOwnEyes = Wearer->IsLocallyControlled() && Wearer->IsFirstPerson();
 	const float Fill = Points / PFBalance::ShieldMax;
-	RingSpeed = FMath::FInterpTo(RingSpeed, bRecharging ? 720.f : 60.f + 120.f * Fill, DeltaSeconds, 2.f);
+	RingSpeed = FMath::FInterpTo(RingSpeed, bRecharging || bRadiation ? 720.f : 60.f + 120.f * Fill, DeltaSeconds, 2.f);
 	RingAngle = FMath::Fmod(RingAngle + RingSpeed * DeltaSeconds, 360.f);
 	for (int32 i = 0; i < Rings.Num(); ++i)
 	{

@@ -373,7 +373,8 @@ void UPFBatteryHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		JumpOrder->SetText(FText::FromString(Battery->IsPackFirst() ? PF_TR(TEXT("Priorité : jetpack / hover"), TEXT("Priority: jetpack / hover")) : PF_TR(TEXT("Priorité : double saut"), TEXT("Priority: double jump"))));
 	}
 	ShieldRow->SetVisibility(Shield ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	if (Shield) { ShieldText->SetText(FText::FromString(PF_PRINTF(TEXT("Bouclier : %d / %d"), TEXT("Shield: %d / %d"), FMath::CeilToInt(Points), FMath::RoundToInt(PFBalance::ShieldMax)))); }
+	if (Shield && Shield->IsStoppingRadiation()) { ShieldText->SetText(FText::FromString(PF_PRINTF(TEXT("Radiations arrêtées  •  %d / %d"), TEXT("Radiation blocked  •  %d / %d"), FMath::CeilToInt(Points), FMath::RoundToInt(PFBalance::ShieldMax)))); }
+	else if (Shield) { ShieldText->SetText(FText::FromString(PF_PRINTF(TEXT("Bouclier : %d / %d"), TEXT("Shield: %d / %d"), FMath::CeilToInt(Points), FMath::RoundToInt(PFBalance::ShieldMax)))); }
 	if (!bEnergy) { return; }
 
 	int32 Count = 0;

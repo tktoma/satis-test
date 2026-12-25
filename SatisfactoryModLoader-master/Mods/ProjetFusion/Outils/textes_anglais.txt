@@ -554,7 +554,7 @@ HoverMk2_D|Four turbines and a photonic core: flies anywhere, twice as fast as t
 LamesMk2|Blade Runners Mk.2
 LamesMk2_D|Blade Runners with photonic thrusters: same sprint and same jump, plus a second jump in mid-air.\n\nWith a jetpack or a hover pack (Mk.1 or Mk.2), choose in the inventory what the jump key starts first: the double jump or the backpack.
 Bouclier|Electric Shield
-Bouclier_D|Electric field harness, worn instead of the suit. Absorbs 200 points of damage, then recharges after 5 seconds without a hit.\n\nRecharging takes 100 MJ per point from the player's battery: 60 points per battery, 240 per photonic battery. Also stops half of the radiation, at 30 MJ per point. Does not protect against gas.
+Bouclier_D|Electric field harness, worn instead of the suit. Absorbs 200 points of damage, then recharges after 5 seconds without a hit. A creature's assault is stopped dead, and the creature is thrown back if it is still alive.\n\nRecharging takes 100 MJ per point from the player's battery: 60 points per battery, 240 per photonic battery. Also stops all radiation while the battery has power, at 30 MJ per point: 200 points per battery, 800 per photonic battery. Does not protect against gas.
 PistoletLaser|Laser Pistol
 PistoletLaser_D|Continuous beam while the trigger is held: 50 points of damage per second, up to 150 meters, no reloading.\n\nDraws 500 MJ per second from the player's battery: 12 seconds of beam per battery, 48 seconds per photonic battery.\n\nWithin 15 meters, it doubles as a tool: it mows down plants, fells trees (0.8 seconds) and breaks boulders (1.5 seconds). It also mines ore from resource nodes, three times faster than the pickaxe. Everything goes to the inventory.
 NobTrouNoir|Black Hole Nobelisk
