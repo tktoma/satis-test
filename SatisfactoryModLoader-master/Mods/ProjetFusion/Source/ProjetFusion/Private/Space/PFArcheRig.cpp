@@ -596,14 +596,14 @@ void APFArcheRig::Faille(const FPFArcheEtat& E)
 	}
 	// Onde de choc (25/12, tktoma : « fais-le se désagréger petit à petit, et moins dérangeant ») : plus fine et moins blanche, elle s'effrite
 	// par morceaux en s'éloignant pendant 18 s (Usure, dans M_PFArcheOnde).
-	const bool bOnde = T >= 231.7f && T < 250.f;
+	const bool bOnde = T >= 231.7f && T < 247.f;
 	Montre(Onde, bOnde);
 	if (bOnde)
 	{
-		// Front mince et vif, traîne transparente vers l'intérieur (M_PFArcheOnde) ; elle pâlit en s'éloignant.
-		const float Part = Rampe(T, 231.7f, 250.f);
-		const float Rayon = FMath::Lerp(170.f, 900.f, 1.f - FMath::Pow(1.f - Part, 2.2f)) * PFK;
-		const float Usure = FMath::Pow(Rampe(T, 232.6f, 249.f), 0.8f);
+		// Anneau doux qui s'élargit et part en poussière en s'éloignant (M_PFArcheOnde) : plus rien à voir vers 245 s, bien avant qu'on le cache.
+		const float Part = Rampe(T, 231.7f, 247.f);
+		const float Rayon = FMath::Lerp(130.f, 640.f, 1.f - FMath::Pow(1.f - Part, 2.2f)) * PFK;
+		const float Usure = Doux(Rampe(T, 231.2f, 246.5f));
 		if (MatOnde)
 		{
 			MatOnde->SetScalarParameterValue(TEXT("Usure"), Usure);
@@ -839,7 +839,7 @@ void APFArcheRig::Lumieres(const FPFArcheEtat& E)
 	Fx(MatBord, 2.2f * FMath::Exp(-1.1f * FMath::Max(0.f, T - 227.4f)));
 	if (MatLueur) { MatLueur->SetScalarParameterValue(TEXT("Usure"), UsureFaille); }
 	Fx(MatBoule, 6.f);
-	Fx(MatOnde, 1.7f * Rampe(T, 231.7f, 232.3f) * FMath::Exp(-0.16f * FMath::Max(0.f, T - 231.7f)) * (1.f - Rampe(T, 243.f, 250.f)));
+	Fx(MatOnde, 0.62f * Doux(Rampe(T, 231.7f, 233.2f)) * FMath::Pow(1.f - Doux(Rampe(T, 231.2f, 246.5f)), 0.8f));
 	if (const TObjectPtr<UMaterialInstanceDynamic>* Mat = Lampes.Find(FName(TEXT("MI_PFArche_faille")))) 
 	{
 		(*Mat)->SetScalarParameterValue(TEXT("Intensite"), 3.f * L * (1.f - 0.4f * UsureFaille));

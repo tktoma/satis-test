@@ -216,13 +216,13 @@ sort(fois(fx, -300, 0, ci, "", puis, ""), "", "MP_EMISSIVE_COLOR")
 mel.recompile_material(fx)
 eal.save_loaded_asset(fx, False)
 
-def effrite(tour, travers, nom):
+def effrite(tour, travers, nom, grain=((36, 3), (110, 7), (300, 15))):
     """HLSL : bruit en morceaux de 0 à 1, sans couture sur un tour (tour de 0 à 1). Sert à ronger l'onde, la faille et son bord (Usure)."""
     return """
 float NOM = 0;
 {
     float poids = 0.55;
-    float2 cases[3] = { float2(36, 3), float2(110, 7), float2(300, 15) };
+    float2 cases[3] = { GRAIN };
     for (int e = 0; e < 3; e++)
     {
         float2 g = float2(frac(TOUR) * cases[e].x, (TRAVERS) * cases[e].y + T * 0.12);
@@ -239,7 +239,7 @@ float NOM = 0;
     }
     NOM = saturate((NOM / 1.078 - 0.2) / 0.6);
 }
-""".replace("NOM", nom).replace("TOUR", tour).replace("TRAVERS", travers)
+""".replace("NOM", nom).replace("TOUR", tour).replace("TRAVERS", travers).replace("GRAIN", ", ".join("float2(%d, %d)" % g for g in grain))
 
 
 fa = materiau("M_PFArcheFaille", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True,
@@ -377,32 +377,33 @@ float reste = smoothstep(-0.05, 0.05, n - seuil);
 float braise = exp(-pow((n - seuil) * 14, 2)) * saturate(Usure * 6) * (1 - Usure);
 return (C * l * (0.45 + 0.55 * flam) + float3(0.85, 0.95, 1) * vif * 0.8) * reste + C * braise * (l + vif);
 """, {"Usure": 0.0}, 0.7)
-# Onde de choc (22/12, deuxième revue) : front mince et vif, traîne qui s'efface vers l'intérieur, stries ; UV.y = 0 traîne → 1 front.
+# Onde de choc (22/12, deuxième revue) : front doux, traîne qui s'efface vers l'intérieur, stries.
+# Unreal retourne UV.y à l'import du FBX : v = 1 - UV.y vaut 0 au bord intérieur → 1 au bord extérieur ; tout est à zéro sur les deux bords.
 # L'image derrière est poussée dans le sens de la marche (réfraction en décalage 2D ; sans ce réglage l'onde reste visible, sans déformer).
-# 25/12 (tktoma : « fait ce désagréger petit à petit ») : Usure de 0 à 1, un bruit en morceaux ronge l'anneau, le bord des morceaux luit encore un peu.
+# 25/12 (tktoma : « fait ce désagréger petit à petit ») : Usure de 0 à 1, un grain fin ronge l'anneau, qui s'élargit et part en poussière.
 on = lumineux("M_PFArcheOnde", """
 float a = UV.x * 6.2831853;
-float v = saturate(UV.y);
-""" + effrite("UV.x", "v", "n") + """float seuil = Usure * 1.12 - 0.06;
-float reste = smoothstep(-0.05, 0.05, n - seuil);
-float braise = exp(-pow((n - seuil) * 14, 2)) * saturate(Usure * 6) * (1 - Usure);
-float front = exp(-pow((1 - v) * 26, 2)) * 1.6;
-float second = exp(-pow((v - 0.80 - 0.02 * sin(9 * a + T)) * 30, 2)) * 0.35;
+float v = saturate(1 - UV.y);
+""" + effrite("UV.x", "v", "n", ((90, 4), (260, 10), (620, 22))) + """float reste = smoothstep(-0.3, 0.3, n - (Usure * 1.6 - 0.3));
+float ecart = (v - 0.78) * (v > 0.78 ? 17 - 5 * Usure : 11 - 6 * Usure);
+float front = exp(-ecart * ecart);
 float stries = 0.6 + 0.4 * sin(61 * a + 7 * sin(5 * a + T * 1.7)) * sin(23 * a - T * 2.3);
-float traine = pow(v, 3.2) * 0.16 * stries;
-float3 vif = lerp(C, float3(0.92, 0.97, 1), saturate(front * 0.5));
-return ((vif * (front + second) + C * traine) * reste + C * braise * (1.1 * front + 3 * traine)) * saturate(v * 6);
+float traine = v * v * 0.22 * stries;
+float poussiere = pow(n, 6) * front * saturate(Usure * 3) * 0.35;
+float bords = smoothstep(0, 0.35, v) * (1 - smoothstep(0.86, 0.97, v));
+float3 vif = lerp(C, float3(0.92, 0.97, 1), front * front * 0.45 * (1 - Usure));
+return ((vif * front + C * traine) * reste + C * poussiere) * bords;
 """, {"Usure": 0.0}, 1.0)
 try:
     modes = [n for n in dir(unreal.RefractionMode) if "2D" in n.upper()]
     on.set_editor_property("refraction_method", getattr(unreal.RefractionMode, modes[0]))
     df = noeud(on, "Custom", -500, 600)
     df.set_editor_property("code", """
-float v = saturate(UV.y);
-float2 g = float2(ddx(UV.y), ddy(UV.y));
+float v = saturate(1 - UV.y);
+float2 g = -float2(ddx(UV.y), ddy(UV.y));
 g /= max(length(g), 1e-6);
-float p = exp(-pow((v - 0.93) * 16, 2)) - 0.6 * exp(-pow((v - 0.78) * 14, 2));
-return g * p * Force;
+float p = exp(-pow((v - 0.80) * 13, 2)) - 0.6 * exp(-pow((v - 0.60) * 11, 2));
+return g * p * Force * smoothstep(0, 0.35, v) * (1 - smoothstep(0.86, 0.97, v));
 """)
     df.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
     liste = []
