@@ -11,6 +11,9 @@
 #include "Engine/World.h"
 #include "FGActorRepresentationManager.h"
 #include "FGCrate.h"
+#include "Resources/FGResourceDeposit.h"
+#include "Resources/FGResourceNode.h"
+#include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -20,7 +23,7 @@ namespace
 {
 	const FLinearColor BeaconOrange(1.f, 0.28f, 0.03f, 1.f);
 	constexpr float BeamHeight = 12000.f;      // cm
-	constexpr float NearPlayer = 8000.f;       // cm : un joueur aussi près devrait avoir le terrain chargé
+	constexpr float NearPlayer = 20000.f;      // cm : un joueur aussi près a le terrain chargé
 	constexpr int32 MaxBlindChecks = 15;
 }
 
@@ -67,12 +70,14 @@ void APFLandedCapsule::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 }
 
 // ------------------------------------------------------------------ Vol et chute
-void APFLandedCapsule::Launch(AActor* InLauncher, float InFallIn)
+void APFLandedCapsule::Launch(AActor* InLauncher, float InFallIn, const FVector& NodeLocation)
 {
 	Launcher = InLauncher;
 	FallIn = InFallIn;
+	Anchor = NodeLocation;
 	bLanded = false;
 	bPlaced = false;
+	bCrateMade = false;
 }
 
 void APFLandedCapsule::SetFallIn(float Seconds)
@@ -93,30 +98,54 @@ void APFLandedCapsule::Land()
 	ForceNetUpdate();
 }
 
-void APFLandedCapsule::TryPlaceCrate()
+void APFLandedCapsule::FindAnchor()
 {
 	const FVector Here = GetActorLocation();
-	FVector Ground;
-	if (!PFGround::Find(GetWorld(), Here, Here.Z + 50000.f, Here.Z - 50000.f, Ground))
+	double Best = TNumericLimits<double>::Max();
+	for (TActorIterator<AFGResourceNode> It(GetWorld()); It; ++It)
 	{
-		// Terrain pas chargé : on attend qu'un joueur approche. S'il est là et qu'il n'y a toujours pas de sol, à la hauteur du gisement.
-		bool bPlayerNear = false;
-		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
-		{
-			const APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
-			if (Pawn && FVector::Dist2D(Pawn->GetActorLocation(), Here) < NearPlayer) { bPlayerNear = true; break; }
-		}
-		BlindChecks = bPlayerNear ? BlindChecks + 1 : 0;
-		if (BlindChecks < MaxBlindChecks) { return; }
-		Ground = Here + FVector(0.f, 0.f, 250.f);
+		if (It->IsA<AFGResourceDeposit>()) { continue; }
+		const double Distance = FVector::DistSquared2D(It->GetActorLocation(), Here);
+		if (Distance < Best) { Best = Distance; Anchor = It->GetActorLocation(); }
 	}
-	AFGCrate* NewCrate = APFSpaceSubsystem::SpawnCapsuleCrate(GetWorld(), Ground + FVector(0.f, 0.f, 50.f));
+	if (Anchor.IsZero()) { Anchor = Here; }
+	SetActorLocation(FVector(Here.X, Here.Y, Anchor.Z));
+	UpdateRepresentation();
+	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] ancienne capsule en %s : hauteur du sol prise au gisement %s"), *Here.ToString(), *Anchor.ToString());
+}
+
+void APFLandedCapsule::TryPlaceCrate()
+{
+	if (Anchor.IsZero()) { FindAnchor(); }
+	// Le terrain n'est chargé qu'autour des joueurs : on attend qu'il y en ait un.
+	const FVector Here = GetActorLocation();
+	bool bPlayerNear = false;
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
+		if (Pawn && FVector::Dist2D(Pawn->GetActorLocation(), Here) < NearPlayer) { bPlayerNear = true; break; }
+	}
+	if (!bPlayerNear) { BlindChecks = 0; return; }
+
+	FVector Ground;
+	const bool bFound = PFGround::FindOpenSpot(GetWorld(), Anchor, Here, Ground);
+	if (!bFound)
+	{
+		if (++BlindChecks < MaxBlindChecks) { return; }
+		Ground = Anchor + FVector(0.f, 0.f, 100.f);     // rien de libre autour (usine, eau) : sur le gisement lui-même
+	}
+	AFGCrate* OldCrate = Crate;
+	AFGCrate* NewCrate = APFSpaceSubsystem::SpawnCapsuleCrate(GetWorld(), Ground + FVector(0.f, 0.f, 50.f), OldCrate);
 	if (!NewCrate) { return; }
 	Crate = NewCrate;
+	bCrateMade = true;
 	bPlaced = true;
+	bCrateMarkRemoved = false;
+	if (IsValid(OldCrate)) { OldCrate->Destroy(); }
 	SetActorLocation(Ground);
 	UpdateRepresentation();
 	ForceNetUpdate();
+	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] caisse posée en %s (%s, gisement en %s)"), *Ground.ToString(), bFound ? TEXT("sol vérifié") : TEXT("aucun sol libre, sur le gisement"), *Anchor.ToString());
 }
 
 // ------------------------------------------------------------------ Carte et boussole
@@ -193,9 +222,9 @@ void APFLandedCapsule::Tick(float DeltaSeconds)
 	if (CheckTimer > 0.f) { return; }
 	CheckTimer = 1.f;
 	if (!bLanded) { return; }
-	if (!bPlaced) { TryPlaceCrate(); return; }
-	if (!IsValid(Crate)) { Destroy(); return; }     // caisse vidée : le jeu l'enlève, la balise s'éteint
-	if (!bCrateMarkRemoved && UpdateRepresentation())
+	if (bCrateMade && !IsValid(Crate)) { Destroy(); return; }     // caisse vidée : le jeu l'enlève, la balise s'éteint
+	if (!bPlaced) { TryPlaceCrate(); }
+	if (IsValid(Crate) && !bCrateMarkRemoved && UpdateRepresentation())
 	{
 		// Un seul repère : le nôtre est bien là, celui de la caisse ferait doublon au même endroit.
 		bCrateMarkRemoved = true;

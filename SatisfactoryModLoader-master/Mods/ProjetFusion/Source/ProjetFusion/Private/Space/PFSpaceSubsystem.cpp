@@ -19,6 +19,7 @@
 #include "Resources/FGExtractableResourceInterface.h"
 #include "Resources/FGResourceDescriptor.h"
 #include "Resources/FGResourceNode.h"
+#include "Resources/FGResourceDeposit.h"
 #include "FGCharacterPlayer.h"
 #include "FGHealthComponent.h"
 #include "FGInventoryComponent.h"
@@ -452,20 +453,21 @@ APFLandedCapsule* APFSpaceSubsystem::MarkLanding(APFOrbitalCatapult* Launcher, f
 	const FVector LaunchSite = Launcher->GetActorLocation();
 	// Un gisement au hasard : toujours sur la terre ferme, partout sur la carte.
 	TArray<FVector> Nodes;
-	for (TActorIterator<AFGResourceNode> It(World); It; ++It) { Nodes.Add(It->GetActorLocation()); }
+	for (TActorIterator<AFGResourceNode> It(World); It; ++It) { if (!It->IsA<AFGResourceDeposit>()) { Nodes.Add(It->GetActorLocation()); } }
+	FVector Node = LaunchSite;
 	FVector Where = LaunchSite;
 	for (int32 Try = 0; Try < 40 && (Try == 0 || FVector::DistXY(Where, LaunchSite) < PFBalance::CapsuleMinDistance); ++Try)
 	{
-		Where = Nodes.Num() > 0 ? Nodes[FMath::RandRange(0, Nodes.Num() - 1)] : LaunchSite + FVector(2.f * PFBalance::CapsuleMinDistance, 0.f, 0.f);
+		Node = Nodes.Num() > 0 ? Nodes[FMath::RandRange(0, Nodes.Num() - 1)] : LaunchSite + FVector(2.f * PFBalance::CapsuleMinDistance, 0.f, 0.f);
 		const float Angle = FMath::FRandRange(0.f, 2.f * PI);
 		const float Distance = FMath::FRandRange(PFBalance::CapsuleLandingOffsetMin, PFBalance::CapsuleLandingOffsetMax);
-		Where += FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
+		Where = Node + FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
 	}
 
 	const FTransform Place(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), Where);
 	APFLandedCapsule* Mark = World->SpawnActorDeferred<APFLandedCapsule>(APFLandedCapsule::StaticClass(), Place, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (!Mark) { return nullptr; }
-	Mark->Launch(Launcher, FallIn);
+	Mark->Launch(Launcher, FallIn, Node);
 	Mark->FinishSpawning(Place);
 	Announce(PF_PRINTF(TEXT("Capsule orbitale en orbite : elle retombera en X %.0f, Y %.0f (m) dans %d min. Son point de chute est sur la carte et la boussole."), TEXT("Orbital capsule in orbit: it will land at X %.0f, Y %.0f (m) in %d min. Its landing point is on the map and the compass."), Where.X / 100.f, Where.Y / 100.f, FMath::Max(1, FMath::CeilToInt(FallIn / 60.f))), FLinearColor(1.f, 0.28f, 0.03f));
 	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] en orbite, point de chute %s dans %.0f s, balise sur la carte : %s"), *Where.ToString(), FallIn, Mark->UpdateRepresentation() ? TEXT("oui") : TEXT("NON"));
@@ -488,7 +490,7 @@ void APFSpaceSubsystem::LandCapsule(APFOrbitalCatapult* Launcher)
 	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] retombée en %s"), *Where.ToString());
 }
 
-AFGCrate* APFSpaceSubsystem::SpawnCapsuleCrate(UWorld* World, const FVector& Where)
+AFGCrate* APFSpaceSubsystem::SpawnCapsuleCrate(UWorld* World, const FVector& Where, const AFGCrate* OldCrate)
 {
 	UClass* CrateClass = LoadClass<AFGCrate>(nullptr, TEXT("/Game/FactoryGame/-Shared/Crate/BP_Crate.BP_Crate_C"));
 	const FTransform Place(Where);
@@ -501,6 +503,19 @@ AFGCrate* APFSpaceSubsystem::SpawnCapsuleCrate(UWorld* World, const FVector& Whe
 	Crate->SetCrateType(EFGCrateType::CT_DismantleCrate);     // avant BeginPlay : c'est là que le jeu crée son repère
 	Crate->FinishSpawning(Place);
 	Crate->SetAllowAddingItems(true);
+
+	if (IsValid(OldCrate))
+	{
+		// Caisse reposée ailleurs : même contenu.
+		TArray<FInventoryStack> Stacks;
+		if (OldCrate->GetInventory()) { OldCrate->GetInventory()->GetInventoryStacks(Stacks); }
+		if (UFGInventoryComponent* Moved = Crate->GetInventory())
+		{
+			Moved->Resize(FMath::Max(1, Stacks.Num()));
+			for (const FInventoryStack& Stack : Stacks) { Moved->AddStack(Stack, true); }
+		}
+		return Crate;
+	}
 
 	// Butin extraterrestre (les disques durs ont leur propre capsule depuis le 25/12), et la capsule elle-même, cassée.
 	struct FLoot { const TCHAR* Path; int32 Min; int32 Max; };
@@ -525,7 +540,6 @@ AFGCrate* APFSpaceSubsystem::SpawnCapsuleCrate(UWorld* World, const FVector& Whe
 			}
 		}
 	}
-	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] caisse posée en %s"), *Where.ToString());
 	return Crate;
 }
 

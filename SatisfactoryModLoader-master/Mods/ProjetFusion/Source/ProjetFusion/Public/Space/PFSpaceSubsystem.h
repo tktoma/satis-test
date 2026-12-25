@@ -50,8 +50,8 @@ public:
 	bool TriggerAntimatterExplosion(const FString& Cause, bool bSoundAlreadyPlaying = false);
 	/** Une capsule orbitale de cette catapulte retombe, à l'endroit marqué sur la carte depuis le tir. */
 	void LandCapsule(class APFOrbitalCatapult* Launcher);
-	/** Butin d'une capsule retombée : caisse du jeu, remplie. Nul si la caisse du jeu est introuvable. */
-	static class AFGCrate* SpawnCapsuleCrate(UWorld* World, const FVector& Where);
+	/** Caisse du jeu d'une capsule retombée : contenu de OldCrate si elle est donnée, sinon butin tiré au hasard. Nul si la caisse du jeu est introuvable. */
+	static class AFGCrate* SpawnCapsuleCrate(UWorld* World, const FVector& Where, const class AFGCrate* OldCrate);
 
 private:
 	void Update();

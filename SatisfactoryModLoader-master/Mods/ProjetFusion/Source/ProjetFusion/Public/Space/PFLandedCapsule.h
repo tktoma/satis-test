@@ -31,7 +31,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	/** Serveur, avant l'apparition : la capsule vient de partir, elle sera là dans tant de secondes. */
-	void Launch(AActor* InLauncher, float InFallIn);
+	void Launch(AActor* InLauncher, float InFallIn, const FVector& NodeLocation);
 	/** Serveur : la capsule est retombée ; la caisse est posée dès que le sol est connu. */
 	void Land();
 	bool HasLanded() const { return bLanded; }
@@ -65,7 +65,9 @@ public:
 	virtual bool NeedTransform_Implementation() override { return true; }
 
 private:
-	/** Serveur : cherche le sol et pose la caisse. */
+	/** Serveur : gisement le plus proche, pour les capsules des parties d'avant (retombées sous la carte). */
+	void FindAnchor();
+	/** Serveur : cherche le sol quand un joueur approche, et pose la caisse. */
 	void TryPlaceCrate();
 	static int32 Minutes(float Seconds) { return FMath::Max(1, FMath::CeilToInt(Seconds / 60.f)); }
 
@@ -76,11 +78,18 @@ private:
 	TObjectPtr<AActor> Launcher;
 	UPROPERTY(SaveGame)
 	float FallIn = 0.f;
-	/** Vrai par défaut : les épaves des parties d'avant le 25/12 au soir sont toutes retombées, avec leur caisse. */
+	/** Gisement près duquel la capsule tombe : la bonne hauteur du sol, même quand le terrain n'est pas chargé. */
+	UPROPERTY(SaveGame)
+	FVector Anchor = FVector::ZeroVector;
+	// Valeurs par défaut = épaves des parties d'avant le 25/12 au soir : retombées, avec leur caisse, mais à une hauteur fausse, donc à reposer.
 	UPROPERTY(SaveGame, Replicated)
 	bool bLanded = true;
+	/** Sur un sol vérifié. */
 	UPROPERTY(SaveGame, Replicated)
-	bool bPlaced = true;
+	bool bPlaced = false;
+	/** Le butin a déjà été tiré : une caisse disparue a été vidée, on n'en refait pas une. */
+	UPROPERTY(SaveGame)
+	bool bCrateMade = true;
 
 	UPROPERTY() TObjectPtr<UTexture2D> MapIcon;
 	UPROPERTY() TObjectPtr<UMaterialInterface> CompassMaterial;

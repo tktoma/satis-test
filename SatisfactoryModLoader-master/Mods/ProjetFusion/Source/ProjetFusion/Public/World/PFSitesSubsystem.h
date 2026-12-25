@@ -23,10 +23,14 @@ struct FPFSite
 	EResourcePurity Purity = RP_Normal;
 };
 
-/** Sol réel à la verticale d'un point (cm) : ni volume, ni objet invisible. Faux tant que le terrain n'est pas chargé. */
+/**
+ * Un endroit où marcher près d'un gisement (cm) : sol naturel presque plat, hors de l'eau, à moins de 30 m de hauteur du gisement et en vue
+ * de lui. Donc jamais sous le terrain, sur une falaise ni sur un toit. « Preferred » est essayé en premier.
+ * Faux si le terrain n'est pas chargé, ou si rien ne convient.
+ */
 namespace PFGround
 {
-	bool Find(UWorld* World, const FVector& Where, float TopZ, float BottomZ, FVector& OutPoint);
+	bool FindOpenSpot(UWorld* World, const FVector& Anchor, const FVector& Preferred, FVector& OutPoint);
 }
 
 /**

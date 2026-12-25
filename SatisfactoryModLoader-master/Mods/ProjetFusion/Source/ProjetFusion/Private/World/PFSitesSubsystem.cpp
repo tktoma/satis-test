@@ -179,7 +179,7 @@ namespace
 	 * Sol à la verticale d'un point, entre TopZ et BottomZ. On ignore ce qui n'est pas un vrai sol : volumes et objets
 	 * invisibles (2026-12-10 : un gisement posé dans le ciel sur une collision invisible, le joueur mort en tombant).
 	 */
-	bool FindGround(UWorld* World, const FVector& Where, float TopZ, float BottomZ, FVector& OutPoint, TArray<const AActor*> Ignore = {})
+	bool FindGround(UWorld* World, const FVector& Where, float TopZ, float BottomZ, FVector& OutPoint, TArray<const AActor*> Ignore = {}, FHitResult* OutHit = nullptr)
 	{
 		FCollisionQueryParams Params(TEXT("PFSiteGround"), false);
 		for (const AActor* Actor : Ignore) { Params.AddIgnoredActor(Actor); }
@@ -197,6 +197,7 @@ namespace
 			if (bRealGround)
 			{
 				OutPoint = Hit.ImpactPoint;
+				if (OutHit) { *OutHit = Hit; }
 				return true;
 			}
 			UE_LOG(LogProjetFusion, Verbose, TEXT("[Gisement] sol ignoré à (%.0f, %.0f, %.0f) : %s / %s (invisible ou volume)"),
@@ -1026,7 +1027,71 @@ void APFSitesSubsystem::BlackHoleTeleport(AFGCharacterPlayer* Player, bool bCarr
 	}
 }
 
-bool PFGround::Find(UWorld* World, const FVector& Where, float TopZ, float BottomZ, FVector& OutPoint)
+// ------------------------------------------------------------------ Un endroit où marcher (capsules orbitales)
+namespace
 {
-	return World && FindGround(World, Where, TopZ, BottomZ, OutPoint);
+	/** Construit par les joueurs : bâtiments, et fondations ou murs dessinés en série (gérés par un acteur commun). */
+	bool IsPlayerBuilt(const AActor* Actor)
+	{
+		if (!Actor) { return false; }
+		if (Actor->IsA<AFGBuildable>()) { return true; }
+		const FString ClassName = Actor->GetClass()->GetName();
+		return ClassName.Contains(TEXT("InstanceManager")) || ClassName.Contains(TEXT("Buildable"));
+	}
+
+	/** Rien de solide entre deux points, à part les constructions et le gisement lui-même. */
+	bool IsInSight(UWorld* World, const FVector& From, const FVector& To)
+	{
+		FCollisionQueryParams Params(TEXT("PFSiteSight"), false);
+		for (int32 Try = 0; Try < 16; ++Try)
+		{
+			FHitResult Hit;
+			if (!World->LineTraceSingleByObjectType(Hit, From, To, FCollisionObjectQueryParams(ECC_WorldStatic), Params)) { return true; }
+			const AActor* Actor = Hit.GetActor();
+			const UPrimitiveComponent* Component = Hit.GetComponent();
+			if (!Actor || !Component) { return false; }
+			const bool bThrough = !Component->IsVisible() || Actor->IsHidden() || Actor->IsA<AVolume>() || Actor->IsA<AFGResourceNodeBase>() || IsPlayerBuilt(Actor);
+			if (!bThrough) { return false; }
+			Params.AddIgnoredActor(Actor);
+		}
+		return false;
+	}
+}
+
+bool PFGround::FindOpenSpot(UWorld* World, const FVector& Anchor, const FVector& Preferred, FVector& OutPoint)
+{
+	if (!World) { return false; }
+	TArray<AFGWaterVolume*> Waters;
+	for (TActorIterator<AFGWaterVolume> It(World); It; ++It) { Waters.Add(*It); }
+
+	TArray<FVector> Spots;
+	Spots.Add(Preferred);
+	for (const float Radius : { 3000.f, 4500.f, 6000.f, 8000.f, 2000.f, 1200.f, 700.f })
+	{
+		for (int32 Step = 0; Step < 12; ++Step)
+		{
+			const float Angle = (Step + 0.001f * Radius) * PI / 6.f;
+			Spots.Add(Anchor + FVector(Radius * FMath::Cos(Angle), Radius * FMath::Sin(Angle), 0.f));
+		}
+	}
+
+	const float AnchorZ = static_cast<float>(Anchor.Z);
+	const FVector Eye = Anchor + FVector(0.f, 0.f, 400.f);
+	for (const FVector& Spot : Spots)
+	{
+		// De bas en haut : dans une grotte, le premier départ est sous le plafond.
+		for (const float Height : { 500.f, 1500.f, 3000.f })
+		{
+			FVector Ground;
+			FHitResult Hit;
+			if (!FindGround(World, Spot, AnchorZ + Height, AnchorZ - 3000.f, Ground, {}, &Hit)) { continue; }
+			if (Hit.bStartPenetrating || Hit.ImpactNormal.Z < 0.85f || IsPlayerBuilt(Hit.GetActor())) { continue; }
+			if (Hit.GetActor() && (Hit.GetActor()->IsA<AFGResourceNodeBase>() || Hit.GetActor()->GetClass()->GetName().Contains(TEXT("Foliage")))) { continue; }
+			if (Waters.ContainsByPredicate([&Ground](AFGWaterVolume* Water) { return IsValid(Water) && Water->EncompassesPoint(Ground + FVector(0.f, 0.f, 60.f)); })) { continue; }
+			if (!IsInSight(World, Eye, Ground + FVector(0.f, 0.f, 150.f))) { continue; }
+			OutPoint = Ground;
+			return true;
+		}
+	}
+	return false;
 }
