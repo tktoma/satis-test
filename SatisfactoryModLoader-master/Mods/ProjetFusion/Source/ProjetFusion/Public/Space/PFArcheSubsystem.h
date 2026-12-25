@@ -8,7 +8,7 @@
 class AFGProjectAssembly;
 
 /** Aperçu demandé dans le chat (/pf_arche), sans toucher aux phases. */
-enum class EPFArcheApercu : uint8 { Aucun, Montage, Depart };
+enum class EPFArcheApercu : uint8 { Aucun, Montage, Depart, Faille };
 
 /**
  * Phase 6 en jeu (2026-12-22) : fait vivre la structure de l'Arche autour de Project Assembly. Sous-système local
@@ -29,6 +29,11 @@ public:
 
 	/** Lance ou arrête un aperçu ; faux si Project Assembly ou les modèles manquent. */
 	bool LancerApercu(EPFArcheApercu Mode);
+	/** Style d'ouverture de la faille (PFArcheOuverture.h), pour les aperçus et pour le vrai lancement, jusqu'à la fin de la partie. */
+	void SetOuverture(int32 Style) { Ouverture = FMath::Clamp(Style, 0, FPFArcheOuverture::NbStyles); }
+	int32 GetOuverture() const { return Ouverture; }
+	/** Aperçu de l'ouverture seule ; vrai pour enchaîner tous les styles. */
+	bool LancerOuverture(bool bTous) { bToutesOuvertures = bTous; return LancerApercu(EPFArcheApercu::Faille); }
 	void SetLumiere(float Valeur) { Lumiere = FMath::Clamp(Valeur, 0.f, 50.f); }
 	float GetLumiere() const { return Lumiere; }
 	/** État en clair (chat et log). */
@@ -58,6 +63,8 @@ private:
 	float Deploye = 1.f;            // colonne entre l'ascenseur et l'Arche
 	bool bAscenseur = true;
 	float Lumiere = 1.f;
+	int32 Ouverture = 1;
+	bool bToutesOuvertures = false;
 	float Minuterie = 0.f;
 	float DernierLancement = -1.f;
 	bool bPremierReleve = true;     // au chargement : pas d'animation de montage, état direct

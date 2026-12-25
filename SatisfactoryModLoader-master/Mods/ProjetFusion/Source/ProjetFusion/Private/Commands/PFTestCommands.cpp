@@ -192,7 +192,7 @@ namespace
 			{ TEXT("/pf_traces on|off"), TEXT("traces détaillées du mod dans le log"), TEXT("detailed mod traces in the log") },
 			{ TEXT("/pf_stats"), TEXT("bâtiments du mod posés dans la partie"), TEXT("mod buildings placed in this game") },
 			{ TEXT("/pf_phases [n]"), TEXT("phases de l'ascenseur ; n = passer à une phase (sauvegarde de test)"), TEXT("Space Elevator phases; n = jump to a phase (test save)") },
-			{ TEXT("/pf_arche [montage|depart]"), TEXT("Arche de la phase 6 : état, aperçu du montage ou du départ"), TEXT("Phase 6 Ark: status, preview of the assembly or the departure") },
+			{ TEXT("/pf_arche [montage|depart|faille]"), TEXT("Arche de la phase 6 : état, aperçu du montage, du départ ou de l'ouverture de la faille"), TEXT("Phase 6 Ark: status, preview of the assembly, the departure or the rift opening") },
 			{ TEXT("/pf_tp [type] [n]"), TEXT("se téléporter vers un site (lithium, terres rares, hélium)"), TEXT("teleport to a site (lithium, rare earths, helium)") },
 			{ TEXT("/pf_zone"), TEXT("région de la carte et brouillard à ta position"), TEXT("map region and fog at your position") },
 			{ TEXT("/pf_position, /pf_viser"), TEXT("coordonnées (sites, Blueprints)"), TEXT("coordinates (sites, Blueprints)") },

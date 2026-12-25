@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Space/PFArcheOuverture.h"
 #include "PFArcheRig.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -31,6 +32,10 @@ struct FPFArcheEtat
 	bool bApercu = false;
 	/** Multiplicateur de toutes les lumières (/pf_arche lumiere). */
 	float Lumiere = 1.f;
+	/** Façon dont la faille s'ouvre (PFArcheOuverture.h) : 1 naissance, 2 déchirure, 3 implosion, 4 tourbillon, 0 l'ancienne. */
+	int32 Ouverture = 1;
+	/** Fin d'un aperçu de l'ouverture : la faille s'effrite (0 à 1) au lieu de disparaître d'un coup. */
+	float Fermeture = 0.f;
 };
 
 /**
@@ -102,6 +107,8 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Cailloux;
 	UPROPERTY() TObjectPtr<UPointLightComponent> LumiereFaille;
 	UPROPERTY() TObjectPtr<USceneComponent> FailleRacine;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> FailleHalo;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> FailleBord;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> FailleEclairs;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Boule;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> BouleHalo;
@@ -132,6 +139,7 @@ private:
 	float MontageAvant[4] = { -1.f, -1.f, -1.f, -1.f };
 	float MinuterieSoudure = 0.f;
 
+	FPFArcheOuverture Ouverture;      // réglages de l'image en cours (calculés dans Avance)
 	float Temps = 0.f;
 	float Rotation[3] = { 0.f, 0.f, 0.f };
 	float TempsPose = -1.f;           // temps du lancement pour les poses : continue après la fin de la séquence, le temps que tout reprenne sa place

@@ -1001,7 +1001,7 @@ EExecutionStatus APFCommand_Phases::PFRun(UCommandSender* Sender, const TArray<F
 APFCommand_Arche::APFCommand_Arche()
 {
 	CommandName = TEXT("pf_arche");
-	Usage = LOCTEXT("Usage_Arche", "/pf_arche : état de l'Arche ; montage | depart : aperçu ; fin : arrête l'aperçu ; lumiere <x> : luminosité");
+	Usage = LOCTEXT("Usage_Arche", "/pf_arche : état de l'Arche ; montage | depart : aperçu ; faille [1 à 4 | tout] : ouverture de la faille ; fin : arrête l'aperçu ; lumiere <x> : luminosité");
 	MinNumberOfArguments = 0;
 	bOnlyUsableByPlayer = false;
 }
@@ -1033,6 +1033,27 @@ EExecutionStatus APFCommand_Arche::PFRun(UCommandSender* Sender, const TArray<FS
 			Sender->SendChatMessage(FString::Printf(TEXT("La faille s'ouvre au %s, à %.0f degrés au-dessus de l'horizon."), Caps[Secteur],
 				FMath::RadiansToDegrees(FMath::Atan2(Vers.Z, Vers.Size2D()))));
 		}
+		return EExecutionStatus::COMPLETED;
+	}
+	if (Action == TEXT("faille"))
+	{
+		static const TCHAR* Noms[] = { TEXT("ancienne"), TEXT("naissance"), TEXT("déchirure"), TEXT("implosion"), TEXT("tourbillon") };
+		const bool bTous = Arguments.Num() < 2 || Arguments[1].ToLower() == TEXT("tout");
+		if (!bTous)
+		{
+			if (!Arguments[1].IsNumeric()) { return EExecutionStatus::BAD_ARGUMENTS; }
+			const int32 Style = FCString::Atoi(*Arguments[1]);
+			if (Style < 0 || Style > FPFArcheOuverture::NbStyles) { return EExecutionStatus::BAD_ARGUMENTS; }
+			Arche->SetOuverture(Style);
+		}
+		if (!Arche->LancerOuverture(bTous))
+		{
+			Sender->SendChatMessage(TEXT("Aperçu impossible :"));
+			for (const FString& Line : Arche->Decrire()) { Sender->SendChatMessage(Line); }
+			return EExecutionStatus::UNCOMPLETED;
+		}
+		Sender->SendChatMessage(bTous ? FString(TEXT("Ouverture de la faille, 20 s chacune : 1 naissance, 2 déchirure, 3 implosion, 4 tourbillon. Pour en choisir une : /pf_arche faille 3"))
+			: FString::Printf(TEXT("Ouverture %d (%s), 20 s. Elle servira aussi au vrai lancement, jusqu'à la fin de la partie."), Arche->GetOuverture(), Noms[Arche->GetOuverture()]));
 		return EExecutionStatus::COMPLETED;
 	}
 	if (Action == TEXT("fin")) { Arche->LancerApercu(EPFArcheApercu::Aucun); Sender->SendChatMessage(TEXT("Aperçu arrêté.")); return EExecutionStatus::COMPLETED; }

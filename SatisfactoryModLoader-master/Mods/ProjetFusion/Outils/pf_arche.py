@@ -275,15 +275,19 @@ for (int k = 0; k < 3; k++)
 c += float3(0.02, 0.005, 0.06);
 // 25/12 : à la fermeture, elle s'effrite du bord vers le centre (Usure)
 """ + effrite("a / 6.2831853", "r", "usee") + """
+// 25/12 : à l'ouverture, un front déchiré part du centre (Ouvert de 0 à 1), avec un liseré lumineux
+float front = Ouvert * 1.5 - r - 0.22 * usee - 0.02;
+float ouvre = smoothstep(0, 0.08, front);
+c += float3(0.45, 0.75, 1.0) * exp(-pow(front * 9, 2)) * saturate((1 - Ouvert) * 4) * 1.4;
 usee = 0.68 * usee + 0.32 * (1 - r);
 float seuil = Usure * 1.12 - 0.06;
 float reste = smoothstep(-0.05, 0.05, usee - seuil);
 c += float3(0.45, 0.75, 1.0) * exp(-pow((usee - seuil) * 16, 2)) * saturate(Usure * 6) * 0.8;
-return float4(c, reste * (1 - smoothstep(0.80, 1.06, r + 0.05 * sin(5 * a + T) + 0.03 * sin(13 * a - 2 * T))));
+return float4(c, reste * ouvre * (1 - smoothstep(0.80, 1.06, r + 0.05 * sin(5 * a + T) + 0.03 * sin(13 * a - 2 * T))));
 """)
 code.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
 entrees = []
-for n in ("UV", "T", "Usure"):
+for n in ("UV", "T", "Usure", "Ouvert"):
     c = unreal.CustomInput()
     c.set_editor_property("input_name", n)
     entrees.append(c)
@@ -291,6 +295,7 @@ code.set_editor_property("inputs", entrees)
 lie(uv, "", code, "UV")
 lie(tv, "", code, "T")
 lie(scal(fa, "Usure", -1000, 300, 0.0), "", code, "Usure")
+lie(scal(fa, "Ouvert", -1000, 400, 1.0), "", code, "Ouvert")
 rgb = noeud(fa, "ComponentMask", -450, -50, r=True, g=True, b=True, a=False)
 alp = noeud(fa, "ComponentMask", -450, 100, r=False, g=False, b=False, a=True)
 lie(code, "", rgb, "")

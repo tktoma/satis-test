@@ -190,6 +190,7 @@ void APFArcheSubsystem::Tick(float DeltaSeconds)
 	for (int32 Index = 0; Index < 4; ++Index) { Etat.Montage[Index] = Montage[Index]; }
 	Etat.bApercu = Apercu != EPFArcheApercu::Aucun;
 	Etat.Colonne = Apercu == EPFArcheApercu::Aucun ? Deploye : 1.f;
+	Etat.Ouverture = Ouverture;
 	Etat.Lancement = TempsLancement();
 	if (Etat.Lancement >= 0.f)
 	{
@@ -218,6 +219,28 @@ void APFArcheSubsystem::Tick(float DeltaSeconds)
 		Etat.Lancement = T < 28.f ? 98.f + T : T < 34.f ? 126.f + (T - 28.f) * 6.f : 162.f + (T - 34.f);
 		for (float& Part : Etat.Montage) { Part = 1.f; }
 		if (Etat.Lancement > 252.f) { Apercu = EPFArcheApercu::Aucun; }
+	}
+	else if (Apercu == EPFArcheApercu::Faille)
+	{
+		// L'ouverture seule (le trou de ver du jeu n'apparaît que pendant le vrai lancement) : 4 s de tir, l'ouverture, puis elle s'effrite.
+		static constexpr float Debut = 186.f, Duree = 20.f;
+		const int32 Avant = FMath::FloorToInt(ApercuTemps / Duree);
+		const bool bPremier = ApercuTemps <= 0.f;
+		ApercuTemps += DeltaSeconds;
+		const int32 Tour = FMath::FloorToInt(ApercuTemps / Duree);
+		if (bToutesOuvertures) { Etat.Ouverture = FMath::Min(Tour + 1, FPFArcheOuverture::NbStyles); }
+		if (bPremier || (Tour != Avant && Tour < FPFArcheOuverture::NbStyles && bToutesOuvertures))
+		{
+			UE_LOG(LogProjetFusion, Display, TEXT("[Arche] aperçu de l'ouverture : style %d"), Etat.Ouverture);
+		}
+		if (Tour >= (bToutesOuvertures ? FPFArcheOuverture::NbStyles : 1)) { Apercu = EPFArcheApercu::Aucun; }
+		else
+		{
+			const float T = ApercuTemps - Tour * Duree;
+			Etat.Lancement = FMath::Min(Debut + T, FPFArcheOuverture::Fin - 0.1f);
+			Etat.Fermeture = FMath::Clamp((T - (Duree - 2.5f)) / 2.4f, 0.f, 1.f);
+			for (float& Part : Etat.Montage) { Part = 1.f; }
+		}
 	}
 	Etat.bParti = Etat.Lancement < 0.f && (bPartieFinie || bVaisseauParti); // pendant le lancement, la porte suit la séquence
 	DernierLancement = Etat.Lancement;
