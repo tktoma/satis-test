@@ -27,7 +27,7 @@ Codex_HE_T|The accumulator concentrates the energy of your fusion plants.\n\n•
 Codex_Laser|Projet Fusion: laser extraction
 Codex_Laser_T|The laser miner takes no Power Shards: it delivers 1,200 items per minute per output, whatever the node.\n\n• Modules add outputs: Mk.1 +1, Mk.2 +2, Mk.3 +3, up to 4,800/min. Same idea for the laser oil extractor (1,200 m³/min per pipe).\n• Power and heat climb very fast on poor nodes: keep impure nodes for the end.\n• Impure node at 4,800/min: about 725 °C of cooling. A Mk.3 thermal cable carries 600 °C: you need two per machine (M.A.M. research "Double thermal connector").\n• The laser miner refuses uranium.
 Codex_Anti|Projet Fusion: antimatter
-Codex_Anti_T|Antimatter destroys any matter it touches. One mistake, and nobody is left.\n\n• It comes out of the accumulator and only travels on a magnetic conveyor, to a magnetic trap or a machine.\n• A normal belt, a splitter, a container, your inventory: explosion, every pioneer dies.\n• The trap draws 500 MW at all times. If it loses power with antimatter inside: explosion.\n• Buildings are not destroyed; the antimatter disappears.
+Codex_Anti_T|Antimatter destroys any matter it touches. One mistake, and nobody is left.\n\n• The accumulator only makes it if a magnetic trap stands against it. It only comes out through the trap, never through the accumulator's belts.\n• After the trap, it only travels on a magnetic conveyor, to a machine or another trap.\n• A normal belt, a splitter, a container, your inventory: explosion, every pioneer dies.\n• The trap draws 500 MW at all times. If it loses power with antimatter inside: explosion.\n• Buildings are not destroyed; the antimatter disappears.
 Codex_Cata|Projet Fusion: orbital catapult
 Codex_Cata_T|The orbital catapult sends capsules into low orbit. They do not come back where you expect them.\n\n• Each launch uses 1 capsule and 1 propulsion charge.\n• The capsule lands at random on the map: the crate shows on the compass and the map, with its position in the chat.\n• Inside: Somersloops, Mercer Spheres, power slugs, a hard drive.
 Codex_Prosp|Projet Fusion: space prospecting
@@ -53,6 +53,10 @@ Codex_Chambre_T|The irradiation chamber turns lithium into tritium, next to nucl
 Codex_Centrale|Projet Fusion: before ignition
 Codex_Centrale_T|Before igniting the fusion power plant, check three things.\n\n• Power: ignition takes 1,500 MW for 60 s.\n• Cooling: connect it to a strong enough thermal network before ignition.\n• Helium: 20 m³/min for the magnets, or the plasma goes out.\nThen: one D-T pellet every 2 minutes, and 7,500 MW.
 Codex_Accu|Projet Fusion: accumulator
+Joke_Trap|Antimatter without a trap
+Joke_Trap1|You are requesting antimatter with nothing to contain it.\nFICSIT salutes your boldness. Your insurance, far less so.\nProduction blocked: place a magnetic trap against the accumulator.
+Joke_Trap2|Antimatter destroys everything it touches. A bucket will not do.\nWe checked. We miss the bucket.\nYou need a magnetic trap against the accumulator.
+Joke_Trap3|Request to produce antimatter without a magnetic trap: denied.\nReason: FICSIT is very fond of that accumulator. And a little of you.\nPlace the trap, then try again.
 Codex_Accu_T|The accumulator can draw up to 20,000 MW while a black hole is forming.\n\n• Make sure your grid can take the peak: otherwise the whole grid trips.\n• Send the black hole by belt straight to an assembler with capsules: do not stay within 5 m of it.
 B_Radiateur|Radiator
 B_Radiateur_D|Cools the machines connected by thermal cable, using power. Its strength is set with the slider.
