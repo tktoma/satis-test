@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Templates/SubclassOf.h"
 
+class AFGBuildableFactory;
 class UFGItemDescriptor;
 class UFGResourceDescriptor;
 
@@ -12,6 +13,10 @@ namespace PFData
 	void ApplyMilestones();
 	void ApplyLooks();
 	void ApplyFuelsAndByproducts();
+	/** Emplacements de Somersloop et cases de fluide d'une machine du mod (PFBalance). */
+	void ApplyMachineSettings(AFGBuildableFactory* Machine, const FString& AssetName);
+	/** La même chose sur une machine posée ou chargée, avant son BeginPlay. */
+	void ApplyPlacedMachineSettings(AFGBuildableFactory* Machine);
 }
 
 /** Sous-produit d'un minerai pour le module de foreuse. */

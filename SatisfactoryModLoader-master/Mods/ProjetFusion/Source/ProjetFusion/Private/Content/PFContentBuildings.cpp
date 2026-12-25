@@ -82,6 +82,48 @@ namespace PFFluid
 	}
 }
 
+void PFData::ApplyMachineSettings(AFGBuildableFactory* Machine, const FString& AssetName)
+{
+	if (!Machine) { return; }
+	const int32 FluidMultiplier = PFBalance::GetBuildingFluidMultiplier(AssetName);
+	if (FluidMultiplier > 0) { PFFluid::SetFactoryFluidStack(Machine, FluidMultiplier); }
+	// Somersloops : comme le jeu, la production double quand tous les emplacements sont pleins (0,25 chacun pour 4, 0,5 pour 2).
+	const int32 Somersloops = PFBalance::GetBuildingSomersloops(AssetName);
+	if (Somersloops < 0) { return; }
+	const auto SetBool = [Machine](const TCHAR* Name, bool bValue) { if (const FBoolProperty* P = FindFProperty<FBoolProperty>(AFGBuildableFactory::StaticClass(), Name)) { P->SetPropertyValue_InContainer(Machine, bValue); } };
+	SetBool(TEXT("mCanChangeProductionBoost"), Somersloops > 0);
+	if (Somersloops == 0) { return; }
+	SetBool(TEXT("mOverrideProductionShardSlotSize"), true);
+	if (const FIntProperty* P = FindFProperty<FIntProperty>(AFGBuildableFactory::StaticClass(), TEXT("mProductionShardSlotSize"))) { P->SetPropertyValue_InContainer(Machine, Somersloops); }
+	if (const FFloatProperty* P = FindFProperty<FFloatProperty>(AFGBuildableFactory::StaticClass(), TEXT("mProductionShardBoostMultiplier"))) { P->SetPropertyValue_InContainer(Machine, 1.f / Somersloops); }
+}
+
+void PFData::ApplyPlacedMachineSettings(AFGBuildableFactory* Machine)
+{
+	// Une machine posée ne recopie du modèle de sa classe que les réglages déjà différents du C++ du jeu au chargement du Blueprint : ceux que
+	// le mod écrit après (Somersloops, cases de fluide) étaient ignorés (25/12, tktoma : 1 Somersloop sur la catapulte au lieu de 0).
+	static TMap<const UClass*, FString> Names;             // vide : pas un bâtiment du mod
+	const UClass* Class = Machine ? Machine->GetClass() : nullptr;
+	if (!Class) { return; }
+	const FString* Found = Names.Find(Class);
+	if (!Found)
+	{
+		FString Name;
+		if (Class->GetPathName().StartsWith(TEXT("/ProjetFusion/")))
+		{
+			Name = Class->GetName();
+			if (!Name.RemoveFromStart(TEXT("Build_")) || !Name.RemoveFromEnd(TEXT("_C"))) { Name.Reset(); }
+		}
+		Found = &Names.Add(Class, Name);
+		if (!Name.IsEmpty() && (PFBalance::GetBuildingSomersloops(Name) >= 0 || PFBalance::GetBuildingFluidMultiplier(Name) > 0))
+		{
+			UE_LOG(LogProjetFusion, Display, TEXT("[Machines] %s : %d emplacement(s) de Somersloop, cases de fluide x%d (-1 : réglage du Blueprint)"), *Name,
+				PFBalance::GetBuildingSomersloops(Name), PFBalance::GetBuildingFluidMultiplier(Name));
+		}
+	}
+	if (!Found->IsEmpty()) { ApplyMachineSettings(Machine, *Found); }
+}
+
 /**
  * Vérifie que chaque recette du mod tient dans les cases des machines qui la fabriquent :
  * quantité par cycle > case -> la machine ne démarre jamais (avertissement) ;
@@ -195,26 +237,8 @@ void PFData::ApplyBuildings()
 			{
 				PFSetFactoryPowerConsumption(BuildClass->GetDefaultObject<AFGBuildableFactory>(), PowerMW);
 			}
-			// Taille des cases de fluide imposée (même principe).
-			const int32 FluidMultiplier = PFBalance::GetBuildingFluidMultiplier(Desc->AssetName);
-			if (FluidMultiplier > 0 && BuildClass->IsChildOf(AFGBuildableFactory::StaticClass()))
-			{
-				PFFluid::SetFactoryFluidStack(BuildClass->GetDefaultObject<AFGBuildableFactory>(), FluidMultiplier);
-			}
-			// Somersloops : comme le jeu, la production double quand tous les emplacements sont pleins (0,25 chacun pour 4, 0,5 pour 2).
-			const int32 Somersloops = PFBalance::GetBuildingSomersloops(Desc->AssetName);
-			if (Somersloops >= 0 && BuildClass->IsChildOf(AFGBuildableFactory::StaticClass()))
-			{
-				AFGBuildableFactory* Machine = BuildClass->GetDefaultObject<AFGBuildableFactory>();
-				const auto SetBool = [Machine](const TCHAR* Name, bool bValue) { if (const FBoolProperty* P = FindFProperty<FBoolProperty>(AFGBuildableFactory::StaticClass(), Name)) { P->SetPropertyValue_InContainer(Machine, bValue); } };
-				SetBool(TEXT("mCanChangeProductionBoost"), Somersloops > 0);
-				if (Somersloops > 0)
-				{
-					SetBool(TEXT("mOverrideProductionShardSlotSize"), true);
-					if (const FIntProperty* P = FindFProperty<FIntProperty>(AFGBuildableFactory::StaticClass(), TEXT("mProductionShardSlotSize"))) { P->SetPropertyValue_InContainer(Machine, Somersloops); }
-					if (const FFloatProperty* P = FindFProperty<FFloatProperty>(AFGBuildableFactory::StaticClass(), TEXT("mProductionShardBoostMultiplier"))) { P->SetPropertyValue_InContainer(Machine, 1.f / Somersloops); }
-				}
-			}
+			// Cases de fluide et Somersloops : ici pour les menus et les contrôles, et sur chaque machine posée (PFData::ApplyMachineSettings).
+			if (BuildClass->IsChildOf(AFGBuildableFactory::StaticClass())) { PFData::ApplyMachineSettings(BuildClass->GetDefaultObject<AFGBuildableFactory>(), Desc->AssetName); }
 			// Tuyau Mk3 : débit imposé (le Blueprint, enfant du tuyau Mk2, garderait 600 m³/min).
 			if (Desc->AssetName.StartsWith(TEXT("TuyauMk3")))
 			{

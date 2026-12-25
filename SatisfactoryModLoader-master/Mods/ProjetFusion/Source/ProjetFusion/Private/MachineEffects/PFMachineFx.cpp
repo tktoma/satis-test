@@ -3,6 +3,7 @@
 #include "Machines/PFLadders.h"
 #include "MachineEffects/PFMachineSignals.h"
 #include "MachineEffects/PFMachineSounds.h"
+#include "Content/PFContent.h"
 #include "Core/PFBalance.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturerVariablePower.h"
@@ -153,6 +154,8 @@ struct FPFFxFactoryHook : public AFGBuildableFactory
 	static void Install()
 	{
 		AFGBuildableFactory* Sample = GetMutableDefault<AFGBuildableFactory>();
+		// Avant : le jeu prépare l'emplacement de Somersloops et les cases de fluide dans son BeginPlay.
+		SUBSCRIBE_METHOD_VIRTUAL(FPFFxFactoryHook::BeginPlay, Sample, [](auto& Scope, AFGBuildableFactory* Self) { PFData::ApplyPlacedMachineSettings(Self); });
 		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFFxFactoryHook::BeginPlay, Sample,
 			[](AFGBuildableFactory* Self)
 			{
