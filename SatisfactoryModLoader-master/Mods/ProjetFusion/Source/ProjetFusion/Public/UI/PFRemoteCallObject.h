@@ -41,6 +41,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SetPackFirst(bool bPackFirst);
 
+	/** Véhicule : vitesse engagée et touche du turbo. */
+	UFUNCTION(Server, Reliable)
+	void Server_SetVehicleDrive(uint8 Gear, bool bTurbo);
+
 	/** Inventaire du joueur propriétaire de cet objet (serveur). */
 	class UFGInventoryComponent* GetPlayerInventory() const;
 

@@ -326,6 +326,15 @@ namespace PFBalance
 	// 0,2 à 20 points de dégâts par seconde ; une batterie (6 000 MJ) tient 10 s jauge pleine, une photonique (24 000 MJ) 40 s.
 	constexpr float ShieldRadiationMinMW = 20.f;
 	constexpr float ShieldRadiationMaxMW = 600.f;
+	// Vitesses et turbo des véhicules (25/12, tktoma : « 25 % de la vitesse max » par vitesse, turbo de 3 s qui se recharge en 3 s).
+	constexpr int32 VehicleGears = 4;                  // une par recherche
+	constexpr float VehicleGearShare = 0.25f;          // part de la vitesse max du véhicule ajoutée par vitesse
+	constexpr float VehicleTurboShare = 0.5f;          // ajoutée par le turbo, par-dessus la vitesse engagée
+	constexpr float VehicleTurboPush = 1200.f;         // cm/s² : poussée des propulseurs, roues au sol
+	constexpr float VehicleTurboSeconds = 3.f;         // jauge pleine
+	constexpr float VehicleTurboRecharge = 3.f;        // s de vide à plein
+	constexpr float VehicleTurboMinimum = 0.1f;        // part de la jauge qu'il faut pour repartir
+	constexpr float VehicleTurboMW = 800.f;            // 3 s = 2 400 MJ : 10 turbos pleins par batterie photonique
 	constexpr float LaserPistolDPS = 50.f;             // fusil du jeu, cartouches standard : 25
 	constexpr float LaserPistolMJPerSecond = 500.f;    // 12 s par batterie, 48 s par photonique
 	constexpr float LaserPistolRange = 15000.f;        // cm

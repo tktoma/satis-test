@@ -319,6 +319,45 @@ void UPFResearchTree_Energies::PFBuild()
 		{ UPFResearch_PistoletLaser::StaticClass(), FIntPoint(5, 2), { FIntPoint(3, 0) } } });
 }
 
+void UPFResearchTree_Vehicules::PFBuild()
+{
+	UPFResearchTree_Vehicules* Tree = CDO<UPFResearchTree_Vehicules>();
+	if (Tree->mNodes.Num() > 0) { return; }
+	const auto Motor = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/Motor/Desc_Motor.Desc_Motor_C"));
+	const auto Rubber = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/Rubber/Desc_Rubber.Desc_Rubber_C"));
+	const auto Frame = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/ModularFrameHeavy/Desc_ModularFrameHeavy.Desc_ModularFrameHeavy_C"));
+	const auto Computer = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/Computer/Desc_Computer.Desc_Computer_C"));
+	const auto TurboMotor = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/MotorLightweight/Desc_MotorLightweight.Desc_MotorLightweight_C"));
+	const auto Battery = GameItem(TEXT("/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery.Desc_Battery_C"));
+	const auto Magnet = TSubclassOf<UFGItemDescriptor>(UPFDesc_AimantSupra::StaticClass());
+	const auto IconOf = [](const TCHAR* Path) { return LoadObject<UTexture2D>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet); };
+
+	const FText Text = LOCTEXT("MAM_Vitesse_D", "Une vitesse de plus pour tous les véhicules à roues : +25 % de leur vitesse max (cumulable : jusqu'à +100 % avec les quatre). En conduisant, Maj gauche monte une vitesse et Ctrl gauche en descend une. Aller plus vite use plus vite la batterie ou le carburant. Avec une batterie photonique entamée, tenir le clic droit lance le turbo : 3 secondes, puis 3 secondes de recharge.");
+	CDO<UPFResearch_Vitesse1>()->PFSetResearch(LOCTEXT("MAM_Vitesse1", "Véhicules : vitesse I"), Text, { Amt(Motor, 50), Amt(Rubber, 200) }, 120.f, IconOf(TEXT("/ProjetFusion/Icons/T_Vitesse1.T_Vitesse1")));
+	CDO<UPFResearch_Vitesse2>()->PFSetResearch(LOCTEXT("MAM_Vitesse2", "Véhicules : vitesse II"), Text, { Amt(Frame, 25), Amt(Computer, 25) }, 180.f, IconOf(TEXT("/ProjetFusion/Icons/T_Vitesse2.T_Vitesse2")));
+	CDO<UPFResearch_Vitesse3>()->PFSetResearch(LOCTEXT("MAM_Vitesse3", "Véhicules : vitesse III"), Text, { Amt(TurboMotor, 20), Amt(Battery, 100) }, 240.f, IconOf(TEXT("/ProjetFusion/Icons/T_Vitesse3.T_Vitesse3")));
+	CDO<UPFResearch_Vitesse4>()->PFSetResearch(LOCTEXT("MAM_Vitesse4", "Véhicules : vitesse IV"), Text, { Amt(TurboMotor, 40), Amt(Magnet, 20) }, 300.f, IconOf(TEXT("/ProjetFusion/Icons/T_Vitesse4.T_Vitesse4")));
+	CDO<UPFResearch_Vitesse2>()->PFSetDependencies({ UPFResearch_Vitesse1::StaticClass() });
+	CDO<UPFResearch_Vitesse3>()->PFSetDependencies({ UPFResearch_Vitesse2::StaticClass() });
+	CDO<UPFResearch_Vitesse4>()->PFSetDependencies({ UPFResearch_Vitesse3::StaticClass() });
+
+	Tree->mDisplayName = LOCTEXT("MAM_Vehicules", "Projet Fusion : véhicules");
+	Tree->mPreUnlockDisplayName = Tree->mDisplayName;
+	Tree->mPreUnlockDescription = LOCTEXT("MAM_Vehicules_Pre", "Débloqué par le jalon « Projet Fusion I : Thermodynamique ».");
+	Tree->mPostUnlockDescription = LOCTEXT("MAM_Vehicules_D", "Quatre vitesses de plus pour le tracteur, le camion, l'explorateur et le chariot d'usine.");
+	if (UTexture2D* Icon = IconOf(TEXT("/ProjetFusion/Icons/T_TurboVehicule.T_TurboVehicule"))) { PFKeepAlive(Icon); Tree->mResearchTreeIcon.SetResourceObject(Icon); }
+	UPFSchematicPurchasedDependency* Unlock = NewObject<UPFSchematicPurchasedDependency>(Tree);
+	PFKeepAlive(Unlock);
+	Unlock->PFSetSchematics({ UPFSchematic_Thermodynamique::StaticClass() });
+	Tree->mUnlockDependencies = { Unlock };
+
+	AddNodes(Tree, Tree->mNodes, TEXT("véhicules"), {
+		{ UPFResearch_Vitesse1::StaticClass(), FIntPoint(3, 0), {} },
+		{ UPFResearch_Vitesse2::StaticClass(), FIntPoint(3, 2), { FIntPoint(3, 0) } },
+		{ UPFResearch_Vitesse3::StaticClass(), FIntPoint(3, 4), { FIntPoint(3, 2) } },
+		{ UPFResearch_Vitesse4::StaticClass(), FIntPoint(3, 6), { FIntPoint(3, 4) } } });
+}
+
 TArray<TSubclassOf<UFGSchematic>> PFResearch::AllSchematics()
 {
 	return { UPFResearch_Dissipation1::StaticClass(), UPFResearch_Dissipation2::StaticClass(), UPFResearch_Dissipation3::StaticClass(), UPFResearch_Dissipation4::StaticClass(),
@@ -326,7 +365,8 @@ TArray<TSubclassOf<UFGSchematic>> PFResearch::AllSchematics()
 		UPFResearch_DoubleRaccord::StaticClass(),
 		UPFResearch_GazToxique::StaticClass(), UPFResearch_Munitions::StaticClass(), UPFResearch_Poudre::StaticClass(), UPFResearch_VerreBlinde::StaticClass(),
 		UPFResearch_HoverMk2::StaticClass(), UPFResearch_LamesMk2::StaticClass(), UPFResearch_Bouclier::StaticClass(), UPFResearch_PistoletLaser::StaticClass(),
-		UPFResearch_NobeliskTrouNoir::StaticClass(), UPFResearch_NobeliskNeutrons::StaticClass() };
+		UPFResearch_NobeliskTrouNoir::StaticClass(), UPFResearch_NobeliskNeutrons::StaticClass(),
+		UPFResearch_Vitesse1::StaticClass(), UPFResearch_Vitesse2::StaticClass(), UPFResearch_Vitesse3::StaticClass(), UPFResearch_Vitesse4::StaticClass() };
 }
 
 void PFResearch::GetHeatModifiers(UWorld* World, float& OutReduction, float& OutThreshold)
@@ -345,6 +385,15 @@ bool PFResearch::HasDoubleCable(UWorld* World)
 {
 	AFGSchematicManager* Schematics = World ? AFGSchematicManager::Get(World) : nullptr;
 	return Schematics && Schematics->IsSchematicPurchased(UPFResearch_DoubleRaccord::StaticClass());
+}
+
+int32 PFResearch::GetVehicleGears(UWorld* World)
+{
+	AFGSchematicManager* Schematics = World ? AFGSchematicManager::Get(World) : nullptr;
+	const TSubclassOf<UFGSchematic> Steps[] = { UPFResearch_Vitesse1::StaticClass(), UPFResearch_Vitesse2::StaticClass(), UPFResearch_Vitesse3::StaticClass(), UPFResearch_Vitesse4::StaticClass() };
+	int32 Count = 0;
+	for (const TSubclassOf<UFGSchematic>& Step : Steps) { if (Schematics && Schematics->IsSchematicPurchased(Step)) { ++Count; } }
+	return Count;
 }
 
 bool PFResearch::HasToxicGas(UWorld* World)

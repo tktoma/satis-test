@@ -64,6 +64,7 @@ UPFGameWorldModule::UPFGameWorldModule()
 	mResearchTrees.Add(UPFResearchTree::StaticClass());
 	mResearchTrees.Add(UPFResearchTree_Materiaux::StaticClass()); // gaz toxique, munitions, poudre, verre (2026-12-24)
 	mResearchTrees.Add(UPFResearchTree_Energies::StaticClass()); // équipements sur batterie (2026-12-24)
+	mResearchTrees.Add(UPFResearchTree_Vehicules::StaticClass()); // vitesses des véhicules (2026-12-25)
 
 	ModSubsystems.Add(APFHeatSubsystem::StaticClass());
 	ModSubsystems.Add(APFSitesSubsystem::StaticClass());

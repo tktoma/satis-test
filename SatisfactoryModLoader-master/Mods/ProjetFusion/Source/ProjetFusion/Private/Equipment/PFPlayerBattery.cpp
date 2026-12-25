@@ -13,6 +13,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Resources/FGItemDescriptor.h"
 #include "UI/PFBatteryWidgets.h"
+#include "UI/PFVehicleHud.h"
 #include "UObject/UnrealType.h"
 
 namespace PFBatteries
@@ -52,6 +53,8 @@ void APFPlayerBattery::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(APFPlayerBattery, UsageMW);
 	DOREPLIFETIME(APFPlayerBattery, bPackFirst);
 	DOREPLIFETIME(APFPlayerBattery, AirJumps);
+	DOREPLIFETIME(APFPlayerBattery, VehicleGear);
+	DOREPLIFETIME(APFPlayerBattery, bVehicleTurbo);
 }
 
 void APFPlayerBattery::BeginPlay()
@@ -70,6 +73,7 @@ void APFPlayerBattery::BeginPlay()
 
 void APFPlayerBattery::EndPlay(const EEndPlayReason::Type Reason)
 {
+	ReleaseVehicle();
 	PFBatteries::All().Remove(this);
 	Super::EndPlay(Reason);
 }
@@ -194,6 +198,7 @@ void APFPlayerBattery::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (IsValid(Character)) { SetActorLocation(Character->GetActorLocation()); }
 	UpdateDoubleJump();
+	UpdateVehicle(DeltaSeconds);
 	SetRelayPowered(HasEnergy());
 	if (!HasAuthority()) { return; }
 	if (!bPistolIntroReset) { ResetPistolIntro(); }
@@ -260,11 +265,15 @@ void APFEquipmentSubsystem::Tick(float DeltaSeconds)
 		if (Hud) { Hud->RemoveFromParent(); }
 		Hud = CreateWidget<UPFBatteryHud>(Local, UPFBatteryHud::StaticClass());
 		if (Hud) { Hud->AddToViewport(-5); }   // sous les fenêtres du jeu
+		if (VehicleHud) { VehicleHud->RemoveFromParent(); }
+		VehicleHud = CreateWidget<UPFVehicleHud>(Local, UPFVehicleHud::StaticClass());
+		if (VehicleHud) { VehicleHud->AddToViewport(-5); }
 	}
 }
 
 void APFEquipmentSubsystem::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Hud) { Hud->RemoveFromParent(); Hud = nullptr; }
+	if (VehicleHud) { VehicleHud->RemoveFromParent(); VehicleHud = nullptr; }
 	Super::EndPlay(Reason);
 }

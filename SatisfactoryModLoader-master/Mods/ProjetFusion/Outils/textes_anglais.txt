@@ -549,6 +549,14 @@ MAM_Materiaux_D|Toxic gas, boron carbide ammo, ammonia powder and armored glass.
 MAM_Energies|Projet Fusion: high energies
 MAM_Energies_Pre|Unlocked by the milestone "Projet Fusion IV: High Energies".
 MAM_Energies_D|Pioneer equipment: Hover Pack Mk.2, Blade Runners Mk.2, electric shield and laser pistol on battery, black hole and neutron nobelisks.
+MAM_Vitesse_D|One more gear for every wheeled vehicle: +25% of its top speed (stacks up to +100% with all four). While driving, Left Shift goes up a gear and Left Ctrl goes down one. Going faster drains the battery or fuel faster. With a photonic battery in use, hold right click for the turbo: 3 seconds, then 3 seconds to recharge.
+MAM_Vitesse1|Vehicles: Gear I
+MAM_Vitesse2|Vehicles: Gear II
+MAM_Vitesse3|Vehicles: Gear III
+MAM_Vitesse4|Vehicles: Gear IV
+MAM_Vehicules|Projet Fusion: vehicles
+MAM_Vehicules_Pre|Unlocked by the milestone "Projet Fusion I: Thermodynamics".
+MAM_Vehicules_D|Four more gears for the Tractor, Truck, Explorer and Factory Cart.
 HoverMk2|Hover Pack Mk.2
 HoverMk2_D|Four turbines and a photonic core: flies anywhere, twice as fast as the Hover Pack (59 km/h, 112 km/h when sprinting).\n\nAway from the power grid, it draws 200 MW from the player's battery: 30 seconds of flight per battery, 2 minutes per photonic battery. Near a power connection, it plugs itself in and does not use the battery.
 LamesMk2|Blade Runners Mk.2

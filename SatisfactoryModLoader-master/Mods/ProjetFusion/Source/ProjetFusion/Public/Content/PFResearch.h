@@ -60,6 +60,19 @@ UCLASS() class PROJETFUSION_API UPFResearch_PistoletLaser : public UPFSchematicB
 UCLASS() class PROJETFUSION_API UPFResearch_NobeliskTrouNoir : public UPFSchematicBase { GENERATED_BODY() };
 UCLASS() class PROJETFUSION_API UPFResearch_NobeliskNeutrons : public UPFSchematicBase { GENERATED_BODY() };
 
+/** Arbre M.A.M. « Projet Fusion : véhicules » (2026-12-25) : quatre vitesses, +25 % de la vitesse max chacune (Vehicles/PFVehicleDrive.h). */
+UCLASS()
+class PROJETFUSION_API UPFResearchTree_Vehicules : public UFGResearchTree
+{
+	GENERATED_BODY()
+public:
+	static void PFBuild();
+};
+UCLASS() class PROJETFUSION_API UPFResearch_Vitesse1 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Vitesse2 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Vitesse3 : public UPFSchematicBase { GENERATED_BODY() };
+UCLASS() class PROJETFUSION_API UPFResearch_Vitesse4 : public UPFSchematicBase { GENERATED_BODY() };
+
 namespace PFResearch
 {
 	/** Recherches du M.A.M. à enregistrer (module de monde). */
@@ -68,6 +81,8 @@ namespace PFResearch
 	void GetHeatModifiers(UWorld* World, float& OutReduction, float& OutThreshold);
 	/** Recherche « Double raccord thermique » achetée : deux câbles thermiques par machine. */
 	bool HasDoubleCable(UWorld* World);
+	/** Vitesses de véhicule recherchées, de 0 à 4. */
+	int32 GetVehicleGears(UWorld* World);
 	/** Recherche « Gaz toxique » achetée : le scanner montre les piliers et le collecteur capte le gaz. */
 	bool HasToxicGas(UWorld* World);
 }

@@ -28,6 +28,7 @@ public class ProjetFusion : ModuleRules
 			"Json", "JsonUtilities",
 			"Niagara",   // effets des machines (PFMachineFx, 2026-12-15)
 			"LevelSequence", "MovieScene",   // temps de la séquence de lancement (PFArcheSubsystem, 2026-12-22)
+			"ChaosVehicles", "ChaosVehiclesCore",   // vitesses et turbo des véhicules (PFVehicleDrive, 2026-12-25)
 			"AkAudio", "WwiseSoundEngine"   // sons du jeu sur les machines du mod (PFMachineSignals, 2026-12-22)
 		});
 

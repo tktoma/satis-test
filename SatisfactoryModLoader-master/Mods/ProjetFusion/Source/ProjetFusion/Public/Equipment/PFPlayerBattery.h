@@ -9,9 +9,11 @@
 
 class AFGCharacterPlayer;
 class AFGPlayerState;
+class AFGWheeledVehicle;
 class UFGInventoryComponent;
 class UFGPowerConnectionComponent;
 class UPFBatteryHud;
+class UPFVehicleHud;
 
 /**
  * Emplacement de batterie d'un joueur (2026-12-24, tktoma : « rajouter un slot joueur dédié aux batteries pour choisir la batterie à utiliser »).
@@ -58,6 +60,16 @@ public:
 	/** Serveur. */
 	void SetPackFirst(bool bNew) { bPackFirst = bNew; ForceNetUpdate(); }
 
+	// Véhicule conduit : vitesses et turbo (Private/Vehicles/PFVehicleDrive.cpp).
+	AFGWheeledVehicle* GetDriven() const;
+	/** Vitesse engagée, de 0 à 4. */
+	int32 GetGear() const { return Gear; }
+	bool IsTurboOn() const { return bTurboOn; }
+	/** Jauge du turbo, de 0 à 1. */
+	float GetTurboCharge() const { return TurboCharge; }
+	/** Serveur : demande d'un joueur invité. */
+	void SetVehicleDrive(int32 NewGear, bool bTurbo);
+
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -79,6 +91,9 @@ private:
 	void ResetPistolIntro();
 	void PlayAirJump() const;
 	UFUNCTION() void OnRep_AirJumps();
+	void UpdateVehicle(float DeltaSeconds);
+	void ReadVehicleKeys();
+	void ReleaseVehicle();
 
 	UPROPERTY(VisibleAnywhere, SaveGame)
 	TObjectPtr<UFGInventoryComponent> BatterySlot;
@@ -99,6 +114,20 @@ private:
 	bool bRaisedJump = false;
 	int32 LastJumpCount = 0;
 
+	/** Vitesse choisie, gardée d'un véhicule et d'une partie à l'autre. */
+	UPROPERTY(SaveGame, Replicated) uint8 VehicleGear = 0;
+	/** Turbo en marche, pour l'effet chez les autres joueurs. */
+	UPROPERTY(Replicated) bool bVehicleTurbo = false;
+	TWeakObjectPtr<AFGWheeledVehicle> Driven;
+	int32 Gear = 0;
+	float TurboCharge = 1.f;
+	/** Facteur de vitesse appliqué en ce moment (rejoint sa valeur en douceur). */
+	float DriveFactor = 1.f;
+	bool bTurboOn = false;
+	bool bTurboAsked = false;          // touche tenue
+	bool bTurboSpent = false;          // jauge vidée : relâcher la touche avant de repartir
+	bool bGearKeyHeld = false;
+
 	float DrainedMJ = 0.f;
 	float UsageTimer = 0.f;
 };
@@ -117,4 +146,5 @@ private:
 	void GiveBatteries();
 
 	UPROPERTY(Transient) TObjectPtr<UPFBatteryHud> Hud;
+	UPROPERTY(Transient) TObjectPtr<UPFVehicleHud> VehicleHud;
 };

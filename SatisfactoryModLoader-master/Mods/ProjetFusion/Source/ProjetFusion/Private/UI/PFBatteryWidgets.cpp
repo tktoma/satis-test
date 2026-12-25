@@ -1,4 +1,5 @@
 #include "UI/PFBatteryWidgets.h"
+#include "UI/PFBatteryStyle.h"
 #include "Core/PFText.h"
 #include "Core/PFBalance.h"
 #include "Blueprint/WidgetTree.h"
@@ -30,36 +31,6 @@
 #include "UObject/UnrealType.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
-
-namespace PFBatteryUi
-{
-	const TCHAR* const FontPath = TEXT("/Game/FactoryGame/Interface/Font/DescriptionText.DescriptionText");
-	const TCHAR* const GameInventory = TEXT("/Game/FactoryGame/Interface/UI/InGame/Widget_Inventory.Widget_Inventory_C");
-	const FLinearColor Ground = FLinearColor::FromSRGBColor(FColor(22, 23, 25, 190));
-	const FLinearColor Trough = FLinearColor::FromSRGBColor(FColor(56, 59, 63));
-	const FLinearColor Light = FLinearColor::FromSRGBColor(FColor(236, 236, 236));
-	const FLinearColor Dim = FLinearColor::FromSRGBColor(FColor(160, 166, 172));
-	const FLinearColor Orange = FLinearColor::FromSRGBColor(FColor(229, 147, 68));
-	const FLinearColor Red = FLinearColor::FromSRGBColor(FColor(226, 72, 52));
-	const FLinearColor Cyan = FLinearColor::FromSRGBColor(FColor(96, 200, 245));
-
-	void StyleBar(UProgressBar* Bar)
-	{
-		FProgressBarStyle Style;
-		Style.SetBackgroundImage(FSlateRoundedBoxBrush(Trough, 3.f));
-		Style.SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f));
-		Style.SetMarqueeImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f));
-		Bar->SetWidgetStyle(Style);
-		Bar->SetFillColorAndOpacity(Orange);
-	}
-
-	FString Duration(float Seconds)
-	{
-		const int32 Whole = FMath::FloorToInt(FMath::Min(Seconds, 359999.f));
-		if (Whole >= 3600) { return FString::Printf(TEXT("%d h %02d"), Whole / 3600, (Whole / 60) % 60); }
-		return Whole >= 60 ? FString::Printf(TEXT("%d min %02d s"), Whole / 60, Whole % 60) : FString::Printf(TEXT("%d s"), Whole);
-	}
-}
 
 // ================================================================ Case de la page d'équipement
 TSharedRef<SWidget> UPFBatterySlotWidget::RebuildWidget()

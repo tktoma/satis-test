@@ -3,6 +3,7 @@
 #include "Buildables/FGBuildableFactory.h"
 #include "Net/UnrealNetwork.h"
 #include "Thermal/PFShardUtils.h"
+#include "FGDriveablePawn.h"
 #include "FGPlayerController.h"
 #include "FGCharacterPlayer.h"
 #include "Buildables/FGBuildableTrainPlatformCargo.h"
@@ -52,6 +53,13 @@ void UPFRemoteCallObject::Server_SetPackFirst_Implementation(bool bPackFirst)
 {
 	const AFGPlayerController* Controller = Cast<AFGPlayerController>(GetOuter());
 	if (APFPlayerBattery* Battery = APFPlayerBattery::Find(Controller ? Cast<AFGCharacterPlayer>(Controller->GetPawn()) : nullptr)) { Battery->SetPackFirst(bPackFirst); }
+}
+
+void UPFRemoteCallObject::Server_SetVehicleDrive_Implementation(uint8 Gear, bool bTurbo)
+{
+	const AFGPlayerController* Controller = Cast<AFGPlayerController>(GetOuter());
+	const AFGDriveablePawn* Vehicle = Controller ? Cast<AFGDriveablePawn>(Controller->GetPawn()) : nullptr;
+	if (APFPlayerBattery* Battery = APFPlayerBattery::Find(Vehicle ? Vehicle->GetDriver() : nullptr)) { Battery->SetVehicleDrive(Gear, bTurbo); }
 }
 
 void UPFRemoteCallObject::Server_AddShard_Implementation(AFGBuildableFactory* Factory)

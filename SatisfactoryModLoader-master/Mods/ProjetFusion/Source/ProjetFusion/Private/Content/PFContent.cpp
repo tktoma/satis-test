@@ -93,6 +93,7 @@ void FPFContent::Apply()
 	UPFResearchTree::PFBuild();
 	UPFResearchTree_Energies::PFBuild();
 	UPFResearchTree_Materiaux::PFBuild();
+	UPFResearchTree_Vehicules::PFBuild();
 	PFCodex::CreateMessages();
 	PFIconLibrary::Build();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : données appliquées"));

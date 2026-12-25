@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Projet Fusion — ÉQUIPEMENTS (2026-12-24) : hover pack Mk2, Blade Runners Mk2, bouclier électrique, pistolet laser, nobélisques à trou noir et à neutrons ;
-et deux modèles qui n'ont pas d'autre script : fuite de gaz du marais, collecteur du deuxième port thermique.
+propulseurs des véhicules (TurboVehicule) ; et deux modèles qui n'ont pas d'autre script : fuite de gaz du marais, collecteur du deuxième port thermique.
 
 Lancer dans l'éditeur, APRÈS le Build de Visual Studio et après pf_objets.py (déjà fait) :
 Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_equipements.py
@@ -22,8 +22,8 @@ MODELES = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.p
 SOURCE = os.path.join(MODELES, "Equipements")
 DEST = "/ProjetFusion/Equipment"
 MAT, TEX, MESH = DEST + "/Materials", DEST + "/Textures", DEST + "/Mesh"
-NOMS = ("HoverMk2", "LamesMk2", "Bouclier", "PistoletLaser", "NobeliskTrouNoir", "NobeliskNeutrons", "FuiteGaz")
-ICONES = NOMS[:-1] + ("DoubleRaccord", "DoubleSaut")      # la fuite de gaz n'est pas un objet ; DoubleRaccord : recherche du M.A.M. thermique ; DoubleSaut : chevrons de l'écran
+NOMS = ("HoverMk2", "LamesMk2", "TurboVehicule", "Bouclier", "PistoletLaser", "NobeliskTrouNoir", "NobeliskNeutrons", "FuiteGaz")
+ICONES = NOMS[:-1] + ("DoubleRaccord", "DoubleSaut", "Vitesse1", "Vitesse2", "Vitesse3", "Vitesse4")      # la fuite de gaz n'est pas un objet ; DoubleRaccord : recherche du M.A.M. thermique ; DoubleSaut : chevrons de l'écran
 ENFANTS = (("Equip_HoverPackMk2", "/Game/FactoryGame/Equipment/HoverPack/Equip_HoverPack"),
            ("Equip_JumpingStiltsMk2", "/Game/FactoryGame/Equipment/JumpingStilts/Equip_JumpingStilts"))
 lignes = []
