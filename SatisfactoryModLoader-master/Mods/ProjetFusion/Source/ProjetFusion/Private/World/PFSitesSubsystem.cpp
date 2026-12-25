@@ -17,6 +17,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/DecalComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Resources/FGResourceNodeBase.h"
@@ -58,6 +59,14 @@ namespace
 		{
 			Node->*(&FPFNodeAccess::mAllowDecal) = true;
 			(Node->*(&FPFNodeAccess::ConditionallySetupComponents))(true, DecalMaterial);
+		}
+		/** Enlève la marque au sol du jeu : notre roche a déjà son sol, et la marque choisie au hasard faisait un carré vert dessus (25/12). */
+		static void RemoveDecal(AFGResourceNode* Node)
+		{
+			Node->*(&FPFNodeAccess::mAllowDecal) = false;
+			TObjectPtr<UDecalComponent>& Mark = Node->*(&FPFNodeAccess::mDecalComponent);
+			if (Mark) { Mark->DestroyComponent(); }
+			Mark = nullptr;
 		}
 		static bool HasBox(const AFGResourceNode* Node) { return Node->*(&FPFNodeAccess::mBoxComponent) != nullptr; }
 		static UBoxComponent* GetBox(AFGResourceNode* Node) { return Node->*(&FPFNodeAccess::mBoxComponent); }
@@ -112,6 +121,7 @@ namespace
 			}
 			FPFNodeAccess::SetupComponents(Node, Decal);
 		}
+		if (LoadNodeRock(Node)) { FPFNodeAccess::RemoveDecal(Node); }
 
 		// 2. Roche visible (sans collision), une seule par gisement.
 		const FVector Here = Node->GetActorLocation();

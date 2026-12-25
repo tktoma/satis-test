@@ -1,6 +1,7 @@
 #include "Content/PFContent.h"
 #include "PFContentData.h"
 #include "Content/PFCodex.h"
+#include "Content/PFIconLibrary.h"
 #include "Content/PFResearch.h"
 #include "Equipment/PFEquipment.h"
 #include "Equipment/PFNobelisks.h"
@@ -93,6 +94,7 @@ void FPFContent::Apply()
 	UPFResearchTree_Energies::PFBuild();
 	UPFResearchTree_Materiaux::PFBuild();
 	PFCodex::CreateMessages();
+	PFIconLibrary::Build();
 	UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : données appliquées"));
 }
 

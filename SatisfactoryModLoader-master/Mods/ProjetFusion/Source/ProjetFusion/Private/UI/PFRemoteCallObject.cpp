@@ -1,4 +1,5 @@
 #include "UI/PFRemoteCallObject.h"
+#include "UI/PFLaserPanelWidget.h"
 #include "Buildables/FGBuildableFactory.h"
 #include "Net/UnrealNetwork.h"
 #include "Thermal/PFShardUtils.h"
@@ -24,7 +25,8 @@ void UPFRemoteCallObject::ApplyPotential(AFGBuildableFactory* Factory, float Pot
 {
 	if (!IsValid(Factory) || !Factory->GetCanChangePotential() || !FMath::IsFinite(Potential)) { return; }
 	const float Min = Factory->GetCurrentMinPotential();
-	const float Max = FMath::Max(Factory->GetCurrentMaxPotential(), Min);
+	// Foreuse et extracteur laser : pas de shards, 100 % au plus.
+	const float Max = UPFLaserPanelWidget::IsLaser(Factory) ? FMath::Max(1.f, Min) : FMath::Max(Factory->GetCurrentMaxPotential(), Min);
 	Factory->SetPendingPotential(FMath::Clamp(Potential, Min, Max));
 }
 

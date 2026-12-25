@@ -326,12 +326,13 @@ void PFData::ApplyRecipes()
 	CDO<UPFRecipe_CapsuleOrbitale>()->PFSet(FText::GetEmpty(), { Amt(PlaqueNeutronium, 10), Amt(BlindageEtrange, 2), Amt(ProcesseurQuarks, 1), Amt(FicsiteMesh, 50) }, { Amt(CapsuleOrbitale, 1) }, 120.f, M_Manufacturer);
 	CDO<UPFRecipe_SondeExtraction>()->PFSet(FText::GetEmpty(), { Amt(PlaqueNeutronium, 4), Amt(ProcesseurQuarks, 1), Amt(TurboMotor, 2), Amt(BatteriePhotonique, 10) }, { Amt(SondeExtraction, 1) }, 120.f, M_Manufacturer);
 	CDO<UPFRecipe_LancementCapsule>()->PFSet(LOCTEXT("R_Lancement", "Lancement d'une capsule orbitale"), { Amt(CapsuleOrbitale, 1), Amt(ChargePropulsion, 1) }, {}, 60.f, M_Catapulte);
-	CDO<UPFRecipe_MissionIridium>()->PFSet(LOCTEXT("R_MissionIr", "Mission : iridium"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(Iridium, 200) }, 600.f, M_Catapulte);
-	CDO<UPFRecipe_MissionPoussiere>()->PFSet(LOCTEXT("R_MissionPous", "Mission : poussière d'étoile"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(PoussiereEtoile, 100) }, 600.f, M_Catapulte);
-	CDO<UPFRecipe_MissionHelium3>()->PFSet(LOCTEXT("R_MissionHe3", "Mission : hélium-3"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(Helium3, 300) }, 600.f, M_Catapulte);
+	// La récolte d'abord, la sonde ensuite : le HUB et la liste des recettes ne montrent que le premier produit (25/12).
+	CDO<UPFRecipe_MissionIridium>()->PFSet(LOCTEXT("R_MissionIr", "Mission : iridium"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(Iridium, 200), Amt(SondeExtraction, 1) }, 600.f, M_Catapulte);
+	CDO<UPFRecipe_MissionPoussiere>()->PFSet(LOCTEXT("R_MissionPous", "Mission : poussière d'étoile"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(PoussiereEtoile, 100), Amt(SondeExtraction, 1) }, 600.f, M_Catapulte);
+	CDO<UPFRecipe_MissionHelium3>()->PFSet(LOCTEXT("R_MissionHe3", "Mission : hélium-3"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(Helium3, 300), Amt(SondeExtraction, 1) }, 600.f, M_Catapulte);
 	// Épaves en orbite (2026-12-24) : 5 disques durs. Avec nos alternatives, les 118 disques de la carte ne suffisent plus ; le jeu en vend aussi à la boutique (100 coupons).
 	const auto DisqueDur = LoadItem(TEXT("/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C"));
-	CDO<UPFRecipe_MissionEpaves>()->PFSet(LOCTEXT("R_MissionEpaves", "Mission : épaves en orbite"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(SondeExtraction, 1), Amt(DisqueDur, 5) }, 600.f, M_Catapulte);
+	CDO<UPFRecipe_MissionEpaves>()->PFSet(LOCTEXT("R_MissionEpaves", "Mission : épaves en orbite"), { Amt(SondeExtraction, 1), Amt(ChargePropulsion, 2) }, { Amt(DisqueDur, 5), Amt(SondeExtraction, 1) }, 600.f, M_Catapulte);
 	for (UPFRecipeBase* Launch : { (UPFRecipeBase*)CDO<UPFRecipe_LancementCapsule>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionIridium>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionPoussiere>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionHelium3>(), (UPFRecipeBase*)CDO<UPFRecipe_MissionEpaves>() })
 	{
 		Launch->PFSetVariablePower(PFBalance::CatapultMinMW, PFBalance::CatapultPlageMW);

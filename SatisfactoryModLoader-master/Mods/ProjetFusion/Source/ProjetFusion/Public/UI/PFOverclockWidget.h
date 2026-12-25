@@ -14,6 +14,23 @@ class UImage;
 class UBorder;
 class UMaterialInstanceDynamic;
 class UPFOverclockWidget;
+class UWidget;
+
+/** Outils communs aux panneaux du mod posés dans Widget_Overclock (celui-ci et UPFLaserPanelWidget). */
+namespace PFWidgetTools
+{
+	/** Panneau d'overclock du jeu qui contient ce widget. */
+	UUserWidget* FindGameOverclock(const UObject* From);
+	/** Machine de la fenêtre : lue dans le panneau du jeu, sinon en remontant la hiérarchie des widgets. */
+	AFGBuildableFactory* FindFactory(const UUserWidget* GameOverclock, const UWidget* From);
+	/** Recopie le style d'un widget du jeu sur le nôtre (même classe). */
+	void CopyStyle(const UWidget* From, UWidget* To, bool bCopyText);
+	/** « 250 », « 250% », « 237,5 » → nombre. Faux si le texte n'est pas un nombre. */
+	bool ParseNumber(const FText& Text, float& Out);
+	/** Jauge de chaleur : position (0 = chaleur normale, 1 = arrêt de sécurité), couleur, température. */
+	float HeatAlpha(const AFGBuildableFactory* Machine, const UObject* Context, float& OutTemperature);
+	FLinearColor HeatColor(float Alpha);
+}
 
 /**
  * Zone cliquable posée sur un emplacement de shards du jeu (le jeu n'en gère qu'un par emplacement).

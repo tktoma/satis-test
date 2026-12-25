@@ -81,7 +81,7 @@ UFGUnlockRecipe* UPFUnlockRecipe::PFCreate(UObject* Outer, const TArray<TSubclas
 	return Unlock;
 }
 
-UFGUnlockInfoOnly* UPFUnlockInfo::PFCreate(UObject* Outer, const FText& Name, const FText& Desc, UTexture2D* Icon)
+UFGUnlockInfoOnly* UPFUnlockInfo::PFCreate(UObject* Outer, const FText& Name, const FText& Desc, UTexture2D* Icon, UTexture2D* Category)
 {
 	static UClass* GameClass = LoadClass<UFGUnlockInfoOnly>(nullptr, TEXT("/Game/FactoryGame/Unlocks/BP_UnlockInfoOnly.BP_UnlockInfoOnly_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	PFKeepAlive(GameClass);
@@ -91,6 +91,7 @@ UFGUnlockInfoOnly* UPFUnlockInfo::PFCreate(UObject* Outer, const FText& Name, co
 	Info->*(&UPFUnlockInfo::mUnlockDescription) = Desc;
 	Info->*(&UPFUnlockInfo::mUnlockIconBig) = Icon;
 	Info->*(&UPFUnlockInfo::mUnlockIconSmall) = Icon;
+	if (Category) { Info->*(&UPFUnlockInfo::mUnlockIconCategory) = Category; }
 	return Info;
 }
 
@@ -175,6 +176,26 @@ void UPFSchematicBase::PFAddUnlockedRecipes(UFGSchematic* Schematic, const TArra
 	(Schematic->*(&UPFSchematicBase::mUnlocks)).Add(UPFUnlockRecipe::PFCreate(Schematic, Valid));
 }
 
+namespace
+{
+	/** Jalon -> recettes sans produit, données par le mod. */
+	TMultiMap<const UClass*, TSubclassOf<UFGRecipe>>& ProductlessRecipes()
+	{
+		static TMultiMap<const UClass*, TSubclassOf<UFGRecipe>> Map;
+		return Map;
+	}
+}
+
+void UPFSchematicBase::PFAddRecipeWithoutProduct(TSubclassOf<UFGRecipe> Recipe, const FText& Name, const FText& Desc, UTexture2D* Icon)
+{
+	if (!Recipe) { return; }
+	ProductlessRecipes().AddUnique(GetClass(), Recipe);
+	UTexture2D* Category = LoadObject<UTexture2D>(nullptr, TEXT("/Game/FactoryGame/Buildable/Factory/TradingPost/UI/RecipeIcons/Recipe_Icon_Item.Recipe_Icon_Item"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	PFKeepAlive(Category);
+	PFKeepAlive(Icon);
+	mUnlocks.Add(UPFUnlockInfo::PFCreate(this, Name, Desc, Icon, Category));
+}
+
 TArray<TSubclassOf<UFGRecipe>> UPFSchematicBase::PFGetModRecipes(TSubclassOf<UFGSchematic> Schematic)
 {
 	TArray<TSubclassOf<UFGRecipe>> Out;
@@ -190,6 +211,9 @@ TArray<TSubclassOf<UFGRecipe>> UPFSchematicBase::PFGetModRecipes(TSubclassOf<UFG
 			}
 		}
 	}
+	TArray<TSubclassOf<UFGRecipe>> Productless;
+	ProductlessRecipes().MultiFind(Schematic.Get(), Productless);
+	Out.Append(Productless);
 	return Out;
 }
 

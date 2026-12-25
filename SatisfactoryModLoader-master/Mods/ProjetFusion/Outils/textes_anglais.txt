@@ -263,6 +263,8 @@ R_BlocCuivre|Compressed Copper Block
 R_BlocCalcaire|Compressed Limestone Block
 R_BlocCharbon|Compressed Coal Block
 R_Lancement|Orbital Capsule Launch
+R_Lancement_Jalon|Capsule Launch
+R_Lancement_Jalon_D|Catapult recipe: 1 capsule and 1 propulsion charge. The capsule lands at random on the map, with alien loot.
 R_MissionIr|Mission: Iridium
 R_MissionPous|Mission: Stardust
 R_MissionHe3|Mission: Helium-3

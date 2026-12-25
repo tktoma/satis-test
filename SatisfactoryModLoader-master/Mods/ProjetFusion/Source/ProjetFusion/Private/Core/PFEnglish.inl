@@ -164,6 +164,8 @@
 { TEXT("S_Laser2_D"), TEXT("Module de foreuse Mk3 (4 800 objets/min avec la foreuse laser) et module d'extracteur Mk2 (3 600 m³/min)."), TEXT("Miner Module Mk.3 (4,800 items/min with the laser miner) and Extractor Module Mk.2 (3,600 m³/min).") },
 { TEXT("S_Catapulte"), TEXT("Projet Fusion X : Catapulte orbitale"), TEXT("Projet Fusion X: Orbital Catapult") },
 { TEXT("S_Catapulte_D"), TEXT("Catapulte orbitale et capsules : chaque capsule retombe au hasard sur la carte avec un butin extraterrestre (Somersloops, sphères de Mercer, limaces, disque dur)."), TEXT("Orbital catapult and capsules: each capsule lands at random on the map with alien loot (Somersloops, Mercer Spheres, slugs, hard drive).") },
+{ TEXT("R_Lancement_Jalon"), TEXT("Lancement d'une capsule"), TEXT("Capsule Launch") },
+{ TEXT("R_Lancement_Jalon_D"), TEXT("Recette de la catapulte : 1 capsule et 1 charge de propulsion. La capsule retombe au hasard sur la carte, avec un butin extraterrestre."), TEXT("Catapult recipe: 1 capsule and 1 propulsion charge. The capsule lands at random on the map, with alien loot.") },
 { TEXT("S_Prospection"), TEXT("Projet Fusion XI : Prospection spatiale"), TEXT("Projet Fusion XI: Space Prospecting") },
 { TEXT("S_Prospection_D"), TEXT("Sondes d'extraction : lancées par la catapulte, elles reviennent après 10 minutes avec de l'iridium, de la poussière d'étoile, de l'hélium-3 ou des disques durs."), TEXT("Extraction probes: launched by the catapult, they come back after 10 minutes with iridium, stardust, helium-3 or hard drives.") },
 { TEXT("S_Magnetisme"), TEXT("Projet Fusion VII : Magnétisme extrême"), TEXT("Projet Fusion VII: Extreme Magnetism") },

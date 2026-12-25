@@ -22,6 +22,7 @@
 #include "FGHealthComponent.h"
 #include "FGInventoryComponent.h"
 #include "FGFactoryConnectionComponent.h"
+#include "FGPipeConnectionComponent.h"
 #include "FGChatManager.h"
 #include "FGRecipeManager.h"
 #include "FGCrate.h"
@@ -179,6 +180,13 @@ void APFSpaceSubsystem::UpdateLasers()
 		const bool bDrill = APFDrillModule::IsLaserDrill(Extractor);
 		const bool bPump = APFDrillModule::IsLaserPump(Extractor);
 		if (!bDrill && !bPump) { continue; }
+		// Pas de shards sur les lasers (25/12) : jamais plus de 100 %, même avec ceux posés avant ou collés avec les réglages.
+		if (Extractor->GetPendingPotential() > 1.001f) { Extractor->SetPendingPotential(1.f); }
+		if (bPump)
+		{
+			TInlineComponentArray<UFGPipeConnectionComponent*> Pipes(Extractor);
+			for (UFGPipeConnectionComponent* Pipe : Pipes) { if (Pipe->GetPipeConnectionType() != EPipeConnectionType::PCT_CONSUMER) { APFDrillModule::RaisePipeRate(Pipe); } }
+		}
 
 		const TScriptInterface<IFGExtractableResourceInterface> Resource = Extractor->GetExtractableResource();
 		const TSubclassOf<UFGResourceDescriptor> ResourceClass = Resource.GetInterface() ? Resource->GetResourceClass() : nullptr;

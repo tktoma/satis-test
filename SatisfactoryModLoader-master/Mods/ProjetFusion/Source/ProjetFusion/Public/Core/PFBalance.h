@@ -380,6 +380,9 @@ namespace PFBalance
 	/** Foreuse et extracteur laser : débit à 100 % = nombre de sorties × débit d'une sortie (tapis Mk6, tuyau Mk3). */
 	constexpr float LaserBeltRate = 1200.f;
 	constexpr float LaserPipeRate = 1200.f;
+	/** Sorties avec le plus gros module (la sienne comprise) : foreuse + module Mk3, extracteur + module Mk2. Bout du curseur : 4 800 /min et 3 600 m³/min. */
+	constexpr int32 LaserDrillMaxOutputs = 4;
+	constexpr int32 LaserPumpMaxOutputs = 3;
 	/** Débit « charge 1 » sur un gisement normal (×0,5 impur, ×2 pur) : objets/min et m³/min. */
 	constexpr float LaserDrillRefRate = 480.f;
 	constexpr float LaserPumpRefRate = 240.f;

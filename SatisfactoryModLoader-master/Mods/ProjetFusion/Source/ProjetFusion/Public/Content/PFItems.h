@@ -56,6 +56,8 @@ public:
 	void PFSetup(const FText& Name, const FText& Desc, const FLinearColor& PingColor);
 	/** Copie l'apparence du gisement (mesh, matériau, décal) depuis une ressource du jeu. */
 	void PFCopyDepositLookFrom(const UFGResourceDescriptor* Source);
+	/** Icône du scanner, de la boussole et de la carte (le jeu y met l'icône de l'objet). */
+	void PFSetCompassTexture(UTexture2D* Icon) { mCompassTexture = Icon; }
 	void PFSetCategory(TSubclassOf<UFGCategory> Category) { mCategory = Category; }
 	/** Fixe la taille de pile en cache d'après mStackSize (le jeu la laissait à 0 / -1 pour nos objets C++). */
 	void PFResetStackSizeCache() { mCachedStackSize = PFStackSizeValue(mStackSize); }

@@ -310,6 +310,7 @@ void PFData::ApplyLooks()
 		{
 			UFGItemDescriptor::SetSmallIcon(Res->GetClass(), Icon);
 			UFGItemDescriptor::SetBigIcon(Res->GetClass(), Icon);
+			Res->PFSetCompassTexture(Icon);      // scanner, boussole et carte : montraient le fer et la bauxite, copiés avec le reste
 		}
 	}
 }

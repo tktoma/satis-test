@@ -8,6 +8,8 @@
 #include "FGGamePhase.h"
 #include "FGGamePhaseManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "TimerManager.h"
+#include "UObject/UnrealType.h"
 
 #define LOCTEXT_NAMESPACE "ProjetFusion"
 
@@ -34,7 +36,7 @@ void UPFPhaseTitle::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 
 void UPFPhaseTitle::Fix()
 {
-	const UUserWidget* Screen = GetTypedOuter<UUserWidget>();        // l'écran du jeu qui nous contient
+	UUserWidget* Screen = GetTypedOuter<UUserWidget>();        // l'écran du jeu qui nous contient
 	const AFGGamePhaseManager* Manager = AFGGamePhaseManager::Get(GetWorld());
 	const UFGGamePhase* Copy = PFArche::GetOrCreatePhase();
 	if (!Screen || !Screen->WidgetTree || !Manager || !Copy) { return; }
@@ -46,8 +48,20 @@ void UPFPhaseTitle::Fix()
 	{
 		if (Current == Copy)
 		{
+			// Le jeu réécrit sa phrase toutes les 0,2 s (il regarde si l'ascenseur est posé) : les deux titres alternaient (25/12, tktoma).
+			// On arrête sa minuterie et on fait sa vérification ici, juste avant d'écrire la nôtre.
+			const FStructProperty* Handle = FindFProperty<FStructProperty>(Screen->GetClass(), TEXT("SpelevatorCheckTimer"));
+			UFunction* Check = Screen->FindFunction(FName(TEXT("Event Check For Space Elevator")));
+			if (Handle && Handle->Struct == FTimerHandle::StaticStruct() && Check && Check->ParmsSize == 0)
+			{
+				FTimerHandle* GameTimer = Handle->ContainerPtrToValuePtr<FTimerHandle>(Screen);
+				if (GameTimer->IsValid()) { GetWorld()->GetTimerManager().ClearTimer(*GameTimer); }
+				Screen->ProcessEvent(Check, nullptr);
+			}
+			// Ascenseur démonté : la phrase du jeu (« construisez l'ascenseur ») reste.
+			const FBoolProperty* Built = FindFProperty<FBoolProperty>(Screen->GetClass(), TEXT("mIsSpaceElevatorBuilt"));
 			const FText Wanted = LOCTEXT("Goal_Phase6", "Terminez la phase 6 : L'Arche");
-			if (!Goal->GetText().EqualTo(Wanted)) { Goal->SetText(Wanted); }
+			if ((!Built || Built->GetPropertyValue_InContainer(Screen)) && !Goal->GetText().EqualTo(Wanted)) { Goal->SetText(Wanted); }
 		}
 	}
 	// Écran de l'ascenseur : le jeu n'a pas d'image pour la phase du mod. C'est sa phase 5 : même plan.

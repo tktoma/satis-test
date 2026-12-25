@@ -255,6 +255,7 @@ void APFHeatSubsystem::OnSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
 	{
 		ApplyShardSlots();
 	}
+	if (Schematic == UPFSchematic_Catapulte::StaticClass()) { ApplyModUnlocks(); }   // recette sans produit : lancement de capsule
 	if (Schematic == UPFSchematic_Gaz::StaticClass() || Schematic == UPFSchematic_Chimie::StaticClass())
 	{
 		ApplyScannableResources();

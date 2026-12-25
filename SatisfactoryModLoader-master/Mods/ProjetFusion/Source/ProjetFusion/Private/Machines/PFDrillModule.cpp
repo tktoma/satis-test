@@ -13,6 +13,14 @@
 #include "FGPipeConnectionComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "UI/PFThermalWindow.h"
+#include "Core/PFPrivateHook.h"
+
+namespace
+{
+	struct FPushRateTag { using Type = int32 UFGPipeConnectionComponent::*; };
+}
+FPushRateTag::Type PFPrivateMember(FPushRateTag);
+template struct TPFPrivateMember<FPushRateTag, &UFGPipeConnectionComponent::mCachedInventoryStackToFluidRate>;
 
 APFDrillModule::APFDrillModule()
 {
@@ -75,7 +83,7 @@ void APFDrillModule::BeginPlay()
 	PipeOutputs.Reset();
 	for (UFGPipeConnectionComponent* Pipe : Pipes)
 	{
-		if (Pipe && Pipe->GetPipeConnectionType() != EPipeConnectionType::PCT_CONSUMER) { PipeOutputs.Add(Pipe); }
+		if (Pipe && Pipe->GetPipeConnectionType() != EPipeConnectionType::PCT_CONSUMER) { PipeOutputs.Add(Pipe); RaisePipeRate(Pipe); }
 	}
 	if (bFluidModule)
 	{
@@ -83,6 +91,22 @@ void APFDrillModule::BeginPlay()
 		// Réserve de fluide plus grande qu'une case normale (le surplus d'un extracteur laser est énorme).
 		if (GasInventory) { GasInventory->AddArbitrarySlotSize(0, FMath::RoundToInt(PFBalance::ExtractorModuleBufferM3 * 1000.f)); }
 	}
+}
+
+void APFDrillModule::RaisePipeRate(UFGPipeConnectionComponent* Pipe)
+{
+	if (!Pipe) { return; }
+	int32& LitersPerSecond = Pipe->*PFPrivateMember(FPushRateTag());
+	LitersPerSecond = FMath::Max(LitersPerSecond, FMath::RoundToInt(PFBalance::PipeMk3FlowPerMinute / 60.f * 1000.f));
+}
+
+void APFDrillModule::ReserveByproductSlot(TSubclassOf<UFGItemDescriptor> Item)
+{
+	// Le surplus de minerai remplissait toute la réserve : à plein débit, le sous-produit solide n'entrait plus et se perdait (25/12).
+	// Les tapis vident la dernière case en premier : elle lui est gardée, il part donc avant le minerai.
+	if (ReservedByproduct == Item || !OutputInventory || OutputInventory->GetSizeLinear() < 2) { return; }
+	ReservedByproduct = Item;
+	OutputInventory->SetAllowedItemOnIndex(OutputInventory->GetSizeLinear() - 1, Item);
 }
 
 int32 APFDrillModule::GetExtraOutputs() const
@@ -252,6 +276,7 @@ void APFDrillModule::GameThreadUpdate(float Dt)
 	// Modules d'extracteur : pas de sous-produit.
 	const FPFByproduct Byproduct = bFluidModule ? FPFByproduct() : FPFContent::GetDrillByproduct(ResourceClass);
 	CurrentByproduct = Byproduct.Item;
+	ReserveByproductSlot(Byproduct.bIsGas ? TSubclassOf<UFGItemDescriptor>() : Byproduct.Item);
 
 	if (bMinerProducing && Byproduct.Item)
 	{

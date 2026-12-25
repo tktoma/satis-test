@@ -141,6 +141,9 @@ public:
 	static void PFAddDependency(UFGSchematic* Schematic, const TArray<TSubclassOf<UFGSchematic>>& Required);
 	/** Ajoute des recettes aux déblocages de n'importe quel jalon, du jeu compris. */
 	static void PFAddUnlockedRecipes(UFGSchematic* Schematic, const TArray<TSubclassOf<UFGRecipe>>& Recipes);
+	/** Recette sans produit (lancement de capsule, 25/12) : le HUB la montrait en « N/A ». Elle s'affiche avec ce nom et cette icône, et
+	 *  APFHeatSubsystem la donne à l'achat du jalon. */
+	void PFAddRecipeWithoutProduct(TSubclassOf<UFGRecipe> Recipe, const FText& Name, const FText& Desc, UTexture2D* Icon);
 	/** Recettes débloquées par les déblocages ajoutés par le mod (UPFUnlockRecipe) d'un jalon. */
 	static TArray<TSubclassOf<UFGRecipe>> PFGetModRecipes(TSubclassOf<UFGSchematic> Schematic);
 
@@ -165,7 +168,7 @@ public:
 	}
 
 	/** Même idée que UPFUnlockRecipe::PFCreate, avec BP_UnlockInfoOnly. */
-	static UFGUnlockInfoOnly* PFCreate(UObject* Outer, const FText& Name, const FText& Desc, UTexture2D* Icon);
+	static UFGUnlockInfoOnly* PFCreate(UObject* Outer, const FText& Name, const FText& Desc, UTexture2D* Icon, UTexture2D* Category = nullptr);
 };
 
 /** Descripteur de véhicule (2026-12-23, locomotive Mk2). Le jeu affiche le nom et la description du véhicule lui-même. */

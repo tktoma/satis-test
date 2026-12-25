@@ -5,6 +5,7 @@
 #include "SessionSettings/SessionSetting.h"
 #include "UI/PFRemoteCallObject.h"
 #include "UI/PFOverclockWidget.h"
+#include "UI/PFLaserPanelWidget.h"
 #include "UI/PFPortFilterWidget.h"
 #include "UI/PFBatteryWidgets.h"
 #include "UI/PFPhaseTitle.h"
@@ -75,6 +76,23 @@ void UPFGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 			Hook->SlotConfiguration = HookSlot;
 			WidgetBlueprintHooks.AddUnique(Hook);
 			UE_LOG(LogProjetFusion, Display, TEXT("Projet Fusion : panneau d'overclock ajouté au jeu (C++)"));
+		}
+
+		// Foreuse et extracteur laser (2026-12-25) : curseur de débit à la place des shards, par-dessus le reste. Se cache sur les autres machines.
+		{
+			UWidgetBlueprintHookData* Hook = NewObject<UWidgetBlueprintHookData>(this);
+			Hook->DeveloperComment = TEXT("Projet Fusion : débit de la foreuse et de l'extracteur laser");
+			Hook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(GameOverclockWidget));
+			Hook->NewWidgetClass = UPFLaserPanelWidget::StaticClass();
+			Hook->NewWidgetName = TEXT("PF_LaserPanel");
+			Hook->ParentWidgetType = EWidgetBlueprintHookParentType::Direct;
+			Hook->ParentWidgetName = TEXT("mOverClockPanel");
+			UWidgetBlueprintHookSlot_Generic* HookSlot = NewObject<UWidgetBlueprintHookSlot_Generic>(Hook);
+			HookSlot->Padding = FMargin(16.f, 10.f, 16.f, 33.f);
+			HookSlot->HorizontalAlignment = HAlign_Fill;
+			HookSlot->VerticalAlignment = VAlign_Fill;
+			Hook->SlotConfiguration = HookSlot;
+			WidgetBlueprintHooks.AddUnique(Hook);
 		}
 
 		// Quai de fret Mk2 : choix de la ressource de chaque sortie, à droite de la fenêtre du jeu (large de 436). Le panneau se cache

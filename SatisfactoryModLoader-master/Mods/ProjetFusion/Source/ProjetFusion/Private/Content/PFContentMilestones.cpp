@@ -176,8 +176,10 @@ void PFData::ApplyMilestones()
 		LOCTEXT("S_Catapulte_D", "Catapulte orbitale et capsules : chaque capsule retombe au hasard sur la carte avec un butin extraterrestre (Somersloops, sphères de Mercer, limaces, disque dur)."),
 		11,
 		{ Amt(ChargePropulsion, 20), Amt(BlindageEtrange, 50), Amt(StabilisateurChamp, 20) },
-		{ UPFBuild_CatapulteOrbitale::StaticClass(), UPFRecipe_CapsuleOrbitale::StaticClass(), UPFRecipe_LancementCapsule::StaticClass() },
+		{ UPFBuild_CatapulteOrbitale::StaticClass(), UPFRecipe_CapsuleOrbitale::StaticClass() },
 		1200.f);
+	CDO<UPFSchematic_Catapulte>()->PFAddRecipeWithoutProduct(UPFRecipe_LancementCapsule::StaticClass(), LOCTEXT("R_Lancement_Jalon", "Lancement d'une capsule"),
+		LOCTEXT("R_Lancement_Jalon_D", "Recette de la catapulte : 1 capsule et 1 charge de propulsion. La capsule retombe au hasard sur la carte, avec un butin extraterrestre."), LoadIcon(TEXT("CapsuleOrbitale")));
 	CDO<UPFSchematic_Catapulte>()->PFSetDependencies({ UPFSchematic_Antimatiere::StaticClass() });
 
 	CDO<UPFSchematic_Prospection>()->PFSet(

@@ -87,6 +87,8 @@ public:
 	/** Foreuse laser ou extracteur de pétrole laser (Blueprints du mod enfants de Build_MinerMk3 / Build_OilPump). */
 	static bool IsLaserDrill(const AActor* Actor);
 	static bool IsLaserPump(const AActor* Actor);
+	/** Serveur : le jeu verse au plus 600 m³/min par raccord de sortie (réglage mInventoryStackToFluidRate) ; monté au débit d'un tuyau Mk3. */
+	static void RaisePipeRate(UFGPipeConnectionComponent* Pipe);
 
 protected:
 	int32 ModuleTier = 1;
@@ -130,6 +132,9 @@ protected:
 	float SampleTimer = 0.f;
 	float LinkTimer = 0.f;
 	float Accumulated = 0.f;
+	/** Sous-produit solide à qui la dernière case de la réserve est gardée (nul : aucune). */
+	TSubclassOf<class UFGItemDescriptor> ReservedByproduct;
+	void ReserveByproductSlot(TSubclassOf<class UFGItemDescriptor> Item);
 };
 
 /** Module de foreuse Mk2 (2026-12-12) : sur une foreuse laser seulement, 2 sorties tapis (+ sous-produits). Parent de Build_ModuleForeuseMk2. */

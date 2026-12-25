@@ -1,4 +1,5 @@
 #include "UI/PFOverclockWidget.h"
+#include "UI/PFLaserPanelWidget.h"
 #include "UI/PFRemoteCallObject.h"
 #include "Core/PFBalance.h"
 #include "Thermal/PFHeatSubsystem.h"
@@ -55,7 +56,7 @@ namespace
 	constexpr int32 NumHeatSegments = 28;
 
 	/** Couleur de la jauge à une position (0 = chaleur normale, 1 = arrêt de sécurité). */
-	FLinearColor HeatColor(float Alpha)
+	FLinearColor HeatColorOf(float Alpha)
 	{
 		return FLinearColor::LerpUsingHSV(GameOrange, BrightRed, FMath::Clamp(Alpha, 0.f, 1.f));
 	}
@@ -150,19 +151,7 @@ namespace
 		return Prop ? Prop->ContainerPtrToValuePtr<FSlateBrush>(Image) : nullptr;
 	}
 
-	/** « 250 », « 250% », « 237,5 » → nombre. Faux si le texte n'est pas un nombre. */
-	bool ParseNumber(const FText& Text, float& Out)
-	{
-		FString Value = Text.ToString();
-		Value.ReplaceInline(TEXT("%"), TEXT(""));
-		Value.ReplaceInline(TEXT(","), TEXT("."));
-		Value.ReplaceInline(TEXT(" "), TEXT(""));
-		Value.ReplaceInline(TEXT(" "), TEXT(""));
-		Value.ReplaceInline(TEXT(" "), TEXT(""));
-		if (Value.IsEmpty() || !Value.IsNumeric()) { return false; }
-		Out = FCString::Atof(*Value);
-		return FMath::IsFinite(Out);
-	}
+
 
 	/** Widgets du jeu que l'on remplace (cachés quand notre panneau est actif). */
 	const TCHAR* const ReplacedGameWidgets[] = {
@@ -176,17 +165,7 @@ namespace
 void UPFOverclockWidget::FindGameWidgets()
 {
 	if (GameOverclock.IsValid()) { return; }
-	// Notre widget est dans l'arbre du panneau du jeu : l'arbre a pour « outer » le Widget_Overclock.
-	UUserWidget* Found = nullptr;
-	for (UObject* Outer = GetOuter(); Outer; Outer = Outer->GetOuter())
-	{
-		UUserWidget* Candidate = Cast<UUserWidget>(Outer);
-		if (Candidate && Candidate->GetClass()->GetName().Contains(TEXT("Widget_Overclock")))
-		{
-			Found = Candidate;
-			break;
-		}
-	}
+	UUserWidget* Found = PFWidgetTools::FindGameOverclock(this);
 	if (!Found || !Found->WidgetTree) { return; }
 	GameOverclock = Found;
 
@@ -641,19 +620,15 @@ void UPFOverclockWidget::RefreshDisplay()
 void UPFOverclockWidget::RefreshHeatGauge()
 {
 	const AFGBuildableFactory* Machine = Factory.Get();
-	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(this);
-	if (!IsValid(Machine) || !Heat) { return; }
-	const float Temperature = Heat->GetHeat(Machine).Temperature;
-	// Chaleur normale = machine à 100 % sans refroidissement (en difficile, toute la charge chauffe).
-	const EPFHeatDifficulty Level = Heat->GetDifficulty();
-	const float Normal = PFBalance::AmbientTemp + (Level == EPFHeatDifficulty::Easy ? 0.f : APFHeatSubsystem::GetHeatPerLoad(Level) * APFHeatSubsystem::GetHeatFactor(Machine));
-	const float Alpha = FMath::Clamp((Temperature - Normal) / FMath::Max(PFBalance::ShutdownTemp - Normal, 1.f), 0.f, 1.f);
+	if (!IsValid(Machine)) { return; }
+	float Temperature = 0.f;
+	const float Alpha = PFWidgetTools::HeatAlpha(Machine, this, Temperature);
 	const int32 Lit = FMath::RoundToInt(Alpha * NumHeatSegments);
 	for (int32 Index = 0; Index < HeatSegments.Num(); ++Index)
 	{
 		if (UImage* Segment = HeatSegments[Index])
 		{
-			Segment->SetColorAndOpacity(Index < Lit ? HeatColor((Index + 0.5f) / NumHeatSegments) : GaugeEmpty);
+			Segment->SetColorAndOpacity(Index < Lit ? PFWidgetTools::HeatColor((Index + 0.5f) / NumHeatSegments) : GaugeEmpty);
 		}
 	}
 	if (HeatTempText)
@@ -661,7 +636,7 @@ void UPFOverclockWidget::RefreshHeatGauge()
 		FNumberFormattingOptions Options;
 		Options.MaximumFractionalDigits = 0;
 		HeatTempText->SetText(FText::Format(NSLOCTEXT("ProjetFusion", "HeatTempFmt", "{0} °C"), FText::AsNumber(Temperature, &Options)));
-		HeatTempText->SetColorAndOpacity(FSlateColor(Alpha <= 0.f ? GameGrey : HeatColor(Alpha)));
+		HeatTempText->SetColorAndOpacity(FSlateColor(Alpha <= 0.f ? GameGrey : PFWidgetTools::HeatColor(Alpha)));
 	}
 }
 
@@ -749,18 +724,30 @@ void UPFOverclockWidget::HandleSliderCaptureEnd()
 	SetPercent(DragPercent);
 }
 
-AFGBuildableFactory* UPFOverclockWidget::FindFactory() const
+// ------------------------------------------------------------------ Outils partagés avec le panneau des lasers
+UUserWidget* PFWidgetTools::FindGameOverclock(const UObject* From)
 {
-	if (const UUserWidget* GameWidget = GameOverclock.Get())
+	// Notre widget est dans l'arbre du panneau du jeu : l'arbre a pour « outer » le Widget_Overclock.
+	for (UObject* Outer = From ? From->GetOuter() : nullptr; Outer; Outer = Outer->GetOuter())
 	{
-		if (AFGBuildableFactory* Found = ReadFactory(GameWidget)) { return Found; }
+		UUserWidget* Candidate = Cast<UUserWidget>(Outer);
+		if (Candidate && Candidate->GetClass()->GetName().Contains(TEXT("Widget_Overclock"))) { return Candidate; }
 	}
-	const UWidget* Current = this;
+	return nullptr;
+}
+
+AFGBuildableFactory* PFWidgetTools::FindFactory(const UUserWidget* GameOverclock, const UWidget* From)
+{
+	if (GameOverclock)
+	{
+		if (AFGBuildableFactory* Found = ReadFactory(GameOverclock)) { return Found; }
+	}
+	const UWidget* Current = From;
 	for (int32 Guard = 0; Current && Guard < 64; ++Guard)
 	{
 		if (const UUserWidget* AsUserWidget = Cast<UUserWidget>(Current))
 		{
-			if (AsUserWidget != this)
+			if (AsUserWidget != From)
 			{
 				if (AFGBuildableFactory* Found = ReadFactory(AsUserWidget)) { return Found; }
 			}
@@ -776,6 +763,40 @@ AFGBuildableFactory* UPFOverclockWidget::FindFactory() const
 		Current = Owner;
 	}
 	return nullptr;
+}
+
+void PFWidgetTools::CopyStyle(const UWidget* From, UWidget* To, bool bCopyText) { CopyWidgetStyle(From, To, bCopyText); }
+
+FLinearColor PFWidgetTools::HeatColor(float Alpha) { return HeatColorOf(Alpha); }
+
+float PFWidgetTools::HeatAlpha(const AFGBuildableFactory* Machine, const UObject* Context, float& OutTemperature)
+{
+	OutTemperature = PFBalance::AmbientTemp;
+	const APFHeatSubsystem* Heat = APFHeatSubsystem::Get(Context);
+	if (!IsValid(Machine) || !Heat) { return 0.f; }
+	OutTemperature = Heat->GetHeat(Machine).Temperature;
+	// Chaleur normale = machine à 100 % sans refroidissement (en difficile, toute la charge chauffe).
+	const EPFHeatDifficulty Level = Heat->GetDifficulty();
+	const float Normal = PFBalance::AmbientTemp + (Level == EPFHeatDifficulty::Easy ? 0.f : APFHeatSubsystem::GetHeatPerLoad(Level) * APFHeatSubsystem::GetHeatFactor(Machine));
+	return FMath::Clamp((OutTemperature - Normal) / FMath::Max(PFBalance::ShutdownTemp - Normal, 1.f), 0.f, 1.f);
+}
+
+bool PFWidgetTools::ParseNumber(const FText& Text, float& Out)
+{
+	FString Value = Text.ToString();
+	Value.ReplaceInline(TEXT("%"), TEXT(""));
+	Value.ReplaceInline(TEXT(","), TEXT("."));
+	Value.ReplaceInline(TEXT(" "), TEXT(""));
+	Value.ReplaceInline(TEXT(" "), TEXT(""));
+	Value.ReplaceInline(TEXT(" "), TEXT(""));
+	if (Value.IsEmpty() || !Value.IsNumeric()) { return false; }
+	Out = FCString::Atof(*Value);
+	return FMath::IsFinite(Out);
+}
+
+AFGBuildableFactory* UPFOverclockWidget::FindFactory() const
+{
+	return PFWidgetTools::FindFactory(GameOverclock.Get(), this);
 }
 
 // ------------------------------------------------------------------ Échelle de la barre
@@ -836,6 +857,7 @@ bool UPFOverclockWidget::IsPanelActive() const
 {
 	if (!GameOverclock.IsValid()) { return false; }
 	const AFGBuildableFactory* Machine = Factory.Get();
+	if (UPFLaserPanelWidget::IsLaser(Machine)) { return false; }   // foreuse et extracteur laser : UPFLaserPanelWidget
 	if (!IsValid(Machine) || !Machine->GetCanChangePotential() || !APFHeatSubsystem::IsThermalLoad(Machine)
 		|| (APFHeatSubsystem::KindOf(Machine) & APFHeatSubsystem::KindFusion)) { return false; }   // machines, centrales du jeu, pressuriseurs
 	AFGSchematicManager* Schematics = AFGSchematicManager::Get(const_cast<UPFOverclockWidget*>(this));
@@ -952,14 +974,14 @@ void UPFOverclockWidget::SetPercent(float Percent)
 void UPFOverclockWidget::SetPercentFromText(const FText& Text)
 {
 	float Value = 0.f;
-	if (ParseNumber(Text, Value)) { SetPercent(Value); }
+	if (PFWidgetTools::ParseNumber(Text, Value)) { SetPercent(Value); }
 }
 
 void UPFOverclockWidget::SetRateFromText(const FText& Text)
 {
 	float Rate = 0.f;
 	const float RateAt100 = GetTargetRatePerMinute(100.f);
-	if (ParseNumber(Text, Rate) && RateAt100 > KINDA_SMALL_NUMBER) { SetPercent(Rate / RateAt100 * 100.f); }
+	if (PFWidgetTools::ParseNumber(Text, Rate) && RateAt100 > KINDA_SMALL_NUMBER) { SetPercent(Rate / RateAt100 * 100.f); }
 }
 
 // ------------------------------------------------------------------ Shards
