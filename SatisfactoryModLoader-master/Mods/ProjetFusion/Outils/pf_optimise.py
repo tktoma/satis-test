@@ -179,6 +179,14 @@ for chemin in INUTILES:
         dit("NOTE", "pas pu supprimer : " + chemin)
 
 
+# ---------------------------------------------------------------- port thermique : logo lumineux (25/12)
+try:
+    import pf_logo_port
+    importlib.reload(pf_logo_port)
+    dit("OK", "logo des ports thermiques : déjà posé" if pf_logo_port.a_son_logo() else pf_logo_port.logo_port())
+except Exception as e:
+    dit("ERREUR", "logo des ports thermiques : %s" % e)
+
 # ---------------------------------------------------------------- 7. matériaux refusés par Unreal (25/12 : objets en damier gris dans le jeu)
 def accepte(m):
     return unreal.MaterialEditingLibrary.get_statistics(m).get_editor_property("num_pixel_shader_instructions") > 0

@@ -33,6 +33,7 @@ MATERIAUX = {
     "DecalColor_Masked": "/Game/FactoryGame/Buildable/-Shared/Material/DecalColor_Masked",
     "Decal_Normal": "/Game/FactoryGame/Buildable/-Shared/Material/Decal_Normal",
     "ChampMagnetique": "/ProjetFusion/Materials/MI_ChampMagnetique",
+    "LogoFroid": "/ProjetFusion/Materials/MI_LogoFroid", "LogoChaud": "/ProjetFusion/Materials/MI_LogoChaud",     # pf_logo_port.py
 }
 
 racine = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Mods", "ProjetFusion", "Modeles3D")
