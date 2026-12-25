@@ -25,6 +25,7 @@
 #include "Equipment/FGObjectScanner.h"
 #include "FGOutlineComponent.h"
 #include "World/PFZoneBeacon.h"
+#include "Space/PFSpaceBuildables.h"
 
 namespace
 {
@@ -270,7 +271,15 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 		SUBSCRIBE_METHOD_VIRTUAL(FPFManufacturerHook::CanProduce_Implementation, Sample,
 			[](auto& Scope, const AFGBuildableManufacturer* Self)
 			{
-				if (IsShutdown(Self) || IsModMachineUnpowered(Self)) { Scope.Override(false); }
+				if (IsShutdown(Self) || IsModMachineUnpowered(Self) || APFMagneticTrap::IsWaitingForTrap(Self)) { Scope.Override(false); }
+			});
+
+		// Accumulateur réglé sur l'antimatière : ses tapis de sortie sont fermés dès la première image (au chargement d'une
+		// partie, un tapis normal branché dessus aurait sinon le temps de prendre une antimatière). Ensuite : APFSpaceSubsystem.
+		SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFManufacturerHook::BeginPlay, Sample,
+			[](AFGBuildableManufacturer* Self)
+			{
+				if (Self->HasAuthority() && APFMagneticTrap::IsAccumulator(Self)) { APFMagneticTrap::UpdateNormalOutputs(Self); }
 			});
 	}
 };

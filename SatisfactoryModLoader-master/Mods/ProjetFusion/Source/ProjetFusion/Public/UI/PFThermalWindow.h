@@ -48,7 +48,8 @@ struct FPFExchangeBar
  *   2 dernières minutes, état de chaque port de tuyau (gaz, liquide refusé, rien de branché).
  * - Modules de foreuse et d'extracteur : réserve de sortie, état, foreuse rattachée, électricité ajoutée,
  *   surplus et sous-produit, graphique du surplus des 2 dernières minutes, état de chaque sortie.
- * Dans le Blueprint du bâtiment : Interact Widget Class = PFThermalWindow (les modules la prennent d'eux-mêmes).
+ * - Piège magnétique (25/12) : jauge de l'antimatière stockée, état, accumulateur, électricité, prochaine antimatière, sorties.
+ * Dans le Blueprint du bâtiment : Interact Widget Class = PFThermalWindow (les modules et le piège la prennent d'eux-mêmes).
  */
 UCLASS(Blueprintable)
 class PROJETFUSION_API UPFThermalWindow : public UFGInteractWidget
@@ -76,13 +77,16 @@ private:
 	UWidget* BuildReservoirBody();
 	UWidget* BuildVentBody();
 	UWidget* BuildModuleBody();
+	UWidget* BuildTrapBody();
 	void RefreshCooler();
 	void RefreshReservoir();
 	void RefreshVent();
 	void RefreshModule();
+	void RefreshTrap();
 	bool IsReservoir() const;
 	bool IsVent() const;
 	bool IsModule() const;
+	bool IsTrap() const;
 
 	// Petits outils de construction
 	UTextBlock* Text(const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color);
@@ -168,10 +172,26 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UTextBlock>> ModOutStates;
 	UPROPERTY(Transient) TArray<TObjectPtr<UImage>> ModOutDots;
 
+	// Piège magnétique
+	UPROPERTY(Transient) TObjectPtr<USizeBox> TrapFill;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapCount;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapCountSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapStateText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapStateSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapAccuText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapAccuSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapPowerText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapPowerSub;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapNextText;
+	UPROPERTY(Transient) TObjectPtr<USizeBox> TrapNextBar;
+	UPROPERTY(Transient) TObjectPtr<UImage> TrapOutDot;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrapOutText;
+
 	UPROPERTY(Transient) TObjectPtr<UObject> GameFont;
 	bool bBuiltForReservoir = false;
 	bool bBuiltForVent = false;
 	bool bBuiltForModule = false;
+	bool bBuiltForTrap = false;
 	float RefreshTimer = 0.f;
 	float SampleTimer = 0.f;
 	/** Échanges du réservoir relevés toutes les 5 s depuis l'ouverture (°C, + charge, - décharge). */

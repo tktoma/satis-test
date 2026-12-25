@@ -194,6 +194,15 @@ namespace
 		static void Install()
 		{
 			AFGResourceExtractorHologram* Sample = GetMutableDefault<AFGResourceExtractorHologram>();
+			// Le module collé à la foreuse remplacée ne compte pas dans l'encombrement (25/12, capture de tktoma : « Encroaching
+			// another object's clearance! » en passant de Mk3 à laser). Il touche l'ancienne, il touchera la nouvelle au même endroit.
+			SUBSCRIBE_METHOD_VIRTUAL_AFTER(FPFExtractorHologramHook::GetIgnoredClearanceActors, Sample,
+				[](const AFGBuildableHologram* Self, TSet<AActor*>& Ignored)
+				{
+					const AFGResourceExtractorHologram* Extractor = Cast<AFGResourceExtractorHologram>(Self);
+					const AActor* Replaced = Extractor ? Extractor->GetUpgradedActor() : nullptr;
+					if (APFDrillModule* Module = Replaced ? FindModuleOf(Replaced) : nullptr) { Ignored.Add(Module); }
+				});
 			SUBSCRIBE_METHOD_VIRTUAL(FPFExtractorHologramHook::IsValidHitResult, Sample,
 				[](auto& Scope, const AFGResourceExtractorHologram* Self, const FHitResult& Hit)
 				{

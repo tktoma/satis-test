@@ -31,6 +31,8 @@
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "FGFactoryConnectionComponent.h"
 #include "Space/PFSpaceSubsystem.h"
+#include "Space/PFSpaceBuildables.h"
+#include "Buildables/FGBuildableManufacturer.h"
 
 namespace
 {
@@ -70,6 +72,10 @@ namespace
 	constexpr float BarHalfHeight = 60.f;
 	constexpr float FlowGraphHeight = 110.f;
 	constexpr int32 MaxPortCells = 4;
+	/** Piège magnétique : violet de l'antimatière, hauteur de la jauge, largeur de la barre de progression. */
+	const FLinearColor TrapViolet = FLinearColor::FromSRGBColor(FColor(186, 104, 255));
+	constexpr float TrapGaugeHeight = 220.f;
+	constexpr float TrapBarWidth = 490.f;
 
 	FText CubicPerMinute(float Value)
 	{
@@ -225,6 +231,11 @@ bool UPFThermalWindow::IsModule() const
 	return Cast<APFDrillModule>(GetBuilding()) != nullptr;
 }
 
+bool UPFThermalWindow::IsTrap() const
+{
+	return Cast<APFMagneticTrap>(GetBuilding()) != nullptr;
+}
+
 // ------------------------------------------------------------------ Outils de construction
 UTextBlock* UPFThermalWindow::Text(const FString& Value, float Size, const TCHAR* Typeface, const FLinearColor& Color)
 {
@@ -324,8 +335,9 @@ void UPFThermalWindow::BuildLayout()
 	bBuiltForReservoir = IsReservoir();
 	bBuiltForVent = IsVent();
 	bBuiltForModule = IsModule();
+	bBuiltForTrap = IsTrap();
 
-	UWidget* Content = bBuiltForModule ? BuildModuleBody()
+	UWidget* Content = bBuiltForTrap ? BuildTrapBody() : bBuiltForModule ? BuildModuleBody()
 		: (bBuiltForVent ? BuildVentBody() : (bBuiltForReservoir ? BuildReservoirBody() : BuildCoolerBody()));
 
 	// Fond sombre flouté du jeu derrière le contenu, avec une marge.
@@ -688,7 +700,8 @@ void UPFThermalWindow::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	RefreshTimer -= InDeltaTime;
 	if (RefreshTimer > 0.f) { return; }
 	RefreshTimer = 0.25f;
-	if (bBuiltForModule) { RefreshModule(); }
+	if (bBuiltForTrap) { RefreshTrap(); }
+	else if (bBuiltForModule) { RefreshModule(); }
 	else if (bBuiltForVent) { RefreshVent(); }
 	else if (bBuiltForReservoir) { RefreshReservoir(); }
 	else { RefreshCooler(); }
@@ -1495,4 +1508,177 @@ void UPFThermalWindow::RefreshModule()
 		ModOutDots[Cell]->SetColorAndOpacity(DotColor);
 		++Cell;
 	}
+}
+
+// ------------------------------------------------------------------ Piège magnétique (25/12)
+UWidget* UPFThermalWindow::BuildTrapBody()
+{
+	UHorizontalBox* Main = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Main->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
+	// --- Gauche : antimatière stockée
+	UBorder* Left = Panel(Dark, FMargin(16.f), 8.f);
+	UVerticalBox* LeftCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	LeftCol->AddChildToVerticalBox(Text(PF_TR(TEXT("ANTIMATIÈRE"), TEXT("ANTIMATTER")), 11.f, TEXT("SemiBold"), TextDim))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	UOverlay* Gauge = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+	UOverlaySlot* ShellSlot = Gauge->AddChildToOverlay(Panel(DarkTrack, FMargin(0.f), 12.f));
+	ShellSlot->SetHorizontalAlignment(HAlign_Fill); ShellSlot->SetVerticalAlignment(VAlign_Fill);
+	TrapFill = Sized(Panel(TrapViolet, FMargin(0.f), 10.f), 0.f, 1.f);
+	UOverlaySlot* FillSlot = Gauge->AddChildToOverlay(TrapFill);
+	FillSlot->SetHorizontalAlignment(HAlign_Fill); FillSlot->SetVerticalAlignment(VAlign_Bottom);
+	FillSlot->SetPadding(FMargin(4.f));
+	for (int32 Mark = 1; Mark <= 4; ++Mark)   // un repère toutes les 10 antimatières
+	{
+		UImage* Line = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		Line->SetColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.18f));
+		UOverlaySlot* LineSlot = Gauge->AddChildToOverlay(Sized(Line, 0.f, 2.f));
+		LineSlot->SetHorizontalAlignment(HAlign_Fill); LineSlot->SetVerticalAlignment(VAlign_Top);
+		LineSlot->SetPadding(FMargin(8.f, TrapGaugeHeight * (1.f - Mark * 0.2f), 8.f, 0.f));
+	}
+	UVerticalBoxSlot* GaugeSlot = LeftCol->AddChildToVerticalBox(Sized(Gauge, 90.f, TrapGaugeHeight));
+	GaugeSlot->SetHorizontalAlignment(HAlign_Center);
+	GaugeSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+	TrapCount = Text(TEXT("-"), 22.f, TEXT("SemiBold"), TrapViolet);
+	LeftCol->AddChildToVerticalBox(TrapCount)->SetHorizontalAlignment(HAlign_Center);
+	TrapCountSub = Text(TEXT(""), 9.f, TEXT("Regular"), TextDim);
+	TrapCountSub->SetAutoWrapText(true);
+	TrapCountSub->SetJustification(ETextJustify::Center);
+	LeftCol->AddChildToVerticalBox(TrapCountSub)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+	Left->SetContent(LeftCol);
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Left, 170.f, 0.f)))->SetPadding(FMargin(0.f, 0.f, 14.f, 0.f));
+
+	// --- Droite : état, accumulateur, électricité
+	UVerticalBox* Right = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	UTextBlock* Value = nullptr;
+	UTextBlock* Sub = nullptr;
+	SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Confinement"), TEXT("Containment")), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+	TrapStateText = Value; TrapStateSub = Sub;
+	SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Accumulateur"), TEXT("Accumulator")), Value, &Sub, White)))->SetPadding(FMargin(0.f, 0.f, 10.f, 0.f));
+	TrapAccuText = Value; TrapAccuSub = Sub;
+	SetFill(Cards->AddChildToHorizontalBox(StatCard(PF_TR(TEXT("Électricité"), TEXT("Power")), Value, &Sub, White)));
+	TrapPowerText = Value; TrapPowerSub = Sub;
+	Right->AddChildToVerticalBox(Cards)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+	// Prochaine antimatière : progression de l'accumulateur
+	UBorder* Next = Panel(White, FMargin(14.f, 10.f));
+	UVerticalBox* NextCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	UHorizontalBox* NextHead = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	SetFill(NextHead->AddChildToHorizontalBox(Text(PF_TR(TEXT("PROCHAINE ANTIMATIÈRE"), TEXT("NEXT ANTIMATTER")), 11.f, TEXT("SemiBold"), TextGrey)));
+	TrapNextText = Text(TEXT("-"), 10.f, TEXT("SemiBold"), TextDark);
+	SetAuto(NextHead->AddChildToHorizontalBox(TrapNextText));
+	NextCol->AddChildToVerticalBox(NextHead)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+	UOverlay* Track = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
+	UOverlaySlot* TrackSlot = Track->AddChildToOverlay(Panel(TrackGrey, FMargin(0.f), 3.f));
+	TrackSlot->SetHorizontalAlignment(HAlign_Fill); TrackSlot->SetVerticalAlignment(VAlign_Fill);
+	TrapNextBar = Sized(Panel(TrapViolet, FMargin(0.f), 3.f), 1.f, 8.f);
+	UOverlaySlot* BarSlot = Track->AddChildToOverlay(TrapNextBar);
+	BarSlot->SetHorizontalAlignment(HAlign_Left); BarSlot->SetVerticalAlignment(VAlign_Fill);
+	NextCol->AddChildToVerticalBox(Sized(Track, TrapBarWidth, 8.f));
+	Next->SetContent(NextCol);
+	Right->AddChildToVerticalBox(Next)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
+
+	// Sortie
+	UBorder* Out = Panel(White, FMargin(14.f, 10.f));
+	UVerticalBox* OutCol = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	OutCol->AddChildToVerticalBox(Text(PF_TR(TEXT("SORTIE DU PIÈGE"), TEXT("TRAP OUTPUT")), 11.f, TEXT("SemiBold"), TextGrey))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+	UHorizontalBox* OutLine = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	TrapOutDot = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+	SetAuto(OutLine->AddChildToHorizontalBox(Sized(TrapOutDot, 10.f, 10.f)))->SetVerticalAlignment(VAlign_Center);
+	TrapOutText = Text(TEXT("-"), 10.f, TEXT("SemiBold"), TextDark);
+	TrapOutText->SetAutoWrapText(true);
+	SetFill(OutLine->AddChildToHorizontalBox(TrapOutText))->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
+	OutCol->AddChildToVerticalBox(OutLine);
+	UTextBlock* Note = Text(PF_TR(TEXT("L'antimatière ne sort que par ici, sur un convoyeur magnétique. Les tapis de l'accumulateur lui sont fermés."),
+		TEXT("Antimatter only leaves through here, on a magnetic conveyor. The accumulator's own belts are closed to it.")), 9.f, TEXT("Regular"), TextGrey);
+	Note->SetAutoWrapText(true);
+	OutCol->AddChildToVerticalBox(Note)->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+	Out->SetContent(OutCol);
+	Right->AddChildToVerticalBox(Out);
+	SetAuto(Main->AddChildToHorizontalBox(Sized(Right, 540.f, 0.f)));
+	return Main;
+}
+
+void UPFThermalWindow::RefreshTrap()
+{
+	const APFMagneticTrap* Trap = Cast<APFMagneticTrap>(GetBuilding());
+	if (!IsValid(Trap) || !TrapFill) { return; }
+	auto Set = [](UTextBlock* Block, const FString& Value, const FLinearColor& Color)
+	{
+		Block->SetText(FText::FromString(Value));
+		Block->SetColorAndOpacity(FSlateColor(Color));
+	};
+
+	// Contenu
+	const int32 Stored = Trap->GetStoredAntimatter();
+	const int32 Capacity = FMath::Max(1, Trap->GetTrapCapacity());
+	const bool bFull = Stored >= Capacity;
+	const bool bPowered = Trap->IsTrapPowered();
+	TrapFill->SetHeightOverride(FMath::Max(1.f, (TrapGaugeHeight - 8.f) * FMath::Clamp(static_cast<float>(Stored) / Capacity, 0.f, 1.f)));
+	Set(TrapCount, FString::Printf(TEXT("%d / %d"), Stored, Capacity), TrapViolet);
+	Set(TrapCountSub, bFull ? PF_TR(TEXT("plein : l'accumulateur garde la suite"), TEXT("full: the accumulator keeps the rest"))
+		: (Stored > 0 ? PF_TR(TEXT("stockée dans le piège"), TEXT("held in the trap")) : PF_TR(TEXT("vide"), TEXT("empty"))), bFull ? Orange : TextDim);
+
+	// Confinement
+	if (bPowered)
+	{
+		Set(TrapStateText, PF_TR(TEXT("Stable"), TEXT("Stable")), Green);
+		Set(TrapStateSub, Stored > 0 ? PF_TR(TEXT("une coupure de courant = explosion"), TEXT("a power cut = explosion")) : PF_TR(TEXT("prêt à recevoir"), TEXT("ready to receive")), Stored > 0 ? Red : TextGrey);
+	}
+	else
+	{
+		Set(TrapStateText, PF_TR(TEXT("Coupé"), TEXT("Off")), BrightRed);
+		Set(TrapStateSub, Stored > 0 ? PF_TR(TEXT("EXPLOSION IMMINENTE"), TEXT("EXPLOSION IMMINENT")) : PF_TR(TEXT("n'aspire rien sans courant"), TEXT("draws nothing without power")), Stored > 0 ? BrightRed : TextGrey);
+	}
+
+	// Accumulateur
+	const AFGBuildableManufacturer* Accumulator = Trap->GetLinkedAccumulator();
+	const bool bMakes = APFMagneticTrap::MakesAntimatter(Accumulator);
+	const bool bProducing = Accumulator && bMakes && Accumulator->IsProducing();
+	if (!Accumulator)
+	{
+		Set(TrapAccuText, PF_TR(TEXT("Aucun"), TEXT("None")), BrightRed);
+		Set(TrapAccuSub, PF_TR(TEXT("à poser contre un accumulateur"), TEXT("must stand against an accumulator")), TextGrey);
+	}
+	else if (!bMakes)
+	{
+		Set(TrapAccuText, PF_TR(TEXT("Rattaché"), TEXT("Attached")), TextDark);
+		Set(TrapAccuSub, PF_TR(TEXT("réglé sur une autre recette"), TEXT("set to another recipe")), TextGrey);
+	}
+	else
+	{
+		Set(TrapAccuText, bProducing ? PF_TR(TEXT("En marche"), TEXT("Running")) : PF_TR(TEXT("À l'arrêt"), TEXT("Idle")), bProducing ? Green : Orange);
+		Set(TrapAccuSub, bProducing ? PF_TR(TEXT("fabrique de l'antimatière"), TEXT("making antimatter")) : PF_TR(TEXT("ingrédients ou courant manquants, ou plein"), TEXT("missing inputs or power, or full")), TextGrey);
+	}
+
+	// Électricité
+	const UFGPowerInfoComponent* Info = Trap->GetPowerInfo();
+	Set(TrapPowerText, FString::Printf(TEXT("%d MW"), Info ? FMath::RoundToInt(Info->GetTargetConsumption()) : 0), bPowered ? Orange : BrightRed);
+	Set(TrapPowerSub, bPowered ? PF_TR(TEXT("en permanence, par le câble de l'accumulateur"), TEXT("at all times, through the accumulator's cable"))
+		: PF_TR(TEXT("câble de l'accumulateur sans courant"), TEXT("no power on the accumulator's cable")), bPowered ? TextGrey : Red);
+
+	// Prochaine antimatière
+	const float Progress = bMakes ? FMath::Clamp(Accumulator->GetProductionProgress(), 0.f, 1.f) : 0.f;
+	TrapNextBar->SetWidthOverride(FMath::Max(1.f, TrapBarWidth * Progress));
+	if (bProducing)
+	{
+		TrapNextText->SetText(FText::Format(FText::FromString(PF_TR(TEXT("dans {0}"), TEXT("in {0}"))), Duration((1.f - Progress) * Accumulator->GetProductionCycleTime())));
+	}
+	else { TrapNextText->SetText(FText::FromString(bMakes ? PF_TR(TEXT("en attente"), TEXT("waiting")) : TEXT("-"))); }
+
+	// Sortie : le pire cas l'emporte s'il y en a plusieurs.
+	TInlineComponentArray<UFGFactoryConnectionComponent*> Belts(Trap);
+	int32 Connected = 0;
+	bool bUnsafe = false;
+	for (const UFGFactoryConnectionComponent* Belt : Belts)
+	{
+		if (!Belt || Belt->GetDirection() != EFactoryConnectionDirection::FCD_OUTPUT || !Belt->IsConnected()) { continue; }
+		++Connected;
+		const UFGFactoryConnectionComponent* Other = Belt->GetConnection();
+		if (Other && !APFSpaceSubsystem::CanReceiveAntimatter(Other->GetOwner())) { bUnsafe = true; }
+	}
+	if (bUnsafe) { Set(TrapOutText, PF_TR(TEXT("DANGER : tapis normal branché, l'antimatière va exploser"), TEXT("DANGER: normal belt connected, the antimatter will explode")), BrightRed); }
+	else if (Connected > 0) { Set(TrapOutText, PF_TR(TEXT("convoyeur magnétique branché"), TEXT("magnetic conveyor connected")), TextDark); }
+	else { Set(TrapOutText, PF_TR(TEXT("rien de branché : l'antimatière reste dans le piège"), TEXT("nothing connected: the antimatter stays in the trap")), TextGrey); }
+	TrapOutDot->SetColorAndOpacity(bUnsafe ? BrightRed : (Connected > 0 ? Green : TrackGrey));
 }

@@ -395,6 +395,8 @@ namespace PFBalance
 	constexpr float ExtractorModuleBufferM3 = 400.f;
 	/** Piège magnétique : capacité (antimatières). */
 	constexpr int32 MagneticTrapCapacity = 50;
+	/** Remarque d'ADA quand un accumulateur est réglé sur l'antimatière sans piège : pas plus souvent que ça (s). */
+	constexpr float TrapJokeCooldown = 60.f;
 	/** Secondes sans courant tolérées avant l'explosion (évite un faux départ au chargement). */
 	constexpr float MagneticTrapGraceSeconds = 2.f;
 	/** Piège = module de l'accumulateur (2026-12-16, tktoma) : place du piège dans le repère de l'accumulateur (cm, yaw en degrés).

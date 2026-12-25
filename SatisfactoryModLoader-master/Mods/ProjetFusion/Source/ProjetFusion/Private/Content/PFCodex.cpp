@@ -8,6 +8,7 @@
 #include "UI/Message/FGAudioMessage.h"
 #include "UI/Message/FGMessageSender.h"
 #include "FGStorySubsystem.h"
+#include "FGPlayerController.h"
 #include "Containers/Ticker.h"
 #include "UObject/UObjectIterator.h"
 #include "Engine/World.h"
@@ -22,7 +23,14 @@ namespace
 		return List;
 	}
 
-	UFGMessage* NewMessage(const TCHAR* Name, const FText& Title, const FText& Text)
+	/** Remarques jouées par le mod lui-même : pas dans le codex, peuvent revenir. */
+	TArray<UFGMessage*>& Jokes()
+	{
+		static TArray<UFGMessage*> List;
+		return List;
+	}
+
+	UFGMessage* NewMessage(const TCHAR* Name, const FText& Title, const FText& Text, bool bCodex = true)
 	{
 		// Nom et propriétaire fixes : la sauvegarde retrouve le message par son chemin (messages déjà joués).
 		UObject* Outer = GetMutableDefault<UPFSchematic_Thermodynamique>();
@@ -52,7 +60,7 @@ namespace
 			At += FMath::Clamp(2.f + Line.Len() / 14.f, PFBalance::CodexMinLineSeconds, PFBalance::CodexMaxLineSeconds);
 		}
 		Message->mSubtitles.Add(FMessageSubtitle(FText::GetEmpty(), TSubclassOf<UFGMessageSender>(Ada), At, nullptr));
-		Messages().Add(Message);
+		(bCodex ? Messages() : Jokes()).Add(Message);
 		return Message;
 	}
 
@@ -112,7 +120,7 @@ namespace
 			if (!IsValid(Window) || Window->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) || Closed.Contains(Window)) { continue; }
 			UFGMessage* Message = Window->GetMessage();
 			const UWorld* World = Window->GetWorld();
-			if (!Message || !World || !World->IsGameWorld() || !Messages().Contains(Message) || Message->mSubtitles.IsEmpty()) { continue; }
+			if (!Message || !World || !World->IsGameWorld() || !(Messages().Contains(Message) || Jokes().Contains(Message)) || Message->mSubtitles.IsEmpty()) { continue; }
 			const double Now = World->GetTimeSeconds();
 			const double* Start = Opened.Find(Window);
 			if (!Start) { Opened.Add(Window, Now); continue; }
@@ -226,7 +234,8 @@ void PFCodex::CreateMessages()
 	AddMessage(TEXT("PFCodex_Antimatiere"), UPFSchematic_Antimatiere::StaticClass(),
 		LOCTEXT("Codex_Anti", "Projet Fusion : antimatière"),
 		LOCTEXT("Codex_Anti_T", "L'antimatière détruit toute matière qu'elle touche. Une seule erreur et il ne reste personne.\n\n"
-			"• Elle sort de l'accumulateur et ne voyage que sur un convoyeur magnétique, jusqu'à un piège magnétique ou une machine.\n"
+			"• L'accumulateur n'en fabrique que si un piège magnétique est posé contre lui. Elle ne sort que par le piège, jamais par les tapis de l'accumulateur.\n"
+			"• Après le piège, elle ne voyage que sur un convoyeur magnétique, jusqu'à une machine ou un autre piège.\n"
 			"• Un tapis normal, un répartiteur, un conteneur, votre inventaire : explosion, tous les pionniers meurent.\n"
 			"• Le piège consomme 500 MW en permanence. S'il perd son courant avec de l'antimatière dedans : explosion.\n"
 			"• Les bâtiments ne sont pas détruits, l'antimatière disparaît."));
@@ -323,7 +332,42 @@ void PFCodex::CreateMessages()
 			"• Vérifiez que votre réseau tient le pic : sinon, tout le réseau disjoncte.\n"
 			"• Sortez le trou noir par tapis directement vers une assembleuse avec des capsules : ne restez pas à moins de 5 m de lui."));
 
+	// Antimatière sans piège (25/12, tktoma : « un petit message d'ADA humoristique »).
+	const FText JokeTitle = LOCTEXT("Joke_Trap", "Antimatière sans piège");
+	for (UFGMessage* Joke : {
+		NewMessage(TEXT("PFJoke_Piege1"), JokeTitle, LOCTEXT("Joke_Trap1",
+			"Vous demandez de l'antimatière sans rien pour la contenir.\n"
+			"FICSIT salue votre audace. Votre assurance, beaucoup moins.\n"
+			"Production bloquée : posez un piège magnétique contre l'accumulateur."), false),
+		NewMessage(TEXT("PFJoke_Piege2"), JokeTitle, LOCTEXT("Joke_Trap2",
+			"L'antimatière détruit tout ce qu'elle touche. Un seau ne suffira pas.\n"
+			"Nous avons vérifié. Le seau nous manque.\n"
+			"Il faut un piège magnétique contre l'accumulateur."), false),
+		NewMessage(TEXT("PFJoke_Piege3"), JokeTitle, LOCTEXT("Joke_Trap3",
+			"Demande de production d'antimatière sans piège magnétique : refusée.\n"
+			"Motif : FICSIT tient beaucoup à cet accumulateur. Et un peu à vous.\n"
+			"Posez le piège, puis réessayez."), false) })
+	{
+		Joke->mCanBeRepeated = true;
+	}
+
 	UE_LOG(LogProjetFusion, Display, TEXT("Codex : %d entrée(s) du mod"), Messages().Num());
+}
+
+void PFCodex::PlayTrapJoke(UWorld* World, int32 Index)
+{
+	if (!World || Jokes().Num() == 0) { return; }
+	UFGMessage* Message = Jokes()[Index % Jokes().Num()];
+	// Même chemin que les messages du jeu : chaque joueur les reçoit par son objet d'appel à distance.
+	const TArray<UFGMessage*> List = { Message };
+	int32 Sent = 0;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		AFGPlayerController* Player = Cast<AFGPlayerController>(It->Get());
+		UFGStorySubsystemRemoteCallObject* Remote = Player ? Player->GetRemoteCallObjectOfClass<UFGStorySubsystemRemoteCallObject>() : nullptr;
+		if (Remote) { Remote->Client_ForwardMessagesToGameUI(List); ++Sent; }
+	}
+	UE_LOG(LogProjetFusion, Display, TEXT("[Antimatière] accumulateur sans piège : remarque d'ADA n° %d envoyée à %d joueur(s)"), Index % Jokes().Num() + 1, Sent);
 }
 
 bool PFCodex::Register(UWorld* World)

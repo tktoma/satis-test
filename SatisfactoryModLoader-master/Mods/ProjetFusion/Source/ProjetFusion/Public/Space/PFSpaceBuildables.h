@@ -19,7 +19,9 @@ class AFGBuildableManufacturer;
  *  - 2026-12-16 13:59 : plus de poteau électrique. La prise du Blueprint (FGPowerConnection) est gardée mais cachée ; une
  *    fois rattaché, elle est reliée (connexion cachée du jeu, comme les quais de gare) à la prise de l'accumulateur :
  *    les 500 MW du piège passent par le câble de l'accumulateur.
- *  - Sortie(s) tapis : l'antimatière stockée.
+ *  - Sortie(s) tapis : l'antimatière stockée. C'est la seule sortie possible (25/12, tktoma) : les tapis de l'accumulateur
+ *    ne reçoivent pas d'antimatière, et il n'en fabrique que si un piège est posé contre lui (APFSpaceSubsystem::UpdateAccumulators).
+ *  - Fenêtre : contenu, état, accumulateur, sortie (UPFThermalWindow).
  *  - 500 MW en permanence. Coupure de courant avec de l'antimatière dedans = explosion (tous les joueurs meurent,
  *    l'antimatière disparaît, aucun bâtiment détruit).
  * Parent du Blueprint Build_PiegeMagnetique (1 sortie tapis, 1 prise électrique).
@@ -55,6 +57,16 @@ public:
 
 	/** Accumulateur du mod (Blueprint Build_Accumulateur). */
 	static bool IsAccumulator(const AActor* Actor);
+	/** Machine réglée sur l'antimatière. */
+	static bool MakesAntimatter(const AFGBuildableManufacturer* Machine);
+	/** Accumulateur réglé sur l'antimatière sans piège contre lui : il ne produit pas. Appelé depuis les threads de l'usine. */
+	static bool IsWaitingForTrap(const AFGBuildableManufacturer* Machine);
+	/** Serveur : accumulateurs qui ont un piège contre eux (APFSpaceSubsystem). */
+	static void SetServedAccumulators(TSet<const AFGBuildableManufacturer*>&& Machines);
+	/** Serveur, thread de jeu : ferme les tapis de sortie d'un accumulateur qui fait de l'antimatière, les rouvre pour les autres recettes. */
+	static void UpdateNormalOutputs(AFGBuildableManufacturer* Machine);
+	/** Vrai si le piège est à sa place contre cet accumulateur. */
+	bool IsAgainst(const AActor* Accumulator) const;
 	/** Place du piège rattaché à cet accumulateur. */
 	static FTransform GetAttachTransform(const AActor* Accumulator);
 
@@ -84,7 +96,8 @@ protected:
 	void LinkPower(AFGBuildableManufacturer* Accumulator);
 
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> LinkMesh;
-	TWeakObjectPtr<AFGBuildableManufacturer> LinkedAccumulator;
+	/** Répliqué : la fenêtre des autres joueurs montre aussi l'accumulateur. */
+	UPROPERTY(Replicated) TWeakObjectPtr<AFGBuildableManufacturer> LinkedAccumulator;
 	double NextLinkTry = 0.0;
 };
 

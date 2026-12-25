@@ -43,6 +43,9 @@ public:
 	/** État d'un laser (faux si ce n'en est pas un, ou pas encore calculé). Thread de jeu. */
 	static bool GetLaserInfo(const AFGBuildableFactory* Factory, FPFLaserInfo& OutInfo);
 
+	/** Ce qui peut recevoir de l'antimatière sans exploser : convoyeur magnétique, piège, machine. */
+	static bool CanReceiveAntimatter(const AActor* Actor);
+
 	/** Explosion d'antimatière : flash blanc, tous les joueurs meurent. Faux si une explosion vient d'avoir lieu. */
 	bool TriggerAntimatterExplosion(const FString& Cause, bool bSoundAlreadyPlaying = false);
 	/** Une capsule orbitale retombe : caisse de butin au hasard sur la carte. Renvoie sa position. */
@@ -52,6 +55,8 @@ private:
 	void Update();
 	void UpdateLasers();
 	void UpdateTraps(float Dt);
+	/** Accumulateurs (25/12) : tapis de sortie fermés à l'antimatière, production seulement avec un piège, remarque d'ADA sinon. */
+	void UpdateAccumulators();
 	/** Commence une recherche d'antimatière hors du circuit magnétique ; le parcours des bâtiments est étalé sur plusieurs images. */
 	void ScanAntimatter();
 	/** La suite de la recherche : quelques centaines de bâtiments, puis le reste à l'image suivante. */
@@ -69,6 +74,10 @@ private:
 	FString ScanCause;
 	double StartTime = 0.0;
 	double LastExplosionTime = -1.0e9;
+	double LastJokeTime = -1.0e9;
+	int32 NextJoke = 0;
+	/** Accumulateurs sans piège déjà signalés. */
+	TSet<TWeakObjectPtr<const AFGBuildableManufacturer>> WarnedAccumulators;
 	TMap<TWeakObjectPtr<APFMagneticTrap>, float> UnpoweredSeconds;
 
 	static TMap<TWeakObjectPtr<const AFGBuildableFactory>, FPFLaserInfo> LaserInfos;

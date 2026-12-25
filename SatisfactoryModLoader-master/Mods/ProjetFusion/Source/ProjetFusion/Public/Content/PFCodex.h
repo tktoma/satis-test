@@ -16,6 +16,8 @@ namespace PFCodex
 	void CreateMessages();
 	/** Ajoute les messages au sous-système d'histoire de la partie. Faux tant que le jeu n'a pas chargé les siens. */
 	bool Register(UWorld* World);
+	/** Serveur : remarque d'ADA à tous les joueurs quand un accumulateur est réglé sur l'antimatière sans piège (25/12). Les textes tournent. */
+	void PlayTrapJoke(UWorld* World, int32 Index);
 	/** Messages du mod (commandes de test /pf_codex, /pf_verifier). */
 	PROJETFUSION_API const TArray<UFGMessage*>& AllMessages();
 }

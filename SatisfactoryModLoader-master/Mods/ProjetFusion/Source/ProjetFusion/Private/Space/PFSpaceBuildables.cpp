@@ -11,6 +11,15 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Net/UnrealNetwork.h"
+#include "Misc/ScopeRWLock.h"
+#include "UI/PFThermalWindow.h"
+#include "UObject/UnrealType.h"
+
+namespace
+{
+	FRWLock ServedLock;
+	TSet<const AFGBuildableManufacturer*> Served;          // accumulateurs qui ont un piège contre eux
+}
 
 // ===================================================== Piège magnétique
 APFMagneticTrap::APFMagneticTrap()
@@ -24,6 +33,7 @@ void APFMagneticTrap::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(APFMagneticTrap, StoredCount);
 	DOREPLIFETIME(APFMagneticTrap, bTrapPowered);
 	DOREPLIFETIME(APFMagneticTrap, bLinked);
+	DOREPLIFETIME(APFMagneticTrap, LinkedAccumulator);
 }
 
 bool APFMagneticTrap::IsReallyPowered() const
@@ -37,6 +47,45 @@ bool APFMagneticTrap::IsReallyPowered() const
 bool APFMagneticTrap::IsAccumulator(const AActor* Actor)
 {
 	return Actor && Actor->IsA<AFGBuildableManufacturer>() && Actor->GetClass()->GetName().Contains(TEXT("Accumulateur"));
+}
+
+bool APFMagneticTrap::MakesAntimatter(const AFGBuildableManufacturer* Machine)
+{
+	const TSubclassOf<UFGRecipe> Recipe = Machine ? Machine->GetCurrentRecipe() : nullptr;
+	return Recipe && Recipe->IsChildOf(UPFRecipe_Antimatiere::StaticClass());
+}
+
+bool APFMagneticTrap::IsWaitingForTrap(const AFGBuildableManufacturer* Machine)
+{
+	if (!MakesAntimatter(Machine) || !Machine->HasAuthority()) { return false; }
+	FReadScopeLock Read(ServedLock);
+	return !Served.Contains(Machine);
+}
+
+void APFMagneticTrap::SetServedAccumulators(TSet<const AFGBuildableManufacturer*>&& Machines)
+{
+	FWriteScopeLock Write(ServedLock);
+	Served = MoveTemp(Machines);
+}
+
+void APFMagneticTrap::UpdateNormalOutputs(AFGBuildableManufacturer* Machine)
+{
+	UFGInventoryComponent* Output = Machine->GetOutputInventory();
+	if (!Output) { return; }
+	// Un raccord sans inventaire ne donne rien au tapis branché dessus (Factory_Internal_PeekOutputInventory du jeu).
+	const bool bClosed = MakesAntimatter(Machine);
+	TInlineComponentArray<UFGFactoryConnectionComponent*> Belts(Machine);
+	for (UFGFactoryConnectionComponent* Belt : Belts)
+	{
+		if (!Belt || Belt->GetDirection() != EFactoryConnectionDirection::FCD_OUTPUT) { continue; }
+		if (bClosed && Belt->GetInventory()) { Belt->SetInventory(nullptr); }
+		else if (!bClosed && !Belt->GetInventory()) { Belt->SetInventory(Output); }
+	}
+}
+
+bool APFMagneticTrap::IsAgainst(const AActor* Accumulator) const
+{
+	return Accumulator && FVector::DistSquared(GetAttachTransform(Accumulator).GetLocation(), GetActorLocation()) < FMath::Square(PFBalance::TrapLinkTolerance);
 }
 
 FTransform APFMagneticTrap::GetAttachTransform(const AActor* Accumulator)
@@ -53,8 +102,7 @@ void APFMagneticTrap::TryLinkAccumulator()
 	Buildables->GetTypedBuildable<AFGBuildableManufacturer>(Machines);
 	for (AFGBuildableManufacturer* Machine : Machines)
 	{
-		if (!IsAccumulator(Machine)) { continue; }
-		if (FVector::DistSquared(GetAttachTransform(Machine).GetLocation(), GetActorLocation()) < FMath::Square(PFBalance::TrapLinkTolerance))
+		if (IsAccumulator(Machine) && IsAgainst(Machine))
 		{
 			LinkedAccumulator = Machine;
 			UE_LOG(LogProjetFusion, Display, TEXT("[Antimatière] %s rattaché à %s"), *GetName(), *Machine->GetName());
@@ -114,6 +162,13 @@ int32 APFMagneticTrap::GetTrapCapacity() const
 void APFMagneticTrap::BeginPlay()
 {
 	Super::BeginPlay();
+	// Fenêtre du piège (25/12), quel que soit le réglage du Blueprint : comme pour les modules de foreuse.
+	if (const FSoftClassProperty* WidgetProp = FindFProperty<FSoftClassProperty>(AFGBuildable::StaticClass(), TEXT("mInteractWidgetSoftClass")))
+	{
+		WidgetProp->SetPropertyValue_InContainer(this, FSoftObjectPtr(UPFThermalWindow::StaticClass()));
+	}
+	if (const FBoolProperty* Useable = FindFProperty<FBoolProperty>(AFGBuildable::StaticClass(), TEXT("mIsUseable"))) { Useable->SetPropertyValue_InContainer(this, true); }
+
 	if (Storage)
 	{
 		if (Storage->GetSizeLinear() < 1) { Storage->Resize(1); }

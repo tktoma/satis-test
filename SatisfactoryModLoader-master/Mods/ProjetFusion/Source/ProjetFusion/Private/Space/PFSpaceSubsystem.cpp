@@ -5,6 +5,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Machines/PFDrillModule.h"
 #include "Machines/PFBuildables.h"
+#include "Content/PFCodex.h"
 #include "Content/PFItems.h"
 #include "Content/PFRecipes.h"
 #include "Core/PFBalance.h"
@@ -114,6 +115,7 @@ void APFSpaceSubsystem::BeginPlay()
 void APFSpaceSubsystem::EndPlay(const EEndPlayReason::Type Reason)
 {
 	GetWorldTimerManager().ClearTimer(Timer);
+	APFMagneticTrap::SetServedAccumulators({});
 	LaserInfos.Reset();
 	Super::EndPlay(Reason);
 }
@@ -138,6 +140,7 @@ void APFSpaceSubsystem::Update()
 {
 	UpdateLasers();
 	UpdateTraps(UpdateInterval);
+	UpdateAccumulators();
 	UpdateCatapults();
 	ScanAccumulator += UpdateInterval;
 	if (ScanAccumulator >= PFBalance::AntimatterScanInterval)
@@ -242,6 +245,44 @@ void APFSpaceSubsystem::UpdateTraps(float Dt)
 	}
 }
 
+bool APFSpaceSubsystem::CanReceiveAntimatter(const AActor* Actor)
+{
+	return IsSafeAntimatterReceiver(Actor);
+}
+
+void APFSpaceSubsystem::UpdateAccumulators()
+{
+	UWorld* World = GetWorld();
+	AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World);
+	if (!Buildables) { return; }
+	TArray<const APFMagneticTrap*> Traps;
+	for (TActorIterator<APFMagneticTrap> It(World); It; ++It) { if (!It->GetIsDismantled()) { Traps.Add(*It); } }
+
+	TArray<AFGBuildableManufacturer*> Machines;
+	Buildables->GetTypedBuildable<AFGBuildableManufacturer>(Machines);
+	TSet<const AFGBuildableManufacturer*> WithTrap;
+	bool bJoke = false;
+	for (AFGBuildableManufacturer* Machine : Machines)
+	{
+		if (!IsValid(Machine) || !APFMagneticTrap::IsAccumulator(Machine)) { continue; }
+		APFMagneticTrap::UpdateNormalOutputs(Machine);
+		const TWeakObjectPtr<const AFGBuildableManufacturer> Key(Machine);
+		if (Traps.ContainsByPredicate([Machine](const APFMagneticTrap* Trap) { return Trap->IsAgainst(Machine); }))
+		{
+			WithTrap.Add(Machine);
+			WarnedAccumulators.Remove(Key);
+		}
+		else if (!APFMagneticTrap::MakesAntimatter(Machine)) { WarnedAccumulators.Remove(Key); }
+		else if (!WarnedAccumulators.Contains(Key)) { WarnedAccumulators.Add(Key); bJoke = true; }
+	}
+	APFMagneticTrap::SetServedAccumulators(MoveTemp(WithTrap));
+
+	const double Now = World->GetTimeSeconds();
+	if (!bJoke || Now - StartTime < 15.0 || Now - LastJokeTime < PFBalance::TrapJokeCooldown) { return; }
+	LastJokeTime = Now;
+	PFCodex::PlayTrapJoke(World, NextJoke++);
+}
+
 void APFSpaceSubsystem::ScanAntimatter()
 {
 	UWorld* World = GetWorld();
@@ -307,18 +348,7 @@ void APFSpaceSubsystem::ScanBuildable(AFGBuildable* Buildable)
 	{
 		if (RemoveAntimatter(Attachment->GetBufferInventory()) > 0 && ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("de l'antimatière est passée dans un répartiteur ou un fusionneur"), TEXT("antimatter went through a splitter or a merger")); }
 	}
-	// Sorties : accumulateur qui fabrique de l'antimatière, piège plein, convoyeur magnétique chargé.
-	else if (AFGBuildableManufacturer* Machine = Cast<AFGBuildableManufacturer>(Buildable))
-	{
-		const TSubclassOf<UFGRecipe> Recipe = Machine->GetCurrentRecipe();
-		if (!Recipe || !Recipe->IsChildOf(UPFRecipe_Antimatiere::StaticClass())) { return; }
-		const bool bHolding = Machine->GetOutputInventory() && Machine->GetOutputInventory()->GetNumItems(Antimatter) > 0;
-		if ((Machine->IsProducing() || bHolding) && HasUnsafeOutput(Machine))
-		{
-			RemoveAntimatter(Machine->GetOutputInventory());
-			if (ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("l'antimatière d'un accumulateur part sur un tapis non magnétique"), TEXT("antimatter from an accumulator goes onto a non-magnetic belt")); }
-		}
-	}
+	// Sorties : piège plein, convoyeur magnétique chargé (les tapis de l'accumulateur sont fermés à l'antimatière depuis le 25/12).
 	else if (APFMagneticTrap* Trap = Cast<APFMagneticTrap>(Buildable))
 	{
 		if (Trap->GameThreadUpdate() > 0 && HasUnsafeOutput(Trap))
