@@ -87,6 +87,8 @@ private:
 	FTimerHandle SwampTimer;
 	bool bCodexRegistered = false;
 	void ApplySwampGas();
+	/** Joueurs dans le marais : 1 protégé, 2 blessé, 3 ni masque ni blessure (mode Dieu). Sert au voyant de gaz du jeu, à l'alerte et au log. */
+	TMap<TWeakObjectPtr<class AFGCharacterPlayer>, int32> SwampPlayers;
 	/** Fuites de gaz (2026-12-24) : posées au fil des passages, quand le terrain est chargé ; jamais sauvegardées, toujours aux mêmes endroits. */
 	void UpdateGasLeaks();
 	TSet<FIntVector> LeakPlacesDone;

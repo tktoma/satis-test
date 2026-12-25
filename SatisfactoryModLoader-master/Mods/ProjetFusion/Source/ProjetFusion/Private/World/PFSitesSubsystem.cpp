@@ -22,6 +22,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Resources/FGResourceNodeBase.h"
 #include "FGCharacterPlayer.h"
+#include "FGHealthComponent.h"
 #include "Equipment/FGGasMask.h"
 #include "Equipment/FGEquipment.h"
 #include "Kismet/GameplayStatics.h"
@@ -396,6 +397,7 @@ void APFSitesSubsystem::ApplySwampGas()
 		UE_LOG(LogProjetFusion, Display, TEXT("[Marais] gaz du marais actif (%.0f dégâts / %.0f s ; masque : filtre usé d'autant), type de dégâts du jeu %s"),
 			PFBalance::SwampGasDamage, PFBalance::SwampTickSeconds, GasDamage ? TEXT("trouvé") : TEXT("introuvable (dégâts simples)"));
 	}
+	TMap<TWeakObjectPtr<AFGCharacterPlayer>, int32> Inside;
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APlayerController* Controller = It->Get();
@@ -404,8 +406,44 @@ void APFSitesSubsystem::ApplySwampGas()
 		const TSubclassOf<UFGMapArea> Area = PFGetMapAreaAt(World, Player->GetActorLocation());
 		if (!Area || !GetNameSafe(Area).Contains(PFBalance::HeliumAreaKeyword)) { continue; }
 		// Le masque du jeu arrête lui-même ces dégâts et use son filtre d'autant (24/12 ; avant, on ne lui envoyait rien).
-		UGameplayStatics::ApplyDamage(Player, PFBalance::SwampGasDamage, Controller, this, GasDamage ? GasDamage : TSubclassOf<UDamageType>(UDamageType::StaticClass()));
+		const TSubclassOf<UDamageType> Kind = GasDamage ? GasDamage : TSubclassOf<UDamageType>(UDamageType::StaticClass());
+		const UFGHealthComponent* Health = Player->GetHealthComponent();
+		const float Before = Health ? Health->GetCurrentHealth() : 0.f;
+		Player->SetIsInGasCloud(true);      // voyant et respiration du masque du jeu, comme près d'un pilier de gaz
+		UGameplayStatics::ApplyDamage(Player, PFBalance::SwampGasDamage, Controller, this, Kind);
+		// Santé touchée = pas de masque, ou plus de filtre : le reste de la dose.
+		const bool bHurt = Health && Health->GetCurrentHealth() < Before - 0.01f;
+		if (bHurt && Player->IsAliveAndWell()) { UGameplayStatics::ApplyDamage(Player, PFBalance::SwampGasDamage * (PFBalance::SwampNoMaskFactor - 1.f), Controller, this, Kind); }
+
+		const bool bMask = Cast<AFGGasMask>(Player->GetEquipmentInSlot(EEquipmentSlot::ES_HEAD)) != nullptr;
+		const int32 State = bHurt ? 2 : (bMask ? 1 : 3);
+		Inside.Add(Player, State);
+		const int32* Last = SwampPlayers.Find(Player);
+		if (Last && *Last == State) { continue; }
+		UE_LOG(LogProjetFusion, Display, TEXT("[Marais] %s dans le gaz : masque %s, santé %.0f -> %.0f (%s)"), *Player->GetName(), bMask ? TEXT("oui") : TEXT("non"), Before,
+			Health ? Health->GetCurrentHealth() : 0.f, State == 1 ? TEXT("protégé") : State == 2 ? TEXT("blessé") : TEXT("aucun dégât reçu : mode Dieu ?"));
+		if (State == 3) { continue; }
+		if (AFGChatManager* Chat = AFGChatManager::Get(World))
+		{
+			FChatMessageStruct Message;
+			Message.MessageType = EFGChatMessageType::CMT_CustomMessage;
+			Message.MessageSender = FText::FromString(TEXT("ADA"));
+			Message.MessageSenderColor = FLinearColor(0.55f, 0.85f, 0.2f);
+			Message.MessageText = FText::FromString(State == 1 ? PF_TR(TEXT("Gaz du marais : l'air est toxique, votre masque vous protège. Un filtre dure 4 minutes."), TEXT("Swamp gas: the air is toxic, your mask protects you. A filter lasts 4 minutes."))
+				: bMask ? PF_TR(TEXT("Gaz du marais : le masque n'a plus de filtre. Il reste environ 20 secondes."), TEXT("Swamp gas: the mask is out of filters. About 20 seconds left."))
+				: PF_TR(TEXT("Gaz du marais : l'air est toxique. Mettez un masque à gaz ou sortez, il reste environ 20 secondes."), TEXT("Swamp gas: the air is toxic. Put on a gas mask or get out, about 20 seconds left.")));
+			Chat->BroadcastChatMessage(Message);
+		}
 	}
+	// Sortis du marais, montés dans un véhicule ou morts.
+	for (const TPair<TWeakObjectPtr<AFGCharacterPlayer>, int32>& Old : SwampPlayers)
+	{
+		AFGCharacterPlayer* Gone = Inside.Contains(Old.Key) ? nullptr : Old.Key.Get();
+		if (!Gone) { continue; }
+		Gone->SetIsInGasCloud(false);
+		UE_LOG(LogProjetFusion, Display, TEXT("[Marais] %s n'est plus dans le gaz"), *Gone->GetName());
+	}
+	SwampPlayers = MoveTemp(Inside);
 }
 
 void APFSitesSubsystem::UpdateGasLeaks()

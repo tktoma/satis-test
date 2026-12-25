@@ -496,6 +496,9 @@ namespace PFBalance
 	 *  d'autant (jeu : 240 points par filtre, donc 4 minutes de marais ; décidé le 24/12). */
 	constexpr float SwampGasDamage = 2.f;
 	constexpr float SwampTickSeconds = 2.f;
+	/** Sans protection, le gaz fait autant de fois plus mal (25/12, tktoma : « le marais est pas toxique ») : 5 points par seconde, mort en 20 s.
+	 *  Le gaz des piliers du jeu fait 10 points par seconde. Avec un masque, rien ne change : 1 point par seconde sur le filtre. */
+	constexpr float SwampNoMaskFactor = 5.f;
 	/** Fuites de gaz (2026-12-24, tktoma : « fuites de gaz près des sources d'hélium ») : LeaksPerZone dans chaque case de 400 m du marais,
 	 *  LeaksPerVent autour de chaque évent d'hélium. Jet : LeakDamage points tous les quarts de seconde, à moins de LeakRadius cm. */
 	constexpr int32 LeaksPerZone = 5;
