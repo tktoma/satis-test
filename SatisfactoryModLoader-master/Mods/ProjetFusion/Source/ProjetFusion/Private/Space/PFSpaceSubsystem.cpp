@@ -420,15 +420,36 @@ bool APFSpaceSubsystem::TriggerAntimatterExplosion(const FString& Cause, bool bS
 // ------------------------------------------------------------ Catapulte
 void APFSpaceSubsystem::UpdateCatapults()
 {
+	// Capsules en l'air, par catapulte. Une balise dont la catapulte a disparu sans démontage retombe tout de suite.
+	TMap<const AActor*, TArray<APFLandedCapsule*>> Flying;
+	for (TActorIterator<APFLandedCapsule> It(GetWorld()); It; ++It)
+	{
+		if (It->HasLanded()) { continue; }
+		if (IsValid(It->GetLauncher())) { Flying.FindOrAdd(It->GetLauncher()).Add(*It); }
+		else { It->Land(); }
+	}
 	for (TActorIterator<APFOrbitalCatapult> It(GetWorld()); It; ++It)
 	{
-		for (int32 Landed = It->UpdateFlights(UpdateInterval); Landed > 0; --Landed) { LandCapsule(It->GetActorLocation()); }
+		for (int32 Landed = It->UpdateFlights(UpdateInterval); Landed > 0; --Landed) { LandCapsule(*It); }
+
+		// Une balise par vol : un tir vient de partir, ou la partie date d'avant les balises posées au tir.
+		const TArray<float>& Flights = It->GetFlights();
+		TArray<APFLandedCapsule*> Marks;
+		if (const TArray<APFLandedCapsule*>* Known = Flying.Find(*It)) { Marks = *Known; }
+		Marks.RemoveAll([](const APFLandedCapsule* Mark) { return !IsValid(Mark) || Mark->HasLanded(); });
+		Marks.Sort([](const APFLandedCapsule& A, const APFLandedCapsule& B) { return A.GetFallIn() < B.GetFallIn(); });
+		for (int32 Index = 0; Index < Flights.Num(); ++Index)
+		{
+			if (Marks.IsValidIndex(Index)) { Marks[Index]->SetFallIn(Flights[Index]); }
+			else if (!MarkLanding(*It, Flights[Index])) { break; }
+		}
 	}
 }
 
-FVector APFSpaceSubsystem::LandCapsule(const FVector& LaunchSite)
+APFLandedCapsule* APFSpaceSubsystem::MarkLanding(APFOrbitalCatapult* Launcher, float FallIn)
 {
 	UWorld* World = GetWorld();
+	const FVector LaunchSite = Launcher->GetActorLocation();
 	// Un gisement au hasard : toujours sur la terre ferme, partout sur la carte.
 	TArray<FVector> Nodes;
 	for (TActorIterator<AFGResourceNode> It(World); It; ++It) { Nodes.Add(It->GetActorLocation()); }
@@ -441,27 +462,44 @@ FVector APFSpaceSubsystem::LandCapsule(const FVector& LaunchSite)
 		Where += FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
 	}
 
-	FHitResult Hit;
-	const FCollisionObjectQueryParams Objects(ECC_WorldStatic);
-	if (World->LineTraceSingleByObjectType(Hit, Where + FVector(0.f, 0.f, 50000.f), Where - FVector(0.f, 0.f, 50000.f), Objects))
-	{
-		Where = Hit.ImpactPoint + FVector(0.f, 0.f, 50.f);
-	}
-	else
-	{
-		Where.Z += 300.f; // terrain pas chargé : hauteur du gisement
-	}
+	const FTransform Place(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), Where);
+	APFLandedCapsule* Mark = World->SpawnActorDeferred<APFLandedCapsule>(APFLandedCapsule::StaticClass(), Place, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Mark) { return nullptr; }
+	Mark->Launch(Launcher, FallIn);
+	Mark->FinishSpawning(Place);
+	Announce(PF_PRINTF(TEXT("Capsule orbitale en orbite : elle retombera en X %.0f, Y %.0f (m) dans %d min. Son point de chute est sur la carte et la boussole."), TEXT("Orbital capsule in orbit: it will land at X %.0f, Y %.0f (m) in %d min. Its landing point is on the map and the compass."), Where.X / 100.f, Where.Y / 100.f, FMath::Max(1, FMath::CeilToInt(FallIn / 60.f))), FLinearColor(1.f, 0.28f, 0.03f));
+	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] en orbite, point de chute %s dans %.0f s, balise sur la carte : %s"), *Where.ToString(), FallIn, Mark->UpdateRepresentation() ? TEXT("oui") : TEXT("NON"));
+	return Mark;
+}
 
+void APFSpaceSubsystem::LandCapsule(APFOrbitalCatapult* Launcher)
+{
+	APFLandedCapsule* First = nullptr;
+	for (TActorIterator<APFLandedCapsule> It(GetWorld()); It; ++It)
+	{
+		if (It->HasLanded() || It->GetLauncher() != Launcher) { continue; }
+		if (!First || It->GetFallIn() < First->GetFallIn()) { First = *It; }
+	}
+	if (!First) { First = MarkLanding(Launcher, 0.f); }     // démontage juste après le tir : pas encore de balise
+	if (!First) { return; }
+	First->Land();
+	const FVector Where = First->GetActorLocation();
+	Announce(PF_PRINTF(TEXT("Capsule orbitale retombée en X %.0f, Y %.0f (m) : suivez sa balise, sur la carte et la boussole."), TEXT("Orbital capsule landed at X %.0f, Y %.0f (m): follow its beacon, on the map and the compass."), Where.X / 100.f, Where.Y / 100.f), FLinearColor(1.f, 0.28f, 0.03f));
+	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] retombée en %s"), *Where.ToString());
+}
+
+AFGCrate* APFSpaceSubsystem::SpawnCapsuleCrate(UWorld* World, const FVector& Where)
+{
 	UClass* CrateClass = LoadClass<AFGCrate>(nullptr, TEXT("/Game/FactoryGame/-Shared/Crate/BP_Crate.BP_Crate_C"));
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	AFGCrate* Crate = CrateClass ? World->SpawnActor<AFGCrate>(CrateClass, FTransform(Where), Params) : nullptr;
+	const FTransform Place(Where);
+	AFGCrate* Crate = CrateClass ? World->SpawnActorDeferred<AFGCrate>(CrateClass, Place, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn) : nullptr;
 	if (!Crate)
 	{
 		UE_LOG(LogProjetFusion, Error, TEXT("[Capsule] caisse du jeu introuvable (BP_Crate)"));
-		return Where;
+		return nullptr;
 	}
-	Crate->SetCrateType(EFGCrateType::CT_DismantleCrate);
+	Crate->SetCrateType(EFGCrateType::CT_DismantleCrate);     // avant BeginPlay : c'est là que le jeu crée son repère
+	Crate->FinishSpawning(Place);
 	Crate->SetAllowAddingItems(true);
 
 	// Butin extraterrestre (les disques durs ont leur propre capsule depuis le 25/12), et la capsule elle-même, cassée.
@@ -487,13 +525,8 @@ FVector APFSpaceSubsystem::LandCapsule(const FVector& LaunchSite)
 			}
 		}
 	}
-	if (APFLandedCapsule* Wreck = World->SpawnActor<APFLandedCapsule>(APFLandedCapsule::StaticClass(), FTransform(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), Where - FVector(0.f, 0.f, 50.f)), Params))
-	{
-		Wreck->SetCrate(Crate);
-	}
-	Announce(PF_PRINTF(TEXT("Capsule orbitale retombée en X %.0f, Y %.0f (m) : suivez sa balise. Caisse sur la boussole et la carte."), TEXT("Orbital capsule landed at X %.0f, Y %.0f (m): follow its beacon. The crate is on the compass and the map."), Where.X / 100.f, Where.Y / 100.f), FLinearColor(0.4f, 0.8f, 1.f));
 	UE_LOG(LogProjetFusion, Display, TEXT("[Capsule] caisse posée en %s"), *Where.ToString());
-	return Where;
+	return Crate;
 }
 
 void APFSpaceSubsystem::Announce(const FString& Text, const FLinearColor& Color) const

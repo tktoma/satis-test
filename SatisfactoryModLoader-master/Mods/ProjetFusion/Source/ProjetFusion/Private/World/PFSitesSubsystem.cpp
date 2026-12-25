@@ -1025,3 +1025,8 @@ void APFSitesSubsystem::BlackHoleTeleport(AFGCharacterPlayer* Player, bool bCarr
 		Chat->BroadcastChatMessage(Message);
 	}
 }
+
+bool PFGround::Find(UWorld* World, const FVector& Where, float TopZ, float BottomZ, FVector& OutPoint)
+{
+	return World && FindGround(World, Where, TopZ, BottomZ, OutPoint);
+}

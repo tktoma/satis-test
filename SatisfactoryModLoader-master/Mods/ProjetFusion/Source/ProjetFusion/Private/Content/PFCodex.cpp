@@ -245,7 +245,7 @@ void PFCodex::CreateMessages()
 		LOCTEXT("Codex_Cata_T", "La catapulte orbitale envoie des capsules en orbite basse. Elles ne reviennent pas où on les attend.\n\n"
 			"• Une capsule orbitale : 1 balise, 2 sondes d'extraction et 2 charges de propulsion.\n"
 			"• Il faut 10 minutes pour charger le tir. Elle reste ensuite 10 minutes en orbite, puis retombe n'importe où sur la carte, à 100 m du tir au moins.\n"
-			"• Suivez sa balise lumineuse : la caisse est aussi sur la boussole et la carte, avec sa position dans le chat.\n"
+			"• Son point de chute est marqué sur la carte et la boussole dès le tir. Une fois sur place, suivez sa balise lumineuse.\n"
 			"• Dedans : des Somersloops, des sphères de Mercer et la capsule cassée.\n"
 			"• Une capsule cassée se recycle (machine de tri, assembleuse) ou se broie."));
 

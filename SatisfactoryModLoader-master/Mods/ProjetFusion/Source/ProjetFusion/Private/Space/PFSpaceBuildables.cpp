@@ -10,6 +10,7 @@
 #include "FGPowerConnectionComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Curves/CurveFloat.h"
 #include "Net/UnrealNetwork.h"
 #include "Misc/ScopeRWLock.h"
 #include "UI/PFThermalWindow.h"
@@ -264,8 +265,39 @@ void APFMagneticTrap::DestroyAntimatter()
 }
 
 // ===================================================== Catapulte orbitale
+void APFOrbitalCatapult::BeginPlay()
+{
+	// Une courbe par machine, à la place de celle du Blueprint (pic au milieu du cycle). Toujours quatre clés, de 0 à 1 : seuls leurs temps changent.
+	UCurveFloat* Curve = NewObject<UCurveFloat>(this, NAME_None, RF_Transient);
+	for (const FVector2f& Key : { FVector2f(0.f, 0.f), FVector2f(0.5f, 1.f), FVector2f(0.6f, 0.f), FVector2f(1.f, 0.f) })
+	{
+		Curve->FloatCurve.SetKeyInterpMode(Curve->FloatCurve.AddKey(Key.X, Key.Y), RCIM_Linear);
+	}
+	mPowerConsumptionCurve = Curve;
+	AimPowerCurve();
+	Super::BeginPlay();
+}
+
+void APFOrbitalCatapult::AimPowerCurve()
+{
+	const TSubclassOf<UFGRecipe> Recipe = GetCurrentRecipe();
+	if (!Recipe || !mPowerConsumptionCurve || mPowerConsumptionCurve->FloatCurve.Keys.Num() != 4) { return; }
+	const float Cycle = FMath::Max(GetProductionCycleTime(), 1.f);
+	const float Launch = FMath::Clamp(PlanFlight(Cycle, !Recipe->IsChildOf(UPFRecipe_LancementCapsule::StaticClass())).Launch / Cycle, 0.01f, 0.99f);
+	TArray<FRichCurveKey>& Keys = mPowerConsumptionCurve->FloatCurve.Keys;
+	Keys[1].Time = Launch;
+	Keys[2].Time = Launch + FMath::Min(0.005f, 0.5f * (1.f - Launch));     // retour au minimum en 3 s sur un cycle de 10 min
+}
+
+void APFOrbitalCatapult::Factory_StartProducing()
+{
+	AimPowerCurve();
+	Super::Factory_StartProducing();
+}
+
 void APFOrbitalCatapult::Factory_TickProducing(float dt)
 {
+	AimPowerCurve();
 	Super::Factory_TickProducing(dt);
 	// Fin de cycle = la progression repart de zéro. Lancement de capsule : la caisse est posée sur le thread de jeu.
 	const float Progress = GetProductionProgress();
@@ -318,7 +350,7 @@ void APFOrbitalCatapult::Dismantle_Implementation()
 	{
 		if (APFSpaceSubsystem* Space = APFSpaceSubsystem::Get(this))
 		{
-			for (int32 Left = Flights.Num() + PendingLaunches.Set(0); Left > 0; --Left) { Space->LandCapsule(GetActorLocation()); }
+			for (int32 Left = Flights.Num() + PendingLaunches.Set(0); Left > 0; --Left) { Space->LandCapsule(this); }
 		}
 		Flights.Reset();
 	}

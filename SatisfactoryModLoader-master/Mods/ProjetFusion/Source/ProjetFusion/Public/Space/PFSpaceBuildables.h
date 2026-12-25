@@ -118,6 +118,8 @@ class PROJETFUSION_API APFOrbitalCatapult : public AFGBuildableManufacturerVaria
 public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Dismantle_Implementation() override;
+	virtual void BeginPlay() override;
+	virtual void Factory_StartProducing() override;
 
 	/** Étapes d'un cycle, en secondes : tir, retour au-dessus de la catapulte (parachute), pose, descente dans le tube. Partagé par les
 	 *  animations, les sons et la fenêtre. */
@@ -132,6 +134,9 @@ protected:
 	virtual void Factory_TickProducing(float dt) override;
 	/** Recette sans produit (lancement de capsule) : rien à répartir sur les sorties. */
 	virtual bool AssignOutputAccessIndices(TSubclassOf<UFGRecipe> Recipe) override;
+
+	/** La puissance monte jusqu'au tir, puis retombe au minimum : déplace les clés de la courbe selon la recette et la durée du cycle. */
+	void AimPowerCurve();
 
 	/** Lancements terminés, comptés par le thread de l'usine. */
 	FThreadSafeCounter PendingLaunches;

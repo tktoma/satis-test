@@ -212,8 +212,8 @@ void UPFOrbitWidget::DressLaunch()
 	if (UTextBlock* Title = Cast<UTextBlock>(Inside(Info, TEXT("mItemName")))) { Title->SetText(UFGRecipe::GetRecipeName(UPFRecipe_LancementCapsule::StaticClass())); }
 	if (URichTextBlock* Text = Cast<URichTextBlock>(Inside(Info, TEXT("mRichTextBlock"))))
 	{
-		Text->SetText(FText::FromString(PF_TR(TEXT("La capsule ne revient pas : après 10 minutes en orbite, elle retombe au hasard sur la carte avec 1 à 2 Somersloops, 2 à 5 sphères de Mercer et la capsule cassée. La caisse est marquée sur la carte."),
-			TEXT("The capsule does not come back: after 10 minutes in orbit it lands at random on the map with 1 to 2 Somersloops, 2 to 5 Mercer Spheres and the broken capsule. The crate is marked on the map."))));
+		Text->SetText(FText::FromString(PF_TR(TEXT("La capsule ne revient pas : après 10 minutes en orbite, elle retombe au hasard sur la carte avec 1 à 2 Somersloops, 2 à 5 sphères de Mercer et la capsule cassée. Son point de chute est sur la carte dès le tir."),
+			TEXT("The capsule does not come back: after 10 minutes in orbit it lands at random on the map with 1 to 2 Somersloops, 2 to 5 Mercer Spheres and the broken capsule. Its landing point is on the map as soon as it is launched."))));
 	}
 	if (UImage* Preview = Cast<UImage>(Inside(Info, TEXT("mPreviewIcon"))))
 	{

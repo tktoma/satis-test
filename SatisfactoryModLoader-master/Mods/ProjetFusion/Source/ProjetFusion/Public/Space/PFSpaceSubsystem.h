@@ -48,8 +48,10 @@ public:
 
 	/** Explosion d'antimatière : flash blanc, tous les joueurs meurent. Faux si une explosion vient d'avoir lieu. */
 	bool TriggerAntimatterExplosion(const FString& Cause, bool bSoundAlreadyPlaying = false);
-	/** Une capsule orbitale retombe : caisse de butin et balise, au hasard sur la carte, à CapsuleMinDistance du tir ou plus. Renvoie sa position. */
-	FVector LandCapsule(const FVector& LaunchSite);
+	/** Une capsule orbitale de cette catapulte retombe, à l'endroit marqué sur la carte depuis le tir. */
+	void LandCapsule(class APFOrbitalCatapult* Launcher);
+	/** Butin d'une capsule retombée : caisse du jeu, remplie. Nul si la caisse du jeu est introuvable. */
+	static class AFGCrate* SpawnCapsuleCrate(UWorld* World, const FVector& Where);
 
 private:
 	void Update();
@@ -63,6 +65,8 @@ private:
 	void ScanSlice();
 	void ScanBuildable(AFGBuildable* Buildable);
 	void UpdateCatapults();
+	/** Point de chute au hasard, à CapsuleMinDistance du tir ou plus : la balise y est posée tout de suite (carte et boussole). */
+	class APFLandedCapsule* MarkLanding(class APFOrbitalCatapult* Launcher, float FallIn);
 	/** Message dans le chat, expéditeur « Projet Fusion ». */
 	void Announce(const FString& Text, const FLinearColor& Color) const;
 

@@ -419,7 +419,7 @@ namespace PFBalance
 	/** Antimatière : électricité variable dans l'accumulateur. */
 	constexpr float AntimatiereMinMW = 5000.f;
 	constexpr float AntimatierePlageMW = 15000.f;
-	/** Catapulte orbitale : de Min à Min + Plage MW au fil du cycle (pic au lancement : courbe du Blueprint). */
+	/** Catapulte orbitale : monte de Min à Min + Plage MW jusqu'au tir, puis retombe à Min (APFOrbitalCatapult::AimPowerCurve). */
 	constexpr float CatapultMinMW = 2000.f;
 	constexpr float CatapultPlageMW = 28000.f;
 	/** Capsule orbitale : retombe à cette distance (cm) d'un gisement tiré au hasard. */

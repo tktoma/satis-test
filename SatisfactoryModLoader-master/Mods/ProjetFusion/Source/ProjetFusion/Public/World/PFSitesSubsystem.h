@@ -23,6 +23,12 @@ struct FPFSite
 	EResourcePurity Purity = RP_Normal;
 };
 
+/** Sol réel à la verticale d'un point (cm) : ni volume, ni objet invisible. Faux tant que le terrain n'est pas chargé. */
+namespace PFGround
+{
+	bool Find(UWorld* World, const FVector& Where, float TopZ, float BottomZ, FVector& OutPoint);
+}
+
 /**
  * Pose les gisements de lithium, le gisement unique de terres rares et les sources d'hélium.
  * Deux sources de positions :
