@@ -63,7 +63,7 @@ private:
 	float Deploye = 1.f;            // colonne entre l'ascenseur et l'Arche
 	bool bAscenseur = true;
 	float Lumiere = 1.f;
-	int32 Ouverture = 1;
+	int32 Ouverture = 3;
 	bool bToutesOuvertures = false;
 	float Minuterie = 0.f;
 	float DernierLancement = -1.f;

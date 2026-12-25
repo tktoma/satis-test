@@ -6,7 +6,7 @@
 /**
  * Ouverture de la faille de la phase 6 (25/12, tktoma : « l'intro de notre trou de ver n'est pas assez naturelle, teste des trucs »).
  * Avant (style 0), une image complète était étirée : une fente, puis un zoom brusque, trois secondes après l'effet du jeu (191,8 s).
- * Maintenant le trou grandit depuis son centre (Ouvert, dans M_PFArcheFaille), en même temps que l'effet du jeu. Au choix : /pf_arche faille 1 à 4.
+ * Maintenant le trou grandit depuis son centre (Ouvert, dans M_PFArcheFaille), en même temps que l'effet du jeu. tktoma a gardé le 3 (implosion), les autres restent à essayer avec /pf_arche faille.
  * Calcul pur (temps de Sequence_PA_Launch -> réglages) : le même fichier sert à l'aperçu hors du jeu.
  */
 struct FPFArcheOuverture
