@@ -6,6 +6,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/MeshComponent.h"
+#include "StaticMeshResources.h"
 #include "Components/BoxComponent.h"
 #include "Content/PFContentBase.h"
 #include "FGBuildableSubsystem.h"
@@ -268,6 +269,17 @@ void APFThermalCable::PlaceConnectionsAtEnds()
 	Place(mConnection1, Last, 1.f);
 }
 
+/** Niveaux de détail de loin (à partir du 3e, environ 140 m) : pas d'ombre. L'éditeur n'enregistre pas ce réglage, on le pose ici (25/12). */
+static void CutFarShadows(UStaticMesh* Mesh)
+{
+	FStaticMeshRenderData* Data = Mesh ? Mesh->GetRenderData() : nullptr;
+	if (!Data) { return; }
+	for (int32 Level = 2; Level < Data->LODResources.Num(); ++Level)
+	{
+		for (FStaticMeshSection& Section : Data->LODResources[Level].Sections) { Section.bCastShadow = false; }
+	}
+}
+
 void APFThermalCable::BuildVisualMeshes()
 {
 	if (IsNetMode(NM_DedicatedServer) || !mMesh || !mSplineComponent) { return; }
@@ -275,6 +287,7 @@ void APFThermalCable::BuildVisualMeshes()
 	for (USplineMeshComponent* Old : VisualMeshes) { if (Old) { Old->DestroyComponent(); } }
 	VisualMeshes.Reset();
 
+	CutFarShadows(mMesh);
 	// Le composant spline est rempli par la classe de base pendant son BeginPlay.
 	if (mSplineComponent->GetNumberOfSplinePoints() < 2) { return; }
 
@@ -302,7 +315,7 @@ void APFThermalCable::BuildVisualMeshes()
 		Segment->SetForwardAxis(ESplineMeshAxis::X, false);
 		Segment->SetStartAndEnd(P0, T0, P1, T1, false);
 		Segment->SetCollisionEnabled(ECollisionEnabled::NoCollision); // la collision est gérée par la classe de base
-		Segment->SetCastShadow(true);      // coupée de loin par les niveaux de détail du modèle (Outils/pf_optimise.py)
+		Segment->SetCastShadow(true);      // coupée de loin, voir CutFarShadows
 		Segment->SetCullDistance(60000.f); // 600 m : 32 cm d'épaisseur, moins d'un point à l'écran
 		Segment->RegisterComponent();
 		Segment->UpdateMesh();

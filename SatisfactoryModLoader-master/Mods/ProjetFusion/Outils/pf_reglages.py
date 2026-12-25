@@ -52,9 +52,8 @@ def taille(texture):
 # ---------------------------------------------------------------- niveaux de détail (part des triangles, part de l'écran)
 MACHINES = ((1.0, 1.0), (0.5, 0.15), (0.2, 0.05), (0.07, 0.015))
 OBJETS = ((1.0, 1.0), (0.5, 0.08), (0.2, 0.025))
-# Câbles thermiques, par tronçon de 2 m : changement à environ 60, 140 et 300 m. Plus d'ombre à partir du 3e niveau (140 m).
+# Câbles thermiques, par tronçon de 2 m : changement à environ 60, 140 et 300 m (sans ombre à partir de 140 m : PFThermal.cpp).
 CABLES = ((1.0, 1.0), (0.5, 0.03), (0.2, 0.0127), (0.08, 0.006))
-CABLES_OMBRE = 2     # nombre de niveaux qui gardent leur ombre
 # Courbés le long d'un tracé, effets, structure de l'Arche, pièces tenues devant la caméra : jamais simplifiés.
 SANS_NIVEAUX = ("SM_CableThermique", "SM_ConvoyeurMagnetique", "SM_TuyauMk3", "SM_PF_", "SM_Arche_", "SM_PistoletLaser_", "SM_NobeliskTrouNoir_", "SM_NobeliskNeutrons_")
 
@@ -77,15 +76,12 @@ def niveaux(mesh, reglages, meme_courbe=False):
 
 
 def cable(mesh):
-    """Câble thermique : niveaux de détail, et pas d'ombre de loin (25/12). Renvoie vrai si quelque chose a changé."""
+    """Câble thermique : niveaux de détail (25/12). Renvoie vrai si quelque chose a changé."""
     if not niveaux(mesh, CABLES, True):
         return False
     editeur = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     if editeur.get_lod_count(mesh) != len(CABLES):
         raise RuntimeError("%d niveaux de détail au lieu de %d" % (editeur.get_lod_count(mesh), len(CABLES)))
-    for niveau in range(CABLES_OMBRE, len(CABLES)):
-        for section in range(mesh.get_num_sections(niveau)):
-            editeur.enable_section_cast_shadow(mesh, False, niveau, section)
     return True
 
 

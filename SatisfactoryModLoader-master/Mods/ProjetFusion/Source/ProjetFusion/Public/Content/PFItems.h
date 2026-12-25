@@ -35,7 +35,7 @@ public:
 	/** Nom de la texture d'icône, sans préfixe ni chemin. */
 	FString IconName;
 
-	void PFSetup(const FText& Name, const FText& Desc, EResourceForm Form, EStackSize Stack, const FColor& Color = FColor::White);
+	void PFSetup(const FText& Name, const FText& Desc, EResourceForm Form, EStackSize Stack, const FColor& Color = FColor::White, uint8 Glow = 0);
 	void PFSetEnergy(float EnergyMJ) { mEnergyValue = EnergyMJ; }
 	/** Énergie d'un objet quelconque, du jeu compris (champ protégé de la classe du jeu). */
 	static float& PFEnergyOf(UFGItemDescriptor* Item) { return Item->*(&UPFItemBase::mEnergyValue); }

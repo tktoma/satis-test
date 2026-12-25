@@ -8,7 +8,7 @@
 void UPFItemBase::PFSetConveyorMesh(UStaticMesh* Mesh) { mConveyorMesh = Mesh; }
 void UPFResourceBase::PFSetConveyorMesh(UStaticMesh* Mesh) { mConveyorMesh = Mesh; }
 
-void UPFItemBase::PFSetup(const FText& Name, const FText& Desc, EResourceForm Form, EStackSize Stack, const FColor& Color)
+void UPFItemBase::PFSetup(const FText& Name, const FText& Desc, EResourceForm Form, EStackSize Stack, const FColor& Color, uint8 Glow)
 {
 	mUseDisplayNameAndDescription = true;
 	mDisplayName = Name;
@@ -18,8 +18,11 @@ void UPFItemBase::PFSetup(const FText& Name, const FText& Desc, EResourceForm Fo
 	// Taille de pile en cache (refixée au démarrage de la partie, voir FPFContent::Apply).
 	mCachedStackSize = PFStackSizeValue(mStackSize);
 	mCanBeDiscarded = true;
-	if (Form == EResourceForm::RF_LIQUID) { mFluidColor = Color; }
-	if (Form == EResourceForm::RF_GAS) { mFluidColor = Color; mGasColor = Color; }
+	// L'alpha n'est pas la transparence : c'est la lueur de l'indicateur des tuyaux (MM_PipeIndicator_01 : LiquidColorEmissive,
+	// GasColorEmissive). Un FColor(r, g, b) vaut 255 : tout brillait et virait au jaune pâle (25/12, hélium et méthane confondus).
+	// Le jeu met 0 presque partout, 150 au plus et environ quatre fois moins pour la couleur du gaz.
+	if (Form == EResourceForm::RF_LIQUID || Form == EResourceForm::RF_GAS) { mFluidColor = FColor(Color.R, Color.G, Color.B, Glow); }
+	if (Form == EResourceForm::RF_GAS) { mGasColor = FColor(Color.R, Color.G, Color.B, static_cast<uint8>(Glow / 4)); }
 }
 
 void UPFResourceBase::PFSetup(const FText& Name, const FText& Desc, const FLinearColor& PingColor)
@@ -143,26 +146,26 @@ UPFDesc_EauLourde::UPFDesc_EauLourde()
 UPFDesc_AzoteLiquide::UPFDesc_AzoteLiquide()
 {
 	IconName = TEXT("AzoteLiquide");
-	PFSetup(LOCTEXT("AzoteLiquide", "Azote liquide"), LOCTEXT("AzoteLiquide_D", "-196 °C. Le meilleur refroidissement, mais il s'évapore en azote gazeux."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(120, 205, 250));
+	PFSetup(LOCTEXT("AzoteLiquide", "Azote liquide"), LOCTEXT("AzoteLiquide_D", "-196 °C. Le meilleur refroidissement, mais il s'évapore en azote gazeux."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(165, 230, 255));
 }
 
 UPFDesc_EauChaude::UPFDesc_EauChaude()
 {
 	IconName = TEXT("EauChaude");
-	PFSetup(LOCTEXT("EauChaude", "Eau chaude"), LOCTEXT("EauChaude_D", "Eau réchauffée par un refroidisseur. À refroidir dans une tour ou à passer dans une turbine."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(222, 96, 74));
+	PFSetup(LOCTEXT("EauChaude", "Eau chaude"), LOCTEXT("EauChaude_D", "Eau réchauffée par un refroidisseur. À refroidir dans une tour ou à passer dans une turbine."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(255, 140, 120));
 }
 
 // ----------------------------------------------------------------------- Gaz
 UPFDesc_AirAmbiant::UPFDesc_AirAmbiant()
 {
 	IconName = TEXT("AirAmbiant");
-	PFSetup(LOCTEXT("AirAmbiant", "Air ambiant"), LOCTEXT("AirAmbiant_D", "78 % d'azote, 21 % d'oxygène, 1 % d'argon. La machine de tri en extrait l'oxygène et l'argon ; l'azote s'échappe."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(206, 212, 218));
+	PFSetup(LOCTEXT("AirAmbiant", "Air ambiant"), LOCTEXT("AirAmbiant_D", "78 % d'azote, 21 % d'oxygène, 1 % d'argon. La machine de tri en extrait l'oxygène et l'argon ; l'azote s'échappe."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(225, 238, 250));
 }
 
 UPFDesc_Oxygene::UPFDesc_Oxygene()
 {
 	IconName = TEXT("Oxygene");
-	PFSetup(LOCTEXT("Oxygene", "Oxygène"), LOCTEXT("Oxygene_D", "Comburant : améliore l'acier, l'oxycoupage de l'aluminium et les carburants."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 190, 255));
+	PFSetup(LOCTEXT("Oxygene", "Oxygène"), LOCTEXT("Oxygene_D", "Comburant : améliore l'acier, l'oxycoupage de l'aluminium et les carburants."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(60, 150, 255));
 }
 
 // ============================================ Pièces de l'Arche (prototype, 2026-12-11)
@@ -238,51 +241,51 @@ UPFDesc_BatteriePhotonique::UPFDesc_BatteriePhotonique()
 UPFDesc_Plasma::UPFDesc_Plasma()
 {
 	IconName = TEXT("Plasma");
-	PFSetup(LOCTEXT("Plasma", "Plasma"), LOCTEXT("Plasma_D", "Hydrogène ionisé par le SAM dans le convertisseur. Matière première des charges de neutrons."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 90, 220));
+	PFSetup(LOCTEXT("Plasma", "Plasma"), LOCTEXT("Plasma_D", "Hydrogène ionisé par le SAM dans le convertisseur. Matière première des charges de neutrons."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 90, 220), 150);
 }
 
 // 2026-12-11 : hydrogène (électrolyse de l'eau) et ammoniac (procédé Haber-Bosch)
 UPFDesc_Hydrogene::UPFDesc_Hydrogene()
 {
 	IconName = TEXT("Hydrogene");
-	PFSetup(LOCTEXT("Hydrogene", "Hydrogène"), LOCTEXT("Hydrogene_D", "Gaz très léger, obtenu par électrolyse de l'eau. Sert à l'ammoniac, à l'hydrocraquage du résidu de pétrole lourd et au plasma."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 226, 232));
+	PFSetup(LOCTEXT("Hydrogene", "Hydrogène"), LOCTEXT("Hydrogene_D", "Gaz très léger, obtenu par électrolyse de l'eau. Sert à l'ammoniac, à l'hydrocraquage du résidu de pétrole lourd et au plasma."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 238, 240));
 }
 
 UPFDesc_Ammoniac::UPFDesc_Ammoniac()
 {
 	IconName = TEXT("Ammoniac");
-	PFSetup(LOCTEXT("Ammoniac", "Ammoniac"), LOCTEXT("Ammoniac_D", "Hydrogène + azote (procédé Haber-Bosch). Brûlé avec de l'oxygène, il donne de l'acide nitrique (procédé Ostwald). Bon réfrigérant : il tourne presque sans perte dans un refroidisseur."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(170, 220, 200));
+	PFSetup(LOCTEXT("Ammoniac", "Ammoniac"), LOCTEXT("Ammoniac_D", "Hydrogène + azote (procédé Haber-Bosch). Brûlé avec de l'oxygène, il donne de l'acide nitrique (procédé Ostwald). Bon réfrigérant : il tourne presque sans perte dans un refroidisseur."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(125, 195, 165));
 }
 
 UPFDesc_Argon::UPFDesc_Argon()
 {
 	IconName = TEXT("Argon");
-	PFSetup(LOCTEXT("Argon", "Argon"), LOCTEXT("Argon_D", "Gaz inerte, protège les soudures."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(190, 120, 255));
+	PFSetup(LOCTEXT("Argon", "Argon"), LOCTEXT("Argon_D", "Gaz inerte, protège les soudures."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(175, 105, 255));
 }
 
 UPFDesc_GazToxique::UPFDesc_GazToxique()
 {
 	IconName = TEXT("GazToxique");
-	PFSetup(LOCTEXT("GazToxique", "Gaz toxique"), LOCTEXT("GazToxique_D", "Gaz soufré. Lavé au mélangeur, il donne de l'acide sulfurique ; avec de l'oxygène, du soufre."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(150, 200, 60));
+	PFSetup(LOCTEXT("GazToxique", "Gaz toxique"), LOCTEXT("GazToxique_D", "Gaz soufré. Lavé au mélangeur, il donne de l'acide sulfurique ; avec de l'oxygène, du soufre."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(135, 195, 40));
 }
 
 UPFDesc_Deuterium::UPFDesc_Deuterium()
 {
 	IconName = TEXT("Deuterium");
-	PFSetup(LOCTEXT("Deuterium", "Deutérium"), LOCTEXT("Deuterium_D", "Hydrogène lourd extrait de l'eau lourde. Carburant de fusion."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 150, 200));
+	PFSetup(LOCTEXT("Deuterium", "Deutérium"), LOCTEXT("Deuterium_D", "Hydrogène lourd extrait de l'eau lourde. Carburant de fusion."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 130, 185));
 }
 
 UPFDesc_Tritium::UPFDesc_Tritium()
 {
 	IconName = TEXT("Tritium");
-	PFSetup(LOCTEXT("Tritium", "Tritium"), LOCTEXT("Tritium_D", "Hydrogène radioactif produit en irradiant du lithium. Carburant de fusion."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 255, 150));
+	PFSetup(LOCTEXT("Tritium", "Tritium"), LOCTEXT("Tritium_D", "Hydrogène radioactif produit en irradiant du lithium. Carburant de fusion."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 255, 150), 60);
 	PFSetRadioactive(0.1f);
 }
 
 UPFDesc_Helium::UPFDesc_Helium()
 {
 	IconName = TEXT("Helium");
-	PFSetup(LOCTEXT("Helium", "Hélium"), LOCTEXT("Helium_D", "Gaz rare. Refroidit les aimants supraconducteurs."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 222, 40));
+	PFSetup(LOCTEXT("Helium", "Hélium"), LOCTEXT("Helium_D", "Gaz rare. Refroidit les aimants supraconducteurs."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 205, 0));
 }
 
 UPFDesc_GazHelium::UPFDesc_GazHelium()
@@ -294,7 +297,7 @@ UPFDesc_GazHelium::UPFDesc_GazHelium()
 UPFDesc_CO2::UPFDesc_CO2()
 {
 	IconName = TEXT("CO2");
-	PFSetup(LOCTEXT("CO2", "Dioxyde de carbone"), LOCTEXT("CO2_D", "Dégagé par le calcaire. Se transforme en glace carbonique."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(104, 108, 114));
+	PFSetup(LOCTEXT("CO2", "Dioxyde de carbone"), LOCTEXT("CO2_D", "Dégagé par le calcaire. Se transforme en glace carbonique."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(120, 132, 150));
 }
 
 UPFDesc_Methane::UPFDesc_Methane()
@@ -368,25 +371,25 @@ UPFDesc_VerreNucleaire::UPFDesc_VerreNucleaire()
 UPFDesc_SaumureLithium::UPFDesc_SaumureLithium()
 {
 	IconName = TEXT("SaumureLithium");
-	PFSetup(LOCTEXT("SaumureLithium", "Saumure de lithium"), LOCTEXT("SaumureLithium_D", "Lithium dissous dans l'acide. Le CO2 en précipite le carbonate."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(244, 196, 214));
+	PFSetup(LOCTEXT("SaumureLithium", "Saumure de lithium"), LOCTEXT("SaumureLithium_D", "Lithium dissous dans l'acide. Le CO2 en précipite le carbonate."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(250, 185, 205));
 }
 
 UPFDesc_SolutionTerresRares::UPFDesc_SolutionTerresRares()
 {
 	IconName = TEXT("SolutionTerresRares");
-	PFSetup(LOCTEXT("SolutionTerresRares", "Solution de terres rares"), LOCTEXT("SolutionTerresRares_D", "Terres rares dissoutes dans l'acide sulfurique. À calciner en oxyde."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(170, 110, 190));
+	PFSetup(LOCTEXT("SolutionTerresRares", "Solution de terres rares"), LOCTEXT("SolutionTerresRares_D", "Terres rares dissoutes dans l'acide sulfurique. À calciner en oxyde."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(160, 90, 175));
 }
 
 UPFDesc_AcideBorique::UPFDesc_AcideBorique()
 {
 	IconName = TEXT("AcideBorique");
-	PFSetup(LOCTEXT("AcideBorique", "Acide borique"), LOCTEXT("AcideBorique_D", "Bore dissous dans l'eau. Modère la fission dans les cellules d'uranium."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(206, 226, 70));
+	PFSetup(LOCTEXT("AcideBorique", "Acide borique"), LOCTEXT("AcideBorique_D", "Bore dissous dans l'eau. Modère la fission dans les cellules d'uranium."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(200, 255, 100));
 }
 
 UPFDesc_CarburantOxygene::UPFDesc_CarburantOxygene()
 {
 	IconName = TEXT("CarburantOxygene");
-	PFSetup(LOCTEXT("CarburantOxygene", "Carburant oxygéné"), LOCTEXT("CarburantOxygene_D", "Carburant enrichi en oxygène : brûle mieux. Accepté par le générateur à carburant, et en bidon par les véhicules et le jetpack."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(226, 62, 34));
+	PFSetup(LOCTEXT("CarburantOxygene", "Carburant oxygéné"), LOCTEXT("CarburantOxygene_D", "Carburant enrichi en oxygène : brûle mieux. Accepté par le générateur à carburant, et en bidon par les véhicules et le jetpack."), EResourceForm::RF_LIQUID, EStackSize::SS_FLUID, FColor(255, 75, 55));
 	PFSetEnergy(PFBalance::CarburantOxygeneEnergyMJPerM3 / 1000.f);
 }
 
@@ -420,7 +423,7 @@ UPFDesc_BobineAimants::UPFDesc_BobineAimants()
 UPFDesc_MethaneBrut::UPFDesc_MethaneBrut()
 {
 	IconName = TEXT("MethaneBrut");
-	PFSetup(LOCTEXT("MethaneBrut", "Méthane brut"), LOCTEXT("MethaneBrut_D", "Méthane humide et soufré, tel qu'il sort du marais ou de la mine. Ne brûle pas : à épurer à la raffinerie avec du calcaire."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(96, 104, 50));
+	PFSetup(LOCTEXT("MethaneBrut", "Méthane brut"), LOCTEXT("MethaneBrut_D", "Méthane humide et soufré, tel qu'il sort du marais ou de la mine. Ne brûle pas : à épurer à la raffinerie avec du calcaire."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(98, 96, 34));
 }
 
 UPFDesc_DechetsIrradies::UPFDesc_DechetsIrradies()
@@ -515,7 +518,7 @@ UPFDesc_BidonEauLourde::UPFDesc_BidonEauLourde()
 UPFDesc_PlasmaQG::UPFDesc_PlasmaQG()
 {
 	IconName = TEXT("PlasmaQG");
-	PFSetup(LOCTEXT("PlasmaQG", "Plasma quark-gluon"), LOCTEXT("PlasmaQG_D", "État de la matière d'avant les atomes, obtenu en comprimant du plasma avec une charge de neutrons dans l'accumulateur. Base du neutronium, des monopôles et de la matière étrange."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 128, 22));
+	PFSetup(LOCTEXT("PlasmaQG", "Plasma quark-gluon"), LOCTEXT("PlasmaQG_D", "État de la matière d'avant les atomes, obtenu en comprimant du plasma avec une charge de neutrons dans l'accumulateur. Base du neutronium, des monopôles et de la matière étrange."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(255, 160, 70), 150);
 }
 
 UPFDesc_BlocCompresse::UPFDesc_BlocCompresse()
@@ -587,7 +590,7 @@ UPFDesc_PoussiereEtoile::UPFDesc_PoussiereEtoile()
 UPFDesc_Helium3::UPFDesc_Helium3()
 {
 	IconName = TEXT("Helium3");
-	PFSetup(LOCTEXT("Helium3", "Hélium-3"), LOCTEXT("Helium3_D", "Isotope léger de l'hélium, rapporté par les sondes. Pastilles D-³He pour la centrale à fusion."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(200, 255, 230));
+	PFSetup(LOCTEXT("Helium3", "Hélium-3"), LOCTEXT("Helium3_D", "Isotope léger de l'hélium, rapporté par les sondes. Pastilles D-³He pour la centrale à fusion."), EResourceForm::RF_GAS, EStackSize::SS_FLUID, FColor(205, 255, 232));
 }
 
 UPFDesc_AlliageIrNeutronium::UPFDesc_AlliageIrNeutronium()

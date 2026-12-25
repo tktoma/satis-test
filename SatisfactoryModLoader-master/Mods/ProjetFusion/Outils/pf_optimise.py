@@ -5,7 +5,7 @@ Projet Fusion — OPTIMISATION du contenu importé (2026-12-24, demande de tktom
 Lancé par pf_tout.py, ou seul : Tools > Execute Python Script... > Mods/ProjetFusion/Outils/pf_optimise.py
 À relancer après chaque import. Relançable sans risque : ne touche que ce qui n'est pas déjà réglé.
 
-  1. Icônes en BC7 (4 fois moins de mémoire).            4. Collision simplifiée des neuf grosses machines.
+  1. Icônes en BC7 (4 fois moins de mémoire).            4. Collision des neuf grosses machines et du réservoir.
   2. Textures trop grandes pour leur usage.              5. Sons : compression, sons courts rangés avec leur fiche.
   3. Niveaux de détail : objets, machines, câbles.       6. Matériau du convoyeur magnétique, fichiers qui ne servent plus.
 Rapport : Saved/ProjetFusion_optimise.txt
@@ -97,7 +97,7 @@ for m in cables:
         if change and not eal.save_loaded_asset(m, False):
             raise RuntimeError("pas enregistré")
         n = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).get_lod_count(m)
-        dit("OK", "%s : %s triangles selon la distance%s" % (m.get_name(), " / ".join(str(m.get_num_triangles(i)) for i in range(n)), "" if change else " (déjà réglé)"))
+        dit("OK", "%s : %d niveaux de détail%s" % (m.get_name(), n, "" if change else " (déjà réglé)"))
     except Exception as e:
         dit("ERREUR", "%s : %s" % (m.get_name(), e))
 
@@ -139,8 +139,8 @@ def collision(chemin):
 
 
 fichiers = sorted(glob.glob(os.path.join(MOD, "Modeles3D", "Machines", "*", "collision", "SM_*_Collision.fbx")))
-if len(fichiers) != 9:
-    dit("ERREUR", "collisions : %d fichiers au lieu de 9" % len(fichiers))
+if len(fichiers) != 10:
+    dit("ERREUR", "collisions : %d fichiers au lieu de 10" % len(fichiers))
 for f in fichiers:
     try:
         collision(f)

@@ -13,7 +13,7 @@ def samples(bm,n,rng):
     i=rng.choice(len(V),n,p=A/A.sum()); r=rng.random((n,2)); m=r.sum(1)>1; r[m]=1-r[m]; return V[i,0]+(V[i,1]-V[i,0])*r[:,:1]+(V[i,2]-V[i,0])*r[:,1:]
 def dist(P,tree): return np.array([ (lambda q:9. if q[3] is None else q[3])(tree.find_nearest(p)) for p in P])
 def run(nom,lim=.09,angle=.09):
-    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=R+nom+'/SM_'+nom+'.fbx')
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=next(f for f in (R+nom+'/SM_'+nom+'.fbx',R+'../'+nom+'/SM_'+nom+'.fbx') if os.path.exists(f)))
     o=[x for x in bpy.data.objects if x.type=='MESH' and not x.name.startswith('UCX')]; assert len(o)==1; o=o[0]
     for x in list(bpy.data.objects):
         if x is not o: bpy.data.objects.remove(x)
@@ -55,5 +55,6 @@ def run(nom,lim=.09,angle=.09):
     bpy.context.scene.unit_settings.system='METRIC'; bpy.context.scene.unit_settings.scale_length=.01
     ob.select_set(True); out=R+nom+'/collision'; os.makedirs(out,exist_ok=True)
     bpy.ops.export_scene.fbx(filepath=out+'/SM_'+nom+'_Collision.fbx',use_selection=True,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='-Z',axis_up='Y',mesh_smooth_type='FACE',add_leaf_bones=False,bake_anim=False)
+# 25/12 : le réservoir de froid, rangé hors de Machines/ (sa boîte pleine empêchait de prendre l'échelle), va dans Machines/ReservoirFroid/collision/.
 for n in sys.argv[1:]:
     if n!="-v": run(n)
