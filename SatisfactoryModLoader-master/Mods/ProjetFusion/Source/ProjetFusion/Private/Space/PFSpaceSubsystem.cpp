@@ -46,7 +46,12 @@ namespace
 
 	bool IsMagneticBelt(const AActor* Actor)
 	{
-		return Actor && Actor->IsA<AFGBuildableConveyorBase>() && Actor->GetClass()->GetName().Contains(TEXT("ConvoyeurMagnetique"));
+		if (!Actor || !Actor->IsA<AFGBuildableConveyorBase>()) { return false; }
+		// Une réponse par classe : le nom n'est lu qu'une fois, pas pour chaque tapis de la carte.
+		static TMap<TWeakObjectPtr<const UClass>, bool> Known;
+		const TWeakObjectPtr<const UClass> Class(Actor->GetClass());
+		if (const bool* Found = Known.Find(Class)) { return *Found; }
+		return Known.Add(Class, Actor->GetClass()->GetName().Contains(TEXT("ConvoyeurMagnetique")));
 	}
 
 	/** Ce qui peut recevoir de l'antimatière sans exploser : convoyeur magnétique, piège, machine. */
@@ -241,69 +246,98 @@ void APFSpaceSubsystem::ScanAntimatter()
 {
 	UWorld* World = GetWorld();
 	if (World->GetTimeSeconds() - StartTime < 15.0) { return; }
-	const TSubclassOf<UFGItemDescriptor> Antimatter = UPFDesc_Antimatiere::StaticClass();
-	FString Cause;
+	if (ScanIndex != INDEX_NONE) { return; }   // la recherche précédente n'est pas finie
+	ScanCause.Reset();
 
 	// Inventaires des joueurs : toujours (objet donné par une commande).
 	for (TActorIterator<AFGCharacterPlayer> It(World); It; ++It)
 	{
-		if (RemoveAntimatter(It->GetInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("un joueur a pris de l'antimatière sur lui"), TEXT("a player picked up antimatter")); }
+		if (RemoveAntimatter(It->GetInventory()) > 0 && ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("un joueur a pris de l'antimatière sur lui"), TEXT("a player picked up antimatter")); }
 	}
-	// Le reste parcourt tous les conteneurs, répartiteurs et tapis de la carte : seulement quand l'antimatière peut exister.
+	// Le reste parcourt tous les bâtiments de la carte : seulement quand l'antimatière peut exister.
 	const AFGRecipeManager* Recipes = AFGRecipeManager::Get(World);
-	if (!Recipes || !Recipes->IsRecipeAvailable(UPFRecipe_Antimatiere::StaticClass()))
+	const AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World);
+	if (!Buildables || !Recipes || !Recipes->IsRecipeAvailable(UPFRecipe_Antimatiere::StaticClass()))
 	{
-		if (!Cause.IsEmpty()) { TriggerAntimatterExplosion(Cause); }
+		if (!ScanCause.IsEmpty()) { TriggerAntimatterExplosion(ScanCause); }
 		return;
-	}
-
-	// Conteneurs, répartiteurs et fusionneurs, caisses.
-	for (TActorIterator<AFGBuildableStorage> It(World); It; ++It)
-	{
-		if (RemoveAntimatter(It->GetStorageInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est entrée dans un conteneur"), TEXT("antimatter entered a container")); }
-	}
-	for (TActorIterator<AFGBuildableConveyorAttachment> It(World); It; ++It)
-	{
-		if (RemoveAntimatter(It->GetBufferInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est passée dans un répartiteur ou un fusionneur"), TEXT("antimatter went through a splitter or a merger")); }
 	}
 	for (TActorIterator<AFGCrate> It(World); It; ++It)
 	{
-		if (RemoveAntimatter(It->GetInventory()) > 0 && Cause.IsEmpty()) { Cause = PF_TR(TEXT("de l'antimatière est tombée dans une caisse"), TEXT("antimatter fell into a crate")); }
+		if (RemoveAntimatter(It->GetInventory()) > 0 && ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("de l'antimatière est tombée dans une caisse"), TEXT("antimatter fell into a crate")); }
 	}
 
+	// Bâtiments : par tranches, sur 30 images au plus (25/12 : tout d'un coup, une grande base faisait un à-coup toutes les 2 s).
+	const int32 Count = Buildables->GetAllBuildablesRef().Num();
+	ScanPerFrame = FMath::Max(250, Count / 30 + 1);
+	ScanIndex = Count - 1;
+	ScanSlice();
+}
+
+void APFSpaceSubsystem::ScanSlice()
+{
+	const AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(GetWorld());
+	if (!Buildables) { ScanIndex = INDEX_NONE; return; }
+	const TArray<AFGBuildable*>& All = Buildables->GetAllBuildablesRef();
+	// Du dernier au premier : un bâtiment démonté entre deux images ne fait sauter aucun autre.
+	ScanIndex = FMath::Min(ScanIndex, All.Num() - 1);
+	for (int32 Done = 0; Done < ScanPerFrame && All.IsValidIndex(ScanIndex); ++Done, --ScanIndex)
+	{
+		if (IsValid(All[ScanIndex])) { ScanBuildable(All[ScanIndex]); }
+	}
+	if (ScanIndex >= 0)
+	{
+		GetWorldTimerManager().SetTimerForNextTick(this, &APFSpaceSubsystem::ScanSlice);
+		return;
+	}
+	ScanIndex = INDEX_NONE;
+	if (!ScanCause.IsEmpty()) { TriggerAntimatterExplosion(ScanCause); }
+}
+
+void APFSpaceSubsystem::ScanBuildable(AFGBuildable* Buildable)
+{
+	const TSubclassOf<UFGItemDescriptor> Antimatter = UPFDesc_Antimatiere::StaticClass();
+
+	// Conteneurs, répartiteurs et fusionneurs.
+	if (AFGBuildableStorage* Storage = Cast<AFGBuildableStorage>(Buildable))
+	{
+		if (RemoveAntimatter(Storage->GetStorageInventory()) > 0 && ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("de l'antimatière est entrée dans un conteneur"), TEXT("antimatter entered a container")); }
+	}
+	else if (AFGBuildableConveyorAttachment* Attachment = Cast<AFGBuildableConveyorAttachment>(Buildable))
+	{
+		if (RemoveAntimatter(Attachment->GetBufferInventory()) > 0 && ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("de l'antimatière est passée dans un répartiteur ou un fusionneur"), TEXT("antimatter went through a splitter or a merger")); }
+	}
 	// Sorties : accumulateur qui fabrique de l'antimatière, piège plein, convoyeur magnétique chargé.
-	for (TActorIterator<AFGBuildableManufacturer> It(World); It; ++It)
+	else if (AFGBuildableManufacturer* Machine = Cast<AFGBuildableManufacturer>(Buildable))
 	{
-		const TSubclassOf<UFGRecipe> Recipe = It->GetCurrentRecipe();
-		if (!Recipe || !Recipe->IsChildOf(UPFRecipe_Antimatiere::StaticClass())) { continue; }
-		const bool bHolding = It->GetOutputInventory() && It->GetOutputInventory()->GetNumItems(Antimatter) > 0;
-		if ((It->IsProducing() || bHolding) && HasUnsafeOutput(*It))
+		const TSubclassOf<UFGRecipe> Recipe = Machine->GetCurrentRecipe();
+		if (!Recipe || !Recipe->IsChildOf(UPFRecipe_Antimatiere::StaticClass())) { return; }
+		const bool bHolding = Machine->GetOutputInventory() && Machine->GetOutputInventory()->GetNumItems(Antimatter) > 0;
+		if ((Machine->IsProducing() || bHolding) && HasUnsafeOutput(Machine))
 		{
-			RemoveAntimatter(It->GetOutputInventory());
-			if (Cause.IsEmpty()) { Cause = PF_TR(TEXT("l'antimatière d'un accumulateur part sur un tapis non magnétique"), TEXT("antimatter from an accumulator goes onto a non-magnetic belt")); }
+			RemoveAntimatter(Machine->GetOutputInventory());
+			if (ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("l'antimatière d'un accumulateur part sur un tapis non magnétique"), TEXT("antimatter from an accumulator goes onto a non-magnetic belt")); }
 		}
 	}
-	for (TActorIterator<APFMagneticTrap> It(World); It; ++It)
+	else if (APFMagneticTrap* Trap = Cast<APFMagneticTrap>(Buildable))
 	{
-		if (It->GameThreadUpdate() > 0 && HasUnsafeOutput(*It))
+		if (Trap->GameThreadUpdate() > 0 && HasUnsafeOutput(Trap))
 		{
-			It->DestroyAntimatter();
-			if (Cause.IsEmpty()) { Cause = PF_TR(TEXT("la sortie d'un piège magnétique donne sur un tapis non magnétique"), TEXT("a magnetic trap outputs onto a non-magnetic belt")); }
+			Trap->DestroyAntimatter();
+			if (ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("la sortie d'un piège magnétique donne sur un tapis non magnétique"), TEXT("a magnetic trap outputs onto a non-magnetic belt")); }
 		}
 	}
-	for (TActorIterator<AFGBuildableConveyorBase> It(World); It; ++It)
+	else if (AFGBuildableConveyorBase* Belt = Cast<AFGBuildableConveyorBase>(Buildable))
 	{
-		if (!IsMagneticBelt(*It)) { continue; }
-		const UFGFactoryConnectionComponent* Out = It->GetConnection1();
+		if (!IsMagneticBelt(Belt)) { return; }
+		const UFGFactoryConnectionComponent* Out = Belt->GetConnection1();
 		const UFGFactoryConnectionComponent* Next = (Out && Out->IsConnected()) ? Out->GetConnection() : nullptr;
-		if (!Next || IsSafeAntimatterReceiver(Next->GetOwner())) { continue; }
+		if (!Next || IsSafeAntimatterReceiver(Next->GetOwner())) { return; }
 		TArray<FConveyorBeltItem*> Items;
-		It->GetConveyorBeltItems(Items);
+		Belt->GetConveyorBeltItems(Items);
 		const bool bCarrying = Items.ContainsByPredicate([&Antimatter](const FConveyorBeltItem* Item) { return Item && Item->Item.GetItemClass() == Antimatter; });
-		if (bCarrying && Cause.IsEmpty()) { Cause = PF_TR(TEXT("un convoyeur magnétique chargé d'antimatière se termine sur un tapis normal ou un répartiteur"), TEXT("a magnetic conveyor carrying antimatter ends on a normal belt or a splitter")); }
+		if (bCarrying && ScanCause.IsEmpty()) { ScanCause = PF_TR(TEXT("un convoyeur magnétique chargé d'antimatière se termine sur un tapis normal ou un répartiteur"), TEXT("a magnetic conveyor carrying antimatter ends on a normal belt or a splitter")); }
 	}
-
-	if (!Cause.IsEmpty()) { TriggerAntimatterExplosion(Cause); }
 }
 
 bool APFSpaceSubsystem::TriggerAntimatterExplosion(const FString& Cause, bool bSoundAlreadyPlaying)

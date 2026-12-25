@@ -7,7 +7,7 @@ Lancé par pf_tout.py, ou seul : Tools > Execute Python Script... > Mods/ProjetF
 
   1. Icônes en BC7 (4 fois moins de mémoire).            4. Collision simplifiée des neuf grosses machines.
   2. Textures trop grandes pour leur usage.              5. Sons : compression, sons courts rangés avec leur fiche.
-  3. Niveaux de détail des objets et des machines.       6. Matériau du convoyeur magnétique, fichiers qui ne servent plus.
+  3. Niveaux de détail : objets, machines, câbles.       6. Matériau du convoyeur magnétique, fichiers qui ne servent plus.
 Rapport : Saved/ProjetFusion_optimise.txt
 """
 import glob
@@ -87,6 +87,19 @@ def machine(m):
 
 passe("Niveaux de détail des objets", ["Items", "Equipment", "World"], unreal.StaticMesh, objet)
 passe("Niveaux de détail des machines", ["Buildings"], unreal.StaticMesh, machine)
+
+cables = [m for m in assets("", unreal.StaticMesh) if m.get_name().startswith("SM_CableThermiqueMk")]
+if len(cables) != 3:
+    dit("ERREUR", "câbles thermiques : %d modèles au lieu de 3" % len(cables))
+for m in cables:
+    try:
+        change = pf_reglages.cable(m)
+        if change and not eal.save_loaded_asset(m, False):
+            raise RuntimeError("pas enregistré")
+        n = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).get_lod_count(m)
+        dit("OK", "%s : %s triangles selon la distance%s" % (m.get_name(), " / ".join(str(m.get_num_triangles(i)) for i in range(n)), "" if change else " (déjà réglé)"))
+    except Exception as e:
+        dit("ERREUR", "%s : %s" % (m.get_name(), e))
 
 
 # ---------------------------------------------------------------- 4. collisions

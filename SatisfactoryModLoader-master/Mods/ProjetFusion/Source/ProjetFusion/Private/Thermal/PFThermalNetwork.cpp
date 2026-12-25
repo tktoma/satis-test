@@ -1,6 +1,7 @@
 ﻿// Réseaux thermiques : ports automatiques, graphe, partage du refroidissement, débit des câbles.
 #include "Thermal/PFHeatSubsystem.h"
 #include "Thermal/PFThermal.h"
+#include "MachineEffects/PFAnimBudget.h"
 #include "Machines/PFBuildables.h"
 #include "Machines/PFFusionReactor.h"
 #include "Buildables/FGBuildableFactory.h"
@@ -76,7 +77,7 @@ namespace
 			Sleeve->SetupAttachment(Snap);
 			Sleeve->RegisterComponent();
 		}
-		if (Sleeve->GetStaticMesh() != Wanted) { Sleeve->SetStaticMesh(Wanted); }
+		if (Sleeve->GetStaticMesh() != Wanted) { Sleeve->SetStaticMesh(Wanted); FPFAnimBudget::LimitDrawDistance(Sleeve); }
 		Sleeve->SetVisibility(Wanted != nullptr);
 	}
 }
@@ -544,6 +545,7 @@ void APFHeatSubsystem::EnsureManifold(AFGBuildableFactory* Factory, UPFThermalCo
 	Manifold->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat(FVector::ForwardVector, -FMath::DegreesToRadians(Roll)));
 	Manifold->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Manifold->SetIsReplicated(false);
+	FPFAnimBudget::LimitDrawDistance(Manifold);
 	if (!Manifold->IsRegistered()) { Manifold->RegisterComponent(); }
 }
 
@@ -610,6 +612,7 @@ void APFHeatSubsystem::EnsurePortVisual(AFGBuildableFactory* Factory, UPFThermal
 	}
 	Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Visual->SetIsReplicated(false);
+	FPFAnimBudget::LimitDrawDistance(Visual);
 	if (!Visual->IsRegistered()) { Visual->RegisterComponent(); }
 }
 

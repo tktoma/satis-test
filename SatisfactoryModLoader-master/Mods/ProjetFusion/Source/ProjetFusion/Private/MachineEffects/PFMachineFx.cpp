@@ -445,6 +445,14 @@ void UPFMachineFxComponent::Build(AFGBuildableFactory* Machine, const FPFFxMachi
 		AppliedIris = 0.f;
 	}
 
+	// Petites pièces : plus dessinées de très loin (25/12). Pas la capsule de la catapulte ni les lumières, visibles de loin.
+	for (const auto& Piece : Rotors) { FPFAnimBudget::LimitDrawDistance(Piece); }
+	for (const auto& Piece : Pistons) { FPFAnimBudget::LimitDrawDistance(Piece); }
+	for (const auto& Piece : Gyros) { FPFAnimBudget::LimitDrawDistance(Piece); }
+	for (const auto& Piece : ArmSleeves) { FPFAnimBudget::LimitDrawDistance(Piece); }
+	for (const auto& Piece : ArmSliders) { FPFAnimBudget::LimitDrawDistance(Piece); }
+	for (const auto& Piece : IrisBlades) { FPFAnimBudget::LimitDrawDistance(Piece); }
+
 	// Chenillard (centrale à fusion, 17/12) : lumières à part, éteintes au départ. Le matériau lumineux du mod (M_PFEffetCable,
 	// additif : « Couleur », « Intensite ») donne la couleur et le fondu ; s'il manque, on allume / éteint le maillage tel quel.
 	if (Def.Chase)

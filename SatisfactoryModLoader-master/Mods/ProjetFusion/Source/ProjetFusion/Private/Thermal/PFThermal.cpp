@@ -302,7 +302,8 @@ void APFThermalCable::BuildVisualMeshes()
 		Segment->SetForwardAxis(ESplineMeshAxis::X, false);
 		Segment->SetStartAndEnd(P0, T0, P1, T1, false);
 		Segment->SetCollisionEnabled(ECollisionEnabled::NoCollision); // la collision est gérée par la classe de base
-		Segment->SetCastShadow(true);
+		Segment->SetCastShadow(true);      // coupée de loin par les niveaux de détail du modèle (Outils/pf_optimise.py)
+		Segment->SetCullDistance(60000.f); // 600 m : 32 cm d'épaisseur, moins d'un point à l'écran
 		Segment->RegisterComponent();
 		Segment->UpdateMesh();
 		VisualMeshes.Add(Segment);

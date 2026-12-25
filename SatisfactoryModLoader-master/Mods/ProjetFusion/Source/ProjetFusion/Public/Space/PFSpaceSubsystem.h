@@ -52,13 +52,21 @@ private:
 	void Update();
 	void UpdateLasers();
 	void UpdateTraps(float Dt);
+	/** Commence une recherche d'antimatière hors du circuit magnétique ; le parcours des bâtiments est étalé sur plusieurs images. */
 	void ScanAntimatter();
+	/** La suite de la recherche : quelques centaines de bâtiments, puis le reste à l'image suivante. */
+	void ScanSlice();
+	void ScanBuildable(AFGBuildable* Buildable);
 	void UpdateCatapults();
 	/** Message dans le chat, expéditeur « Projet Fusion ». */
 	void Announce(const FString& Text, const FLinearColor& Color) const;
 
 	FTimerHandle Timer;
 	float ScanAccumulator = 0.f;
+	/** Prochain bâtiment à regarder, du dernier au premier ; INDEX_NONE = pas de recherche en cours. */
+	int32 ScanIndex = INDEX_NONE;
+	int32 ScanPerFrame = 0;
+	FString ScanCause;
 	double StartTime = 0.0;
 	double LastExplosionTime = -1.0e9;
 	TMap<TWeakObjectPtr<APFMagneticTrap>, float> UnpoweredSeconds;
