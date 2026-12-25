@@ -2,6 +2,7 @@
 #include "Thermal/PFHeatSubsystem.h"
 #include "Core/PFBalance.h"
 #include "Buildables/FGBuildableManufacturer.h"
+#include "Buildables/FGBuildableManufacturerVariablePower.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
 #include "Buildables/FGBuildableFrackingExtractor.h"
 #include "Buildables/FGBuildableTrainPlatform.h"
@@ -22,6 +23,7 @@
 #include "Misc/ScopeLock.h"
 #include "FGPowerInfoComponent.h"
 #include "HAL/PlatformTime.h"
+#include "HAL/ThreadSafeCounter.h"
 #include "Equipment/FGObjectScanner.h"
 #include "FGOutlineComponent.h"
 #include "World/PFZoneBeacon.h"
@@ -230,6 +232,22 @@ struct FPFManufacturerHook : public AFGBuildableManufacturer
 				{
 					CollectModSolids(Manufacturer);
 				}
+			});
+		// « Max Cons. » des machines à consommation variable (25/12, tktoma : « conso plus haute que la max conso ») : catapulte, accumulateur,
+		// et l'accélérateur, le convertisseur et l'encodeur du jeu. Au démarrage et à chaque fin de cycle, AFGBuildableFactory annonce comme maximum
+		// la consommation du moment, donc celle du début de la courbe. On annonce toujours le vrai maximum. Appelé aussi par les threads de l'usine.
+		SUBSCRIBE_METHOD(UFGPowerInfoComponent::SetMaximumTargetConsumption,
+			[](auto& Scope, UFGPowerInfoComponent* Self, float Announced)
+			{
+				const AFGBuildableManufacturerVariablePower* Machine = Self ? Cast<AFGBuildableManufacturerVariablePower>(Self->GetOwner()) : nullptr;
+				const float RealMax = Machine ? Machine->GetMaxPowerConsumption() : 0.f;
+				if (RealMax <= Announced + 0.01f) { return; }
+				static FThreadSafeCounter Written;
+				if (Written.Increment() <= 12)
+				{
+					UE_LOG(LogProjetFusion, Display, TEXT("[Courant] %s : maximum annoncé %.0f MW, corrigé à %.0f MW"), *Machine->GetName(), Announced, RealMax);
+				}
+				Scope(Self, RealMax);
 			});
 		// Collecteur de gaz : pas de choix de recette, le menu ne propose que la ressource de l'endroit.
 		SUBSCRIBE_METHOD_AFTER(AFGBuildableManufacturer::GetAvailableRecipes,
