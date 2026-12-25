@@ -322,7 +322,10 @@ namespace PFBalance
 	constexpr float ShieldPushSpeed = 1100.f;          // cm/s, réduite de moitié pour les plus grosses
 	constexpr float ShieldPushStun = 1.2f;             // s
 	constexpr float ShieldRadiationShare = 1.f;        // part des radiations arrêtée par le champ, tant que la batterie tient (0,5 jusqu'au 25/12)
-	constexpr float ShieldRadiationMJPerPoint = 30.f;  // prise directement sur la batterie : 200 points par batterie, 800 par photonique
+	// Coût continu, selon la jauge de radiations du jeu (25/12, tktoma) : de 20 MW au bord de la zone à 600 MW jauge pleine. Le jeu y fait
+	// 0,2 à 20 points de dégâts par seconde ; une batterie (6 000 MJ) tient 10 s jauge pleine, une photonique (24 000 MJ) 40 s.
+	constexpr float ShieldRadiationMinMW = 20.f;
+	constexpr float ShieldRadiationMaxMW = 600.f;
 	constexpr float LaserPistolDPS = 50.f;             // fusil du jeu, cartouches standard : 25
 	constexpr float LaserPistolMJPerSecond = 500.f;    // 12 s par batterie, 48 s par photonique
 	constexpr float LaserPistolRange = 15000.f;        // cm

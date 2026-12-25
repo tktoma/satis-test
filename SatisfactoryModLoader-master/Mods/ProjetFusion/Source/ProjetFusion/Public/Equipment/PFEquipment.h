@@ -58,7 +58,10 @@ public:
 	APFEnergyShield();
 	float GetPoints() const { return Points; }
 	/** Le champ arrête des radiations en ce moment. */
-	bool IsStoppingRadiation() const { return bRadiation; }
+	bool IsStoppingRadiation() const { return RadiationMW > 0.f; }
+	/** Ce que ça coûte à la batterie, en MW, et la jauge de radiations du jeu (0 à 1). */
+	float GetRadiationMW() const { return RadiationMW; }
+	float GetRadiationGauge() const;
 
 	virtual void Equip(AFGCharacterPlayer* character) override;
 	virtual void UnEquip() override;
@@ -82,8 +85,8 @@ private:
 
 	UPROPERTY(SaveGame, Replicated) float Points = 0.f;
 	UPROPERTY(Replicated) bool bRecharging = false;
-	UPROPERTY(Replicated) bool bRadiation = false;
-	float SinceRadiation = 1000.f;
+	/** Électricité prise en ce moment pour arrêter les radiations ; 0 hors d'une zone ou batterie vide. */
+	UPROPERTY(Replicated) float RadiationMW = 0.f;
 	/** Un coup de plus : chaque ordinateur montre l'effet. Direction du coup, force (0 à 1), et 1 si le bouclier vient de tomber. */
 	UPROPERTY(ReplicatedUsing = OnRep_Hit) uint8 HitCount = 0;
 	UPROPERTY(Replicated) FVector_NetQuantizeNormal HitDirection = FVector::ForwardVector;

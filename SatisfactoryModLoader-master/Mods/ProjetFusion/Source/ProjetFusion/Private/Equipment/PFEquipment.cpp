@@ -182,7 +182,7 @@ UPFDesc_LamesMk2::UPFDesc_LamesMk2()
 UPFDesc_Bouclier::UPFDesc_Bouclier()
 {
 	PFSetup(TEXT("Bouclier"), LOCTEXT("Bouclier", "Bouclier électrique"),
-		LOCTEXT("Bouclier_D", "Harnais à champ électrique, porté à la place de la combinaison. Absorbe 200 points de dégâts, puis se recharge après 5 secondes sans coup. L'assaut d'une créature est arrêté net, et la créature repoussée si elle est encore en vie.\n\nLa recharge prend 100 MJ par point dans la batterie du joueur : 60 points par batterie, 240 par batterie photonique. Arrête aussi toutes les radiations tant que la batterie a du courant, pour 30 MJ par point : 200 points par batterie, 800 par batterie photonique. Ne protège pas du gaz."));
+		LOCTEXT("Bouclier_D", "Harnais à champ électrique, porté à la place de la combinaison. Absorbe 200 points de dégâts, puis se recharge après 5 secondes sans coup. L'assaut d'une créature est arrêté net, et la créature repoussée si elle est encore en vie.\n\nLa recharge prend 100 MJ par point dans la batterie du joueur : 60 points par batterie, 240 par batterie photonique. Arrête aussi toutes les radiations tant que la batterie a du courant. Le coût suit la jauge de radiations : de 20 MW loin de la source à 600 MW jauge pleine, soit 10 secondes par batterie et 40 par batterie photonique. Ne protège pas du gaz."));
 }
 UPFDesc_PistoletLaser::UPFDesc_PistoletLaser()
 {
@@ -205,7 +205,7 @@ void APFEnergyShield::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(APFEnergyShield, Points);
 	DOREPLIFETIME(APFEnergyShield, bRecharging);
-	DOREPLIFETIME(APFEnergyShield, bRadiation);
+	DOREPLIFETIME(APFEnergyShield, RadiationMW);
 	DOREPLIFETIME(APFEnergyShield, HitDirection);
 	DOREPLIFETIME(APFEnergyShield, HitStrength);
 	DOREPLIFETIME(APFEnergyShield, bBroken);
@@ -237,8 +237,7 @@ void APFEnergyShield::UnEquip()
 	Listen(false);
 	RemoveVisual();
 	bRecharging = false;
-	bRadiation = false;
-	SinceRadiation = 1000.f;
+	RadiationMW = 0.f;
 	Super::UnEquip();
 }
 
@@ -249,6 +248,20 @@ void APFEnergyShield::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+namespace PFEquip
+{
+	/** Jauge de radiations du jeu autour du joueur, de 0 à 1 ; 0 hors d'une zone. Les accès du jeu sont réservés au Blueprint du joueur. */
+	float RadiationAround(const AFGCharacterPlayer* Player)
+	{
+		static const FBoolProperty* Zone = FindFProperty<FBoolProperty>(AFGCharacterPlayer::StaticClass(), TEXT("mInRadioactiveZone"));
+		static const FFloatProperty* Level = FindFProperty<FFloatProperty>(AFGCharacterPlayer::StaticClass(), TEXT("mRadiationIntensity"));
+		if (!Player || !Zone || !Level || !Zone->GetPropertyValue_InContainer(Player)) { return 0.f; }
+		return FMath::Clamp(Level->GetPropertyValue_InContainer(Player), 0.f, 1.f);
+	}
+}
+
+float APFEnergyShield::GetRadiationGauge() const { return PFEquip::RadiationAround(GetInstigatorCharacter()); }
+
 float APFEnergyShield::OnDamage(AActor* DamagedActor, float DamageAmount, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser)
 {
 	if (!(DamageAmount > 0.f)) { return DamageAmount; }
@@ -258,12 +271,9 @@ float APFEnergyShield::OnDamage(AActor* DamagedActor, float DamageAmount, const 
 		const FString Name = DamageType->GetClass()->GetName();
 		if (Name.Contains(TEXT("Radia")))
 		{
-			// Payé directement sur la batterie, sans toucher à la réserve du champ ni à sa recharge.
-			APFPlayerBattery* Battery = APFPlayerBattery::Find(Cast<AFGCharacterPlayer>(DamagedActor));
-			const float Wanted = DamageAmount * PFBalance::ShieldRadiationShare;
-			const float Stopped = Battery ? Battery->Drain(Wanted * PFBalance::ShieldRadiationMJPerPoint) / PFBalance::ShieldRadiationMJPerPoint : 0.f;
-			if (Stopped > 0.f) { SinceRadiation = 0.f; }
-			return DamageAmount - FMath::Clamp(Stopped, 0.f, Wanted);
+			// Payé en continu sur la batterie (Tick), selon la jauge, sans toucher à la réserve du champ ni à sa recharge.
+			const APFPlayerBattery* Battery = APFPlayerBattery::Find(Cast<AFGCharacterPlayer>(DamagedActor));
+			return Battery && Battery->HasEnergy() ? DamageAmount * (1.f - PFBalance::ShieldRadiationShare) : DamageAmount;
 		}
 		for (const TCHAR* Word : { TEXT("Gas"), TEXT("Poison"), TEXT("Toxic"), TEXT("Suffoc"), TEXT("Drown"), TEXT("Suicide") })
 		{
@@ -344,12 +354,17 @@ void APFEnergyShield::Tick(float DeltaSeconds)
 	{
 		Listen(Wearer != nullptr);
 		SinceHit += DeltaSeconds;
-		SinceRadiation += DeltaSeconds;
-		bRadiation = Wearer && SinceRadiation < 3.f;
+		RadiationMW = 0.f;
 		if (Wearer)
 		{
+			APFPlayerBattery* Source = APFPlayerBattery::Find(Wearer);
+			const float Gauge = PFEquip::RadiationAround(Wearer);
+			if (Gauge > 0.f && Source && Wearer->IsAliveAndWell())
+			{
+				const float MW = FMath::Lerp(PFBalance::ShieldRadiationMinMW, PFBalance::ShieldRadiationMaxMW, Gauge);
+				if (Source->Drain(MW * DeltaSeconds) > 0.f) { RadiationMW = MW; }
+			}
 			// Brouillage de l'écran, crépitement et voyant du jeu : protégé, comme avec la combinaison, tant qu'il y a du courant.
-			const APFPlayerBattery* Source = APFPlayerBattery::Find(Wearer);
 			Wearer->SetRadiationImmunity(Source && Source->HasEnergy() ? PFBalance::ShieldRadiationShare : 0.f);
 		}
 		bool bNow = false;
@@ -444,7 +459,7 @@ void APFEnergyShield::UpdateVisual(AFGCharacterPlayer* Wearer, float DeltaSecond
 {
 	const bool bOwnEyes = Wearer->IsLocallyControlled() && Wearer->IsFirstPerson();
 	const float Fill = Points / PFBalance::ShieldMax;
-	RingSpeed = FMath::FInterpTo(RingSpeed, bRecharging || bRadiation ? 720.f : 60.f + 120.f * Fill, DeltaSeconds, 2.f);
+	RingSpeed = FMath::FInterpTo(RingSpeed, bRecharging || RadiationMW > 0.f ? 720.f : 60.f + 120.f * Fill, DeltaSeconds, 2.f);
 	RingAngle = FMath::Fmod(RingAngle + RingSpeed * DeltaSeconds, 360.f);
 	for (int32 i = 0; i < Rings.Num(); ++i)
 	{
